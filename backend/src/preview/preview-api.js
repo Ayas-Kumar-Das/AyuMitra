@@ -97,7 +97,8 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
         return send({results:await searchMedicine(text),source:'Patient medicine guides · official references'});
       }
       if(!url.pathname.startsWith(scope+'/'))throw new ApiError(404,'not_found','Route not found.');
-      if(request.headers['x-ayu-preview']!=='1')throw new ApiError(403,'preview_origin','Use the AyuMitra preview client.');
+      // Accept the existing development-client marker for preview smoke checks too.
+      if(request.headers['x-ayu-preview']!=='1'&&request.headers['x-ayu-development']!=='1')throw new ApiError(403,'preview_origin','Use the AyuMitra preview client.');
       const visitor=identity(request,response);
       const profile={id:visitor.sub,kind:'self',details:{},authorization:null};
       const hosted=env.AYU_ALLOW_HOSTED_USER_INPUT==='true';

@@ -36,6 +36,7 @@ const profile={age:28,name:'Synthetic owner',email:'never@example.invalid',gende
 test('both assistants retain verified history through cold starts without stored sessions',async t=>{
   const f=await fixture(t);
   const status=await f.call('/api/preview/ayu/status');assert.equal(status.status,200);assert.equal(status.body.voice.enabled,false);
+  assert.equal((await f.call('/api/preview/ayu/status',undefined,{headers:{'X-Ayu-Preview':'0','X-Ayu-Development':'1'}})).status,200);
   for(const module of ['tann','mann']){
     const session=(await f.call('/api/preview/ayu/sessions',{module})).body;
     let history=[],historyReceipt;
