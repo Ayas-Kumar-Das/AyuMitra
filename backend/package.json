@@ -1,0 +1,42 @@
+{
+  "name": "ayumitra-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/server.js",
+    "dev": "node --watch --env-file-if-exists=.env --env-file-if-exists=.env.local src/server.js",
+    "import:medicines": "node src/scripts/import-medicines.js",
+    "medicines:prepare": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/scripts/prepare-medicine-guides.js",
+    "test": "node --test",
+    "chat:dev": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/scripts/ayu-dev.js chat",
+    "models:discover": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/scripts/ayu-dev.js discover",
+    "models:smoke": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/scripts/ayu-dev.js smoke",
+    "models:eval": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/scripts/ayu-dev.js eval",
+    "start:local": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/server.js --local-data",
+    "start:speech": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/server.js --local-data --speech-test",
+    "knowledge:ingest": "node src/scripts/prepare-knowledge.js ingest",
+    "knowledge:embed": "node src/scripts/prepare-knowledge.js embed",
+    "knowledge:audit": "python src/scripts/audit-dataset-inventory.py",
+    "knowledge:verify": "node src/scripts/knowledge-verify.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1169.0",
+    "@neon/config": "^1.14.0",
+    "@neon/env": "^2.1.3",
+    "@neon/realtime": "^0.2.1",
+    "@neondatabase/serverless": "^1.2.1",
+    "adm-zip": "^0.6.1",
+    "csv-parse": "^7.0.3",
+    "jose": "^6.2.17",
+    "pg": "^8.23.1",
+    "pg-copy-streams": "^7.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.16"
+  }
+}

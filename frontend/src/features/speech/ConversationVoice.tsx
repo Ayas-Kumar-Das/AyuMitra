@@ -1,0 +1,195 @@
+/** Runs hands-free speech turns and reply playback; compact dictation returns an editable draft. */
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Pause, Play, Square, Mic } from '../../components/animate-ui/icons/AnimatedIcons'
+import type { Module, Persona, Reply } from '../../services/api'
+import { localSpeech, type LocalStatus } from '../../services/temporaryChatClient'
+import { browserPlayback, installedVoices, mediaPlayback, type Playback } from './playback'
+import { startRecording } from './recording'
+
+const VoiceOrb = lazy(() => import('./VoiceOrb').then(module => ({default:module.VoiceOrb})))
+export function ConversationVoice({ capability, module, persona, consent, setDraft, turn, pending, compact = false, onDone, draft = '', stage, onTranscript }: {
+  capability: LocalStatus['voice']; module: Module; persona: Persona; consent: boolean; setDraft: (text: string) => void
+  turn?: { id: number; reply: Reply }; pending: boolean
+  compact?: boolean; onDone?: () => void; draft?: string; stage?: HTMLElement | null; onTranscript?: (text:string)=>Promise<boolean>
+}) {
+  const mounted=useRef(true)
+  const [outputLevel,setOutputLevel] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const [meter, setMeter] = useState<number[]>(Array(18).fill(0))
+  const [state, setState] = useState('Idle')
+  const [error, setError] = useState('')
+  const engine = capability.edge ? 'edge' : 'browser'
+  const [voices, setVoices] = useState(installedVoices)
+  const rate = module === 'tann' ? 150 : 165
+  const language = 'auto'
+  const active = useRef<AbortController | null>(null)
+  const player = useRef<Playback | null>(null)
+  const recorder = useRef<Awaited<ReturnType<typeof startRecording>> | null>(null)
+  const lastPlayed = useRef(turn?.id)
+  function clear() {
+    active.current?.abort()
+    active.current = null
+    recorder.current = null
+    player.current?.stop()
+    player.current = null
+  }
+  useEffect(() => {
+    mounted.current=true
+    const refresh = () => setVoices(installedVoices())
+    window.speechSynthesis?.addEventListener('voiceschanged', refresh)
+    refresh()
+    if (capability.stt && (capability.localStt || consent)) void record()
+    return () => { mounted.current=false; window.speechSynthesis?.removeEventListener('voiceschanged', refresh); clear() }
+  }, [])
+  useEffect(() => {
+    if (!consent && (!capability.localStt || (engine === 'edge' && ['Playing','Preparing playback'].includes(state)))) {
+      clear()
+      setState('Idle')
+    }
+  }, [consent])
+  async function process(audio: Blob) {
+    clear()
+    const controller = new AbortController()
+    active.current = controller
+    setState('Transcribing')
+    setError('')
+    try {
+      const hint = capability.localStt ? 'en' : language
+      const data = await (await localSpeech('transcribe?language=' + hint, audio, 'audio/wav', controller.signal)).json()
+      controller.signal.throwIfAborted()
+      if (!data.text?.trim()) throw new Error('No speech was recognized. Try another short recording.')
+      if (data.text.length > 2000) throw new Error('The transcript is too long for a chat turn. Record a shorter clip.')
+      if(compact){setDraft(data.text);setState('Review the transcript before sending.');onDone?.()}
+      else if(onTranscript){setDraft(data.text);setState('Thinking');const delivered=await onTranscript(data.text);if(!delivered && mounted.current){setState('Idle');setError('The turn could not be sent. Check the connection or processing permission.')}}
+    } catch (failure) {
+      if (!controller.signal.aborted) { setError((failure as Error).message); setState('Idle') }
+    }
+  }
+  function finish() {
+    try {
+      const audio = recorder.current?.stop()
+      recorder.current = null
+      if (audio && (capability.localStt || consent)) void process(audio)
+    } catch (failure) { setError((failure as Error).message); setState('Idle') }
+  }
+  async function record() {
+    clear()
+    setError('')
+    const controller = new AbortController()
+    active.current = controller
+    setPaused(false)
+    setState('Requesting microphone')
+    try {
+      const recording = await startRecording(controller.signal, finish, value => { setMeter(previous => [...previous.slice(1), value]) }, !compact)
+      controller.signal.throwIfAborted()
+      recorder.current = recording
+      setState('Listening')
+    } catch (failure) {
+      if (!controller.signal.aborted) { setError((failure as Error).message); setState('Idle') }
+    }
+  }
+  async function speak(reply: Reply) {
+    clear()
+    const controller = new AbortController()
+    active.current = controller
+    setError('')
+    setPaused(false)
+    setState('Preparing playback')
+    const change = (status: string) => { if (!controller.signal.aborted){setState(status);if(status==='Finished' && !compact)queueMicrotask(()=>{if(mounted.current && !controller.signal.aborted)void record()})} }
+    const fail = () => {
+      change('Playback unavailable')
+      if (!controller.signal.aborted) setError('Playback failed. Try an installed browser voice.')
+    }
+    const hindi = ['hi','hinglish','hi-Latn'].includes(reply.language)
+    const odia = reply.language === 'od'
+    try {
+      if (reply.language === 'od-Latn') throw new Error('Romanized Odia playback is unavailable. Select Odia script to use an Odia voice.')
+      const native = voices.some(voice => (odia ? /^or(?:-|$)/i : /^hi(?:-|$)/i).test(voice.lang))
+      const local = capability.localTts && (odia || hindi) && (engine === 'browser' && !native)
+      // Edge has no configured Odia voice. Keep Odia playback on the device.
+      if (local) {
+        const response = await localSpeech('synthesize', JSON.stringify({
+          engine: 'local', text: reply.text.slice(0, 600), locale: odia ? 'or-IN' : 'hi-IN', rate,
+        }), 'application/json', controller.signal)
+        const audio = await response.blob()
+        controller.signal.throwIfAborted()
+        player.current = mediaPlayback(audio, change, fail, setOutputLevel)
+        if (reply.text.length > 600) setError('The local voice reads the first 600 characters. The full reply is shown in chat.')
+      } else if (engine === 'edge' && !odia) {
+        if (!consent) throw new Error('Confirm external processing before using Edge playback.')
+        const response = await localSpeech('synthesize', JSON.stringify({
+          text: reply.text.slice(0, 1000), locale: hindi ? 'hi-IN' : 'en-IN', voice: persona,
+        }), 'application/json', controller.signal)
+        const audio = await response.blob()
+        controller.signal.throwIfAborted()
+        player.current = mediaPlayback(audio, change, fail, setOutputLevel)
+        if (reply.text.length > 1000) setError('Edge preview reads the first 1000 characters. Use an installed browser voice to hear the full reply.')
+      } else {
+        const hindiVoices = voices.filter(item => /^hi(?:-|$)/i.test(item.lang))
+        const odiaVoices = voices.filter(item => /^or(?:-|$)/i.test(item.lang))
+        if (odia && !odiaVoices.length) throw new Error('No installed Odia voice is available. The reply is still available as text.')
+        if (hindi && !hindiVoices.length) throw new Error('No installed Hindi voice is available. The reply is still available as text.')
+        const candidates = odia ? odiaVoices : hindi ? hindiVoices : voices.filter(item => /^en(?:-|$)/i.test(item.lang))
+        const indianEnglish = candidates.filter(item => item.lang.toLowerCase() === 'en-in')
+        const automatic = indianEnglish.length ? indianEnglish : candidates
+        const preferred = persona === 'masculine' ? /ravi|madhur|david/i : /heera|swara|zira|hazel/i
+        const voice = automatic.find(item => preferred.test(item.name)) ?? automatic[0]
+        if (!voice || !window.SpeechSynthesisUtterance) throw new Error('No installed browser voice is available for this reply language.')
+        player.current = browserPlayback(reply.text, voice, change, fail, rate / 165, setOutputLevel)
+      }
+      await player.current.play()
+    } catch (failure) {
+      if (!controller.signal.aborted) { setError((failure as Error).message); setState('Playback unavailable') }
+    }
+  }
+  useEffect(() => {
+    if (turn && turn.id !== lastPlayed.current) {
+      lastPlayed.current = turn.id
+      void speak(turn.reply)
+    }
+  }, [turn?.id])
+  useEffect(() => {
+    if (pending) { clear(); setPaused(false); setError(''); setState('Thinking') }
+  }, [pending])
+  const recording = state === 'Listening' || state === 'Requesting microphone'
+  const mayTranscribe = capability.stt && (capability.localStt || consent)
+  const busy = state === 'Transcribing' || state === 'Requesting microphone' || pending
+  const speaking = state === 'Playing'
+  const togglePause = () => {
+    if (state === 'Listening') {
+      if (paused) recorder.current?.resume()
+      else recorder.current?.pause()
+      setPaused(!paused)
+    } else if (speaking) player.current?.pause()
+    else if (state === 'Paused') void player.current?.resume()
+    else if (state === 'Ready to play') void player.current?.play()
+    else if (mayTranscribe && !busy) void record()
+  }
+  const pauseLabel = state === 'Listening' ? paused ? 'Resume dictation' : 'Pause dictation'
+    : speaking ? 'Pause playback' : state === 'Paused' ? 'Resume playback' : state === 'Ready to play' ? 'Play reply' : 'Start recording'
+  const status = error || (!capability.stt ? 'Microphone transcription is unavailable' : paused || state==='Paused' ? 'Paused' : pending || ['Thinking','Transcribing'].includes(state) ? 'Thinking…' : speaking || state==='Preparing playback' ? 'Speaking…' : recording ? 'Listening…' : state)
+  const orbState = pending || ['Thinking','Transcribing'].includes(state) ? 'thinking' : speaking ? 'speaking' : recording && !paused ? 'listening' : error ? 'error' : 'idle'
+  return <>
+    {!compact && stage && createPortal(<div className="voice-stage" aria-label="Voice conversation">
+      <Suspense fallback={<div className="voice-bars-orb" />}><VoiceOrb state={orbState} volume={paused || state==='Paused' ? 0 : speaking ? outputLevel : meter.at(-1) ?? 0} /></Suspense>
+      <p role="status" className="voice-stage-caption">{status}</p>
+    </div>,stage)}
+    <section className={compact ? 'speech-split' : 'voice-call-controls'} aria-label={compact ? 'Dictation' : 'Voice controls'}>
+      {compact && <div className="speech-input-pill dictation-input">
+        <span className="audio-wave" aria-hidden="true">{meter.slice(-12).map((volume,index) =>
+          <i key={index} style={{transform:`scaleY(${paused ? .12 : .12 + volume * .88})`}} />)}</span>
+      </div>}
+      <button className="icon-button speech-round" type="button" aria-label={pauseLabel}
+        disabled={busy || (!mayTranscribe && !speaking && state !== 'Paused' && state !== 'Ready to play')} onClick={togglePause}>
+        {!compact && state==='Listening' && !paused ? <Mic size={19} active/> : (state==='Listening'&&!paused)||speaking ? <Pause size={19}/> : !compact&&state!=='Paused'&&!paused ? <Mic size={19}/> : <Play size={19}/>}</button>
+      <button className="icon-button speech-round" type="button" aria-label={compact ? 'Stop and transcribe' : 'End voice call'}
+        disabled={compact && state === 'Transcribing'} onClick={()=>{
+          if(compact && state === 'Listening') finish()
+          else {clear();onDone?.()}
+        }}><Square size={18}/></button>
+    </section>
+    {compact && <span className={error ? 'error' : 'sr-only'} role="status">{status}</span>}
+    {!compact && !stage && <p role="status" className="speech-caption">{status}</p>}
+  </>
+}

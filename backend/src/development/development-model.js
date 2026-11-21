@@ -1,0 +1,147 @@
+/** Connects temporary development conversations to a local inference server or an
+ * approved hosted provider. Hosted tests follow provider gates and consent checks.
+ */
+
+import { ApiError } from '../routes/api-error.js';
+import { chatConfig, createGateway, createGoogleFallback, discover, freeCandidates, googlePriority } from '../ai/chat-gateway.js';
+import { prepareHostedMessages } from '../ai/hosted-input-policy.js';
+
+const unavailable = () => new ApiError(503, 'llm_unavailable', 'The development model is unavailable. Start the configured local model server or check provider access.');
+const languageNames = { en: 'English', hi: 'Hindi', hinglish: 'Hindi-English', 'hi-Latn': 'Romanized Hindi', od: 'Odia' };
+
+function localMessages(messages) {
+  let language;
+  const turns = messages.map(message => {
+    if (message.role !== 'user') return message;
+    try {
+      const data = JSON.parse(message.content);
+      if (typeof data?.message === 'string') {
+        language = languageNames[data.language];
+        return { ...message, content: data.message };
+      }
+    } catch { /* local safety turns already use plain text */ }
+    return message;
+  });
+  if (language && turns[0]?.role === 'system') {
+    turns[0] = { ...turns[0], content: turns[0].content + '\nCurrent response language: ' + language + '.' };
+  }
+  return turns;
+}
+
+export function createDevelopmentModel(env = process.env, fetcher = fetch) {
+  const gateway = createGateway({ env, fetcher });
+  const provider = env.AYU_DEV_LLM_PROVIDER || 'gemini';
+  const google = createGoogleFallback(gateway);
+  const googleEnabled = env.AYU_DEV_GOOGLE_SYNTHETIC === 'true' &&
+    env.GEMINI_FREE_TIER_CONFIRMED === 'true' && Boolean(env.GEMINI_API_KEY || env.GEMINI_API_KEY_TANN || env.GEMINI_API_KEY_MANN);
+  const port = Number(env.AYU_LOCAL_LLM_PORT || 8080);
+  const base = 'http://127.0.0.1:' + port + '/v1/';
+  const model = env.AYU_LOCAL_LLM_MODEL;
+  let latest;
+  const check = async (module) => {
+    if (provider === 'gemini' && googleEnabled) {
+      try { return (await discover('gemini', { env, fetcher, module })).some(id => googlePriority.includes(id)); }
+      catch { return false; }
+    }
+    if (provider === 'local' && model && Number.isInteger(port) && port >= 1024 && port <= 65535) {
+      try {
+        const response = await fetcher(base + 'models', { redirect: 'error', signal: AbortSignal.timeout(2000) });
+        if (response.ok && (await response.json()).data?.some(row => row.id === model)) return true;
+      } catch { /* unavailable */ }
+    }
+    if (provider === 'groq' && env.AYU_DEV_REMOTE_USE_CONFIRMED === 'true' && env.GROQ_FREE_TIER_CONFIRMED === 'true') {
+      const config = chatConfig(module, env);
+      if (config.provider === 'groq' && freeCandidates.groq.includes(config.model)) {
+        try { return (await discover('groq', { env, fetcher })).includes(config.model); } catch { /* unavailable */ }
+      }
+    }
+    return false;
+  };
+
+  return {
+    provider,
+    diagnostics: google.diagnostics,
+    async status() {
+      if (!latest || latest.until < Date.now()) {
+        latest = { until: Date.now() + 15000, value: Promise.all(['tann','mann'].map(check)) };
+      }
+      const [tann, mann] = await latest.value;
+      return { tann, mann, provider, remote: provider !== 'local',
+        model: provider === 'gemini' ? googlePriority[0] : provider === 'local' ? model : undefined };
+    },
+    async generate({ module, messages, signal, onDelta, preferredModel, evidenceIds = [] }) {
+      signal?.throwIfAborted();
+      if (provider === 'gemini') {
+        if (!googleEnabled) throw new ApiError(503, 'google_gate', 'Google generation is disabled. Confirm the configured key belongs to the intended Free project with billing disabled, then enable synthetic evaluation.');
+        // Recheck history and adult profile permission at the transport boundary; strip structured user wrappers.
+        const prepared = prepareHostedMessages(module, messages, {allowHostedUserInput:env.AYU_ALLOW_HOSTED_USER_INPUT==='true'&&env.NODE_ENV!=='production'});
+        // The conversation builder owns personality and rhythm. This transport adds
+        // only source obligations, so AyuMann does not inherit a clinical persona.
+        if (evidenceIds.length) prepared[0] = { ...prepared[0], content: prepared[0].content + '\nUse the supplied evidence only for claims it supports. Include supporting IDs in [ref:ID] format for this turn, even if a source appeared earlier. Follow the selected assistant’s conversational style.' };
+        const structured = module === 'tann' && evidenceIds.length > 0;
+        const responseSchema = structured ? {
+          type: 'object', properties: {
+            answer: { type:'string', description:'A warm, reassuring acknowledgment in plain everyday words, followed by 1–2 gentle specific narrowing questions rather than a checklist with no unexplained medical jargon, ending with a specific narrowing question or low-risk comfort check only where processing permission allows. Never use generic escalation offers.' },
+            citations: { type:'array', minItems:0, items:{ type:'string', enum:evidenceIds }, description:'Exact IDs of the supplied records supporting the answer.' },
+          }, required:['answer','citations'], additionalProperties:false,
+        } : undefined;
+        if (structured) prepared[0].content += '\nFor Gemini structured output, put the explanation in answer and all supporting record IDs in citations. Do not put citation markers inside answer. Both fields are required.';
+        const result = await google.generate({ module, messages: prepared, signal, preferredModel, responseSchema, onDelta: module === 'mann' ? onDelta : undefined });
+        if (!structured || !result.model.startsWith('gemini-')) return result;
+        let data;
+        try { data = JSON.parse(result.text); } catch { throw new ApiError(502, 'evidence_conflict', 'The model returned incomplete evidence metadata. The reply was discarded.'); }
+        if (typeof data.answer !== 'string' || !data.answer.trim() || !Array.isArray(data.citations)) {
+          throw new ApiError(502, 'evidence_conflict', 'The model returned invalid evidence metadata. The reply was discarded.');
+        }
+        return { ...result, text: data.answer + ' ' + [...new Set(data.citations.filter(id => evidenceIds.includes(id)))].map(id => '[ref:' + id + ']').join(' ') };
+      }
+      if (provider === 'groq') {
+        if (env.AYU_DEV_REMOTE_USE_CONFIRMED !== 'true' || chatConfig(module, env).provider !== 'groq') throw unavailable();
+        return gateway({ module, messages: localMessages(messages), signal });
+      }
+      if (provider !== 'local' || !model || !Number.isInteger(port) || port < 1024 || port > 65535) throw unavailable();
+      const deadline = AbortSignal.any([signal ?? new AbortController().signal, AbortSignal.timeout(60000)]);
+      let text = '';
+      let finish;
+      let done = false;
+      try {
+        const response = await fetcher(base + 'chat/completions', {
+          method: 'POST', redirect: 'error', signal: deadline,
+          headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+          body: JSON.stringify({ model, messages: localMessages(messages), stream: true, temperature: module === 'tann' ? 0.1 : 0.35,
+            max_tokens: 220, cache_prompt: false }),
+        });
+        if (response.status === 429) throw new ApiError(429, 'model_busy', 'The local model is busy. Try again shortly.');
+        if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('text/event-stream')) throw unavailable();
+        const decoder = new TextDecoder();
+        let pending = '';
+        for await (const bytes of response.body) {
+          pending += decoder.decode(bytes, { stream: true });
+          if (pending.length > 65536) throw unavailable();
+          const lines = pending.split('\n');
+          pending = lines.pop();
+          for (const line of lines) {
+            if (!line.startsWith('data:')) continue;
+            const data = line.slice(5).trim();
+            if (data === '[DONE]') { done = true; continue; }
+            const choice = JSON.parse(data).choices?.[0];
+            if (choice?.finish_reason) finish = choice.finish_reason;
+            if (typeof choice?.delta?.content === 'string') {
+              text += choice.delta.content;
+              if (text.length > 10000) throw unavailable();
+              onDelta?.(choice.delta.content);
+            }
+          }
+        }
+        if (!done || !text.trim() || !['stop','length'].includes(finish)) {
+          throw new ApiError(502, 'stream_interrupted', 'The model stream ended before a complete reply. The partial reply was discarded.');
+        }
+      } catch (error) {
+        if (error instanceof ApiError || signal?.aborted) throw error;
+        if (deadline.aborted) throw new ApiError(504, 'model_timeout', 'The local model timed out.');
+        throw unavailable();
+      }
+      return { text, provider: 'local', model, status: finish === 'length' ? 'truncated' : 'complete', usage: null };
+    },
+  };
+}

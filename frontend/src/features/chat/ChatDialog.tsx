@@ -1,0 +1,314 @@
+/** Shows messages, draft controls, profile selection and voice for the active assistant. */
+
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { ChevronDown, Plus } from 'lucide-react'
+import { PanelLeft, Image as FileImage, FileText, Square, Copy, Check } from '../../components/animate-ui/icons/AnimatedIcons'
+import { Upload } from '../../components/animate-ui/icons/upload'
+import { Mic } from '../../components/animate-ui/icons/mic'
+import { AudioLines } from '../../components/animate-ui/icons/audio-lines'
+import { Send } from '../../components/animate-ui/icons/send'
+import { AnimateIcon } from '@animate-ui/react/icons'
+import { motion, AnimatePresence, MotionConfig, useReducedMotion } from 'motion/react'
+import { ReplyText } from './ReplyText'
+import { Modal } from '../../components/Modal'
+import { modules, type Language, type Mode, type Module, type Persona, type Profile, type Settings } from '../../services/api'
+import type { LocalStatus } from '../../services/temporaryChatClient'
+import { VoiceStageBoundary } from '../speech/VoiceStageBoundary'
+import { ConversationVoice } from '../speech/ConversationVoice'
+import type { Conversation } from './useConversation'
+import { MessageSources } from './MessageSources'
+import { citedSources, cleanReplyText } from './reply-references'
+import {usePopoverDismiss} from '../../hooks/usePopoverDismiss'
+
+export function availableProfiles(profiles: Profile[], module: Module) {
+  return profiles.filter(profile => profile.kind === 'self' || (module === 'tann' && profile.authorization?.granted))
+}
+export function profileName(profile?: Profile) {
+  if (!profile) return 'Profile'
+  const name = profile.details.name
+  const label = name && !['unknown', 'not_applicable', 'prefer_not_to_say'].includes(name) ? name : undefined
+  return profile.kind === 'self' ? label ? label + ' (self)' : 'Self' : label || 'Family member'
+}
+const attachmentTypes = [
+  ['Image', FileImage], ['Document', FileText],
+] as const
+
+function MessageActions({ text }: { text: string }) {
+  const [status, setStatus] = useState('')
+  const [copied, setCopied] = useState(false)
+  async function copy() {
+    try { await navigator.clipboard.writeText(text); setCopied(true); setStatus('Reply copied.') }
+    catch { setStatus('Clipboard is unavailable. You can select and copy the reply text.') }
+  }
+  return <div className="message-actions flex items-center gap-[.15rem]">
+    <button className="icon-button compact" onClick={copy} aria-label="Copy reply" title="Copy reply">{copied ? <Check size={16} /> : <Copy size={16} />}</button>
+    <span role="status" className="sr-only">{status}</span>
+  </div>
+}
+
+export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocalTemporary, module, profiles, settings, conversation, online, onDismiss, onEnded, onUrgent, onProfile,
+  threads, onThread, local, voiceOpen, onVoice, persona, replyLanguage, onReplyLanguage, externalConsent = false, onExternalConsent }: {
+  onSaveTakeaway?:(text:string,sourceIds:string[])=>void; greetingName?:string;localTemporary?:boolean;onLocalTemporary?:(value:boolean)=>void;
+  module: Module; profiles: Profile[]; settings: Settings | null; conversation: Conversation; online: boolean;
+  onDismiss: () => void; onEnded: () => void; onUrgent: () => void; onProfile: () => void
+  threads?: Partial<Record<Module, Conversation>>; onThread?: (module: Module) => void
+  local?: LocalStatus; voiceOpen?: boolean; onVoice?: () => void; persona?: Persona
+  replyLanguage?: Language; onReplyLanguage?: (language: Language) => void
+  externalConsent?: boolean; onExternalConsent?: (enabled: boolean) => void
+}) {
+  const { session, draft, setDraft, turns, pending, submitted, partial, problem, expired, restartRequired, start, send, end, stopWaiting } = conversation
+  const actualModule = session?.module ?? module
+  const options = availableProfiles(profiles, actualModule)
+  const [selection, setSelection] = useState(options[0]?.id ?? '')
+  const [mode, setMode] = useState<Mode>('temporary')
+  const [savedContext, setSavedContext] = useState(false)
+  const [savedTakeawayIds,setSavedTakeawayIds]=useState<string[]>([])
+  const [attachments, setAttachments] = useState(false)
+  const attachmentRoot=useRef<HTMLDivElement>(null)
+  const [sidebar, setSidebar] = useState(() => matchMedia('(min-width: 900px)').matches)
+  const reduced = useReducedMotion()
+  const noMotion = reduced || Boolean(document.querySelector('[data-motion-off="true"]'))
+  const input = useRef<HTMLTextAreaElement>(null)
+  const composer = useRef<HTMLFormElement>(null)
+  const [multiline,setMultiline] = useState(false)
+  const [dictating, setDictating] = useState(false)
+  const [voiceStage, setVoiceStage] = useState<HTMLDivElement | null>(null)
+  const voiceActive = Boolean(voiceOpen && local?.voice.enabled)
+  const speechActive = dictating || voiceActive
+
+  const list = useRef<HTMLDivElement>(null)
+  const attachmentTrigger = useRef<HTMLButtonElement>(null)
+  usePopoverDismiss(attachments,attachmentRoot,()=>setAttachments(false),attachmentTrigger)
+  const hasContext = Boolean(settings?.memoryEnabled || settings?.[actualModule === 'tann' ? 'tannProfileEnabled' : 'mannProfileEnabled'])
+  const hasSwitch = session && session.module !== module
+  const activeProfile = options.find(option => option.id === session?.profileId)
+
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = list.current.scrollHeight
+  }, [turns.length, partial])
+
+  useEffect(() => {
+    const viewport = window.visualViewport
+    const dialog = list.current?.closest('dialog')
+    if (!viewport || !dialog) return
+    // Mobile keyboards can shrink the visible viewport without resizing the layout viewport.
+    const refresh = () => {
+      const keyboard = viewport.height + 60 < window.innerHeight
+      if (keyboard) {
+        dialog.style.setProperty('--chat-keyboard-height', viewport.height + 'px')
+        dialog.style.setProperty('--chat-keyboard-top', viewport.offsetTop + 'px')
+      } else {
+        dialog.style.removeProperty('--chat-keyboard-height')
+        dialog.style.removeProperty('--chat-keyboard-top')
+      }
+    }
+    viewport.addEventListener('resize', refresh)
+    viewport.addEventListener('scroll', refresh)
+    refresh()
+    return () => {
+      viewport.removeEventListener('resize', refresh)
+      viewport.removeEventListener('scroll', refresh)
+      dialog.style.removeProperty('--chat-keyboard-height')
+      dialog.style.removeProperty('--chat-keyboard-top')
+    }
+  }, [session])
+
+  useLayoutEffect(()=>{
+    const field=input.current, capsule=field?.closest<HTMLElement>('.input-capsule')
+    if(!field||!capsule)return
+    const refresh=()=>{
+      const css=getComputedStyle(field),canvas=document.createElement('canvas'),context=canvas.getContext('2d')
+      if(context)context.font=`${css.fontWeight} ${css.fontSize} ${css.fontFamily}`
+      const available=capsule.clientWidth-164
+      const width=context?.measureText(draft).width??0
+      setMultiline(draft.includes('\n')||width>available)
+      field.style.height='0px';field.style.height=Math.min(field.scrollHeight,160)+'px'
+    }
+    refresh();let width=capsule.clientWidth;const observer=new ResizeObserver(()=>{if(capsule.clientWidth!==width){width=capsule.clientWidth;refresh()}});observer.observe(capsule)
+    return()=>observer.disconnect()
+  },[draft,session,multiline,speechActive])
+  useLayoutEffect(()=>{
+    const dock=composer.current,panel=dock?.closest<HTMLElement>('.chat-main'),dialog=dock?.closest('dialog')
+    const header=dialog?.querySelector<HTMLElement>('.dialog-header'),toolbar=panel?.querySelector<HTMLElement>('.chat-toolbar')
+    if(!dock||!panel||!header)return
+    const refresh=()=>{panel.style.setProperty('--composer-dock-height',`${dock.offsetHeight}px`);panel.style.setProperty('--chat-top-padding',`${header.offsetHeight+(toolbar?.offsetHeight??0)+24}px`)}
+    refresh();const observer=new ResizeObserver(refresh);[dock,header,toolbar].forEach(node=>{if(node)observer.observe(node)})
+    return()=>observer.disconnect()
+  },[session,speechActive])
+
+  useEffect(() => {
+    const query = matchMedia('(max-width: 700px)')
+    const compact = () => { if (query.matches) setSidebar(false) }
+    query.addEventListener('change', compact)
+    return () => query.removeEventListener('change', compact)
+  }, [])
+  const close = () => { setDictating(false); if (voiceActive) onVoice?.(); onDismiss() }
+  async function submit(event?: FormEvent) {
+    event?.preventDefault()
+    if (online && !pending && (!local?.llm.remote || externalConsent)) await send(draft, hasContext && savedContext, externalConsent,
+      local ? replyLanguage : undefined)
+  }
+  async function switchProfile(id: string, nextModule = actualModule) {
+    if (pending) return
+    const nextMode = session?.mode ?? mode
+    if (await end()) { setSelection(id); await start(nextModule,id,nextMode) }
+  }
+
+  const subtitle = !local && session ? profileName(activeProfile) + (session.mode === 'temporary' ? ' · Temporary chat' : ' · Standard chat')
+    : actualModule === 'tann' ? 'Your health-information companion' : 'Your everyday conversation companion'
+  const titleBlock = <div className="chat-heading"><h2 aria-hidden="true">{modules[actualModule]}</h2><p>{subtitle}</p></div>
+  // Show the incoming empty row immediately; only a confirmed session becomes a retained thread.
+  const openingThread = pending==='start' && session ? [{session:{...session,id:'opening-thread'},turns:[],draft:'',createdAt:Number.MAX_SAFE_INTEGER}] : []
+  const visibleThreads = session ? [...openingThread,{session,turns,draft,createdAt:conversation.createdAt},...(conversation.history??[])]
+    .filter(thread=>thread.session.module===actualModule && thread.session.profileId===session.profileId && Date.parse(thread.session.expiresAt)>Date.now())
+    .sort((a,b)=>b.createdAt-a.createdAt) : []
+  return <Modal hideHeading={Boolean(session)} title={modules[actualModule]}
+    subtitle={subtitle}
+    headerStart={session ? <>
+      <button className="icon-button" aria-label="Toggle chat history" aria-expanded={sidebar} aria-controls="chat-sidebar"
+        onClick={() => setSidebar(!sidebar)}><PanelLeft size={20} /></button>
+      <AnimatePresence initial={false}>{!sidebar && <motion.div className="header-title" initial={{opacity:0,x:-6}} animate={{opacity:1,x:0}} exit={{opacity:0,x:-6}} transition={{duration:noMotion?0:.18}}>{titleBlock}</motion.div>}</AnimatePresence>
+    </> : undefined}
+    headerEnd={localTemporary!==undefined?<label className="switch-line local-temporary"><input type="checkbox" checked={localTemporary} disabled={!onLocalTemporary||Boolean(pending)} onChange={e=>onLocalTemporary?.(e.target.checked)}/>Temporary Chat</label>:undefined}
+    kind={session ? 'chat-dialog overflow-hidden chat-workspace' + (sidebar ? ' sidebar-open' : '') : ''} onClose={close}>
+    {!session ? <form className="dialog-body grid gap-4 min-w-0" onSubmit={e => {
+      e.preventDefault()
+      const id = options.find(option => option.id === selection)?.id ?? options[0]?.id
+      if (id && online) void start(module, id, mode)
+    }}>
+      {!local && <><label>Chat profile<select value={options.some(option => option.id === selection) ? selection : options[0]?.id ?? ''}
+        onChange={e => setSelection(e.target.value)} disabled={!options.length || !!pending}>
+        {options.map(option => <option key={option.id} value={option.id}>{profileName(option)}</option>)}
+      </select></label>
+      {!options.length && <p className="notice">Complete your self profile to start a conversation.</p>}
+      <label className="switch-line"><input type="checkbox" checked={mode === 'temporary'}
+        onChange={e => setMode(e.target.checked ? 'temporary' : 'normal')} /> Temporary chat</label>
+      <p className="hint">Temporary chats save no transcript, summary or new memory. Active sessions expire after 30 minutes.</p></>}
+      {problem && <p className="error" role="alert">{problem.message}</p>}
+      {!online && <p className="notice">You’re offline. Reconnect to start a chat.</p>}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 min-w-0">
+        <button className="primary" disabled={!online || !!pending || !options.length}>{pending ? 'Opening…' : 'Start chat'}</button>
+        {!local && <button type="button" className="text-button" onClick={onProfile}>Manage profiles</button>}
+      </div>
+    </form> : <MotionConfig reducedMotion={noMotion ? 'always' : 'user'}>
+      <div className="chat-layout flex min-h-0 relative" data-sidebar={sidebar} onKeyDown={event => {
+        if (event.key === 'Escape' && sidebar) { event.preventDefault(); event.stopPropagation(); setSidebar(false) }
+      }}>
+      <AnimatePresence initial={false}>
+        {sidebar && <motion.aside id="chat-sidebar" className="chat-sidebar overflow-hidden" aria-label="Chat history"
+          initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: 260 }} exit={{ opacity: 0, width: 0 }}
+          transition={noMotion ? {duration:0} : {type:'spring',stiffness:320,damping:32}}>
+          <div className="sidebar-content">
+            <div className="sidebar-heading flex items-start justify-between gap-2">
+              {titleBlock}
+              <button className="icon-button sidebar-toggle" aria-label="Collapse chat history" onClick={() => setSidebar(false)}><PanelLeft size={20} active /></button>
+            </div>
+          <button className="secondary new-chat" disabled={!!pending} onClick={() => { setDictating(false); if(voiceActive) onVoice?.(); void start(actualModule,session.profileId,session.mode,true) }}><Plus size={17} />New Chat</button>
+          <section><h3>{modules[actualModule]} Chats</h3>
+            {visibleThreads.map(thread =>
+              <button key={thread.session.id} className="thread-link relative isolate w-full items-start gap-[10px] px-3 py-2.5 rounded-xl border border-transparent text-left leading-[1.5]"
+                disabled={!!pending} aria-current={(openingThread.length?thread.session.id==='opening-thread':thread.session.id===session.id) ? 'true' : undefined}
+                onClick={()=>{setDictating(false);if(voiceActive)onVoice?.();conversation.resume(thread.session.id); if(matchMedia('(max-width:700px)').matches)setSidebar(false)}}>
+                <span>{thread.turns[0]?.text.slice(0,46)||(thread.session.id===session.id && pending==='send'?submitted.slice(0,46):'New chat')}<small>{localTemporary===false?'Saved locally':thread.session.mode==='temporary'?'Temporary':'Active'} · {localTemporary===false?'On this device':'In this tab'}</small></span>
+              </button>)}
+          </section>
+          <p className="sidebar-footnote">Your conversations stay in this tab until they end or expire.</p>
+          </div>
+        </motion.aside>}
+      </AnimatePresence>
+      {sidebar && <button className="sidebar-scrim" aria-label="Close chat history" onClick={() => setSidebar(false)} />}
+      <motion.div layout className="chat-main min-w-0 flex min-h-0 [background:#ffffff75]" transition={{duration:noMotion ? 0 : .22}}>
+      <div className="chat-toolbar gap-[.5rem] items-center flex-wrap">
+        {local?.preview&&<label className="preview-consent switch-line"><input type="checkbox" checked={externalConsent} disabled={Boolean(pending)} onChange={e=>onExternalConsent?.(e.target.checked)}/>Allow external processing</label>}
+        {options.length > 1 && !expired && <label className="inline-select flex items-center gap-[.2rem]">
+          <span className="sr-only">Change chat profile</span>
+          <select value={session.profileId} disabled={!!pending} onChange={e => {
+            void switchProfile(e.target.value)
+          }}>{options.map(option => <option key={option.id} value={option.id}>{profileName(option)}</option>)}</select>
+          <ChevronDown size={14} />
+        </label>}
+        {hasSwitch && !expired && <button className="text-button" disabled={!!pending} onClick={() => void switchProfile(availableProfiles(profiles,module)[0]?.id ?? session.profileId,module)}>Switch to {modules[module]}</button>}
+      </div>
+      <div className="chat-messages min-w-0 overflow-y-auto overscroll-contain" role="log" aria-label="Conversation" ref={list} tabIndex={0}>
+        {voiceActive ? <div className="voice-stage-slot" ref={setVoiceStage}/> : <>
+        {local?.preview&&!turns.length&&<p className="hint">This public demo sends messages to an AI provider. Use synthetic examples and avoid patient records or identifiers.</p>}
+        {local && !local.llm[module] && <p className="notice">Replies are temporarily unavailable. Urgent help is still available.</p>}
+        {!turns.length && <div className="chat-welcome p-[.25rem_0]">
+          <h3>{greetingName?(actualModule==='tann'?`What would you like to understand, ${greetingName}?`:`Hey ${greetingName}, what’s on your mind?`):actualModule === 'tann' ? 'What would you like to understand?' : 'What’s on your mind?'}</h3>
+          <p>{actualModule === 'tann' ? 'A little clarity for your health questions.' : 'There’s room for your everyday thoughts here.'}</p>
+          {local && <div className="chat-suggestions flex flex-wrap mt-[.85rem]">{(actualModule === 'tann'
+            ? ['Why do I feel tired and dizzy lately?', 'What warning signs matter in high fever?']
+            : ['Yaar aaj dimaag bohot heavy lag raha hai', 'I need to vent about something']).map(question =>
+            <button type="button" className="secondary" key={question} onClick={() => setDraft(question)}>{question}</button>)}</div>}
+        </div>}
+        {turns.map((turn,index) => <div className="chat-turn grid" key={turn.id}>
+          <div className="user-message justify-self-end"><span className="sr-only">You</span>{turn.text}</div>
+          <div className={'ayu-message group' + (turn.reply.status === 'safety_response' ? ' safety-message p-[.7rem_.9rem] rounded-[.625rem]' : '')}>
+            {turn.reply.status === 'safety_response' && <strong>Safety guidance</strong>}
+            {actualModule==='tann'&&onSaveTakeaway&&(index>=1||citedSources(turn.reply).length>0)&&turn.reply.status!=='safety_response'&&<button className="save-takeaway" type="button" disabled={savedTakeawayIds.includes(session.id+'-'+turn.id)} onClick={()=>{onSaveTakeaway(cleanReplyText(turn.reply.text),citedSources(turn.reply).map(s=>s.id));setSavedTakeawayIds(ids=>[...ids,session.id+'-'+turn.id])}}>{savedTakeawayIds.includes(session.id+'-'+turn.id)?'Takeaway saved':'Save takeaway'}</button>}
+            <ReplyText text={cleanReplyText(turn.reply.text)} immediate={turn.reply.status === 'safety_response' || turn.streamed} />
+            {turn.reply.status === 'truncated' && <small>The service returned a shortened reply.</small>}
+            {actualModule==='tann' && citedSources(turn.reply).length ? <MessageSources module={actualModule} reply={turn.reply} actions={<MessageActions text={cleanReplyText(turn.reply.text)}/>} /> : <MessageActions text={cleanReplyText(turn.reply.text)}/> }
+          </div>
+        </div>)}
+        {pending === 'send' && <div className="user-message justify-self-end pending-message">{submitted}</div>}
+        {pending === 'send' && !partial && <div className="ayu-message thinking-message inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl w-fit" role="status">
+          {actualModule === 'tann' ? 'Thinking' : 'Hmmmm'}<span className="thinking-dots inline-flex items-center gap-1.5" aria-hidden="true"><i /><i /><i /></span>
+        </div>}
+        {partial && <div className="ayu-message" aria-live="off">
+          {!pending && <strong>Incomplete reply</strong>}
+          {partial}
+        </div>}
+
+        </>}
+      </div>
+      <form ref={composer} className="chat-composer grid" onSubmit={e => void submit(e)} aria-label="Message composer">
+        {!online && <p className="notice" role="status">You’re offline. Your draft will stay here until you reconnect.</p>}
+        {problem && <div className="error" role="alert">{problem.message}
+          {problem.retry && online && draft.trim() && !pending && <button className="text-button" type="button" onClick={() => void submit()}>Retry</button>}
+        </div>}
+        {(expired || restartRequired) && <button className="secondary chat-restart justify-self-start" type="button" disabled={!!pending || (!online && !expired)}
+          onClick={() => { setSelection(session.profileId); setMode(session.mode); void end({ keepDraft: true }) }}>Start a new chat</button>}
+        {hasContext && !expired && <label className="switch-line context-setting">
+          <input type="checkbox" checked={savedContext} onChange={e => setSavedContext(e.target.checked)} /> Use eligible saved context
+        </label>}
+        {speechActive && local?.voice.enabled ? <VoiceStageBoundary onExit={()=>{setDictating(false);if(voiceActive)onVoice?.()}}><ConversationVoice capability={local.voice} module={actualModule} persona={persona ?? 'feminine'}
+          consent={externalConsent} setDraft={setDraft} draft={draft} turn={turns.at(-1)} pending={pending==='send'} compact={dictating} stage={voiceStage} onTranscript={text=>online&&(!local?.llm.remote||externalConsent)?send(text,hasContext&&savedContext,externalConsent,replyLanguage):Promise.resolve(false)}
+          onDone={()=>{setDictating(false);if(voiceActive){if(pending==='send')stopWaiting();onVoice?.()}}} /></VoiceStageBoundary> : <>
+        <div className="composer-actions input-capsule" data-multiline={multiline}>
+          <div ref={attachmentRoot} className="attachment-control relative" onKeyDown={event => {
+            if (event.key === 'Escape' && attachments) {
+              event.preventDefault(); event.stopPropagation(); setAttachments(false); attachmentTrigger.current?.focus()
+            }
+          }}>
+            <AnimateIcon asChild animateOnHover><button type="button" ref={attachmentTrigger} className="icon-button" title="Attachment options" aria-label="Attachment options"
+              aria-expanded={attachments} aria-controls="attachment-options" onClick={() => setAttachments(!attachments)}><Upload size={20} animateOnHover /></button></AnimateIcon>
+            {attachments && <div className="attachment-menu absolute z-2 left-0 bottom-[calc(100%_+_.25rem)] [background:var(--sheet)] [box-shadow:0_8px_30px_#15303c2e]" id="attachment-options">
+              {attachmentTypes.map(([label, Icon]) => <div key={label}><Icon size={16} />{label}</div>)}
+              <small>File uploads are coming soon.</small>
+            </div>}
+          </div>
+          <div className="composer-center flex-[1] min-w-0"><label className="sr-only" htmlFor="chat-draft">Message</label>
+            <textarea ref={input} id="chat-draft" value={draft} onChange={e=>setDraft(e.target.value)} maxLength={2000} placeholder="Write a message…" rows={1}
+              onKeyDown={e=>{if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing){e.preventDefault();void submit()}}}/>
+          </div>
+          <AnimateIcon asChild animateOnHover animation="wiggle"><button type="button" className="icon-button composer-mic" disabled={!!pending || expired || !local?.voice.enabled || !local.voice.stt || (!externalConsent && !local.voice.localStt)}
+            aria-label={local?.voice.enabled ? 'Dictate message' : 'Dictation, coming soon'} title="Dictate message" onClick={()=>setDictating(true)}><Mic size={18} animateOnHover animation="wiggle"/></button></AnimateIcon>
+          <AnimateIcon asChild animateOnHover><button className="composer-primary" type="button"
+            aria-label={pending === 'send' ? 'Stop response' : draft.trim() ? 'Send message' : 'Voice chat'}
+            disabled={pending === 'send' ? false : draft.trim() ? !online || expired || restartRequired || !!pending || Boolean(local?.llm.remote && !externalConsent) : !local?.voice.enabled || !onVoice || expired || !!pending}
+            onClick={event=>{event.preventDefault();if(pending==='send')stopWaiting();else if(draft.trim())void submit();else onVoice?.()}}>
+            <AnimatePresence mode="wait" initial={false}><motion.span key={pending==='send'?'stop':draft.trim()?'send':'voice'}
+              initial={{opacity:0,scale:.8}} animate={{opacity:1,scale:1}} exit={{opacity:0,scale:.8}} transition={{duration:noMotion?0:.16}}>
+              {pending==='send'?<Square size={18}/>:draft.trim()?<Send size={19} animateOnHover/>:<AudioLines size={19} animateOnHover/>}
+            </motion.span></AnimatePresence>
+          </button></AnimateIcon>
+        </div>
+        </>}
+        {local && <small className="composer-note">Educational guidance only · Avoid sharing personal IDs or medical records.</small>}
+        {!local && <small className="composer-note">Voice and dictation are coming soon.</small>}
+      </form>
+      </motion.div></div>
+    </MotionConfig>}
+  </Modal>
+}

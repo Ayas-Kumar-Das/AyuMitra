@@ -1,0 +1,18 @@
+// Prints manual diagnostics for the AyuMann appearance control on the local website.
+import { chromium } from '@playwright/test'
+const browser=await chromium.launch({channel:'chrome'})
+const page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'})
+await page.goto('http://localhost:5173/ayumann')
+await page.locator('[data-phase="resting"]').waitFor()
+const head = page.getByRole('button',{name:/change ayu appearance/i})
+console.log(await head.boundingBox())
+await head.hover()
+console.log('after hover',await head.getAttribute('aria-expanded'), await page.locator('.avatar-choice').isVisible())
+await page.waitForTimeout(300)
+console.log('after wait',await head.getAttribute('aria-expanded'))
+const b=page.locator('.avatar-choice')
+const box=await b.boundingBox()
+console.log(box,await page.evaluate(([x,y])=>document.elementFromPoint(x,y).outerHTML,[box.x+box.width/2,box.y+box.height/2]))
+await b.click({timeout:3000}).catch(error=>console.log(error.message))
+console.log(await page.locator('.avatar-box').getAttribute('data-persona'))
+await browser.close()

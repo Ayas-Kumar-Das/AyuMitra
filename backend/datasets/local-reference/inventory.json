@@ -1,0 +1,157 @@
+[
+  {
+    "id": "cdc-common-cold-antibiotics",
+    "module": "tann",
+    "title": "Preventing and Managing the Common Cold",
+    "publisher": "Centers for Disease Control and Prevention",
+    "url": "https://www.cdc.gov/common-cold/media/pdfs/Common-Cold-FS-508.pdf",
+    "section": "Page 1 · Treatment",
+    "rights": "Project-authored factual paraphrase of CDC public guidance",
+    "file": "cold-antibiotics.txt",
+    "terms": "common cold antibiotic antibiotics viral virus",
+    "requires": [
+      "antibiotic",
+      "antibiotics"
+    ],
+    "permissions": {
+      "localDiscovery": true,
+      "localExtraction": true,
+      "localSearch": true,
+      "localContext": true,
+      "hostedEmbedding": true,
+      "hostedGeneration": "google-synthetic",
+      "developerCitationDisplay": true,
+      "publicCitationDisplay": false,
+      "textSha256": "32609d1fd013fc29274bfca222c5beb45b814c9a497280239773c8fbf526eadd"
+    }
+  },
+  {
+    "id": "cdc-common-cold-symptoms",
+    "module": "tann",
+    "title": "Preventing and Managing the Common Cold",
+    "publisher": "Centers for Disease Control and Prevention",
+    "url": "https://www.cdc.gov/common-cold/media/pdfs/Common-Cold-FS-508.pdf",
+    "section": "Page 1 · Symptoms",
+    "rights": "Project-authored factual paraphrase of CDC public guidance",
+    "file": "cold-symptoms.txt",
+    "terms": "common cold symptoms cough congestion runny nose sore throat sneezing",
+    "permissions": {
+      "localDiscovery": true,
+      "localExtraction": true,
+      "localSearch": true,
+      "localContext": true,
+      "hostedEmbedding": true,
+      "hostedGeneration": "google-synthetic",
+      "developerCitationDisplay": true,
+      "publicCitationDisplay": false,
+      "textSha256": "0ff20e9b2d341c73bd01c707989c23407059dfe08c0f86cf0e82d71d7ea8b6d5"
+    }
+  },
+  {
+    "id": "nimh-mental-health-self-care",
+    "module": "mann",
+    "title": "Caring for Your Mental Health",
+    "publisher": "National Institute of Mental Health",
+    "url": "https://www.nimh.nih.gov/health/topics/caring-for-your-mental-health",
+    "section": "Self-care tips",
+    "rights": "Project-authored factual paraphrase of NIMH public guidance",
+    "file": "mental-health-self-care.txt",
+    "terms": "mental health self care social connection exercise stress sleep well-being",
+    "permissions": {
+      "localDiscovery": true,
+      "localExtraction": true,
+      "localSearch": true,
+      "localContext": true,
+      "hostedEmbedding": true,
+      "hostedGeneration": "google-synthetic",
+      "developerCitationDisplay": true,
+      "publicCitationDisplay": false,
+      "textSha256": "f900586186db147d1cbac79141543ebcf1f6e541b23c5a4eb5786845179bcb26"
+    }
+  },
+  {
+    "id": "icmr-diabetes-author-note",
+    "module": "tann",
+    "title": "ICMR Guidelines for Management of Type 2 Diabetes",
+    "publisher": "Indian Council of Medical Research (ICMR)",
+    "url": "https://www.icmr.gov.in/icmrobject/custom_data/pdf/resource-guidelines/ICMR_GuidelinesType2diabetes2018_0.pdf",
+    "section": "PDF page 12 · Types of diabetes",
+    "page": 12,
+    "rights": "Project-authored glossary note stating general medical facts in original wording. No third-party passage text.",
+    "file": "insulin-resistance.txt",
+    "terms": "icmr type 2 diabetes insulin resistance blood sugar glucose definition",
+    "requires": [
+      "diabetes",
+      "insulin"
+    ],
+    "permissions": {
+      "localDiscovery": true,
+      "localExtraction": true,
+      "localSearch": true,
+      "localContext": true,
+      "hostedEmbedding": true,
+      "hostedGeneration": "google-synthetic",
+      "developerCitationDisplay": true,
+      "publicCitationDisplay": false,
+      "textSha256": "86e992b2bcdd8dc4c35086b40b6e969b6ea6c2736c9e37f239f387f67ba4dd2a"
+    }
+  },
+  {
+    "id": "nhs-ovulation-discharge",
+    "file": "ovulation-discharge.txt",
+    "title": "Vaginal discharge",
+    "publisher": "NHS",
+    "url": "https://www.nhs.uk/symptoms/vaginal-discharge/",
+    "section": "Normal discharge and reasons for evaluation",
+    "terms": "vaginal discharge ovulation cervical mucus white normal infection signs itching smell colour pain warning",
+    "requires": [
+      "discharge",
+      "ovulation",
+      "mucus",
+      "cervical"
+    ],
+    "module": "tann",
+    "rights": "Project-authored factual paraphrase of public health education. Original wording; no patient data. Reviewed 2026-11-19.",
+    "permissions": {
+      "localDiscovery": true,
+      "localExtraction": true,
+      "localSearch": true,
+      "localContext": true,
+      "hostedEmbedding": false,
+      "hostedGeneration": "google-synthetic",
+      "developerCitationDisplay": true,
+      "publicCitationDisplay": false,
+      "textSha256": "a44d8ffb83a3e8ca93cb972712ca8e0f117170ee62ebd1cf6e511baa4429106e"
+    }
+  },
+  {
+    "id": "asrm-ovulation-hormones",
+    "file": "ovulation-hormones.txt",
+    "title": "Optimizing natural fertility: a committee opinion (2022)",
+    "publisher": "American Society for Reproductive Medicine",
+    "url": "https://integration.asrm.org/practice-guidance/practice-committee-documents/optimizing-natural-fertility-a-committee-opinion-2021/",
+    "section": "Fertility-awareness methods",
+    "terms": "ovulation cervical mucus discharge estrogen oestrogen hormone hormonal changes",
+    "requires": [
+      "ovulation",
+      "mucus",
+      "cervical",
+      "estrogen",
+      "oestrogen",
+      "hormones"
+    ],
+    "module": "tann",
+    "rights": "Project-authored factual paraphrase of public health education. Original wording; no patient data. Reviewed 2026-11-19.",
+    "permissions": {
+      "localDiscovery": true,
+      "localExtraction": true,
+      "localSearch": true,
+      "localContext": true,
+      "hostedEmbedding": false,
+      "hostedGeneration": "google-synthetic",
+      "developerCitationDisplay": true,
+      "publicCitationDisplay": false,
+      "textSha256": "01096ca278d1a36361bf31f12356f11a1771fbee5ba25d619a5c47da067547ca"
+    }
+  }
+]

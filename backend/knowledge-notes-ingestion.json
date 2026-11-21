@@ -1,0 +1,70 @@
+[
+  {
+    "id": "cdc-common-cold-antibiotics",
+    "status": "unchanged",
+    "pages": 0,
+    "selectedPages": 0,
+    "indexedPages": [],
+    "passages": 1,
+    "textBytes": 193,
+    "duplicates": 0,
+    "failures": []
+  },
+  {
+    "id": "cdc-common-cold-symptoms",
+    "status": "unchanged",
+    "pages": 0,
+    "selectedPages": 0,
+    "indexedPages": [],
+    "passages": 1,
+    "textBytes": 220,
+    "duplicates": 0,
+    "failures": []
+  },
+  {
+    "id": "nimh-mental-health-self-care",
+    "status": "unchanged",
+    "pages": 0,
+    "selectedPages": 0,
+    "indexedPages": [],
+    "passages": 1,
+    "textBytes": 319,
+    "duplicates": 0,
+    "failures": []
+  },
+  {
+    "id": "icmr-diabetes-author-note",
+    "status": "unchanged",
+    "pages": 0,
+    "selectedPages": 0,
+    "indexedPages": [
+      12
+    ],
+    "passages": 1,
+    "textBytes": 209,
+    "duplicates": 0,
+    "failures": []
+  },
+  {
+    "id": "nhs-ovulation-discharge",
+    "status": "indexed",
+    "pages": 0,
+    "selectedPages": 0,
+    "indexedPages": [],
+    "passages": 1,
+    "textBytes": 567,
+    "duplicates": 0,
+    "failures": []
+  },
+  {
+    "id": "asrm-ovulation-hormones",
+    "status": "indexed",
+    "pages": 0,
+    "selectedPages": 0,
+    "indexedPages": [],
+    "passages": 1,
+    "textBytes": 331,
+    "duplicates": 0,
+    "failures": []
+  }
+]

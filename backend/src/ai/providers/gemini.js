@@ -1,0 +1,53 @@
+/** Formats Gemini requests for basic text and development chat, including streamed replies. */
+
+import { readAISetting, requestProvider } from '../provider-request.js';
+import { readGoogleStream } from '../google-stream.js';
+
+export async function generateWithGemini(prompt) {
+  const model = readAISetting('GEMINI_MODEL').replace(/^models\//, '');
+  const key = readAISetting('GEMINI_API_KEY');
+  const result = await requestProvider(
+    'Gemini',
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    { 'x-goog-api-key': key },
+    { contents: [{ role: 'user', parts: [{ text: prompt }] }] },
+  );
+  return result?.candidates?.[0]?.content?.parts
+    ?.filter((part) => !part.thought && typeof part.text === 'string')
+    .map((part) => part.text)
+    .join('');
+}
+
+export async function generateChatWithGemini({ module, model, messages, outputTokens, call, openStream, onDelta, responseSchema }) {
+  const [system, ...turns] = messages;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:`;
+  // Hosted Gemma 4 accepts systemInstruction and MINIMAL/HIGH thinking levels.
+  const generationConfig = { temperature: module === 'mann' ? 0.9 : 0.35, topP: module === 'mann' ? 0.95 : 0.85, maxOutputTokens: module === 'mann' ? Math.min(outputTokens, 360) : outputTokens, thinkingConfig: { thinkingLevel: 'MINIMAL' } };
+  // Constrain citation metadata on supported Gemini models. Keep the existing Gemma transport unchanged.
+  if (responseSchema && model.startsWith('gemini-')) {
+    generationConfig.responseMimeType = 'application/json';
+    generationConfig.responseJsonSchema = responseSchema;
+  }
+  const payload = {
+      systemInstruction: { parts: [{ text: system.content }] },
+      contents: turns.map(({ role, content }) => ({
+        role: role === 'assistant' ? 'model' : 'user', parts: [{ text: content }],
+      })),
+      generationConfig,
+  };
+  if (openStream) return readGoogleStream(await openStream(endpoint + 'streamGenerateContent?alt=sse', payload), onDelta);
+  const value = await call(endpoint + 'generateContent', payload);
+  const candidate = value?.candidates?.[0];
+  const parts = candidate?.content?.parts;
+  return {
+    text: Array.isArray(parts) ? parts.filter(part => !part?.thought && typeof part?.text === 'string')
+      .map(part => part.text).join('') : undefined,
+    status: { STOP: 'complete', MAX_TOKENS: 'truncated' }[candidate?.finishReason],
+    usage: value?.usageMetadata ? {
+      input: value.usageMetadata.promptTokenCount,
+      output: value.usageMetadata.candidatesTokenCount,
+      total: value.usageMetadata.totalTokenCount,
+    } : null,
+  };
+}
+

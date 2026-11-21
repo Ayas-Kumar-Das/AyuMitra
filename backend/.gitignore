@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.neon
+.ayu-knowledge.sqlite*
+knowledge-ingestion.json

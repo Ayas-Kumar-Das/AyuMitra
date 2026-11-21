@@ -1,0 +1,105 @@
+[
+  {
+    "id": "icmr-d2dfa8e147e9f047bf11", "manifest": "icmr", "module": "tann", "topic": "Type 2 diabetes", "date": "2018", "language": "en",
+    "rights": "ICMR website reproduction policy, with exact attribution and local display only. Clinical currency and cloud processing require separate review.",
+    "policyUrl": "https://www.icmr.gov.in/copyright-policy",
+    "extract": [
+      {"page": 10, "section": "1.1 Definition", "start": "Diabetes mellitus is a syndrome", "end": "1.2 Epidemiology", "terms": "diabetes hyperglycaemia glucose insulin definition high blood sugar"},
+      {"page": 12, "section": "1.3 Types of diabetes", "start": "Type 2 diabetes is a metabolic", "end": "Figure 1.1:", "terms": "type 2 diabetes insulin resistance definition high blood sugar"},
+      {"page": 13, "section": "1.6 Diabetes Education", "start": "Diabetes education means", "pageEndAllowed": true, "terms": "diabetes education self management patient education"},
+      {"page": 14, "section": "1.7 Prevention of Diabetes", "start": "There is an urgent need", "end": "Figure 1.2:", "terms": "diabetes prevention risk lifestyle"}
+    ]
+  },
+  {
+    "id": "clinical-645026e45063f99be03f", "manifest": "clinical-resources", "module": "tann", "topic": "Child nutrition", "date": "2023", "language": "en",
+    "rights": "CC BY-NC-SA 3.0 IGO, WHO copyright page 4. Exact extracts for noncommercial local testing only.",
+    "policyUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/igo/",
+    "extract": [
+      {"page": 31, "section": "1.3 Target audience", "start": "This document is intended for a wide audience", "end": "1.4 Definitions", "terms": "child nutrition malnutrition wasting oedema target audience guideline"},
+      {"page": 12, "section": "Executive summary · Introduction", "start": "Over 45.4 million", "pageEndAllowed": true, "terms": "child under five wasting malnutrition prevalence nutritional oedema"}
+    ]
+  },
+  {
+    "id": "who-mhgap-2023-anxiety", "file": "medical-knowledge/raw/who-mhgap-2023/mhGAP.pdf", "module": "mann",
+    "title": "Mental Health Gap Action Programme (mhGAP) guideline", "publisher": "World Health Organization",
+    "url": "https://www.who.int/publications/i/item/9789240084278", "topic": "Anxiety reference", "date": "2023", "language": "en",
+    "sha256": "90f1220536d6323b8d8493090a567be137ef042bc76bffc7fd391ba47cbd005b",
+    "rights": "CC BY-NC-SA 3.0 IGO. Exact extracts for noncommercial local testing only.",
+    "policyUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/igo/",
+    "extract": [
+      {"page": 52, "section": "3.2 Anxiety · ANX2", "start": "ANX2.", "end": "Implementation considerations", "terms": "anxiety structured psychological treatment cognitive behavioural therapy problem solving"},
+      {"page": 55, "section": "3.2 Anxiety · ANX4", "start": "ANX4.", "end": "Implementation considerations", "terms": "anxiety stress management relaxation mindfulness"}
+    ]
+  },
+  {
+    "id": "clinical-a75cc2c922a2f1c0c8ba",
+    "manifest": "clinical-resources",
+    "module": "tann",
+    "topic": "Complementary feeding",
+    "requiresConcepts": ["complementaryFeeding"],
+    "date": "2023",
+    "language": "en",
+    "hosted": false,
+    "rights": "CC BY-NC-SA 3.0 IGO stated in the archived WHO PDF. Attributed prose excerpts for noncommercial offline evaluation only. Hosted processing and commercial deployment are disabled.",
+    "policyUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/igo/",
+    "extract": [
+      {
+        "page": 17,
+        "section": "1.1 Background",
+        "start": "Complementary feeding – defined",
+        "end": "This is a developmental period",
+        "terms": "complementary feeding solid foods introduction child nutrition infants definition population age"
+      }
+    ]
+  },
+  {
+    "id": "clinical-e146b714c0a394a860c2",
+    "manifest": "clinical-resources",
+    "module": "tann",
+    "topic": "Infertility definitions",
+    "requiresConcepts": ["infertility"],
+    "date": "2025",
+    "language": "en",
+    "hosted": false,
+    "rights": "CC BY-NC-SA 3.0 IGO stated in the archived WHO PDF. Attributed prose excerpts for noncommercial offline evaluation only. Hosted processing and commercial deployment are disabled.",
+    "policyUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/igo/",
+    "extract": [
+      {
+        "page": 25,
+        "section": "1.1 Epidemiology and global burden of infertility",
+        "start": "Infertility is a disease",
+        "end": "Individuals and couples have the right",
+        "terms": "infertility definition primary secondary reproductive health pregnancy what means"
+      }
+    ]
+  },
+  {
+    "id": "clinical-f4cbef197fdf40d33e1c",
+    "manifest": "clinical-resources",
+    "module": "tann",
+    "topic": "Postnatal care scope",
+    "requiresConcepts": ["postnatal"],
+    "date": "2022",
+    "language": "en",
+    "hosted": false,
+    "rights": "CC BY-NC-SA 3.0 IGO stated in the archived WHO PDF. Attributed prose excerpts for noncommercial offline evaluation only. Hosted processing and commercial deployment are disabled.",
+    "policyUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/igo/",
+    "extract": [
+      {
+        "page": 8,
+        "section": "Executive summary · Introduction",
+        "start": "The postnatal period, defined here",
+        "end": "Yet, during this period",
+        "terms": "postnatal period postpartum after childbirth care six weeks duration definition"
+      },
+      {
+        "page": 19,
+        "section": "1.3 Scope of the guideline",
+        "start": "This guideline is relevant",
+        "end": "Some women and their newborns",
+        "terms": "postnatal care audience scope eligibility population maternal newborn postpartum"
+      }
+    ]
+  },
+  {"id": "icmr-c73123158c6ceb9ed8e9", "manifest": "icmr", "module": "tann", "topic": "Candida auris advisory background", "date": "2017", "language": "en", "hosted": false, "rights": "ICMR official site reproduction policy. Reviewed attributed background prose for local use only.", "policyUrl": "https://www.icmr.gov.in/copyright-policy", "extract": [{"page": 1, "section": "Background", "start": "Background:", "end": "Identification and susceptibility testing", "terms": "candida auris advisory background yeast hospital infection epidemiology"}]}
+]

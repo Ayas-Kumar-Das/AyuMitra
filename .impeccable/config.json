@@ -1,0 +1,41 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "createdAt": "2026-11-17T19:33:08.223Z",
+        "reason": "Codex: Arial appears only in the existing header wordmark; the approved landing composition and brand typography are preserved."
+      },
+      {
+        "rule": "oversized-h1",
+        "value": "*",
+        "files": [
+          "work/updated-overview/overview.html"
+        ],
+        "createdAt": "2026-11-19T17:39:19.286Z",
+        "reason": "Codex reviewed the rendered six-page A4 PDF: 24pt document section titles are intentional print headings with ample remaining page content; this source is a PDF layout, not a website hero."
+      },
+      {
+        "rule": "oversized-h1",
+        "value": "*",
+        "files": [
+          "work/handoff/interview.html"
+        ],
+        "createdAt": "2026-11-19T21:49:41.328Z",
+        "reason": "Agent reviewed: fixed A4 print master for requested 8-page PDF, with 27pt page titles; all pages visually reviewed and measured with zero overflow. Viewport hero sizing rule does not apply to this print artifact."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "work/tailwind-migration/comparison.html"
+        ],
+        "createdAt": "2026-11-20T17:13:27.236Z",
+        "reason": "Codex review: this file is a generated before-and-after screenshot verification gallery, not an application surface; its compact repeated labels intentionally prioritize the captured screenshots."
+      }
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+/* Browser normalization, existing tokens and accessibility preferences. */
+@layer base {
+:root {
+  @apply [font-family:'Segoe_UI',_system-ui,_sans-serif] [color:#07456a] [background:#f5ecdf] [color-scheme:light];
+  @apply [font-synthesis:none];
+  -webkit-font-smoothing: antialiased;
+  --ink: #02456d;
+  --ink-deep: #092e45;
+  --muted: #456478;
+  --paper: #f6eee1;
+  --sheet: #fffaf2;
+  --line: #c4c7be;
+  --danger: #8d2e28;
+  --danger-wash: #fbebe2;
+  --accent: #00547b;
+  --header: 5rem;
+  --press: 130ms;
+  --popover: 180ms;
+  --overlay: 240ms;
+  --exit: 175ms;
+  --out: cubic-bezier(0.32, 0.72, 0, 1);
+  --in: cubic-bezier(0.55, 0, 1, 0.45);
+}
+
+*, *::before, *::after { @apply [box-sizing:border-box]; }
+body { @apply m-0 min-w-[280px]; }
+body:has(dialog[open]) { @apply overflow-hidden; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button, input, select, textarea { @apply [font:inherit] [color:inherit]; }
+button { @apply cursor-pointer; }
+button:disabled { @apply [cursor:default]; }
+a { @apply [color:inherit] [text-underline-offset:.2em]; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+  @apply [outline:2px_solid_var(--accent)] [outline-offset:4px];
+}
+::selection { @apply [background:#cde2e5] text-ayu-deep; }
+:root { scrollbar-color: #8c9da4 var(--paper); }
+[hidden] { @apply hidden!; }
+
+.sr-only, .skip-link:not(:focus) {
+  @apply absolute w-[1px] h-[1px] p-0 m-[-1px] [clip-path:inset(50%)] overflow-hidden whitespace-nowrap;
+}
+.skip-link:focus {
+  @apply fixed z-20 top-[.5rem] left-[.5rem] [background:var(--sheet)] p-[.75rem_1rem];
+}
+.offline-banner {
+  transform: translateX(-50%);
+}
+.local-mode-indicator { @apply text-ayu-ink text-[.8rem] p-[.25rem_.65rem]; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; @apply [scroll-behavior:auto]!; }
+}
+[data-motion-off='true'] *, [data-motion-off='true'] *::before, [data-motion-off='true'] *::after {
+  animation-duration: .001ms !important;
+  transition-duration: .001ms !important;
+  @apply [scroll-behavior:auto]!;
+}
+
+}

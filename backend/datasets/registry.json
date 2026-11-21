@@ -1,0 +1,1160 @@
+{
+  "schemaVersion": 1,
+  "localClinicalSearchPolicy": {
+    "scope": "Noncommercial offline indexing for publication-verified WHO and NHM reuse notices, CDC public-domain MMWR material subject to third-party exceptions, and official ICMR-hosted clinical guidelines without contrary rights notices.",
+    "clinicalRightsPath": "datasets/medical-knowledge/processed/clinical-resources/rights-report.json",
+    "icmrPolicyUrl": "https://www.icmr.gov.in/copyright-policy",
+    "hostedEligible": false,
+    "pageReview": "Layout, text-layer and integrity outcomes are reported per publication in KNOWLEDGE_INVENTORY.json."
+  },
+  "reference": "AyuMitra Dataset & API Master Directory",
+  "datasets": [
+    {
+      "id": "ayu-local-curated-reference-notes",
+      "name": "Ayu local reference notes",
+      "category": "medical-knowledge",
+      "source": "CDC Preventing and Managing the Common Cold; NIMH Caring for Your Mental Health; factual glossary referencing ICMR Type 2 Diabetes Guidelines",
+      "type": "Project-authored text and provenance inventory",
+      "integrationMethod": "Persistent SQLite FTS5, concept matching and cached Gemini Embedding 2",
+      "integrationStatus": "active in anonymous local conversation mode",
+      "functionalStatus": "indexed_local_retrieval",
+      "path": "datasets/local-reference/inventory.json",
+      "localDirectory": "datasets/local-reference",
+      "notes": "Four original factual notes eligible for fixed hosted tests. Reviewed PDF excerpts from other records are stored separately for offline retrieval only."
+    },
+    {
+      "id": "ayumann-assessment-tools",
+      "name": "AyuMann Standardized Mental Health Screening and Well-Being References",
+      "category": "mental-health",
+      "source": "WHO, NIMH and OHSU / SBIRT Oregon local PDFs, with official source links",
+      "type": "PDF and webpage metadata",
+      "integrationMethod": "offline files and external reference links",
+      "integrationStatus": "local_reference_prepared",
+      "functionalStatus": "not_implemented",
+      "archivePath": "datasets/medical-knowledge/raw/assessment-tools/AyuMann_Mental_Health_Assessment_Tools.zip",
+      "archiveBytes": 5689566,
+      "archiveSha256": "246c58491c65b95d4024fc12f870db9ad6d101e58c4df20cb8ec1e341fc04606",
+      "pdfCount": 13,
+      "pdfPages": 66,
+      "publisherDistribution": {
+        "National Institute of Mental Health": 8,
+        "OHSU / SBIRT Oregon": 3,
+        "World Health Organization": 2
+      },
+      "localLanguages": [
+        "English",
+        "Hindi with English prompts"
+      ],
+      "instrumentIds": [
+        "phq2",
+        "phq9",
+        "gad2",
+        "gad7",
+        "phq9-teens",
+        "pss10",
+        "who5",
+        "audit",
+        "asq"
+      ],
+      "missingExpectedPdfs": [],
+      "licenseVerification": "Publication-specific rights. WHO-5 is CC BY-NC-SA 3.0 IGO. WHO AUDIT has a separate noncommercial reuse notice. PSS permissions and edition-specific GAD and GLAD-PC rights require review.",
+      "clinicalReviewStatus": "requires_clinical_review",
+      "validationStatus": "13 unique PDFs totaling 66 pages opened and passed archive checks. Review notes and online access limits are recorded.",
+      "manifestPath": "datasets/mental-health/processed/assessment-tools/manifest.json",
+      "instrumentRegistryPath": "datasets/mental-health/processed/assessment-tools/instrument-registry.json",
+      "webReferenceRegistryPath": "datasets/mental-health/processed/assessment-tools/web-reference-registry.json",
+      "clinicalSafetyNotesPath": "datasets/mental-health/processed/assessment-tools/clinical-safety-notes.md",
+      "segment": "AyuMann",
+      "usePolicy": {
+        "localReferenceOnly": true,
+        "conversationalRagEligible": false,
+        "hostedAiEligible": false
+      },
+      "licensingMatrixPath": "datasets/mental-health/processed/assessment-tools/licensing-matrix.json",
+      "validationReportPath": "datasets/mental-health/processed/assessment-tools/validation-report.json",
+      "coverageReportPath": "datasets/mental-health/processed/assessment-tools/coverage-report.json"
+    },
+    {
+      "id": "clinical-sexual-reproductive-maternal-health",
+      "name": "AyuMitra Sexual, Reproductive and Maternal Health Clinical References",
+      "category": "medical-knowledge",
+      "source": "Local clinical-resources archive. Official publication sources are recorded per document.",
+      "publishers": [
+        "Ministry of Health and Family Welfare, Government of India",
+        "World Health Organization",
+        "World Health Organization and Johns Hopkins Center for Communication Programs",
+        "National Institute for Health and Care Excellence",
+        "Centers for Disease Control and Prevention",
+        "European Association of Urology",
+        "Monash University"
+      ],
+      "type": "PDF",
+      "integrationMethod": "offline files and SQLite retrieval for approved excerpts",
+      "integrationStatus": "partially indexed for offline evaluation on infertility definitions and postnatal scope",
+      "knowledgeSourceIds": [
+        "clinical-e146b714c0a394a860c2",
+        "clinical-f4cbef197fdf40d33e1c"
+      ],
+      "licenseVerification": "Publication-specific rights recorded. WHO, NICE, EAU, national and partner terms differ. Future application permissions require document-level review.",
+      "archivePath": "datasets/medical-knowledge/raw/clinical-resources/AyuMitra_Clinical_Resources.zip",
+      "archiveSha256": "9b69e30637424d6e5a5ab51996c76bbb92209cc95ae9b3c010b37ff74556daf9",
+      "documentCount": 40,
+      "pdfEntries": 42,
+      "languages": [
+        "English",
+        "Hindi"
+      ],
+      "coverage": "Pregnancy and postnatal care, menstruation, fertility, contraception, STIs and HIV, sexual dysfunction, reproductive safety, and adolescent health.",
+      "validationStatus": "All 42 PDF entries passed ZIP integrity checks. All 40 distinct PDFs opened. Page extent and visual review flags are recorded.",
+      "metadataPath": "datasets/medical-knowledge/processed/clinical-resources"
+    },
+    {
+      "id": "clinical-child-health-nutrition",
+      "name": "AyuMitra Child Health and Nutrition Clinical References",
+      "category": "medical-knowledge",
+      "source": "Local clinical-resources archive. Official publication sources are recorded per document.",
+      "publishers": [
+        "Ministry of Health and Family Welfare, Government of India",
+        "Press Information Bureau, Government of India",
+        "World Health Organization"
+      ],
+      "type": "PDF",
+      "integrationMethod": "offline files and SQLite retrieval for approved excerpts",
+      "integrationStatus": "partially indexed for offline evaluation on wasting and complementary feeding",
+      "knowledgeSourceIds": [
+        "clinical-645026e45063f99be03f",
+        "clinical-a75cc2c922a2f1c0c8ba"
+      ],
+      "licenseVerification": "Publication-specific rights recorded. WHO noncommercial terms and Indian publication terms are reviewed separately.",
+      "archivePath": "datasets/medical-knowledge/raw/clinical-resources/AyuMitra_Clinical_Resources.zip",
+      "archiveSha256": "9b69e30637424d6e5a5ab51996c76bbb92209cc95ae9b3c010b37ff74556daf9",
+      "documentCount": 8,
+      "pdfEntries": 8,
+      "languages": [
+        "English"
+      ],
+      "coverage": "Newborn and childhood care, danger signs, feeding, wasting and nutritional oedema, anemia, and a dated immunization reference.",
+      "validationStatus": "All 8 PDFs passed archive integrity and opening checks. The immunization PDF is a dated government press note. Current operational schedule remains unverified.",
+      "metadataPath": "datasets/medical-knowledge/processed/clinical-resources"
+    },
+    {
+      "id": "icmr-stw",
+      "name": "ICMR Standard Treatment Workflows",
+      "category": "medical-knowledge",
+      "publisher": "Indian Council of Medical Research and Department of Health Research",
+      "source": "https://www.icmr.gov.in/standard-treatment-workflows-stws",
+      "officialPortal": "https://stw.icmr.org.in/",
+      "type": "PDF",
+      "integrationMethod": "offline files",
+      "integrationStatus": "original archive and metadata prepared locally for offline review",
+      "licenseVerification": "Workflows contain copyright and permission notices. Rights for redistribution, adaptation, and commercial AI use require separate confirmation.",
+      "archivePath": "datasets/medical-knowledge/raw/icmr/ICMR.zip",
+      "archiveBytes": 799307649,
+      "archiveSha256": "99df98a5c23102e708866be5b3d802a3fc9e5381f6c9c870d0a85676970db70b",
+      "documentCount": 32,
+      "volumeCount": 4,
+      "specialtyCompilationCount": 28,
+      "workflowTopicGroupCount": 158,
+      "coverage": "Four volumes and represented specialty compilations. The 158 groups are based on official titles in those sections. Individual-page coverage and edition completeness remain unverified.",
+      "validationStatus": "ZIP CRC and PDF opening checks passed. Clinical diagrams and some text need visual review.",
+      "citation": "Indian Council of Medical Research and Department of Health Research. Standard Treatment Workflows of India, Volumes I–IV, 2019, 2022, 2022, and 2024 respectively. See the manifest for edition citations.",
+      "manifestPath": "datasets/medical-knowledge/processed/icmr/manifest.json",
+      "indexPath": "datasets/medical-knowledge/processed/icmr/stw-index.json",
+      "coveragePath": "datasets/medical-knowledge/processed/icmr/coverage-report.json"
+    },
+    {
+      "id": "icmr-guidelines",
+      "name": "ICMR Clinical Guidelines",
+      "category": "medical-knowledge",
+      "publisher": "Indian Council of Medical Research and named partner publishers",
+      "source": "https://www.icmr.gov.in/guidelines",
+      "type": "PDF",
+      "integrationMethod": "offline files",
+      "integrationStatus": "partially indexed for offline retrieval: four text passages from the 2018 Type 2 Diabetes guideline",
+      "licenseVerification": "Document-specific rights notices recorded where observed. Redistribution, adaptation, and commercial AI rights are unverified.",
+      "archivePath": "datasets/medical-knowledge/raw/icmr/ICMR.zip",
+      "archiveBytes": 799307649,
+      "archiveSha256": "99df98a5c23102e708866be5b3d802a3fc9e5381f6c9c870d0a85676970db70b",
+      "documentCount": 41,
+      "specialtyTagCount": 12,
+      "coverage": "Clinical and clinical-service guidance includes oncology, diabetes, celiac disease, infectious diseases and resuscitation, with ICMR-listed partner references and companion editions counted separately.",
+      "validationStatus": "ZIP CRC and PDF opening checks passed. One clinical PDF needed automatic repair. Coverage, version and manual review details are in the local reports.",
+      "citation": "Cite each clinical document using its publisher, title and edition as recorded in the manifest.",
+      "manifestPath": "datasets/medical-knowledge/processed/icmr/manifest.json",
+      "indexPath": "datasets/medical-knowledge/processed/icmr/guidelines-index.json",
+      "coveragePath": "datasets/medical-knowledge/processed/icmr/coverage-report.json"
+    },
+    {
+      "name": "Groq Audio API",
+      "category": "external-apis",
+      "source": "https://api.groq.com/openai/v1/audio/transcriptions",
+      "type": "API",
+      "integrationMethod": "external API",
+      "integrationStatus": "not connected",
+      "licenseVerification": "unverified"
+    },
+    {
+      "name": "Wispr Flow",
+      "category": "external-apis",
+      "source": "wss://platform-api.wisprflow.ai",
+      "type": "API",
+      "integrationMethod": "external API",
+      "integrationStatus": "not connected",
+      "licenseVerification": "unverified"
+    },
+    {
+      "name": "Overpass API (OpenStreetMap)",
+      "category": "external-apis",
+      "source": "https://overpass-api.de",
+      "type": "API",
+      "integrationMethod": "external API",
+      "integrationStatus": "not connected",
+      "licenseVerification": "unverified"
+    },
+    {
+      "name": "NHS API (Syndication)",
+      "category": "external-apis",
+      "source": "https://sandbox.api.service.nhs.uk",
+      "type": "API",
+      "integrationMethod": "external API",
+      "integrationStatus": "not connected",
+      "licenseVerification": "unverified",
+      "notes": "The directory identifies this as a sandbox and says developer registration is required."
+    },
+    {
+      "name": "OpenFDA",
+      "category": "external-apis",
+      "source": "https://api.fda.gov/drug/label.json",
+      "type": "API",
+      "integrationMethod": "external API",
+      "integrationStatus": "not connected",
+      "licenseVerification": "unverified"
+    },
+    {
+      "name": "DailyMed",
+      "category": "external-apis",
+      "source": "DailyMed",
+      "type": "API",
+      "integrationMethod": "external API",
+      "integrationStatus": "not connected",
+      "licenseVerification": "unverified",
+      "notes": "The directory groups this with OpenFDA and gives only OpenFDA’s URL."
+    },
+    {
+      "name": "PubChem",
+      "category": "external-apis",
+      "source": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/",
+      "type": "API",
+      "integrationMethod": "external API",
+      "integrationStatus": "not connected",
+      "licenseVerification": "unverified"
+    },
+    {
+      "name": "ChEMBL",
+      "category": "external-apis",
+      "source": "ChEMBL",
+      "type": "API",
+      "integrationMethod": "external API",
+      "integrationStatus": "not connected",
+      "licenseVerification": "unverified",
+      "notes": "The directory provides only the PubChem URL for this grouped row."
+    },
+    {
+      "name": "RxNorm",
+      "category": "external-apis",
+      "source": "RxNorm",
+      "type": "API",
+      "integrationMethod": "external API",
+      "integrationStatus": "not connected",
+      "licenseVerification": "unverified",
+      "notes": "The directory provides only the PubChem URL for this grouped row."
+    },
+    {
+      "name": "DHS Program API",
+      "category": "external-apis",
+      "source": "https://api.dhsprogram.com/rest/dhs/data",
+      "type": "API",
+      "integrationMethod": "external API",
+      "integrationStatus": "not connected",
+      "licenseVerification": "unverified"
+    },
+    {
+      "name": "SYNAPSE",
+      "category": "physical-health",
+      "source": "https://doi.org/10.6084/m9.figshare.28547042.v4",
+      "type": "CSV",
+      "integrationMethod": "offline files",
+      "integrationStatus": "prepared locally for offline evaluation",
+      "licenseVerification": "verified in Figshare and DataCite; CSV matches the Figshare v4 file checksum",
+      "title": "SYNAPSE: An Expert-Annotated Dataset of Symptoms and Demographics for Triage Recommendations",
+      "doi": "10.6084/m9.figshare.28547042.v4",
+      "version": 4,
+      "publisher": "figshare",
+      "citation": "Rahman, Md. Jobayer; Zaman, Marzia; Tanzin Prama, Tabia; Hossain Chowdhury, Tamanna; Sarker, Farhana; A. Mamun, Khondaker (2025). SYNAPSE: An Expert-Annotated Dataset of Symptoms and Demographics for Triage Recommendations. figshare. Dataset. https://doi.org/10.6084/m9.figshare.28547042.v4",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Credit the creators, link to the source and license, and indicate changes if adapted.",
+      "processedOn": "2026-11-16",
+      "recordCount": 130637,
+      "columns": [
+        "Symptoms",
+        "Gender",
+        "Age",
+        "Duration",
+        "Severity",
+        "Final Recommendation"
+      ],
+      "quality": {
+        "recordsWithMissingValues": 0,
+        "recordsWithInvalidValues": 0,
+        "additionalExactDuplicateRecords": 0,
+        "malformedRecords": 0
+      },
+      "localFiles": {
+        "original": "datasets/physical-health/raw/synapse/SYNAPSE_An Expert Annotated Dataset of Patient symptoms and Demographics.csv",
+        "processedMetadata": "datasets/physical-health/processed/synapse/metadata.json",
+        "originalBytes": 20745068,
+        "processedMetadataBytes": 4699,
+        "sha256": "3244475a5d2fbf0cd3290e9aaa6f50c8fc9d6abcd648480296ebd20871b18847"
+      },
+      "notes": "The unchanged UTF-8 CSV is the canonical dataset. The metadata records the duration wording discrepancy and whitespace observations. The source labels are for offline evaluation."
+    },
+    {
+      "name": "fedmml-ed-triage",
+      "category": "physical-health",
+      "source": "https://huggingface.co/datasets/olaflaitinen/fedmml-ed-triage",
+      "type": "CSV",
+      "integrationMethod": "offline files",
+      "integrationStatus": "prepared locally for offline evaluation with quality flags",
+      "licenseVerification": "CC BY 4.0 verified in the public dataset card and pinned revision metadata; logged-in gate conditions were not reviewed",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Credit the authors, link to the source and license, and indicate changes if adapted.",
+      "doi": "10.57967/hf/7825",
+      "revision": "6d02ed5",
+      "fullRevision": "6d02ed5c46e72d0e65cdda92190e76522d75d908",
+      "authors": [
+        "Gustav Olaf Yunus Laitinen-Fredriksson Imanov",
+        "Sila Burde Dulger"
+      ],
+      "publisher": "Hugging Face",
+      "publicationYear": 2026,
+      "citationReference": "DATASETS.md, Local FedMML ED Triage reference; full supplied BibTeX also in local metadata.",
+      "access": "Automatic gate. Sign in and accept Hugging Face access conditions that include sharing account information with the publisher.",
+      "processedOn": "2026-11-16",
+      "recordCount": 87234,
+      "columns": [
+        "encounter_id",
+        "patient_id",
+        "site_id",
+        "country",
+        "age",
+        "sex",
+        "arrival_timestamp",
+        "chief_complaint",
+        "clinical_notes",
+        "systolic_bp",
+        "diastolic_bp",
+        "heart_rate",
+        "respiratory_rate",
+        "temperature",
+        "spo2",
+        "pain_score",
+        "wbc",
+        "hemoglobin",
+        "platelet_count",
+        "sodium",
+        "potassium",
+        "creatinine",
+        "glucose",
+        "troponin",
+        "bnp",
+        "lactate",
+        "inr",
+        "esi_level"
+      ],
+      "quality": {
+        "recordsWithMissingValues": 31496,
+        "missingCells": 332632,
+        "exactDuplicateRecords": 0,
+        "malformedRecords": 0,
+        "unexpectedEsiLabels": 0,
+        "rowsWithBasicNumericRangeFlags": 2017,
+        "systolicBelowDiastolicRows": 502
+      },
+      "triageLabelDistribution": {
+        "1": 924,
+        "2": 16789,
+        "3": 41389,
+        "4": 23199,
+        "5": 4933
+      },
+      "localFiles": {
+        "original": "datasets/physical-health/raw/fedmml-ed-triage/fedmml_ed_triage_dataset.csv",
+        "processedMetadata": "datasets/physical-health/processed/fedmml-ed-triage/metadata.json",
+        "originalBytes": 22622330,
+        "processedMetadataBytes": 10670,
+        "sha256": "94b159291b158728ef789e1ec2aef6b81f1fae19b2bd4970abdc2ab897835e0e"
+      },
+      "notes": "The original synthetic CSV is canonical. Review the flagged numeric values and repeated patient IDs before evaluation. The remote checksum is masked in public metadata."
+    },
+    {
+      "name": "CADEC",
+      "category": "medicines",
+      "source": "https://doi.org/10.4225/08/570FB102BDAD2",
+      "type": null,
+      "integrationMethod": "offline files",
+      "integrationStatus": "pending download",
+      "licenseVerification": "unverified",
+      "notes": "The directory flags citation requirements. Confirm the annotation files and terms before use."
+    },
+    {
+      "name": "CADECv2",
+      "category": "physical-health",
+      "source": "https://doi.org/10.25919/3v5b-k950",
+      "type": "BRAT standoff",
+      "integrationMethod": "offline files",
+      "integrationStatus": "prepared locally for offline evaluation with flagged annotations",
+      "licenseVerification": "verified in the CSIRO collection metadata and DataCite",
+      "version": "v4",
+      "publicationYear": 2024,
+      "publisher": "CSIRO",
+      "doi": "10.25919/3v5b-k950",
+      "citation": "Dai, Xiang (2024): CADECv2. v4. CSIRO. Data Collection. https://doi.org/10.25919/3v5b-k950",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "copyright": "CSIRO 2024",
+      "attribution": "Credit the author and CSIRO, link to the source and license, and indicate changes if adapted.",
+      "processedOn": "2026-11-16",
+      "sourceDocuments": 3548,
+      "annotatedDocuments": 3474,
+      "textBoundAnnotations": 32613,
+      "annotatorNotes": 66,
+      "relationshipAnnotations": 0,
+      "localFiles": {
+        "archive": {
+          "path": "datasets/physical-health/raw/cadecv2/data.zip",
+          "bytes": 3103851,
+          "sha256": "68a09a83df524da9acb82bd2eb4c2da82301f2997736e9c2fd885e5c28cb89b1"
+        },
+        "guidelines": {
+          "path": "datasets/physical-health/raw/cadecv2/CADEC 2.0 Annotation Guidelines.pdf",
+          "bytes": 155276,
+          "sha256": "a9d90675b8b4300f755166ba0f4c21a5db779a76adc6ad1aa17fd9ae3d0242d5"
+        },
+        "documentIndex": {
+          "path": "datasets/physical-health/processed/cadecv2/documents.jsonl",
+          "bytes": 797912
+        },
+        "metadata": {
+          "path": "datasets/physical-health/processed/cadecv2/metadata.json",
+          "bytes": 5432
+        }
+      },
+      "notes": "This is the 2024 CADECv2 v4 collection, separate from the legacy CADEC entry. The original ZIP remains canonical. The report flags two unresolved ADR span mismatches and four unkeyed lines across three documents."
+    },
+    {
+      "name": "ISIC 2024",
+      "category": "images",
+      "source": "Kaggle: ISIC 2024 Challenge",
+      "type": "images",
+      "integrationMethod": "offline files",
+      "integrationStatus": "pending download",
+      "licenseVerification": "unverified",
+      "notes": "The directory flags attribution and estimates approximately 30 GB."
+    },
+    {
+      "name": "ODIR 5k",
+      "category": "images",
+      "source": "Kaggle / Grand-Challenge: ODIR 5k",
+      "type": "images",
+      "integrationMethod": "offline files",
+      "integrationStatus": "pending download",
+      "licenseVerification": "unverified"
+    },
+    {
+      "name": "mental_health_counseling_conversations",
+      "id": "amod-counseling",
+      "category": "mental-health",
+      "publisher": "Amod Sahabandu",
+      "source": "https://huggingface.co/datasets/Amod/mental_health_counseling_conversations",
+      "revision": "d7e86f0813c5690181b41f97403c3674aa55dcef",
+      "type": "JSON",
+      "integrationMethod": "offline files",
+      "integrationStatus": "pending_access",
+      "recordCount": null,
+      "languages": [
+        "English (publisher catalog)"
+      ],
+      "evaluationPurpose": "Counseling Q&A research if authorized",
+      "licenseVerification": "Public card declares RAIL-D and conditional commercial terms. Full gated license remains unverified.",
+      "privacyStatus": "Sensitive counseling material, publisher anonymization claim unverified locally",
+      "validationStatus": "Authenticated file probe returned HTTP 403",
+      "processedMetadata": "datasets/mental-health/processed/ayumann-conversation-foundation/amod-access.json",
+      "notes": "Public metadata only. No source records or gated license downloaded."
+    },
+    {
+      "id": "goemotions",
+      "name": "GoEmotions",
+      "category": "mental-health",
+      "publisher": "Google Research",
+      "source": "https://huggingface.co/datasets/google-research-datasets/go_emotions",
+      "revision": "add492243ff905527e67aeb8b80c082af02207c3",
+      "type": "Parquet",
+      "integrationMethod": "offline files",
+      "integrationStatus": "collected and locally validated for permitted offline evaluation",
+      "recordCounts": {
+        "rawAnnotations": 211225,
+        "rawUniqueComments": 58011,
+        "simplifiedComments": 54263
+      },
+      "languages": [
+        "English"
+      ],
+      "evaluationPurpose": "Human emotion labels and annotator disagreement",
+      "licenseVerification": "Apache 2.0 declared. Underlying Reddit content rights and consent require review.",
+      "privacyStatus": "Raw source author and thread identifiers kept private",
+      "validationStatus": "Pinned Parquet files verified and parsed",
+      "rawPath": "datasets/mental-health/raw/goemotions",
+      "processedMetadata": "datasets/mental-health/processed/goemotions/metadata.json"
+    },
+    {
+      "id": "empathetic-dialogues",
+      "name": "EmpatheticDialogues",
+      "category": "mental-health",
+      "publisher": "Meta AI Research",
+      "source": "https://huggingface.co/datasets/facebook/empathetic_dialogues",
+      "revision": "9e2bcd65bc66b458e226f0eda6808bf7d831b3e0",
+      "type": "CSV",
+      "integrationMethod": "offline files",
+      "integrationStatus": "collected and locally validated for permitted noncommercial offline evaluation",
+      "recordCounts": {
+        "utterances": 99646,
+        "conversations": 23149
+      },
+      "languages": [
+        "English"
+      ],
+      "evaluationPurpose": "Empathy-oriented conversations across 32 situation labels",
+      "licenseVerification": "CC BY-NC 4.0 declared by the pinned dataset card",
+      "privacyStatus": "Personal disclosures require private handling and review",
+      "validationStatus": "Official upstream archive parsed. CSV shape and fragmented dialogue flags recorded.",
+      "rawPath": "datasets/mental-health/raw/empathetic-dialogues",
+      "processedMetadata": "datasets/mental-health/processed/empathetic-dialogues/metadata.json"
+    },
+    {
+      "id": "esconv",
+      "name": "Emotional Support Conversation (ESConv)",
+      "category": "mental-health",
+      "publisher": "Tsinghua University CoAI",
+      "source": "https://huggingface.co/datasets/thu-coai/esconv",
+      "revision": "32c54c15e7651cd68dfab18eee39f63ff0cc1e82",
+      "type": "JSON and JSONL",
+      "integrationMethod": "offline files",
+      "integrationStatus": "collected and locally validated for permitted noncommercial offline evaluation",
+      "recordCounts": {
+        "conversations": 1300,
+        "turns": 38365
+      },
+      "languages": [
+        "English"
+      ],
+      "evaluationPurpose": "Eight annotated support strategies in multi-turn conversations",
+      "licenseVerification": "CC BY-NC 4.0 declared by the pinned dataset card",
+      "privacyStatus": "Sensitive narrative and identifier cues require review",
+      "validationStatus": "Pinned canonical JSON and supplied splits verified and reconciled by normalized turn signatures",
+      "rawPath": "datasets/mental-health/raw/esconv",
+      "processedMetadata": "datasets/mental-health/processed/esconv/metadata.json"
+    },
+    {
+      "id": "student-mh-counseling-bilingual",
+      "name": "Student Mental Health Counseling Bilingual",
+      "category": "mental-health",
+      "publisher": "Kush26",
+      "source": "https://huggingface.co/datasets/Kush26/student-mh-counseling-bilingual",
+      "revision": "75d4743c6aff81be003580f54a3d49a9f651aee3",
+      "type": "CSV",
+      "integrationMethod": "offline files",
+      "integrationStatus": "collected and locally validated for exploratory review only",
+      "recordCounts": {
+        "pairs": 200000,
+        "distinctExactPairs": 101900
+      },
+      "languages": [
+        "English",
+        "Hindi (predominantly Devanagari)"
+      ],
+      "evaluationPurpose": "Exploratory bilingual student and everyday supportive-response evaluation",
+      "licenseVerification": "Apache 2.0 declared. Original conversation provenance and translation rights remain unverified.",
+      "privacyStatus": "Limited aggregate scan. Anonymization and consent unverified.",
+      "validationStatus": "Original CSV verified and parsed. Duplicate and mixed-script findings recorded.",
+      "rawPath": "datasets/mental-health/raw/student-mh-counseling-bilingual",
+      "processedMetadata": "datasets/mental-health/processed/student-mh-counseling-bilingual/metadata.json"
+    },
+    {
+      "id": "oasst1",
+      "name": "OpenAssistant Conversations (OASST1)",
+      "category": "mental-health",
+      "publisher": "OpenAssistant / LAION",
+      "source": "https://huggingface.co/datasets/OpenAssistant/oasst1",
+      "revision": "fdf72ae0827c1cda404aff25b6603abec9e3399b",
+      "type": "JSONL (gzip)",
+      "integrationMethod": "offline files",
+      "integrationStatus": "official ready trees collected and locally validated for permitted offline evaluation",
+      "recordCounts": {
+        "readyTrees": 10364,
+        "readyMessages": 88838
+      },
+      "languages": [
+        "25 source tags in the ready export, including English and one Bengali-tagged message"
+      ],
+      "evaluationPurpose": "Conversation branches, continuity, reply ranking, and human feedback",
+      "licenseVerification": "Apache 2.0 confirmed by original LICENSE and dataset card. Review underlying content and consent separately.",
+      "privacyStatus": "Pseudonymous IDs, flagged nodes and potential identifiers require private review",
+      "validationStatus": "Ready export verified and parsed. No missing roots, duplicate message IDs or parent-link mismatches.",
+      "rawPath": "datasets/mental-health/raw/oasst1",
+      "processedMetadata": "datasets/mental-health/processed/oasst1/metadata.json"
+    },
+    {
+      "name": "Reddit C-SSRS Suicide Dataset",
+      "category": "mental-health",
+      "source": "https://zenodo.org/records/2667859",
+      "type": "CSV",
+      "integrationMethod": "offline files",
+      "integrationStatus": "prepared locally; offline use subject to permission and privacy review",
+      "licenseVerification": "unverified",
+      "doi": "10.5281/zenodo.2667859",
+      "version": "v1",
+      "publishedOn": "2019-05-04",
+      "processedOn": "2026-11-16",
+      "citation": "Gaur, M., Alambo, A., Sain, J. P., Kursuncu, U., Thirunarayan, K., Kavuluru, R., Sheth, A., Welton, R., & Pathak, J. (2019, May 4). Reddit C-SSRS Suicide Dataset. The World Wide Web Conference. https://doi.org/10.5281/zenodo.2667859",
+      "useStatus": {
+        "publicRedistribution": "permission verification required",
+        "aiTrainingOrFineTuning": "permission and ethical review required",
+        "productionChatbot": "not approved",
+        "offlineResearchOrEvaluation": "subject to applicable permissions and privacy review"
+      },
+      "columns": [
+        "User",
+        "Post",
+        "Label"
+      ],
+      "sourceUserIdCount": 500,
+      "labelCounts": {
+        "Attempt": 45,
+        "Behavior": 77,
+        "Ideation": 171,
+        "Indicator": 99,
+        "Supportive": 108
+      },
+      "originalDirectory": "datasets/mental-health/raw/reddit-cssrs/",
+      "processedMetadata": "datasets/mental-health/processed/reddit-cssrs/metadata.json",
+      "files": {
+        "500_Reddit_users_posts_labels.csv": {
+          "records": 500,
+          "bytes": 3622335,
+          "sha256": "7be0336be18f5b198f260b46fccab7abf7ddb4dd593c7b57829f7f9a7d765b24",
+          "publishedMd5": "be0addddd2bb64129d866ac41b625d04"
+        },
+        "suicidal_attempt.csv": {
+          "records": 1,
+          "bytes": 4156,
+          "sha256": "194ae03fa9a2b6ca17e30098ecba06666e79fffbbec4bc75da4754564b84af98",
+          "publishedMd5": "6f6b6d2b33ead618a4cb7bffbbd528a0"
+        },
+        "suicidal_behavior.csv": {
+          "records": 1,
+          "bytes": 3646,
+          "sha256": "810fbb94107658c0910e46674822e48d27e6ca761ce6f087fe9d0fe554b1d233",
+          "publishedMd5": "88b5a7dfca9f6574204de8a5934f2127"
+        },
+        "suicidal_ideation.csv": {
+          "records": 1,
+          "bytes": 14866,
+          "sha256": "c0b7385576487f00cfd23129bbe581af328c2a16b35c52454378f1a5c265ac24",
+          "publishedMd5": "17f6cacf1deae66201f9469706f36de0"
+        },
+        "suicidal_indicator.csv": {
+          "records": 1,
+          "bytes": 53393,
+          "sha256": "77f1db54496c8bf35660ecd65da8ba380740f2291cff356f81323563597d32f4",
+          "publishedMd5": "1c96b872c7e305aba3f898ee84770c25"
+        }
+      },
+      "notes": "The labeled file has one row per source user. The four supporting files are headerless lexicons without user or post keys. All five published MD5 checksums match. The originals contain sensitive social-media content and remain private and excluded from Git."
+    },
+    {
+      "name": "Official Columbia-Suicide Severity Rating Scale (C-SSRS) document collection",
+      "category": "mental-health",
+      "source": "https://cssrs.columbia.edu/languages/english/",
+      "sourceOrganization": "The Columbia Lighthouse Project",
+      "type": "PDF",
+      "integrationMethod": "offline files",
+      "integrationStatus": "cataloged locally for private reference and professional review",
+      "licenseVerification": "copyright holder and published use guidance verified; no collection-wide open license verified",
+      "instrumentCopyrightHolder": "Research Foundation for Mental Hygiene, Inc.",
+      "permissionsSource": "https://cssrs.columbia.edu/pharmaceutical-funded-research/",
+      "processedOn": "2026-11-16",
+      "pdfCount": 56,
+      "uniquePdfCount": 56,
+      "duplicatePdfCount": 0,
+      "pages": 147,
+      "pagesWithEmbeddedText": 147,
+      "localFiles": {
+        "archive": {
+          "path": "datasets/mental-health/raw/cssrs-official/Columbia education.zip",
+          "bytes": 13867756,
+          "sha256": "283048ba98fb788a2adc8f00f1b1cd986c85eae4c9d8474b8a8cd7c23344a5aa"
+        },
+        "pdfDirectory": "datasets/mental-health/raw/cssrs-official/pdfs/",
+        "extractedPdfBytes": 14470162,
+        "metadata": {
+          "path": "datasets/mental-health/processed/cssrs-official/metadata.json",
+          "bytes": 130568
+        }
+      },
+      "notes": "Separate from the Reddit C-SSRS research dataset. Verify reuse terms for automated administration, adaptation, translation, redistribution, and commercial use. The original layout is authoritative."
+    },
+    {
+      "name": "Synthea 100 Sample Synthetic Patient Records",
+      "category": "physical-health",
+      "source": "https://synthetichealth.github.io/downloads.html",
+      "publisher": "Synthea project, The MITRE Corporation",
+      "type": "CSV and FHIR R4 JSON",
+      "version": "latest sample label; exact generator build unverified",
+      "integrationMethod": "offline files",
+      "integrationStatus": "original archives preserved and profiled locally",
+      "licenseVerification": "Published secondary-use and attribution guidance recorded; archive-specific license unverified",
+      "citationReference": "https://doi.org/10.1093/jamia/ocx079",
+      "processedMetadata": "datasets/physical-health/processed/synthea/synthea-100.json",
+      "overlapMetadata": "datasets/physical-health/processed/synthea/overlap.json",
+      "archives": [
+        {
+          "path": "datasets/physical-health/raw/synthea/synthea-100/synthea_sample_data_csv_latest.zip",
+          "format": "CSV",
+          "bytes": 5446315,
+          "sha256": "990d52064037bbf83d10f13163da428964b56ae673b7f39bf549d78c1e7eda16",
+          "patientRecords": 111,
+          "uniquePatientIds": 111
+        },
+        {
+          "path": "datasets/physical-health/raw/synthea/synthea-100/synthea_sample_data_fhir_latest.zip",
+          "format": "FHIR R4 JSON",
+          "bytes": 24052464,
+          "sha256": "66141b772671452f590f9b7bb999eb201f1f16beb94a84ab0885ed723b36b315",
+          "patientRecords": 112,
+          "uniquePatientIds": 112
+        }
+      ]
+    },
+    {
+      "name": "Synthea 1K Sample Synthetic Patient Records",
+      "category": "physical-health",
+      "source": "https://synthetichealth.github.io/downloads.html",
+      "publisher": "Synthea project, The MITRE Corporation",
+      "type": "CSV and FHIR R4 JSON",
+      "version": "November 2021 sample release",
+      "integrationMethod": "offline files",
+      "integrationStatus": "original archives preserved and profiled locally",
+      "licenseVerification": "Published secondary-use and attribution guidance recorded; archive-specific license unverified",
+      "citationReference": "https://doi.org/10.1093/jamia/ocx079",
+      "processedMetadata": "datasets/physical-health/processed/synthea/synthea-1000.json",
+      "overlapMetadata": "datasets/physical-health/processed/synthea/overlap.json",
+      "archives": [
+        {
+          "path": "datasets/physical-health/raw/synthea/synthea-1000/synthea_sample_data_csv_nov2021.zip",
+          "format": "CSV",
+          "bytes": 58771261,
+          "sha256": "870b68a127f3570ca964e89e49dd3433cf3e7a27cc4079d2bff5f094be0a43c2",
+          "patientRecords": 1163,
+          "uniquePatientIds": 1163
+        },
+        {
+          "path": "datasets/physical-health/raw/synthea/synthea-1000/synthea_sample_data_fhir_r4_nov2021.zip",
+          "format": "FHIR R4 JSON",
+          "bytes": 94887125,
+          "sha256": "6d3c5433bcae4791bc5c30469d1445b430fb4894d5c13bda15fee0584bbd7778",
+          "patientRecords": 555,
+          "uniquePatientIds": 555
+        }
+      ]
+    },
+    {
+      "name": "Synthea Synthetic Denver",
+      "category": "physical-health",
+      "source": "https://synthetichealth.github.io/downloads.html",
+      "publisher": "Synthea project, The MITRE Corporation",
+      "type": "FHIR JSON",
+      "version": "CODI cohort; exact generator and FHIR versions unverified",
+      "integrationMethod": "offline files",
+      "integrationStatus": "original archives preserved and profiled locally",
+      "licenseVerification": "Published secondary-use and attribution guidance recorded; archive-specific license unverified",
+      "citationReference": "https://doi.org/10.1093/jamia/ocx079",
+      "processedMetadata": "datasets/physical-health/processed/synthea/synthetic-denver.json",
+      "overlapMetadata": "datasets/physical-health/processed/synthea/overlap.json",
+      "archives": [
+        {
+          "path": "datasets/physical-health/raw/synthea/synthetic-denver/synthetic_denver.zip",
+          "format": "FHIR JSON",
+          "bytes": 309314246,
+          "sha256": "c87f6f29d9c5dad42b0bb6319d032ed73ab39b035c7acb3d5df735fd04dfac31",
+          "patientRecords": 6354,
+          "uniquePatientIds": 5479
+        }
+      ],
+      "uniqueCodiLinkedIndividuals": 5478
+    },
+    {
+      "name": "Synthea COVID-19 10K",
+      "category": "physical-health",
+      "source": "https://synthetichealth.github.io/downloads.html",
+      "publisher": "Synthea project, The MITRE Corporation",
+      "type": "CSV",
+      "version": "COVID-19 10K collection; research publication 2020",
+      "integrationMethod": "offline files",
+      "integrationStatus": "original archives preserved and profiled locally",
+      "licenseVerification": "Published secondary-use and attribution guidance recorded; archive-specific license unverified",
+      "citationReference": "https://doi.org/10.1016/j.ibmed.2020.100007",
+      "processedMetadata": "datasets/physical-health/processed/synthea/synthea-covid19-10k.json",
+      "overlapMetadata": "datasets/physical-health/processed/synthea/overlap.json",
+      "archives": [
+        {
+          "path": "datasets/physical-health/raw/synthea/synthea-covid19-10k/10k_synthea_covid19_csv.zip",
+          "format": "CSV",
+          "bytes": 56851927,
+          "sha256": "559757dc849f4361a328f456d2c0a20c6df72419068321c753c6be787161e937",
+          "patientRecords": 12352,
+          "uniquePatientIds": 12352
+        }
+      ]
+    },
+    {
+      "name": "Indian Medicine Dataset / Kaggle A-Z",
+      "category": "medicines",
+      "source": "Kaggle A-Z: A_Z_medicines_dataset_of_India.csv",
+      "type": "CSV",
+      "integrationMethod": "Read-only Neon brand/salt search plus cached patient guides",
+      "integrationStatus": "integrated",
+      "licenseVerification": "unverified",
+      "notes": "Active catalog-to-guide bridge preserves exact strengths/combinations and flags incomplete guide coverage. 246,068 non-discontinued rows verified by read-only audit; no mass guide synthesis or model training. Kaggle listing/licence remains unverified for wider redistribution."
+    },
+    {
+      "name": "IN22-Conv",
+      "category": "languages",
+      "source": "https://huggingface.co/datasets/ai4bharat/IN22-Conv",
+      "publisher": "AI4Bharat",
+      "type": "ZIP",
+      "integrationMethod": "offline files",
+      "integrationStatus": "prepared locally from authenticated combined IN22 archive",
+      "license": "CC BY 4.0",
+      "use": "held-out conversational translation evaluation",
+      "citationUrl": "https://arxiv.org/abs/2305.16307",
+      "processedMetadata": "datasets/languages/processed/indictrans2/metadata.json",
+      "revision": "18cd45870ff0a9e65df9b80dbbcc615eec0e4899",
+      "publishedSourceSentences": 1503,
+      "localSourceSentences": 1503,
+      "englishIndicPairs": 33066,
+      "targetLanguages": 22,
+      "archiveRevision": "5bde309374f21c39e7c3d505f28ae11f58f2a220",
+      "localArchive": "datasets/languages/raw/indictrans2/evaluation/IN22_testset.zip"
+    },
+    {
+      "name": "IN22-Gen",
+      "category": "languages",
+      "source": "https://huggingface.co/datasets/ai4bharat/IN22-Gen",
+      "publisher": "AI4Bharat",
+      "type": "ZIP",
+      "integrationMethod": "offline files",
+      "integrationStatus": "prepared locally from authenticated combined IN22 archive",
+      "license": "CC BY 4.0",
+      "use": "held-out general-domain translation evaluation",
+      "citationUrl": "https://arxiv.org/abs/2305.16307",
+      "processedMetadata": "datasets/languages/processed/indictrans2/metadata.json",
+      "revision": "e042ab3d3063110b1a85efa0a59bdbf8553bb928",
+      "publishedSourceSentences": 1024,
+      "localSourceSentences": 1024,
+      "englishIndicPairs": 22528,
+      "targetLanguages": 22,
+      "archiveRevision": "5bde309374f21c39e7c3d505f28ae11f58f2a220",
+      "localArchive": "datasets/languages/raw/indictrans2/evaluation/IN22_testset.zip"
+    },
+    {
+      "name": "BPCC-H-Daily",
+      "category": "languages",
+      "source": "https://huggingface.co/datasets/ai4bharat/BPCC/tree/main/daily",
+      "publisher": "AI4Bharat",
+      "type": "TSV",
+      "integrationMethod": "offline files",
+      "integrationStatus": "prepared locally from authenticated BPCC language files",
+      "license": "CC BY 4.0",
+      "use": "everyday-use human-sourced parallel training examples",
+      "citationUrl": "https://arxiv.org/abs/2305.16307",
+      "processedMetadata": "datasets/languages/processed/indictrans2/metadata.json",
+      "revision": "5bde309374f21c39e7c3d505f28ae11f58f2a220",
+      "listedLanguageScriptFiles": 21,
+      "listedBytes": 27148757,
+      "englishIndicPairs": 138911,
+      "distinctEnglishSourceStrings": 37033,
+      "localDirectory": "datasets/languages/raw/indictrans2/daily/"
+    },
+    {
+      "name": "BPCC MASSIVE subset",
+      "category": "languages",
+      "source": "https://huggingface.co/datasets/ai4bharat/BPCC/tree/main/massive",
+      "publisher": "AI4Bharat; original MASSIVE dataset by Amazon",
+      "type": "TSV",
+      "integrationMethod": "offline files",
+      "integrationStatus": "prepared locally from independently listed BPCC language files",
+      "license": "CC0 for AI4Bharat packaging; upstream Amazon MASSIVE uses CC BY 4.0",
+      "use": "human-localized, task-oriented training examples",
+      "citationUrl": "https://arxiv.org/abs/2305.16307",
+      "upstreamCitationUrl": "https://www.amazon.science/publications/massive-a-1m-example-multilingual-natural-language-understanding-dataset-with-51-typologically-diverse-languages",
+      "processedMetadata": "datasets/languages/processed/indictrans2/metadata.json",
+      "revision": "5bde309374f21c39e7c3d505f28ae11f58f2a220",
+      "languageScriptFiles": 7,
+      "bytes": 17880007,
+      "englishIndicPairs": 115441,
+      "distinctEnglishSourceStrings": 16431,
+      "localDirectory": "datasets/languages/raw/indictrans2/massive/"
+    },
+    {
+      "name": "IndicXlit transliteration sentence pairs",
+      "category": "languages",
+      "source": "https://github.com/AI4Bharat/IndicXlit/releases/tag/v1.0",
+      "publisher": "AI4Bharat",
+      "type": "JSON",
+      "integrationMethod": "offline files",
+      "integrationStatus": "prepared locally for offline evaluation",
+      "license": "Asset-specific terms unverified; repository MIT statement covers code and models",
+      "use": "sentence transliteration evaluation",
+      "citationUrl": "https://aclanthology.org/2023.findings-emnlp.4/",
+      "processedMetadata": "datasets/languages/processed/indicxlit/sentences.json",
+      "revision": "v1.0",
+      "records": 55821,
+      "languages": 20,
+      "bytes": 40632209,
+      "sha256": "6fa2c65a84e66d2819be9a40123f48549baac55e50947e6881efa5145d84feb9",
+      "file": "datasets/languages/raw/indicxlit/transliteration-sentence-pairs.json"
+    },
+    {
+      "name": "Aksharantar word-pair test members",
+      "category": "languages",
+      "source": "https://huggingface.co/datasets/ai4bharat/Aksharantar",
+      "publisher": "AI4Bharat",
+      "type": "JSON",
+      "integrationMethod": "offline files",
+      "integrationStatus": "prepared locally for offline evaluation; one missing pair field flagged",
+      "license": "Source-specific terms; CC-BY and CC0 in AI4Bharat documentation, with exact member applicability unverified",
+      "use": "word transliteration evaluation, original test members only",
+      "citationUrl": "https://aclanthology.org/2023.findings-emnlp.4/",
+      "processedMetadata": "datasets/languages/processed/indicxlit/aksharantar-test.json",
+      "revision": "e418c1fc928d9f5393af33268472cf20c1891be8",
+      "records": 180164,
+      "languages": 21,
+      "bytes": 22224663,
+      "rawDirectory": "datasets/languages/raw/indicxlit/aksharantar-test/"
+    },
+    {
+      "name": "Indic-Parler-TTS",
+      "category": "languages",
+      "source": "AI4Bharat: Indic-Parler-TTS",
+      "type": "model",
+      "integrationMethod": "future model service",
+      "integrationStatus": "pending download",
+      "licenseVerification": "unverified"
+    },
+    {
+      "name": "Naamapadam",
+      "category": "languages",
+      "source": "AI4Bharat: Naamapadam",
+      "type": null,
+      "integrationMethod": "offline files",
+      "integrationStatus": "pending download",
+      "licenseVerification": "unverified",
+      "notes": "The directory groups this with Indic-Parler-TTS. Confirm the corpus format and terms before use."
+    },
+    {
+      "name": "PMC Patients",
+      "category": "medical-knowledge",
+      "source": "PMC Patients",
+      "type": null,
+      "integrationMethod": "offline files",
+      "integrationStatus": "pending download",
+      "licenseVerification": "unverified"
+    },
+    {
+      "name": "CoSHE-Eval",
+      "category": "medical-knowledge",
+      "source": "CoSHE-Eval",
+      "type": null,
+      "integrationMethod": "offline files",
+      "integrationStatus": "pending download",
+      "licenseVerification": "unverified"
+    },
+    {
+      "name": "Displace M",
+      "category": "medical-knowledge",
+      "source": "Displace M",
+      "type": null,
+      "integrationMethod": "offline files",
+      "integrationStatus": "pending download",
+      "licenseVerification": "unverified",
+      "notes": "Name retained as printed. Confirm the exact resource."
+    },
+    {
+      "name": "N2c2",
+      "category": "medical-knowledge",
+      "source": "N2c2",
+      "type": null,
+      "integrationMethod": "offline files",
+      "integrationStatus": "pending download",
+      "licenseVerification": "unverified",
+      "notes": "The directory lists no challenge year or release."
+    },
+    {
+      "name": "MEDIQ: A Bilingual Hindi-English Medical Question-Answering Dataset",
+      "category": "languages",
+      "source": "https://zenodo.org/records/23082299",
+      "repository": "https://github.com/ProxyAyush/MEDIQ/tree/v0.6.0",
+      "repositoryCommit": "c8226fc9662003270146e6130dccaf1d586d6eae",
+      "publisher": "Zenodo",
+      "author": "Ayush Yadav",
+      "version": "v0.6.0",
+      "doi": "10.5281/zenodo.23082299",
+      "citation": "Yadav, A. (2026). MEDIQ: A Bilingual Hindi-English Medical Question-Answering Dataset (Version v0.6.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.23082299",
+      "type": "ZIP with JSON and CSV",
+      "integrationMethod": "offline files",
+      "integrationStatus": "prepared locally for offline question-understanding evaluation with quality and privacy caveats",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "licenseVerification": "Dataset datasheet, repository release license and Zenodo DOI metadata agree. Third-party privacy rights are outside this verification.",
+      "recordCount": 30587,
+      "uniqueQuestionsExact": 27935,
+      "archive": {
+        "path": "datasets/languages/raw/mediq-v0.6.0/MEDIQ-v0.6.0.zip",
+        "bytes": 31920300,
+        "md5": "4f3b328fb01dad9d903e9f20a2d7f4a7",
+        "sha256": "31a927b5388af87c9f491d719f7def15309e8a66e6369ed1ec9c4c897a65cafd"
+      },
+      "processedMetadata": "datasets/languages/processed/mediq-v0.6.0/metadata.json",
+      "notes": "University and hospital service categories dominate among identified categories. Source AI labels and chatbot answers require independent review. Source export views overlap, and the combined CSV date column is blank."
+    },
+    {
+      "name": "Eka-IndicMTEB",
+      "category": "languages",
+      "source": "https://huggingface.co/datasets/ekacare/Eka-IndicMTEB",
+      "publisher": "Eka Care",
+      "revision": "68f9c46144f28e9872917bd0946c13471437ea25",
+      "type": "Parquet",
+      "integrationMethod": "offline files",
+      "integrationStatus": "prepared locally for offline terminology retrieval evaluation, subject to terminology rights",
+      "licenseVerification": "publisher lists CC BY-SA 4.0; SNOMED CT terms apply separately and redistribution, commercial reuse, and public deployment rights remain unverified",
+      "rawPath": "datasets/languages/raw/eka-indicmteb",
+      "processedMetadata": "datasets/languages/processed/eka-indicmteb/metadata.json",
+      "originalFiles": 13,
+      "originalBytes": 8842035,
+      "recordCounts": {
+        "queries": 2532,
+        "corpus": 373005,
+        "qrels": 2532
+      },
+      "snomedCtRelease": "snomedct_internationalrf2_production_20250401",
+      "citation": "Eka Care. Eka-IndicMTEB [dataset]. Hugging Face. Revision 68f9c46144f28e9872917bd0946c13471437ea25. https://huggingface.co/datasets/ekacare/Eka-IndicMTEB"
+    },
+    {
+      "name": "MediQ",
+      "category": "medical-knowledge",
+      "source": "MediQ",
+      "type": null,
+      "integrationMethod": "offline files",
+      "integrationStatus": "pending download",
+      "licenseVerification": "unverified"
+    },
+    {
+      "name": "WHO Mental Health Gap Action Programme (mhGAP) guideline for mental, neurological and substance use disorders",
+      "category": "medical-knowledge",
+      "source": "https://www.who.int/publications/i/item/9789240084278",
+      "type": "PDF",
+      "integrationMethod": "offline files",
+      "integrationStatus": "partially indexed for offline noncommercial retrieval: selected anxiety sections on PDF pages 52 and 55",
+      "licenseVerification": "verified in WHO publication",
+      "edition": 3,
+      "year": 2023,
+      "language": "en",
+      "isbn": "9789240084278",
+      "publisher": "World Health Organization",
+      "copyright": "© World Health Organization 2023",
+      "license": "CC BY-NC-SA 3.0 IGO",
+      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/igo/",
+      "attribution": "Mental Health Gap Action Programme (mhGAP) guideline for mental, neurological and substance use disorders. Geneva: World Health Organization; 2023. Licence: CC BY-NC-SA 3.0 IGO.",
+      "commercialReuse": "Separate permissions review required. Obtain WHO permission before commercial use.",
+      "permissionsUrl": "https://www.who.int/copyright",
+      "localFiles": {
+        "original": "datasets/medical-knowledge/raw/who-mhgap-2023/mhGAP.pdf",
+        "extracted": "datasets/medical-knowledge/processed/who-mhgap-2023/sections.json"
+      },
+      "notes": "This is the third-edition guideline. Read the original PDF when reviewing flagged tables, the flowchart, or clinical recommendation layouts."
+    },
+    {
+      "name": "WHO mhGAP Intervention Guide, Version 2.0",
+      "category": "mental-health",
+      "source": "https://www.who.int/publications/i/item/9789241549790",
+      "type": "PDF",
+      "integrationMethod": "offline files",
+      "integrationStatus": "prepared locally for private reference and professional review",
+      "licenseVerification": "verified against the attached edition's copyright page; all rights reserved",
+      "publisher": "World Health Organization",
+      "version": "2.0",
+      "year": 2016,
+      "language": "en",
+      "isbn": "9789241549790",
+      "citation": "World Health Organization. mhGAP intervention guide for mental, neurological and substance use disorders in non-specialized health settings: mental health Gap Action Programme (mhGAP), version 2.0. Geneva: World Health Organization; 2016.",
+      "copyright": "© World Health Organization 2016. All rights reserved.",
+      "permissionsUrl": "https://www.who.int/about/policies/publishing/copyright",
+      "reuseTerms": "The edition directs requests for reproduction or translation, including noncommercial distribution, to WHO.",
+      "pdfPages": 174,
+      "sections": 22,
+      "pagesWithEmbeddedText": 173,
+      "localFiles": {
+        "original": "datasets/mental-health/raw/who-mhgap-ig-2/mhGAP Intervention Guide.pdf",
+        "originalBytes": 3633801,
+        "originalSha256": "3cbe88544386ab6ae55cd6d48d6c06484a5425f1e875e4359f87f4e44a5e1fd6",
+        "extracted": "datasets/mental-health/processed/who-mhgap-ig-2/sections.json",
+        "extractedBytes": 363872
+      },
+      "notes": "Separate from the WHO 2023 mhGAP guideline. Verify assessment branching, chart layout and tables against the original PDF before reuse."
+    },
+    {
+      "name": "WHO ICD-11",
+      "category": "medical-knowledge",
+      "source": "https://icd.who.int/",
+      "type": "API",
+      "integrationMethod": "external API",
+      "integrationStatus": "client verified with live WHO search; authenticated HTTP lookup requires explicit external confirmation",
+      "licenseVerification": "verified in WHO classification license and API terms",
+      "publisher": "World Health Organization",
+      "release": "2026-01",
+      "linearization": "mms",
+      "apiVersion": "v2",
+      "apiDocumentation": "https://icd.who.int/docs/icd-api/APIDoc-Version2/",
+      "registrationUrl": "https://icd.who.int/icdapi/",
+      "releaseBrowser": "https://icd.who.int/browse/2026-01/mms/en",
+      "languagesUrl": "https://icd.who.int/docs/icd-api/SupportedClassifications/",
+      "defaultLanguage": "en",
+      "license": "CC BY-ND 3.0 IGO (classification content)",
+      "licenseUrl": "https://icd.who.int/docs/icd-api/license/",
+      "termsUrl": "https://icd.who.int/en/docs/ICD11-license.pdf",
+      "notes": "WHO's API software is governed by separate terms in the same agreement. Preserve the official code, title, and URI with attribution. New translations and crosswalks require a separate written agreement from WHO. No release files were downloaded."
+    },
+    {
+      "name": "MIMIC-III Clinical Database (version 1.4)",
+      "category": "physical-health",
+      "source": "https://doi.org/10.13026/C2XW26",
+      "type": "CSV",
+      "integrationMethod": "offline files",
+      "integrationStatus": "pending download",
+      "licenseVerification": "unverified",
+      "notes": "Listed in the directory’s citation section. Confirm access requirements before any use."
+    }
+  ]
+}

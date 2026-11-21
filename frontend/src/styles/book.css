@@ -1,0 +1,38 @@
+/* Paper geometry, spine lighting and scoped utility recipes for the interactive book. */
+@layer components {
+  .about-book-dialog { @apply w-[min(880px,calc(100vw_-_32px))] max-w-none bg-[#f5eddf]; }
+  .flip-book-scene { @apply px-6 pt-4 pb-6; perspective:1800px; }
+  .flip-book-stage { @apply relative; height:clamp(360px,52vh,420px); transform-style:preserve-3d; }
+  .flip-page,.flip-leaf-front { @apply grid grid-cols-[1fr_1.3fr] absolute inset-0 bg-[#fffaf2] rounded-md; }
+  .flip-page { @apply cursor-pointer; box-shadow:0 15px 36px #3e43321a; touch-action:pan-y; }
+  .flip-page-left,.flip-page-right { @apply flex flex-col justify-center p-8; }
+  .flip-page-left { @apply bg-[#e2ddd3] gap-6 border-r border-[#d6cdbc]; box-shadow:inset -12px 0 22px -20px #333a3380; }
+  .flip-page-left h3 { @apply font-display text-[44px] font-normal; }
+  .flip-page-left > span:last-child { @apply text-xs text-ayu-muted; }
+  .flip-page-right h3 { @apply font-display text-[32px] font-normal leading-tight mb-6; }
+  .flip-page-right p { @apply text-sm leading-[1.9] text-[#3d565e]; }
+  .flip-page-right button { @apply mt-6 self-start; }
+  .brand-image.book-logo { width:100%; height:auto; aspect-ratio:1204/277; }
+  .paper-edges { @apply absolute inset-0 pointer-events-none; }
+  .paper-edges span { @apply absolute inset-y-1 left-0 right-0 rounded-md border border-[#d6cdbc] bg-[#fffaf2]; }
+  .flip-leaf { @apply absolute inset-0 pointer-events-none; transform-origin:left center; transform-style:preserve-3d; will-change:transform; }
+  .flip-leaf-front,.flip-leaf-back { backface-visibility:hidden; }
+  .flip-leaf-back { @apply absolute inset-0 bg-[#f5eee0] rounded-md; transform:rotateY(180deg); }
+  .flip-spine-shadow { @apply absolute inset-0; background:linear-gradient(to right,#333a33,transparent 35%); }
+  .page-corner { @apply absolute right-0 bottom-0 w-10 h-10 border-0 rounded-tl-xl; background:linear-gradient(135deg,transparent 48%,#e7dfd1 50%,#fffaf2); transition:none; }
+  .about-book-dialog .page-corner:hover,.about-book-dialog .page-corner:active { transform:none; scale:1; }
+  .book-controls { @apply flex items-center justify-center gap-5; }
+  .book-controls .book-arrow { @apply w-9 h-9 min-h-9 p-0 rounded-full border border-[#02456d]/25 text-[#02456d] inline-flex items-center justify-center bg-transparent; }
+  .book-arrow:hover:not(:disabled) { @apply bg-[#02456d]/10; }
+  .book-arrow:disabled { @apply opacity-35 cursor-default; }
+  @media (max-width:700px) {
+    .flip-book-scene { @apply px-4; }
+    .flip-page,.flip-leaf-front { @apply grid-cols-1 grid-rows-[auto_1fr]; }
+    .flip-page-left { @apply p-5 gap-3 border-r-0; }
+    .flip-page-left h3 { @apply text-[30px]; }
+    .flip-page-right { @apply p-6; }
+    .flip-page-right h3 { @apply text-[26px] mb-3; }
+    .brand-image.book-logo { @apply w-[180px] max-w-full; }
+    .flip-book-stage { height:460px; }
+  }
+}

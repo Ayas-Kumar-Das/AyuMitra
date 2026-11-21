@@ -1,0 +1,191 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "E:\\AyuMitra\\frontend\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config",
+      "playwright.education.config.ts",
+      "--output",
+      "test-results-live",
+      "--reporter=json"
+    ],
+    "configFile": "E:\\AyuMitra\\frontend\\playwright.education.config.ts",
+    "rootDir": "E:/AyuMitra/frontend/tests",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "E:/AyuMitra/frontend/test-results-live",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "E:/AyuMitra/frontend/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "education.acceptance.ts"
+        ],
+        "timeout": 180000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "E:\\AyuMitra\\frontend\\test-results-live",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "E:\\AyuMitra\\frontend\\tests",
+        "snapshotDir": "E:\\AyuMitra\\frontend\\tests",
+        "testIgnore": [],
+        "testMatch": "education.acceptance.ts",
+        "timeout": 180000,
+        "use": {
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "channel": "chrome",
+          "baseURL": "http://localhost:5178",
+          "trace": "retain-on-failure"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "education.acceptance.ts",
+      "file": "education.acceptance.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "educational ovulation conversation works through real UI and recovers after a private-data rejection",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 4068,
+                  "error": {
+                    "message": "Error: {\"error\":{\"code\":\"evidence_conflict\",\"message\":\"The model cited a reference outside the evidence supplied for this reply.\",\"requestId\":\"b071bd77-dcf7-47e7-8602-28ad83046ec1\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeUndefined\u001b[2m()\u001b[22m\n\nReceived: \u001b[31m{\"error\": {\"code\": \"evidence_conflict\", \"message\": \"The model cited a reference outside the evidence supplied for this reply.\", \"requestId\": \"b071bd77-dcf7-47e7-8602-28ad83046ec1\"}}\u001b[39m",
+                    "stack": "Error: {\"error\":{\"code\":\"evidence_conflict\",\"message\":\"The model cited a reference outside the evidence supplied for this reply.\",\"requestId\":\"b071bd77-dcf7-47e7-8602-28ad83046ec1\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeUndefined\u001b[2m()\u001b[22m\n\nReceived: \u001b[31m{\"error\": {\"code\": \"evidence_conflict\", \"message\": \"The model cited a reference outside the evidence supplied for this reply.\", \"requestId\": \"b071bd77-dcf7-47e7-8602-28ad83046ec1\"}}\u001b[39m\n    at E:\\AyuMitra\\frontend\\tests\\education.acceptance.ts:49:41",
+                    "location": {
+                      "file": "E:\\AyuMitra\\frontend\\tests\\education.acceptance.ts",
+                      "column": 41,
+                      "line": 49
+                    },
+                    "snippet": " \u001b[90m 47 |\u001b[39m   ] \u001b[36mas\u001b[39m \u001b[36mconst\u001b[39m) {\n \u001b[90m 48 |\u001b[39m     \u001b[36mconst\u001b[39m {reply\u001b[33m,\u001b[39missue}\u001b[33m=\u001b[39m\u001b[36mawait\u001b[39m send(text)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 49 |\u001b[39m     expect(issue\u001b[33m,\u001b[39m\u001b[33mJSON\u001b[39m\u001b[33m.\u001b[39mstringify(issue))\u001b[33m.\u001b[39mtoBeUndefined()\n \u001b[90m    |\u001b[39m                                         \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 50 |\u001b[39m     expect(reply\u001b[33m?.\u001b[39mprovider)\u001b[33m.\u001b[39mtoBe(\u001b[32m'gemini'\u001b[39m)\n \u001b[90m 51 |\u001b[39m     expect(reply\u001b[33m?.\u001b[39mstatus)\u001b[33m.\u001b[39mtoBe(\u001b[32m'complete'\u001b[39m)\n \u001b[90m 52 |\u001b[39m     expect(reply\u001b[33m?.\u001b[39mtext)\u001b[33m.\u001b[39mtoMatch(meaning)"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "E:\\AyuMitra\\frontend\\tests\\education.acceptance.ts",
+                        "column": 41,
+                        "line": 49
+                      },
+                      "message": "Error: {\"error\":{\"code\":\"evidence_conflict\",\"message\":\"The model cited a reference outside the evidence supplied for this reply.\",\"requestId\":\"b071bd77-dcf7-47e7-8602-28ad83046ec1\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeUndefined\u001b[2m()\u001b[22m\n\nReceived: \u001b[31m{\"error\": {\"code\": \"evidence_conflict\", \"message\": \"The model cited a reference outside the evidence supplied for this reply.\", \"requestId\": \"b071bd77-dcf7-47e7-8602-28ad83046ec1\"}}\u001b[39m\n\n  47 |   ] as const) {\n  48 |     const {reply,issue}=await send(text)\n> 49 |     expect(issue,JSON.stringify(issue)).toBeUndefined()\n     |                                         ^\n  50 |     expect(reply?.provider).toBe('gemini')\n  51 |     expect(reply?.status).toBe('complete')\n  52 |     expect(reply?.text).toMatch(meaning)\n    at E:\\AyuMitra\\frontend\\tests\\education.acceptance.ts:49:41"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-18T18:39:16.924Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "E:\\AyuMitra\\frontend\\test-results-live\\education.acceptance.ts-ed-0306f-er-a-private-data-rejection\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "E:\\AyuMitra\\frontend\\test-results-live\\education.acceptance.ts-ed-0306f-er-a-private-data-rejection\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "E:\\AyuMitra\\frontend\\tests\\education.acceptance.ts",
+                    "column": 41,
+                    "line": 49
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "212ea2e718b4c8b3da52-0c0df24626be0027f388",
+          "file": "education.acceptance.ts",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-18T18:39:16.557Z",
+    "duration": 4825.604,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

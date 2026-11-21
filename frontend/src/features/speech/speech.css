@@ -1,0 +1,13 @@
+/* Standalone speech-panel scrolling; shares the application Tailwind theme. */
+@reference '../../styles/tailwind.css';
+/* Speech test dialog layout. */
+@layer components {
+.speech-test-dialog[open] {
+  @apply grid grid-rows-[auto_minmax(0,_1fr)] overflow-hidden;
+}
+
+.speech-test-dialog > .dialog-body {
+  @apply overflow-auto [scroll-padding-block:.75rem];
+}
+
+}

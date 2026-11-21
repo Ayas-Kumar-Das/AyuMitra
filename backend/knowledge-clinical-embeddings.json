@@ -1,0 +1,21 @@
+{
+  "status": "partial",
+  "model": "gemini-embedding-2",
+  "dimension": 768,
+  "eligiblePassages": 3420,
+  "coveredPassages": 3225,
+  "eligibleUniqueHashes": 3168,
+  "coveredUniqueHashes": 2975,
+  "remainingUniqueHashes": 193,
+  "integrity": "ok",
+  "blockedBy": "provider_quota",
+  "httpStatus": 429,
+  "limits": [
+    {
+      "metric": "generativelanguage.googleapis.com/embed_content_free_tier_requests",
+      "id": "EmbedContentRequestsPerDayPerProjectPerModel-FreeTier",
+      "value": "1000"
+    }
+  ],
+  "retryAfterSeconds": 82661
+}

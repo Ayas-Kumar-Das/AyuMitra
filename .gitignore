@@ -1,0 +1,38 @@
+# Local credentials, generated builds and deployment state.
+node_modules/
+dist/
+.vercel/
+.netlify/
+.env
+.env.*
+!.env.example
+.codex/
+.agents/
+
+# Diagnostic exports are local artifacts, not product source.
+*_xray*.txt
+*_audit*.txt
+*_report*.txt
+CURRENT_PROJECT_STATE.txt
+FULL_102_AUDIT_REPORT.txt
+SECURITY_AUDIT_REPORT.txt
+CODEX_102_AUDIT_PROMPT.txt
+chatgpt_context_sync.txt
+complete_project_tree_and_status.txt
+current_prompts_and_tests.txt
+debug_timeout.txt
+latest_policy_and_prompts.txt
+rag_and_policy_code.txt
+AyuMitra_*.pdf
+work/
+playwright-report/
+test-results/
+test-results-*/
+.reference/
+.impeccable/hook.cache.json
+
+# Prepared clinical data stays local; reviewed reference notes remain source.
+backend/.ayu-knowledge.sqlite*
+backend/knowledge-ingestion.json
+backend/datasets/*/raw/
+backend/datasets/*/processed/

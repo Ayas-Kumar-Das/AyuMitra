@@ -1,0 +1,28 @@
+[
+  {
+    "id": "bulk-clinical-3317b2b9f91c5818eccc",
+    "status": "indexed",
+    "pages": 2,
+    "selectedPages": 2,
+    "indexedPages": [
+      1,
+      2
+    ],
+    "archiveDocument": "clinical-3317b2b9f91c5818eccc",
+    "bulk": true,
+    "sourceHash": "3317b2b9f91c5818ecccd1465530a5f6804fdfc83778a13e9acf430ba97f1cdc",
+    "passages": 2,
+    "textBytes": 5568,
+    "duplicates": 0,
+    "failures": [
+      {
+        "page": 1,
+        "reason": "Blank or sparse extractable text; inspect for scan or image"
+      },
+      {
+        "page": 2,
+        "reason": "Blank or sparse extractable text; inspect for scan or image"
+      }
+    ]
+  }
+]

@@ -1,0 +1,281 @@
+# Project file guide
+
+Use VS Code search to find a filename here. Paths start at the project root. Shared files serve both assistants or the project as a whole.
+
+## Frontend screens and shared controls
+
+| File | What it does | Used by |
+|---|---|---|
+| [`frontend/src/main.tsx`](../frontend/src/main.tsx) | Mounts the React website. | Shared |
+| [`frontend/src/vite-env.d.ts`](../frontend/src/vite-env.d.ts) | Declares development environment types. | Shared |
+| [`frontend/src/app/App.tsx`](../frontend/src/app/App.tsx) | Connects assistant routes, preferences, chat, voice and profiles. | Shared |
+| [`frontend/src/app/preferences.ts`](../frontend/src/app/preferences.ts) | Stores preferences and reads browser availability. | Shared |
+| [`frontend/src/landing/Hero.tsx`](../frontend/src/landing/Hero.tsx) | Displays the two assistant landing scenes. | Shared |
+| [`frontend/src/landing/useScene.ts`](../frontend/src/landing/useScene.ts) | Coordinates transitions between scenes. | Shared |
+| [`frontend/src/landing/sceneArtwork.ts`](../frontend/src/landing/sceneArtwork.ts) | Specifies the artwork for each assistant. | Shared |
+| [`frontend/src/components/Header.tsx`](../frontend/src/components/Header.tsx) | Shows shared navigation and account controls. | Shared |
+| [`frontend/src/components/Modal.tsx`](../frontend/src/components/Modal.tsx) | Provides dialog structure and keyboard focus handling. | Shared |
+| [`frontend/src/components/ActionFeedback.tsx`](../frontend/src/components/ActionFeedback.tsx) | Handles pending form work and displays success or error messages. | Shared |
+| [`frontend/src/assets/mark.svg`](../frontend/src/assets/mark.svg) | Provides AyuMitra's site mark. | Shared |
+| [`frontend/source-assets/fonts/The-Seasons-Font.zip`](../frontend/source-assets/fonts/The-Seasons-Font.zip) | Holds the original supplied archive for the heading font. | Shared |
+| [`frontend/src/features/AuthDialog.tsx`](../frontend/src/features/AuthDialog.tsx) | Shows sign-in and sign-up controls. | Shared |
+| [`frontend/src/features/chat/ChatDialog.tsx`](../frontend/src/features/chat/ChatDialog.tsx) | Shows messages, reply controls and sources. | Shared |
+| [`frontend/src/features/chat/MessageSources.tsx`](../frontend/src/features/chat/MessageSources.tsx) | Accessible cited-only references inside AyuTann bubbles, with inline PDF page links. | AyuTann |
+| [`frontend/src/features/chat/reply-references.ts`](../frontend/src/features/chat/reply-references.ts) | Selects cited IDs, removes internal markers before display/copy/playback, and validates reference links. | Shared |
+| [`frontend/src/features/InfoDialogs.tsx`](../frontend/src/features/InfoDialogs.tsx) | Shows shared informational dialogs and settings. | Shared |
+| [`frontend/src/features/KnowledgeTest.tsx`](../frontend/src/features/KnowledgeTest.tsx) | Shows local search and citation diagnostics. | Shared |
+| [`frontend/src/features/MedicinesPage.tsx`](../frontend/src/features/MedicinesPage.tsx) | Shows medicine search and results. | AyuTann |
+| [`frontend/src/features/chat/useConversation.ts`](../frontend/src/features/chat/useConversation.ts) | Tracks drafts, sessions, replies, cancellation and expiring tab-only thread snapshots within each profile/assistant boundary. | Shared |
+| [`frontend/src/features/profile/ProfilePage.tsx`](../frontend/src/features/profile/ProfilePage.tsx) | Shows account and family settings. | Shared |
+| [`frontend/src/features/profile/ProfileEditor.tsx`](../frontend/src/features/profile/ProfileEditor.tsx) | Collects profile and onboarding information. | Shared |
+| [`frontend/src/features/profile/ApprovedMemory.tsx`](../frontend/src/features/profile/ApprovedMemory.tsx) | Displays and manages approved memory. | Shared |
+| [`frontend/src/services/api.ts`](../frontend/src/services/api.ts) | Sends regular requests to the backend. | Shared |
+| [`frontend/src/services/auth.ts`](../frontend/src/services/auth.ts) | Connects browser sign-in to managed identity. | Shared |
+| [`frontend/src/services/temporaryChatClient.ts`](../frontend/src/services/temporaryChatClient.ts) | Connects anonymous chat to its local API. | Shared |
+| [`frontend/src/styles/base.css`](../frontend/src/styles/base.css) | Defines overall website styles. | Shared |
+| [`frontend/src/styles/tailwind.css`](../frontend/src/styles/tailwind.css) | Single Tailwind 4 entry, source scanning, theme and semantic tokens. | Shared |
+| [`frontend/src/styles/components.css`](../frontend/src/styles/components.css) | Reusable Tailwind control recipes and contextual application layouts/states. | Shared |
+| [`frontend/src/styles/navigation.css`](../frontend/src/styles/navigation.css) | Header and menu recipes; preserves the current transparent navigation. | Shared |
+| [`frontend/src/styles/landing-scene.css`](../frontend/src/styles/landing-scene.css) | Original landing composition, scoped artwork effects and cinematic keyframes. | Shared |
+| [`frontend/TAILWIND_MIGRATION.md`](../frontend/TAILWIND_MIGRATION.md) | Migration audit, recoverable checkpoint, visual comparisons and verification limits. | Shared |
+| [`frontend/scripts/capture-style-baseline.mjs`](../frontend/scripts/capture-style-baseline.mjs) | Captures real components with synthetic data, screenshots and computed styles. | Shared |
+| [`frontend/scripts/compare-style-captures.mjs`](../frontend/scripts/compare-style-captures.mjs) | Compares captured geometry and styles without relying on class names. | Shared |
+| [`frontend/scripts/check-styling-runtime.mjs`](../frontend/scripts/check-styling-runtime.mjs) | Checks compiled production styles, assets, zoom equivalents and live motion. | Shared |
+| [`frontend/tests/layout.spec.ts`](../frontend/tests/layout.spec.ts) | Protects transparent navigation, viewport bounds and compact menu keyboard access. | Shared |
+| [`frontend/src/styles/supplied-font.css`](../frontend/src/styles/supplied-font.css) | Loads the supplied heading font. | Shared |
+| [`frontend/src/styles/fallback-font.css`](../frontend/src/styles/fallback-font.css) | Defines fallback typography. | Shared |
+
+## Voice
+
+| File | What it does | Used by |
+|---|---|---|
+| [`frontend/src/features/speech/ConversationVoice.tsx`](../frontend/src/features/speech/ConversationVoice.tsx) | Connects recording and playback to the chat draft and reply. | Shared |
+| [`frontend/src/features/speech/VoiceOrb.tsx`](../frontend/src/features/speech/VoiceOrb.tsx) | Local animation-frame SVG bars for microphone, thinking and playback cadence, with reduced-motion support. | Shared |
+| [`frontend/src/features/speech/VoiceStageBoundary.tsx`](../frontend/src/features/speech/VoiceStageBoundary.tsx) | Contains voice rendering/module failures and offers recovery without losing the conversation. | Shared |
+| [`frontend/CHAT_AUDIT_FIXES.md`](../frontend/CHAT_AUDIT_FIXES.md) | Current audit fixes, browser evidence, frame sample, retrieval verification and practical limits. | Shared |
+| [`frontend/tests/chat-polish.spec.ts`](../frontend/tests/chat-polish.spec.ts) | Tests morphing actions, tab-only thread restoration, split dictation/voice controls and stage state changes with synthetic data. | Shared |
+| [`frontend/CHAT_POLISH.md`](../frontend/CHAT_POLISH.md) | Completed chat/PDF polish scope, verification results, screenshots and practical limits. | Shared |
+| [`frontend/src/features/speech/SpeechTest.tsx`](../frontend/src/features/speech/SpeechTest.tsx) | Tests speech features independently. | Shared |
+| [`frontend/src/features/speech/api.ts`](../frontend/src/features/speech/api.ts) | Makes development speech requests. | Shared |
+| [`frontend/src/features/speech/recording.ts`](../frontend/src/features/speech/recording.ts) | Captures microphone audio and encodes WAV. | Shared |
+| [`frontend/src/features/speech/playback.ts`](../frontend/src/features/speech/playback.ts) | Controls browser and audio-file playback. | Shared |
+| [`frontend/src/features/speech/pcm-worklet.js`](../frontend/src/features/speech/pcm-worklet.js) | Supplies microphone samples to the recorder. | Shared |
+| [`frontend/src/features/speech/speech.css`](../frontend/src/features/speech/speech.css) | Styles recording and playback feedback. | Shared |
+| [`backend/src/speech/speech-test-api.js`](../backend/src/speech/speech-test-api.js) | Checks and routes development speech requests. | Shared |
+| [`backend/src/speech/wav.js`](../backend/src/speech/wav.js) | Validates audio headers and measures duration. | Shared |
+| [`backend/src/speech/groq-stt.js`](../backend/src/speech/groq-stt.js) | Transcribes approved test audio using Whisper. | Shared |
+| [`backend/src/speech/edge-tts.js`](../backend/src/speech/edge-tts.js) | Starts the permission-gated speech worker. | Shared |
+| [`backend/src/speech/local-language-tts.js`](../backend/src/speech/local-language-tts.js) | Runs an optional local eSpeak NG module for Hindi and Odia WAV output. | Shared |
+| [`backend/src/speech/edge-speech-worker.py`](../backend/src/speech/edge-speech-worker.py) | Generates Edge test speech for the backend adapter. | Shared |
+| [`backend/src/speech/windows-stt.js`](../backend/src/speech/windows-stt.js) | Connects to Windows speech recognition. | Shared |
+| [`backend/src/speech/windows-speech.ps1`](../backend/src/speech/windows-speech.ps1) | Runs Windows speech recognition. | Shared |
+
+## Backend requests, identity and models
+
+| File | What it does | Used by |
+|---|---|---|
+| [`backend/src/server.js`](../backend/src/server.js) | Starts the API and selects the server mode. | Shared |
+| [`backend/src/accounts/neon-services.js`](../backend/src/accounts/neon-services.js) | Creates server-side Neon service connections. | Shared |
+| [`backend/src/health-reference/medicine-search.js`](../backend/src/health-reference/medicine-search.js) | Returns patient medicine guides through the existing search route. | AyuTann |
+| [`backend/src/health-reference/icd11-search.js`](../backend/src/health-reference/icd11-search.js) | Handles WHO ICD-11 reference lookup. | Shared |
+| [`backend/src/routes/account-and-chat-api.js`](../backend/src/routes/account-and-chat-api.js) | Handles authenticated API routes. | Shared |
+| [`backend/src/accounts/verify-identity.js`](../backend/src/accounts/verify-identity.js) | Validates identity tokens. | Shared |
+| [`backend/src/conversations/conversation-manager.js`](../backend/src/conversations/conversation-manager.js) | Manages temporary turns and authorized profile context. | Shared |
+| [`backend/src/conversations/model-messages.js`](../backend/src/conversations/model-messages.js) | Builds separate model instructions for the two assistants. | Shared |
+| [`backend/src/conversations/safety-checks.js`](../backend/src/conversations/safety-checks.js) | Matches supported safety cases and builds direct replies. | Shared |
+| [`backend/src/accounts/account-store.js`](../backend/src/accounts/account-store.js) | Reads and writes account, profile and approved memory records. | Shared |
+| [`backend/src/health-reference/reference-lookups.js`](../backend/src/health-reference/reference-lookups.js) | Supplies curated reference identifiers. | Shared |
+| [`backend/src/routes/api-error.js`](../backend/src/routes/api-error.js) | Defines application errors and reusable checks. | Shared |
+| [`backend/src/routes/request-validation.js`](../backend/src/routes/request-validation.js) | Checks and normalizes API inputs. | Shared |
+| [`backend/src/ai/chat-gateway.js`](../backend/src/ai/chat-gateway.js) | Selects models and controls provider permissions and fallback. | Shared |
+| [`backend/src/ai/google-stream.js`](../backend/src/ai/google-stream.js) | Reads Google's streamed text fragments. | Shared |
+| [`backend/src/ai/google-fixtures.js`](../backend/src/ai/google-fixtures.js) | Lists reviewed synthetic benchmarks and recognizes harmless conversation. | Shared |
+| [`backend/src/ai/hosted-input-policy.js`](../backend/src/ai/hosted-input-policy.js) | Classifies educational intent locally, generalizes question framing and checks outgoing hosted turns. | Shared |
+| [`backend/src/ai/generate-text.js`](../backend/src/ai/generate-text.js) | Provides the basic provider-independent text helper. | Shared |
+| [`backend/src/ai/provider-request.js`](../backend/src/ai/provider-request.js) | Reads provider settings and sends requests. | Shared |
+| [`backend/src/ai/providers/gemini.js`](../backend/src/ai/providers/gemini.js) | Formats Gemini generation requests. | Shared |
+| [`backend/src/ai/providers/groq.js`](../backend/src/ai/providers/groq.js) | Formats Groq generation requests. | Shared |
+| [`backend/src/development/temporary-chat-api.js`](../backend/src/development/temporary-chat-api.js) | Handles loopback sessions, searches and citation validation. | Shared |
+| [`backend/src/development/development-model.js`](../backend/src/development/development-model.js) | Connects development chat to approved inference engines. | Shared |
+
+## Knowledge and development commands
+
+| File | What it does | Used by |
+|---|---|---|
+| [`backend/src/knowledge/knowledge-db.js`](../backend/src/knowledge/knowledge-db.js) | Opens the SQLite knowledge index and defines vector handling. | Shared |
+| [`backend/src/knowledge/hosted-evidence-policy.js`](../backend/src/knowledge/hosted-evidence-policy.js) | Checks exact note text and source metadata against separate hosted generation and embedding approvals. | Shared |
+| [`backend/src/knowledge/medical-document-search.js`](../backend/src/knowledge/medical-document-search.js) | Ranks eligible document passages from SQLite. | Shared |
+| [`backend/src/knowledge/clinical-text.js`](../backend/src/knowledge/clinical-text.js) | Cleans clinical excerpts for search, provenance checks and embedding without a circular import. | AyuTann |
+| [`backend/src/knowledge/gemini-embeddings.js`](../backend/src/knowledge/gemini-embeddings.js) | Native fetch embedding discovery, model-correct document/query payloads and safe error metadata. | AyuTann |
+| [`backend/src/knowledge/embed-clinical-passages.js`](../backend/src/knowledge/embed-clinical-passages.js) | Resumable approved clinical batches, Free quota pacing, vector/hash links and integrity verification. | AyuTann |
+| [`backend/src/scripts/verify-semantic-knowledge.js`](../backend/src/scripts/verify-semantic-knowledge.js) | Runs the five requested synthetic colloquial queries and records source pages, cosine and latency. | AyuTann |
+| [`backend/test/semantic-retrieval.test.js`](../backend/test/semantic-retrieval.test.js) | Offline model/task protocol, cosine, semantic-only retrieval, privacy/cache/fallback, async prompt and resume checks. | AyuTann |
+| [`backend/src/knowledge/local-pdf-documents.js`](../backend/src/knowledge/local-pdf-documents.js) | Resolves indexed IDs against preserved PDF manifests and verifies source hashes before local display. | Shared |
+| [`backend/src/knowledge/read-indexed-pdf.js`](../backend/src/knowledge/read-indexed-pdf.js) | Reads a bounded PDF ZIP member with native Node filesystem/zlib APIs; no Python or disk extraction. | Shared |
+| [`backend/src/knowledge/reference-note-search.js`](../backend/src/knowledge/reference-note-search.js) | Searches lightweight local references. | Shared |
+| [`backend/src/knowledge/extract-reference.py`](../backend/src/knowledge/extract-reference.py) | Reads selected PDF pages for reviewed imports. | Shared |
+| [`backend/src/scripts/prepare-knowledge.js`](../backend/src/scripts/prepare-knowledge.js) | Imports approved passages and manages cached embeddings. | Shared |
+| [`backend/src/scripts/audit-dataset-inventory.py`](../backend/src/scripts/audit-dataset-inventory.py) | Audits dataset files and registry coverage. | Shared |
+| [`backend/src/scripts/knowledge-verify.js`](../backend/src/scripts/knowledge-verify.js) | Verifies retrieval and citations against a development server. | Shared |
+| [`backend/src/scripts/ayu-dev.js`](../backend/src/scripts/ayu-dev.js) | Runs model tests and synthetic conversation commands. | Shared |
+| [`backend/src/scripts/synthetic-cases.js`](../backend/src/scripts/synthetic-cases.js) | Lists fictional conversation test scenarios. | Shared |
+| [`backend/src/scripts/conversation-quality-cases.js`](../backend/src/scripts/conversation-quality-cases.js) | Defines 30 original multi-turn scenarios and whole-conversation review goals for both assistants. | Shared |
+| [`backend/src/scripts/evaluate-conversations.js`](../backend/src/scripts/evaluate-conversations.js) | Records actual replies, errors, provider attempts and descriptive metrics through the running development API. | Shared |
+| [`backend/src/scripts/import-medicines.js`](../backend/src/scripts/import-medicines.js) | Imports medicine CSV records. | AyuTann |
+| [`backend/src/scripts/dataset-import-tools.js`](../backend/src/scripts/dataset-import-tools.js) | Provides CSV, JSON, archive and temporary-file functions for import tooling. | Shared |
+
+## Tests, configuration and documentation
+
+| File | What it does | Used by |
+|---|---|---|
+| [`scripts/dev-ayu.js`](../scripts/dev-ayu.js) | Launches the website and the development backend together. | Shared |
+| [`frontend/scripts/inspect-avatar-controls.mjs`](../frontend/scripts/inspect-avatar-controls.mjs) | Prints diagnostics about the AyuMann appearance control. | AyuMann |
+| [`frontend/scripts/capture-landing-screens.mjs`](../frontend/scripts/capture-landing-screens.mjs) | Saves screenshots of both landing scenes and the appearance menu. | Shared |
+| [`frontend/scripts/review-page-layouts.mjs`](../frontend/scripts/review-page-layouts.mjs) | Captures review screenshots at multiple sizes and on the medicine page. | Shared |
+| [`frontend/scripts/check-zoom-layouts.mjs`](../frontend/scripts/check-zoom-layouts.mjs) | Checks layout at larger text sizes and saves screenshots. | Shared |
+| [`backend/test/api.test.js`](../backend/test/api.test.js) | Tests authenticated routes and migrations. | Shared |
+| [`backend/test/conversations.test.js`](../backend/test/conversations.test.js) | Tests conversation rules and safety. | Shared |
+| [`backend/test/gateway.test.js`](../backend/test/gateway.test.js) | Tests provider permissions and request handling. | Shared |
+| [`backend/test/google-fallback.test.js`](../backend/test/google-fallback.test.js) | Tests Google fallback and streaming behavior. | Shared |
+| [`backend/test/local.test.js`](../backend/test/local.test.js) | Tests temporary development sessions and local connectors. | Shared |
+| [`backend/test/hosted-input-policy.test.js`](../backend/test/hosted-input-policy.test.js) | Tests the screenshot, privacy, outgoing transport, citations and recovery. | Shared |
+| [`frontend/tests/education.acceptance.ts`](../frontend/tests/education.acceptance.ts) | Runs educational browser acceptance against deterministic or live replies. | AyuTann |
+| [`frontend/tests/conversation-live.mjs`](../frontend/tests/conversation-live.mjs) | Records synthetic multi-turn conversations, provider metadata and errors through an explicitly started live website. Requires human factual review. | Shared |
+| [`frontend/tests/education-fixture.mjs`](../frontend/tests/education-fixture.mjs) | Supplies deterministic Google SSE to the real development API. | Shared |
+| [`frontend/playwright.education.config.ts`](../frontend/playwright.education.config.ts) | Configures educational browser acceptance. | Shared |
+| [`docs/testing/EDUCATIONAL_CHAT_ACCEPTANCE.md`](testing/EDUCATIONAL_CHAT_ACCEPTANCE.md) | Explains policy evidence, privacy, diagnostics and test commands. | Shared |
+| [`backend/test/persistent-knowledge.test.js`](../backend/test/persistent-knowledge.test.js) | Tests persistent source lookup and scope. | Shared |
+| [`backend/test/speech.test.js`](../backend/test/speech.test.js) | Tests speech routes, audio validation and adapters. | Shared |
+| [`frontend/tests/chat.spec.ts`](../frontend/tests/chat.spec.ts) | Tests account, profile and chat interactions. | Shared |
+| [`frontend/tests/sources.spec.ts`](../frontend/tests/sources.spec.ts) | Browser component tests for cited-only references, disclosures, PDF fragments and clean reply state. | AyuTann |
+| [`frontend/tests/guest.spec.ts`](../frontend/tests/guest.spec.ts) | Tests landing routes, medicine lookup and accessibility. | Shared |
+| [`frontend/tests/speech.spec.ts`](../frontend/tests/speech.spec.ts) | Tests recording and playback interactions. | Shared |
+| [`frontend/tests/fixture.mjs`](../frontend/tests/fixture.mjs) | Starts the local test backend. | Shared |
+| [`backend/migrations/001_ayu.sql`](../backend/migrations/001_ayu.sql) | Defines existing application tables. | Shared |
+| [`backend/migrations/001_ayu.down.sql`](../backend/migrations/001_ayu.down.sql) | Reverses the existing database migration. | Shared |
+| [`backend/datasets/registry.json`](../backend/datasets/registry.json) | Records dataset sources, files and current uses. | Shared |
+| [`backend/datasets/local-reference/documents.json`](../backend/datasets/local-reference/documents.json) | Selects approved document sections. | Shared |
+| [`backend/datasets/local-reference/inventory.json`](../backend/datasets/local-reference/inventory.json) | Lists authored notes and provenance. | Shared |
+| [`backend/datasets/local-reference/ovulation-discharge.txt`](../backend/datasets/local-reference/ovulation-discharge.txt) | Contains the original factual NHS discharge note. | AyuTann |
+| [`backend/datasets/local-reference/ovulation-hormones.txt`](../backend/datasets/local-reference/ovulation-hormones.txt) | Contains the original factual ASRM estrogen and mucus note. | AyuTann |
+| [`backend/DATASETS_README.md`](../backend/DATASETS_README.md) | Introduces each collection and its current use. | Shared |
+| [`backend/DATASETS.md`](../backend/DATASETS.md) | Documents detailed sources and validation. | Shared |
+| [`backend/RAG_IMPLEMENTATION.md`](../backend/RAG_IMPLEMENTATION.md) | Explains knowledge permissions and retrieval. | Shared |
+| [`backend/MODEL_CONFIGURATION.md`](../backend/MODEL_CONFIGURATION.md) | Explains model settings and test controls. | Shared |
+| [`backend/README.md`](../backend/README.md) | Explains server setup and links to technical guides. | Shared |
+| [`frontend/README.md`](../frontend/README.md) | Explains website development and testing. | Shared |
+| [`backend/package.json`](../backend/package.json) | Defines backend commands and dependencies. | Shared |
+| [`frontend/package.json`](../frontend/package.json) | Defines frontend commands and dependencies. | Shared |
+| [`package.json`](../package.json) | Defines the combined workspace launcher. | Shared |
+| [`frontend/index.html`](../frontend/index.html) | Provides the HTML page that loads React. | Shared |
+| [`frontend/vite.config.ts`](../frontend/vite.config.ts) | Configures the local website server and API proxy. | Shared |
+| [`frontend/tsconfig.json`](../frontend/tsconfig.json) | Configures TypeScript checks. | Shared |
+| [`frontend/playwright.config.ts`](../frontend/playwright.config.ts) | Configures browser tests and local fixtures. | Shared |
+| [`backend/neon.ts`](../backend/neon.ts) | Configures Neon tooling. | Shared |
+| [`backend/requirements-knowledge.txt`](../backend/requirements-knowledge.txt) | Lists Python dependencies for knowledge tools. | Shared |
+| [`docs/backend/API.md`](../docs/backend/API.md) | Documents existing routes and response formats. | Shared |
+| [`docs/backend/ARCHITECTURE.md`](../docs/backend/ARCHITECTURE.md) | Explains backend boundaries and migrations. | Shared |
+| [`docs/backend/MEMORY_AND_PRIVACY.md`](../docs/backend/MEMORY_AND_PRIVACY.md) | Explains session and personal data controls. | Shared |
+| [`docs/backend/SAFETY_AND_LIMITATIONS.md`](../docs/backend/SAFETY_AND_LIMITATIONS.md) | Describes implemented safety checks and scope. | Shared |
+| [`docs/testing/LOCAL_CONVERSATION_TESTING.md`](../docs/testing/LOCAL_CONVERSATION_TESTING.md) | Shows how to run anonymous development chat. | Shared |
+| [`docs/testing/SPEECH_TESTING.md`](../docs/testing/SPEECH_TESTING.md) | Shows how to test microphone and playback. | Shared |
+| [`README.md`](../README.md) | Introduces the project and explains how to launch it. | Shared |
+| [`AGENTS.md`](../AGENTS.md) | Defines maintenance and code documentation standards. | Shared |
+| [`docs/PROJECT_FOLDER_MAP.md`](../docs/PROJECT_FOLDER_MAP.md) | Shows the directory structure. | Shared |
+| [`docs/PROJECT_FILE_GUIDE.md`](../docs/PROJECT_FILE_GUIDE.md) | Explains individual files. | Shared |
+| [`docs/HOW_AYUMITRA_WORKS.md`](../docs/HOW_AYUMITRA_WORKS.md) | Follows a request through the application. | Shared |
+| [`docs/TECHNICAL_TERMS_EXPLAINED.md`](../docs/TECHNICAL_TERMS_EXPLAINED.md) | Defines project terms in everyday language. | Shared |
+
+`backend/test/google-module-settings.test.js` verifies module credentials in discovery/generation and module sampling with a simulated provider.
+
+`backend/test/local-profile-context.test.js` checks local profile injection, request isolation, profile-aware retry conflicts, field validation and rejection before remote generation.
+
+`backend/src/knowledge/windows-image-ocr.ps1` uses built-in offline Windows OCR for explicitly selected rendered pages. Fingerprint-bound OCR caches remain review-required; hosted use additionally requires verified source provenance and readable text. `extract-reference.py` consumes those caches only when a selected local-review PDF has no extractable passages. `hosted-evidence-policy.js` now checks canonical AyuTann PDF provenance and review-page readability as well as original note permissions.
+
+`work/diagnostic-audit/verify-rag-pipeline.mjs` verifies SQLite coverage and five actual prompt assemblies with a simulated provider and a network guard; it writes `rag_verification_report.txt`.
+
+`backend/test/hosted-evidence-policy.test.js` checks STW text readability, canonical dengue permission, provenance tampering and separate embedding permissions without external calls.
+
+`backend/test/clinical-relevance.test.js` checks specialist scope, weak matches and history-aware Tann instructions. `backend/test/local-pdf-documents.test.js` verifies cookie/origin gates, original PDF hashes and citation document IDs using the prepared local index.
+
+AyuMann persona examples and compact-budget behavior live in `backend/src/conversations/model-messages.js`; Gemini sampling and the 360-token Mann cap live in `backend/src/ai/providers/gemini.js`. `backend/src/scripts/conversation-quality-cases.js` includes the five-turn pain/repair/boundary qualitative scenario. The local chat consent caption lives in `frontend/src/features/chat/ChatDialog.tsx`; its reversible external-processing checkbox lives in the shared Settings modal in `frontend/src/features/InfoDialogs.tsx`; the local-only initial preference is owned by `frontend/src/app/App.tsx`.
+
+`backend/src/conversations/safety-checks.js` handles localized coercion/substance-misuse refusals and bounded follow-up intent checks. `conversation-manager.js` supplies in-memory user history for those checks and sends every deterministic refusal through the common safetyReply path. The shared prompt in `model-messages.js` adds the outcome-based anti-manipulation rule for both assistants.
+
+
+`frontend/src/features/chat/ReplyText.tsx` reveals completed replies in short word groups. Safety guidance and replies already received through streaming display immediately. The full accessible answer and clipboard text remain available during presentation.
+
+The chat workspace in `ChatDialog.tsx` includes module-separated active sessions, a collapsible sidebar, a unified composer and compact citations. Existing module controllers keep the current in-memory thread for each local assistant. Ending a thread clears it. The voice recorder measures sample volume for the inline waveform and can pause capture before transcription.
+
+`frontend/src/components/animate-ui/icons/AnimatedIcons.tsx` animates independent upload/send/mic/audio/sidebar SVG paths and uses upright Lucide geometry for other controls. The icon geometry does not tilt.
+
+
+`frontend/src/features/info/AboutBook.tsx` presents the product story with page buttons, arrow-key navigation, swipe turns and reduced-motion support. The supplied logo is served from `frontend/public/ayumitra-logo.png` and framed using its transparent margins.
+
+`backend/src/health-reference/medicine-information.js` is a legacy three-ingredient helper retained for compatibility; the active patient guide service is `backend/src/medicines/medicine-guides.js`.
+
+
+The interactive About book uses scoped paper and spine styles in `frontend/src/styles/book.css`. The prior implementation is retained in `frontend/src/features/info/AboutBookClassic.tsx`. Voice mode uses silence detection in `frontend/src/features/speech/recording.ts` to send speech and resume listening after playback; compact dictation still returns text for review.
+## Startup and interaction polish — 21 November 2026
+
+Local conversation startup keeps the Voice entry point available while readiness is unknown; the real status response still determines capabilities and an unavailable service remains recoverable. Regular account mode and explicit local-development gates are unchanged.
+
+`frontend/src/landing/sceneArtwork.ts` now selects the user-supplied public ring images at `frontend/public/assets/rings-blue.png` and `frontend/public/assets/rings-brown.png`. Character images stay unchanged. The single head switch offers the opposite appearance.
+
+The About book has everyday-language copy, clickable previous/next halves and circular arrows. Chat lists empty sessions immediately, including a temporary opening row while the server creates the session. The confirmed creation timestamp determines ordering. Shared icons observe their owning button's padded hit area. Startup regression coverage lives in `frontend/tests/startup.spec.ts` and uses a separately configured local-mode test server.
+## Official animated icons and mockup geometry — 21 November 2026
+
+`frontend/components.json` configures the official Animate UI registry without replacing Tailwind tokens. Registry-owned icon files in `frontend/src/components/animate-ui/icons/` are `upload.tsx`, `mic.tsx`, `audio-lines.tsx`, `send.tsx` and `circle-user-round.tsx`. They use the existing `@animate-ui/react/icons` core. Header and composer controls wrap the whole hit area with `AnimateIcon`; other shared icons remain in `AnimatedIcons.tsx`. The official icons retain their 2px stroke.
+
+AyuTann's headline, paragraph and actions share a 5.5% desktop left edge. The hand uses a 46%/95% wrist pivot, with static source-canvas compensation separate from its vertical entrance. Mobile layout retains its readable stacked composition. About page state updates before the 280ms GPU sheet rotation, with a static corner and reduced-motion support.
+
+
+Patient medicine guides (21 November 2026): `backend/src/medicines/household-guides.js` holds the offline ingredient/combination guides and exact aliases, extended by indian-household-guides.js. `backend/src/medicines/medicine-guides.js` owns cache storage, silent name resolution and local medication-context matching; `backend/src/scripts/prepare-medicine-guides.js` prepares caches and optional existing CSV aliases. `backend/migrations/002_medicine_guides.sql` defines the optional PostgreSQL cache. The existing `backend/src/health-reference/medicine-search.js` and `frontend/src/features/MedicinesPage.tsx` routes remain in place. Verification is in `backend/test/medicine-guides.test.js` and `frontend/tests/medicine-guides.spec.ts`. See [medicine guide architecture](../backend/MEDICINE_GUIDES.md) for completed work, deployment requirements and limitations.
+
+
+Medicine expansion: `backend/src/medicines/indian-household-guides.js` extends exact Indian aliases and ingredient education; `backend/src/medicines/simplify-drug-label.js` performs gated public-label simplification through the existing gateway. `frontend/src/features/MedicineGuideCards.tsx` owns complete four-card reading and compact expandable sections. `frontend/src/hooks/usePopoverDismiss.ts` handles document-level outside/Escape dismissal; `frontend/src/styles/medicine-guides.css` contains the scoped no-scroll reader layout. The existing MedicinesPage path and public routes are preserved. See [medicine guide architecture](../backend/MEDICINE_GUIDES.md).
+
+
+Full Indian medicine bridge: `backend/src/medicines/indian-medicine-catalog.js` owns read-only catalog SQL and the public brand-word dictionary; `medicine-formulation.js` explains label strengths/forms and conservative handling categories; `patient-medicine-search.js` joins catalog compositions to guides and supplies asynchronous Tann medication context. `frontend/src/features/MedicineExplore.tsx` owns the curated four-topic starting view; the existing MedicinesPage and MedicineGuideCards provide transitions, badges and official links. `backend/test/indian-medicine-catalog.test.js` exercises SQL, composition integrity and context privacy. No files/routes were moved. See [current medicine architecture](../backend/MEDICINE_GUIDES.md).
+
+
+Medicine grouping: `backend/src/medicines/medicine-search-groups.js` owns punctuation search keys, exact composition/strength/form group keys and readable brand stems. The catalog service supplies ranked candidates and matching brand examples without changing Neon; the patient service returns at most six grouped guides. `frontend/src/features/MedicineGuideCards.tsx` now shows complete concise content without page controls; the existing MedicinesPage renders composition subtitles and brand pills. Paths/routes remain unchanged. [Current behavior and evidence](../backend/MEDICINE_GUIDES.md).
+
+
+Medicine ingredient grouping refinement: `medicine-search-groups.js` now groups active ingredient sets across strengths, strips missing-strength tags and retains exact formulations as metadata. `patient-medicine-search.js` distinguishes ingredient prefixes from explicit brands and trailing-separator hints. `frontend/src/styles/medicine-guides.css` bounds the dropdown and insets the Medicines-only logo; Header supplies the existing route to those scoped rules. `frontend/tests/medicine-guides.spec.ts` verifies six-option scrolling, 5px scrollbar styling and logo bounds. Existing paths and routes are unchanged. [Final verification](../backend/MEDICINE_GUIDES.md).
+
+## Local profile request boundary
+
+- `frontend/src/features/profile/LocalProfile.tsx`: local test sign-in, skippable questionnaire, dashboard, export and deletion. No managed account API calls.
+- `frontend/src/features/profile/local-profile-store.ts`: versioned device-only profile and compact transcript storage; adult consent required for health or chat persistence.
+- `frontend/src/styles/local-profile.css`: local profile form and archive presentation in the existing warm-paper style.
+- `backend/src/conversations/user-profile-context.js`: validates profile payloads and selects adult-consented AyuTann health context or AyuMann identity-only context. Hosted Gemini receives only consented adult, identifier-filtered context when the explicit local development gate is enabled; Mann never receives clinical fields.
+- `backend/test/user-profile-context.test.js` and `frontend/tests/local-profile.spec.ts`: synthetic privacy and onboarding regressions.
+
+See [local profile testing](LOCAL_PROFILE_TESTING.md) for the storage schema, provider restrictions and verification limits.
+
+
+Backend profile context update: user-profile-context.js validates bounded measurements, notes and an explicit activeSubject. Hosted adult personalization no longer depends on the former AYU_ALLOW_HOSTED_USER_INPUT opt-in. Identifiers are stripped/filtered before context building. Family context replaces the owner's clinical snapshot; minors receive no adult clinical snapshot, and Mann excludes medical fields. Existing generation/provider gates and safety checks remain. Opening symptom triage defers public evidence/citations while retaining internal retrieval; later and factual turns retain normal evidence. This is a bounded symptom-language heuristic, not a clinical classifier or family-name matcher. The caller must supply the selected activeSubject.
+
+## Local health workspace
+
+- `frontend/src/features/profile/ProfileDashboard.tsx`: device-local profile workspace, family editing, explicit saves and export/account actions. The regular managed-account screen remains separate.
+- `frontend/src/features/profile/HealthFields.tsx`: shared height/weight/BMI display and keyboard-accessible searchable health tags; medicines use the existing public search endpoint with cancellation and 250ms debounce.
+- `frontend/src/features/profile/local-profile-store.ts`: backward-compatible v1 migration, bounded measurements/family records, explicit takeaways, adult defaults, minor restrictions, BMI calculations and conservative family matching.
+- `frontend/src/features/profile/health-export.ts`: FHIR R4 resource-organized JSON and paginated jsPDF health summary. The data is user reported, not a certified or validated clinical exchange document. Browser-shaped images preserve non-Latin PDF paragraphs; other PDF paragraphs remain searchable text.
+- `frontend/src/features/profile/LocalProfile.tsx`: local sign-in/onboarding and the dashboard export.
+- `frontend/tests/profile-dashboard.spec.ts`: migration, BMI boundaries, profile layout, gender-first relationships, medicine/custom tags, anonymous family follow-ups, explicit takeaway saving, and PDF/JSON downloads.
+
+Adult health personalization is enabled automatically; saving transcripts is still optional. Family selection is local and deliberately rejects ambiguous matches. The transport allowlist removes identifying field names from owner and family contexts. Free text is not guaranteed anonymous: the existing backend checks remain necessary. Disclosures live in the Terms, Privacy and FAQ dialogs. Curated takeaways are never created by automatic transcript retention.
+
+## Public preview deployment additions
+
+- `api/[...route].js`: Vercel Node HTTP bridge, separate from localhost development routes.
+- `backend/src/preview/preview-api.js`: consented text preview, read-only medicines and ephemeral conversation restoration.
+- `backend/src/preview/signed-preview-state.js`: signed anonymous sessions and authenticated history receipts.
+- `backend/src/conversations/reply-validation.js`: shared generated-response validator, moved out of the development handler so public deployment does not import local document dependencies.
+- `frontend/src/components/AppErrorBoundary.tsx`: root render recovery.
+- `frontend/src/services/safe-web-url.ts`: HTTP(S)-only medicine references.
+- `scripts/build-preview.js`, `vercel.json`, root `package-lock.json`: reproducible workspace preview build and hosting configuration.
+- `backend/test/preview-api.test.js`, `frontend/tests/public-preview.spec.ts`: synthetic public-mode regression tests.
+- [Public preview deployment](PUBLIC_PREVIEW_DEPLOYMENT.md): environment, supported features and remaining deployment checks.

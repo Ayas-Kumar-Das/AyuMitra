@@ -1,0 +1,18 @@
+{
+  "name": "ayumitra-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:ayu": "node scripts/dev-ayu.js",
+    "build": "npm run build --prefix frontend",
+    "test:preview": "node --test backend/test/preview-api.test.js",
+    "build:preview": "node scripts/build-preview.js"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "workspaces": [
+    "backend",
+    "frontend"
+  ]
+}
