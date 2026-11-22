@@ -279,3 +279,10 @@ Adult health personalization is enabled automatically; saving transcripts is sti
 - `scripts/build-preview.js`, `vercel.json`, root `package-lock.json`: reproducible workspace preview build and hosting configuration.
 - `backend/test/preview-api.test.js`, `frontend/tests/public-preview.spec.ts`: synthetic public-mode regression tests.
 - [Public preview deployment](PUBLIC_PREVIEW_DEPLOYMENT.md): environment, supported features and remaining deployment checks.
+
+- `backend/src/preview/preview-request-origin.js`: validates each public request against its own serving origin, including Vercel branch hosts.
+- `backend/test/preview-request-origin.test.js`: guards branch support and rejects cross-site origins.
+- `backend/test/local-launcher.test.js`: reproduces the root-hoisted Vite workspace layout and confirms both local processes start.
+
+- `scripts/verify-public-preview.js`: read-only live route checks; optional synthetic greetings print status only.
+- `.github/workflows/preview-smoke.yml`: manually dispatched checks from an independent GitHub runner, without provider secrets in CI.

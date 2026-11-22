@@ -1,0 +1,20 @@
+name: Public preview smoke
+on:
+  workflow_dispatch:
+    inputs:
+      chat:
+        description: Send one synthetic greeting to each assistant
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  public-http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Verify public routes and optional synthetic replies
+        run: node scripts/verify-public-preview.js
+        env:
+          AYU_SMOKE_CHAT: ${{ inputs.chat }}

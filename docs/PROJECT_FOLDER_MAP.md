@@ -100,3 +100,7 @@ Local profile workspace implementation: `frontend/src/features/profile/ProfileDa
 ## Public preview boundary
 
 `api/` contains the Vercel catch-all. `backend/src/preview/` contains signed stateless preview sessions and the public text-only API. Shared response validation lives in `backend/src/conversations/reply-validation.js`; localhost development routing remains in `backend/src/development/`. `scripts/build-preview.js` builds the existing frontend in explicit public preview mode. See [deployment instructions](PUBLIC_PREVIEW_DEPLOYMENT.md).
+
+The preview folder also owns `preview-request-origin.js`, keeping production/branch origin validation together. Local workspace startup remains in `scripts/dev-ayu.js`; its hoisted-dependency regression fixture is in `backend/test/local-launcher.test.js`.
+
+`.github/workflows/preview-smoke.yml` runs the public route verification script on manual dispatch; it does not deploy or receive provider credentials.

@@ -16,6 +16,7 @@ import {createMedicineGuides} from '../medicines/medicine-guides.js';
 import {createPatientMedicineSearch} from '../medicines/patient-medicine-search.js';
 import {createIndianMedicineCatalog} from '../medicines/indian-medicine-catalog.js';
 import {createPreviewSigner} from './signed-preview-state.js';
+import {previewRequestOrigin} from './preview-request-origin.js';
 
 const scope='/api/preview/ayu',cookieName='ayu_preview_identity',ttl=20*60_000;
 const recentSchema=z.array(z.object({role:z.enum(['user','assistant']),text:z.string().trim().min(1).max(2000)}).strict()).max(6);
@@ -85,9 +86,7 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
     const send=value=>response.end(JSON.stringify(value));
     try{
       if(env.AYU_PREVIEW_DEMO!=='true')throw new ApiError(404,'not_found','Preview demo is disabled.');
-      const host=request.headers.host,scheme=env.VERCEL==='1'||request.socket?.encrypted?'https':'http';
-      const origin=env.AYU_PREVIEW_ORIGIN||scheme+'://'+host;
-      if(!host||request.headers.origin&&request.headers.origin!==origin||request.headers['sec-fetch-site']==='cross-site')throw new ApiError(403,'preview_origin','Use the same-origin AyuMitra preview.');
+      const origin=previewRequestOrigin(request,env);
       const url=new URL(request.url,origin);limit(request);
       if(url.pathname==='/health'&&request.method==='GET')return send({status:'ok',mode:'preview',persistent:false});
       if(url.pathname==='/api/v1/emergency-guidance'&&request.method==='GET')return send({text:safetyReply({level:'immediate'},url.searchParams.get('language')??'en')});

@@ -98,3 +98,5 @@ A **local test profile** is a simulated identity stored in this browser, not an 
 ## Serverless preview terms
 
 **Stateless session:** a signed, expiring session that another function instance can validate without a shared session database. **History receipt:** an HMAC signature over a hash of bounded previous turns, preventing clients from inventing assistant history. **Lexical preview fallback:** searching only reviewed reference notes by words, without the excluded local SQLite/vector corpus. These are preview deployment features, not full authentication or production clinical retrieval.
+
+**Dependency hoisting:** npm may install a shared package in root node_modules instead of inside each workspace. Launch scripts should resolve it from the workspace's package context. **Same-origin preview request:** the browser origin exactly matches the host serving that deployment; allowing branch deployments does not allow a different Vercel app to call this one.

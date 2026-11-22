@@ -2,12 +2,23 @@
 
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseEnv } from 'node:util';
 import { createServer } from 'node:net';
+import { createRequire } from 'node:module';
 
 const backend = new URL('../backend/', import.meta.url);
 const frontend = new URL('../frontend/', import.meta.url);
+// npm workspaces may hoist Vite to the root. Resolve from the frontend's
+// package context instead of assuming a particular node_modules directory.
+const requireFrontend = createRequire(new URL('package.json', frontend));
+let viteEntry;
+try {
+  viteEntry = fileURLToPath(new URL('./bin/vite.js',
+    pathToFileURL(requireFrontend.resolve('vite/package.json'))));
+} catch {
+  throw new Error('Vite is missing. Run npm install --include=dev from the project root, then npm run dev:ayu.');
+}
 function settings(file) {
   try { return parseEnv(readFileSync(new URL(file, backend), 'utf8')); }
   catch (error) { if (error.code === 'ENOENT') return {}; throw error; }
@@ -51,7 +62,7 @@ const jobs = [
     cwd: fileURLToPath(backend), stdio: 'inherit',
     env: { ...env, PORT: backendPort, AYU_LOCAL_CONVERSATION: 'true', AYU_DEV_ENABLE_VOICE: env.AYU_DEV_ENABLE_VOICE ?? 'true' },
   }),
-  spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', 'localhost', '--port', frontendPort], {
+  spawn(process.execPath, [viteEntry, '--host', 'localhost', '--port', frontendPort], {
     cwd: fileURLToPath(frontend), stdio: 'inherit',
     env: { ...process.env, AYU_BACKEND_URL: 'http://127.0.0.1:' + backendPort,
       VITE_AYU_LOCAL_CONVERSATION: 'true' },
