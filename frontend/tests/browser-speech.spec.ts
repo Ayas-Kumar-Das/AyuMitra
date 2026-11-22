@@ -24,7 +24,7 @@ async function speechMock(page:Page){
 }
 async function openChat(page:Page,module='tann'){
  await page.goto('http://localhost:5178/'+(module==='mann'?'ayumann':''))
- await page.getByRole('button',{name:'Talk with Ayu',exact:true}).click()
+
  await page.getByRole('button',{name:'Open text chat',exact:true}).click()
  await expect(page.getByRole('button',{name:'Dictate message',exact:true})).toBeVisible()
 }

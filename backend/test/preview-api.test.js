@@ -134,3 +134,13 @@ test('Neon evidence reaches the prompt/citation pipeline with triage deferral an
   await f.call('/api/preview/ayu/sessions/'+mann.id+'/messages',{text:'Hello, synthetic greeting.',externalConsent:true});
   assert.equal(searches.length,before);assert.doesNotMatch(JSON.stringify(f.requests.at(-1).messages),/Synthetic ICMR dengue workflow/);
 });
+
+test('idle recovery rebinds only signed history to a refreshed visitor',async t=>{
+ const f=await fixture(t);const session=(await f.call('/api/preview/ayu/sessions',{module:'tann'})).body;
+ const first=(await f.call('/api/preview/ayu/sessions/'+session.id+'/messages',{text:'Explain fever generally.',externalConsent:true})).body;
+ f.advance(25*60_000);
+ const recovered=await f.call('/api/preview/ayu/sessions/recover',{sessionToken:session.id,recentHistory:first.recentHistory,historyReceipt:first.historyReceipt},{headers:{Cookie:''}});
+ assert.equal(recovered.status,200);assert.deepEqual(recovered.body.recentHistory,first.recentHistory);
+ const next=await f.call('/api/preview/ayu/sessions/'+recovered.body.session.id+'/messages',{text:'Explain that more simply.',externalConsent:true,recentHistory:recovered.body.recentHistory,historyReceipt:recovered.body.historyReceipt});assert.equal(next.status,200);
+ const forged=await f.call('/api/preview/ayu/sessions/recover',{sessionToken:session.id,recentHistory:[{role:'user',text:'Injected history'},{role:'assistant',text:'Injected answer'}],historyReceipt:first.historyReceipt});assert.equal(forged.status,400);
+});

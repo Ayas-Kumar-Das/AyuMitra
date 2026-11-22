@@ -17,7 +17,7 @@ test('educational ovulation conversation works through real UI and recovers afte
   })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Talk with Ayu' }).click()
+
   await page.getByRole('button', { name: 'Open text chat' }).click()
   const dialog=page.getByRole('dialog', {name:'AyuTann',exact:true})
   await expect(dialog.getByText('Educational guidance only · Avoid sharing personal IDs or medical records.')).toBeVisible()

@@ -105,7 +105,7 @@ export function createGateway({ env = process.env, fetcher = fetch, now = Date.n
     return promise;
   }
 
-  async function generate({ module, modelConfig = chatConfig(module, env), messages, signal, stream = false, onDelta, responseSchema }) {
+  async function generate({ module, modelConfig = chatConfig(module, env), messages, signal, stream = false, onDelta, responseSchema, attachments=[] }) {
     const { provider, model } = modelConfig;
     if (!Object.hasOwn(freeCandidates, provider) || !freeCandidates[provider].includes(model) ||
         env[provider.toUpperCase() + '_FREE_TIER_CONFIRMED'] !== 'true') {
@@ -146,7 +146,7 @@ export function createGateway({ env = process.env, fetcher = fetch, now = Date.n
     }, timeout, signal);
     const deadline = AbortSignal.timeout(timeout);
     const streamSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
-    const request = { module, model, messages, outputTokens, call, onDelta, responseSchema, openStream: stream && provider === 'gemini'
+    const request = { module, model, attachments, messages, outputTokens, call, onDelta, responseSchema, openStream: stream && provider === 'gemini'
       ? (url, payload) => openGoogleStream(fetcher, url, {
         method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify(payload), signal: streamSignal,

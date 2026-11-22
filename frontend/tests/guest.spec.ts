@@ -4,8 +4,8 @@ import { expect, test, type Page } from '@playwright/test'
 const resting = (page: Page) => page.locator('.hero[data-phase="resting"]')
 async function openTalk(page: Page) {
   await expect(resting(page)).toBeVisible()
-  await page.getByRole('button', { name: 'Talk with Ayu' }).click()
-  await expect(page.getByRole('button', { name: 'Voice chat, coming soon' })).toBeDisabled()
+
+  await expect(page.getByRole('button', { name: 'Open voice chat' })).toBeDisabled()
   await page.getByRole('button', { name: 'Open text chat' }).click()
 }
 
@@ -56,7 +56,7 @@ test('touch selection and compact layouts keep both actions inside the viewport'
   for (const path of ['/', '/ayumann']) {
     await page.goto(path)
     await expect(resting(page)).toBeVisible()
-    const chat = page.getByRole('button', { name: 'Talk with Ayu' })
+    const chat = page.getByRole('button', { name: 'Open text chat' })
     const box = await chat.boundingBox()
     expect(box).not.toBeNull()
     expect(box!.x).toBeGreaterThanOrEqual(0)
@@ -88,7 +88,7 @@ test('visitor access, motion preference, public urgent guidance and focus return
   await expect(page.getByRole('dialog')).toHaveAccessibleName('Sign in to AyuMitra')
   await expect(page.getByRole('heading', { name: 'Sign in to AyuMitra' })).toBeFocused()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: 'Talk with Ayu' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Open text chat' })).toBeFocused()
 })
 
 test('patient medicine guides hide catalog noise and recover from errors and empty results', async ({ page }) => {

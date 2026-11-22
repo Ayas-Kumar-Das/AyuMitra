@@ -13,7 +13,7 @@ test('local and preview text-only chats share the supplied font and modal geomet
     const layouts=[]
     for(const [mode,port] of [['local',5177],['preview',5178]] as const){
       await page.goto('http://localhost:'+port+'/')
-      await page.getByRole('button',{name:'Talk with Ayu',exact:true}).click()
+
       await page.getByRole('button',{name:'Open text chat',exact:true}).click()
       const dialog=page.getByRole('dialog',{name:'AyuTann',exact:true})
       await expect(dialog.getByPlaceholder('Write a message…')).toBeVisible()
@@ -36,7 +36,7 @@ test('preview text chat works without account auth and sends bounded verified hi
   }
   for(const route of ['/','/ayumann']){
     await page.goto('http://localhost:5178'+route)
-    await page.getByRole('button',{name:'Talk with Ayu'}).click();await page.getByRole('button',{name:'Open text chat',exact:true}).click()
+    await page.getByRole('button',{name:'Open text chat',exact:true}).click()
     await expect(page.getByRole('button',{name:'Sign in',exact:true})).toHaveCount(0)
     await expect(page.getByLabel('Allow external processing',{exact:true})).toHaveCount(0)
     await expect(page.getByText('This public demo sends messages to an AI provider.',{exact:false})).toHaveCount(0)

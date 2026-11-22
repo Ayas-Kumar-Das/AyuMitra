@@ -2,8 +2,9 @@
  * runs safety and optional retrieval, and keeps session history in memory.
  */
 
+import {validateAttachments} from '../ai/chat-attachments.js';
 import { permittedUserProfile } from './user-profile-context.js';
-import { randomUUID } from 'node:crypto';
+import { randomUUID,createHash } from 'node:crypto';
 import { ApiError, found, requireCondition } from '../routes/api-error.js';
 import { buildMessages, languageFor, relevantMemory } from './model-messages.js';
 import { inspectSafety, safetyReply } from './safety-checks.js';
@@ -94,8 +95,9 @@ export function createConversations({ store, generate, retrieve, validateReply, 
     // Check the session and safety, then use only the saved context allowed for this turn.
     async send(account, id, { text, useSavedContext = false }, settings, options = {}) {
       const session = get(account, id);
+      options={...options,attachments:validateAttachments(options.attachments,session.module,options.externalConsent,{hosted:Boolean(prepareTurn)})};
       // A retry after a lost final event can recover the last completed turn without appending it twice.
-      const key = options.turnId && JSON.stringify([options.turnId, text, settings.language, options.externalConsent === true, options.profileContext ?? null,options.userProfileContext ?? null,options.minorMode === true]);
+      const key = options.turnId && JSON.stringify([options.turnId, text, settings.language, options.externalConsent === true, options.profileContext ?? null,options.userProfileContext ?? null,options.minorMode === true,options.attachments?.length?createHash('sha256').update(JSON.stringify(options.attachments)).digest('hex'):null]);
       if (key && session.lastTurn?.id === options.turnId) {
         if (session.lastTurn.key !== key) throw new ApiError(409, 'turn_conflict', 'This turn was already sent with different settings.');
         return session.lastTurn.reply;
@@ -204,6 +206,7 @@ export function createConversations({ store, generate, retrieve, validateReply, 
           return '';
         }).trim();
         if (!reply) throw new ApiError(502, 'response_blocked', 'The model did not return usable text.');
+        const clarificationOnly=session.module==='tann'&&reply.split(/(?<=[.!?])\s+/u).every(part=>part.trim().endsWith('?')||(/^(?:I'm sorry|I’m sorry|That sounds|I hear|I understand|Thanks for|Thank you|Sorry to hear)\b/iu.test(part)&&part.split(/\s+/).length<=14&&!/\b(?:caus|means|usually|often|infection|disease|treatment|medicine)/iu.test(part)));
         validateReply?.(reply, sources, text, settings.language !== 'auto' ? language : undefined);
         found(sessions.get(id) === session && session.expiresAt > now());
         session.history.push({ role: 'user', content: JSON.stringify({ language, message: text,
@@ -214,8 +217,8 @@ export function createConversations({ store, generate, retrieve, validateReply, 
         session.localSafetyTopic = undefined;
         session.safetyState = undefined;
         session.model = result.model;
-        const visibleResult=openingTriage?Object.fromEntries(Object.entries(result).filter(([key])=>!['evidence','citations','citedIds','sources'].includes(key))):result;
-        return remember({ ...visibleResult, text:reply, language, safety, ...(!openingTriage && evidence ? {
+        const visibleResult=(openingTriage||clarificationOnly)?Object.fromEntries(Object.entries(result).filter(([key])=>!['evidence','citations','citedIds','sources'].includes(key))):result;
+        return remember({ ...visibleResult, text:reply, language, safety, ...(!openingTriage && !clarificationOnly && evidence ? {
           evidence: { status: sources.length ? 'retrieved' : evidence.status === 'unavailable' ? 'unavailable' : 'no_match',
             sources, citedIds:[...cited] },
           } : {}) });

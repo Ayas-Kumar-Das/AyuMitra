@@ -314,3 +314,11 @@ The shared chat component now hides voice controls when its capability is unavai
 - `frontend/tests/profile-dashboard.spec.ts` and `frontend/tests/local-profile.spec.ts`: workspace visibility, autosaving, minor restrictions, consent, anonymous chat context and exports.
 
 Consented adult AyuTann context excludes identifiers and supports family subjects. AyuMann receives only age, gender, language and consent, never clinical profile fields. Real account-backed profile storage remains planned.
+
+## Interface polish and transient preview attachments
+
+`frontend/src/components/CleanTooltip.tsx` supplies shared top-layer rounded tooltips, including inside native dialogs. Native title attributes became tooltip data; supplied button art and favicon are public assets. Direct hero chat/voice actions use official Animate UI icon files (`message-circle.tsx`, `panel-left.tsx`, `message-circle-dashed.tsx`). Profile tags use wrapped suggestion buttons and Enter for custom entries.
+
+`frontend/src/features/chat/chat-attachments.ts` reads two bounded files in the current tab. Images are limited to 512 KB each; PDFs/TXT to 2 MB with at most 8,000 extracted characters. Scanned PDFs require a readable text version or image. Attachment bytes travel only with the selected turn; no object, file or database storage was added. `backend/src/ai/chat-attachments.js` validates MIME signatures, sizes and consent; extracted text still passes the hosted identifier/advice policy. Provider formatting lives in the existing Gemini adapter.
+
+Preview recovery remains in `frontend/src/services/temporaryChatClient.ts` and `backend/src/preview/preview-api.js` (there is no previewApi.ts). Recovery requires the old signed session plus the exact signed history receipt, accepts at most two hours of staleness, binds a new session to the refreshed anonymous visitor, and retries once. It never accepts invented client history. Preview history stays in tab memory; close/reload clears it. Safety and consent checks remain active. Pure clarification/acknowledgment replies omit public citation payloads; actual grounded explanations retain citations.

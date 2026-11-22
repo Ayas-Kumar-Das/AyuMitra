@@ -13,7 +13,7 @@ async function signIn(page:Page,age='28'){
  await page.getByLabel('Age',{exact:true}).fill(age)
  await page.getByLabel('Gender',{exact:true}).selectOption('Female')
 }
-async function chat(page:Page){await page.goto('http://localhost:5177/');await page.getByRole('button',{name:'Talk with Ayu'}).click();await page.getByRole('button',{name:'Open text chat',exact:true}).click()}
+async function chat(page:Page){await page.goto('http://localhost:5177/');await page.getByRole('button',{name:'Open text chat',exact:true}).click()}
 test('adult onboarding enables health by default while saved history remains optional',async({page})=>{
  await fixture(page);await signIn(page);await page.getByRole('button',{name:'Penicillin allergy',exact:true}).click();
  await expect(page.getByLabel('Personalize AyuTann with my health profile')).toBeChecked()
@@ -39,7 +39,7 @@ test('profile edits preserve manual appearance and archives retain their 20-mess
 test('hosted adult context excludes identifying fields and isolates Mann clinical data',async({page})=>{
  await fixture(page);await signIn(page);await page.getByRole('button',{name:'Asthma',exact:true}).click();
  await page.route('**/api/dev/ayu/status',r=>r.fulfill({json:{enabled:true,profile:{id:'local',kind:'self',details:{}},llm:{provider:'gemini',tann:true,mann:true,remote:true,hostedProfileContext:true},voice:{enabled:false}}}))
- for(const module of ['tann','mann']){await page.goto('http://localhost:5177/'+(module==='mann'?'ayumann':''));await page.getByRole('button',{name:'Talk with Ayu'}).click();await page.getByRole('button',{name:'Open text chat',exact:true}).click();const sent=page.waitForRequest('**/api/dev/ayu/sessions/*/messages');await page.getByPlaceholder('Write a message…').fill('Explain a general example.');await page.getByRole('button',{name:'Send message',exact:true}).click();const body=(await sent).postDataJSON();expect(body.userProfileContext.age).toBe(28);for(const key of ['name','email','password','id'])expect(body.userProfileContext).not.toHaveProperty(key);if(module==='tann')expect(body.userProfileContext.conditions).toEqual(['Asthma']);else expect(Object.keys(body.userProfileContext).sort()).toEqual(['age','gender','healthConsent','language'])}
+ for(const module of ['tann','mann']){await page.goto('http://localhost:5177/'+(module==='mann'?'ayumann':''));await page.getByRole('button',{name:'Open text chat',exact:true}).click();const sent=page.waitForRequest('**/api/dev/ayu/sessions/*/messages');await page.getByPlaceholder('Write a message…').fill('Explain a general example.');await page.getByRole('button',{name:'Send message',exact:true}).click();const body=(await sent).postDataJSON();expect(body.userProfileContext.age).toBe(28);for(const key of ['name','email','password','id'])expect(body.userProfileContext).not.toHaveProperty(key);if(module==='tann')expect(body.userProfileContext.conditions).toEqual(['Asthma']);else expect(Object.keys(body.userProfileContext).sort()).toEqual(['age','gender','healthConsent','language'])}
 })
 
 

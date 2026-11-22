@@ -29,7 +29,7 @@ test('signup, onboarding, family selection, real session lifecycle and draft rec
   await managedIdentity(page, request)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Talk with Ayu' }).click()
+
   await page.getByRole('button', { name: 'Open text chat' }).click()
   await page.getByRole('button', { name: 'Create an account', exact: true }).click()
   await page.getByLabel('Your name').fill('Kavya Rao')
@@ -55,7 +55,7 @@ test('signup, onboarding, family selection, real session lifecycle and draft rec
   await household.getByRole('button', { name: 'Add profile' }).click()
   await expect(page.getByRole('listitem').getByText('Anirudh Rao', { exact: true })).toBeVisible()
   await page.getByRole('link', { name: 'Back', exact: true }).click()
-  await page.getByRole('button', { name: 'Talk with Ayu' }).click()
+
   await page.getByRole('button', { name: 'Open text chat' }).click()
   await dialog.getByLabel('Chat profile').selectOption({ label: 'Anirudh Rao' })
   await expect(dialog.getByRole('checkbox', { name: 'Temporary chat' })).toBeChecked()
@@ -82,7 +82,7 @@ test('signup, onboarding, family selection, real session lifecycle and draft rec
   await expect(dialog.getByText('Safety guidance', { exact: true })).toBeVisible()
   await expect(draft).toHaveValue('')
   await dialog.getByRole('button', { name: 'Attachment options' }).click()
-  await expect(dialog.getByText('File uploads are coming soon.')).toBeVisible()
+  await expect(dialog.getByText('Sent to the model with this turn only. Avoid identifiers.')).toBeVisible()
   await page.mouse.click(5, 5)
   await expect(dialog).toHaveAccessibleName('AyuTann')
 
@@ -109,7 +109,7 @@ test('signup, onboarding, family selection, real session lifecycle and draft rec
   await expect(dialog.getByRole('button', { name: 'Send message' })).toBeEnabled()
 
   await dialog.getByRole('button', { name: 'Close', exact: true }).click()
-  await page.getByRole('button', {name:'Talk with Ayu'}).click()
+
   await page.getByRole('button', {name:'Open text chat'}).click()
   await expect(draft).toHaveValue('Draft kept during sign-in.')
   await dialog.getByRole('button', { name: 'Close', exact: true }).click()
@@ -118,7 +118,7 @@ test('signup, onboarding, family selection, real session lifecycle and draft rec
   expect(storage).not.toMatch(/Draft kept|breathe|Catalog result/)
   await expect(page.getByText('Chat ended.', {exact:true})).toHaveCount(0)
   await page.goto('/ayumann')
-  await page.getByRole('button', { name: 'Talk with Ayu' }).click()
+
   await page.getByRole('button', { name: 'Open text chat' }).click()
   await expect(dialog.getByLabel('Chat profile').getByRole('option')).toHaveCount(1)
   await expect(dialog.getByLabel('Chat profile').getByRole('option')).toHaveText('Kavya Rao (self)')

@@ -65,7 +65,7 @@ test('hosted transport independently rejects profile context without gate or adu
  const {prepareHostedMessages}=await import('../src/ai/hosted-input-policy.js');
  const messages=p=>[{role:'system',content:'Synthetic system.'},{role:'user',content:JSON.stringify({message:'Explain a general health example.',context:{userProfileContext:p}})}];
  assert.throws(()=>prepareHostedMessages('tann',messages(profile)),{code:'private_data_restricted'});
- assert.throws(()=>prepareHostedMessages('tann',messages({...profile,healthConsent:false}),{allowHostedUserInput:true}),{code:'private_data_restricted'}); 
+ assert.throws(()=>prepareHostedMessages('tann',messages({...profile,healthConsent:false}),{allowHostedUserInput:true}),{code:'private_data_restricted'});
  for(const p of [{...profile,age:17},{...profile,age:null}])assert.throws(()=>prepareHostedMessages('tann',messages(p),{allowHostedUserInput:true}),{code:'private_data_restricted'});
  const outgoing=prepareHostedMessages('tann',messages(profile),{allowHostedUserInput:true});assert.equal(outgoing[1].content,'Explain a general health example.');assert.doesNotMatch(JSON.stringify(outgoing),/Synthetic Priya|Gastritis/);
 });
@@ -79,7 +79,7 @@ test('adult hosted measurements and family context are bounded and anonymous by 
 });
 
 test('opening personal triage defers citations; later turns and factual lookups keep evidence',async()=>{
- const make=()=>createConversations({store:{profile:async()=>({kind:'self',details:{age:28}})},medicationLookup:async()=>[],retrieve:async()=>({status:'ready',sources:[{id:'guide',title:'Synthetic guide',excerpt:'Synthetic reference.'}]}),generate:async()=>({text:'That sounds uncomfortable. Have you noticed a cough? [ref:guide]',status:'complete'})});
+ const make=()=>createConversations({store:{profile:async()=>({kind:'self',details:{age:28}})},medicationLookup:async()=>[],retrieve:async()=>({status:'ready',sources:[{id:'guide',title:'Synthetic guide',excerpt:'Synthetic reference.'}]}),generate:async()=>({text:'A fever can accompany common infections. Have you noticed a cough? [ref:guide]',status:'complete'})});
  const service=make();const session=await service.start('test',{module:'tann',mode:'temporary',profileId:'local'});
  const first=await service.send('test',session.id,{text:'My mother has a mild cough and fever.'},{},{});assert.equal(first.evidence,undefined);assert.doesNotMatch(first.text,/ref:/);
  const next=await service.send('test',session.id,{text:'Yes, a cough.'},{},{});assert.deepEqual(next.evidence.citedIds,['guide']);

@@ -1,3 +1,4 @@
+import type {ChatAttachment} from './chat-attachments'
 /** Keeps track of the current chat session, draft, and reply as the user switches
  * between text and voice. Cancels work when the user stops or ends a chat.
  */
@@ -11,7 +12,7 @@ interface SavedThread { session: Session; turns: Turn[]; draft: string; createdA
 type Problem = { message: string; retry: boolean }
 type ConversationClient = Pick<AyuClient, 'startSession' | 'endSession'> & {
   sendMessage: (id: string, text: string, useSavedContext: boolean, signal: AbortSignal,
-    update?: (text: string) => void, externalConsent?: boolean, language?: LocalReplyLanguage, turnId?: string) => Promise<Reply>
+    update?: (text: string) => void, externalConsent?: boolean, language?: LocalReplyLanguage, turnId?: string,attachments?:ChatAttachment[]) => Promise<Reply>
 }
 export function useConversation(api: ConversationClient, temporaryOnly = false) {
   // Threads live only in this mounted app. Privacy invalidation clears every snapshot.
@@ -105,10 +106,10 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     return () => window.clearTimeout(timer)
   }, [history])
   // Send the current draft and consent choices, then update this session with the incoming reply.
-  async function send(text = draft, useSavedContext = false, externalConsent = false, language?: LocalReplyLanguage) {
+  async function send(text = draft, useSavedContext = false, externalConsent = false, language?: LocalReplyLanguage,attachments?:ChatAttachment[]) {
     if (inFlight.current || !session || expired || restartRequired || !text.trim()) return false
     const content = text.trim()
-    const key = JSON.stringify([session.id, content, language, externalConsent])
+    const key = JSON.stringify([session.id, content, language, externalConsent,attachments?.map(a=>a.id)])
     if (temporaryOnly && retryTurn.current?.key !== key) retryTurn.current = { key, id: crypto.randomUUID() }
     const turnId = temporaryOnly ? retryTurn.current?.id : undefined
     const attempt = generation.current
@@ -125,7 +126,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     try {
       const reply = await api.sendMessage(session.id, content, useSavedContext, controller.signal, value => {
         if (!controller.signal.aborted && attempt === generation.current) { streamed = true; setPartial(cleanReplyText(value)) }
-      }, externalConsent, language, turnId)
+      }, externalConsent, language, turnId,attachments)
       if (controller.signal.aborted || attempt !== generation.current) return false
       retryTurn.current = null
       setTurns(history => [...history, { id: nextTurn.current++, text: content, streamed, reply: { ...reply, text: cleanReplyText(reply.text) } }])

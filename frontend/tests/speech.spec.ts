@@ -41,7 +41,7 @@ test('mic denial is recoverable and closing the panel preserves the landing scen
   await expect(dialog.getByRole('alert')).toContainText('Microphone permission was denied')
   await dialog.getByRole('button', { name: 'Close', exact: true }).click()
   await expect(dialog).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Voice chat, coming soon' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Open voice chat' })).toBeDisabled()
 })
 
 test.describe('synthetic microphone', () => {

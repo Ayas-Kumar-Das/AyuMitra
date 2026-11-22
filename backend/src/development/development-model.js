@@ -69,8 +69,9 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
       return { tann, mann, provider, remote: provider !== 'local',
         model: provider === 'gemini' ? googlePriority[0] : provider === 'local' ? model : undefined };
     },
-    async generate({ module, messages, signal, onDelta, preferredModel, evidenceIds = [] }) {
+    async generate({ module, messages, signal, onDelta, preferredModel, evidenceIds = [], attachments=[] }) {
       signal?.throwIfAborted();
+      if(attachments.length&&provider!=='gemini')throw new ApiError(400,'attachments_unavailable','Attachments require the Gemini preview.');
       if (provider === 'gemini') {
         if (!googleEnabled) throw new ApiError(503, 'google_gate', 'Google generation is disabled. Confirm the configured key belongs to the intended Free project with billing disabled, then enable synthetic evaluation.');
         // Recheck history and adult profile permission at the transport boundary; strip structured user wrappers.
@@ -86,7 +87,7 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
           }, required:['answer','citations'], additionalProperties:false,
         } : undefined;
         if (structured) prepared[0].content += '\nFor Gemini structured output, put the explanation in answer and all supporting record IDs in citations. Do not put citation markers inside answer. Both fields are required.';
-        const result = await google.generate({ module, messages: prepared, signal, preferredModel, responseSchema, onDelta: module === 'mann' ? onDelta : undefined });
+        const result = await google.generate({ module, messages: prepared, attachments, signal, preferredModel, responseSchema, onDelta: module === 'mann' ? onDelta : undefined });
         if (!structured || !result.model.startsWith('gemini-')) return result;
         let data;
         try { data = JSON.parse(result.text); } catch { throw new ApiError(502, 'evidence_conflict', 'The model returned incomplete evidence metadata. The reply was discarded.'); }

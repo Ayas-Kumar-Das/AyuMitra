@@ -2,6 +2,7 @@
  * Signed sessions and history receipts survive cold starts. No account, SQLite,
  * raw recording, transcript or health-profile database writes are performed.
  */
+import {attachmentsSchema,validateAttachments} from '../ai/chat-attachments.js';
 import {randomUUID,createHash} from 'node:crypto';
 import {z} from 'zod';
 import {ApiError} from '../routes/api-error.js';
@@ -21,7 +22,7 @@ import {createNeonKnowledgeSearch} from '../knowledge/neon-knowledge-search.js';
 
 const scope='/api/preview/ayu',cookieName='ayu_preview_identity',ttl=20*60_000;
 const recentSchema=z.array(z.object({role:z.enum(['user','assistant']),text:z.string().trim().min(1).max(2000)}).strict()).max(6);
-const messageSchema=z.object({text:z.string().trim().min(1).max(2000),recentHistory:recentSchema.default([]),historyReceipt:z.string().max(2048).optional(),
+const messageSchema=z.object({attachments:attachmentsSchema,text:z.string().trim().min(1).max(2000),recentHistory:recentSchema.default([]),historyReceipt:z.string().max(2048).optional(),
   externalConsent:z.boolean().default(false),minorMode:z.boolean().default(false),userProfileContext:userProfileSchema.optional(),
   language:z.enum(['auto','en','hi','hinglish','hi-Latn','od','od-Latn']).optional(),turnId:z.string().uuid().optional()}).strict();
 
@@ -30,8 +31,8 @@ async function readJson(request){
   // Vercel may parse the body before invoking the Node handler.
   let text;
   if(request.body!==undefined)text=typeof request.body==='string'?request.body:Buffer.isBuffer(request.body)?request.body.toString('utf8'):JSON.stringify(request.body);
-  else {const chunks=[];let length=0;for await(const chunk of request){length+=chunk.length;if(length>24576)throw new ApiError(413,'body_limit','The preview request is too large.');chunks.push(chunk);}text=Buffer.concat(chunks).toString('utf8');}
-  if(Buffer.byteLength(text)>24576)throw new ApiError(413,'body_limit','The preview request is too large.');
+  else {const chunks=[];let length=0;for await(const chunk of request){length+=chunk.length;if(length>1500000)throw new ApiError(413,'body_limit','The preview request is too large.');chunks.push(chunk);}text=Buffer.concat(chunks).toString('utf8');}
+  if(Buffer.byteLength(text)>1500000)throw new ApiError(413,'body_limit','The preview request is too large.');
   try{return JSON.parse(text);}catch{throw new ApiError(400,'invalid_json','The preview request is invalid.');}
 }
 
@@ -59,11 +60,11 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
     response.setHeader('Set-Cookie',cookieName+'='+getSigner().sign('identity',claims)+'; Path=/api/preview/ayu; HttpOnly; SameSite=Strict; Max-Age=3600'+(env.VERCEL==='1'||request.socket?.encrypted?'; Secure':''));
     return claims;
   }
-  function historyFor(body,session){
+  function historyFor(body,session,maxStaleMs=0){
     const history=body.recentHistory;
     if(!history.length)return [];
     if(history.length%2||history.some((turn,i)=>turn.role!==(i%2?'assistant':'user')))throw new ApiError(400,'invalid_history','Recent history must contain complete user and assistant pairs.');
-    const receipt=getSigner().verify('history',body.historyReceipt);
+    const receipt=getSigner().verify('history',body.historyReceipt,{maxStaleMs});
     if(receipt.session!==session.id||receipt.sub!==session.sub||receipt.hash!==getSigner().historyHash(history))throw new ApiError(400,'invalid_history','The previous turns could not be verified. Open a new chat.');
     return history;
   }
@@ -123,6 +124,17 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
         const claims={id:randomUUID(),sub:visitor.sub,module:parsed.data.module,exp:now()+ttl};
         return send({id:getSigner().sign('session',claims),module:claims.module,mode:'temporary',profileId:visitor.sub,expiresAt:new Date(claims.exp).toISOString()});
       }
+      // Recovery requires the old signed capability and its exact signed history.
+      // It transfers no database records and never accepts invented client history.
+      if(url.pathname===scope+'/sessions/recover'&&request.method==='POST'){
+        const data=z.object({sessionToken:z.string().max(2048),recentHistory:recentSchema.default([]),historyReceipt:z.string().max(2048).optional()}).strict().safeParse(await readJson(request));
+        if(!data.success)throw new ApiError(400,'invalid_history','The recovery proof is invalid.');
+        const old=getSigner().verify('session',data.data.sessionToken,{maxStaleMs:2*60*60_000});
+        if(!['tann','mann'].includes(old.module)||!z.string().uuid().safeParse(old.sub).success)throw new ApiError(401,'preview_session','Invalid session proof.');
+        const history=historyFor(data.data,old,2*60*60_000);
+        const claims={id:randomUUID(),sub:visitor.sub,module:old.module,exp:now()+ttl};
+        return send({session:{id:getSigner().sign('session',claims),module:claims.module,mode:'temporary',profileId:visitor.sub,expiresAt:new Date(claims.exp).toISOString()},recentHistory:history,historyReceipt:getSigner().sign('history',{session:claims.id,sub:claims.sub,exp:claims.exp,hash:getSigner().historyHash(history)})});
+      }
       const match=/^\/api\/preview\/ayu\/sessions\/([\w.-]{1,2048})\/(messages|end)$/.exec(url.pathname);
       if(!match||request.method!=='POST')throw new ApiError(404,'not_found','Preview route not found.');
       const session=getSigner().verify('session',match[1]);
@@ -131,6 +143,7 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
       const parsed=messageSchema.safeParse(await readJson(request));
       if(!parsed.success)throw new ApiError(400,'invalid_message','Use a short message and up to six bounded recent turns.');
       const body=parsed.data,history=historyFor(body,session);
+      const attachments=validateAttachments(body.attachments,session.module,body.externalConsent);
       if(!body.externalConsent)throw new ApiError(403,'consent_required','Allow external processing before sending a preview question.');
       if(active>=2)throw new ApiError(429,'model_busy','Another preview response is processing. Try again shortly.');
       active++;acquired=true;
@@ -141,7 +154,7 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
       account=visitor.sub;internal=await service.start(account,{module:session.module,mode:'temporary',profileId:visitor.sub});
       service.restorePreviewHistory(account,internal.id,history);
       const reply=await service.send(account,internal.id,{text:body.text},{language:body.language??'auto'},
-        {signal:controller.signal,externalConsent:true,userProfileContext:body.userProfileContext,allowHostedProfileContext:hosted,minorMode:body.minorMode,turnId:body.turnId,
+        {signal:controller.signal,attachments,externalConsent:true,userProfileContext:body.userProfileContext,allowHostedProfileContext:hosted,minorMode:body.minorMode,turnId:body.turnId,
           onDelta:request.headers.accept==='application/x-ndjson'?delta=>{if(!response.headersSent)response.setHeader('Content-Type','application/x-ndjson; charset=utf-8');response.write(JSON.stringify({delta})+'\n');}:undefined});
       const recentHistory=reply.status==='safety_response'?[]:[...history,{role:'user',text:body.text},{role:'assistant',text:reply.text.slice(0,2000)}].slice(-6);
       const historyReceipt=getSigner().sign('history',{session:session.id,sub:visitor.sub,exp:session.exp,hash:getSigner().historyHash(recentHistory)});

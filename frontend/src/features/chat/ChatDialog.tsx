@@ -1,8 +1,11 @@
+import {readChatAttachment,type ChatAttachment} from './chat-attachments'
 /** Shows messages, draft controls, profile selection and voice for the active assistant. */
 
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { ChevronDown, Plus } from 'lucide-react'
-import { PanelLeft, Image as FileImage, FileText, Square, Copy, Check } from '../../components/animate-ui/icons/AnimatedIcons'
+import {  Image as FileImage, FileText, Square, Copy, Check } from '../../components/animate-ui/icons/AnimatedIcons'
+import { PanelLeft } from '../../components/animate-ui/icons/panel-left'
+import { MessageCircleDashed } from '../../components/animate-ui/icons/message-circle-dashed'
 import { Upload } from '../../components/animate-ui/icons/upload'
 import { Mic } from '../../components/animate-ui/icons/mic'
 import { AudioLines } from '../../components/animate-ui/icons/audio-lines'
@@ -42,7 +45,7 @@ function MessageActions({ text }: { text: string }) {
     catch { setStatus('Clipboard is unavailable. You can select and copy the reply text.') }
   }
   return <div className="message-actions flex items-center gap-[.15rem]">
-    <button className="icon-button compact" onClick={copy} aria-label="Copy reply" title="Copy reply">{copied ? <Check size={16} /> : <Copy size={16} />}</button>
+    <button className="icon-button compact" onClick={copy} aria-label="Copy reply" data-tooltip="Copy reply">{copied ? <Check size={16} /> : <Copy size={16} />}</button>
     <span role="status" className="sr-only">{status}</span>
   </div>
 }
@@ -65,6 +68,11 @@ export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocal
   const [savedContext, setSavedContext] = useState(false)
   const [savedTakeawayIds,setSavedTakeawayIds]=useState<string[]>([])
   const [attachments, setAttachments] = useState(false)
+  const [attachedFiles,setAttachedFiles]=useState<ChatAttachment[]>([])
+  const [attachmentError,setAttachmentError]=useState('')
+  const [readingFile,setReadingFile]=useState(false)
+  const uploadInput=useRef<HTMLInputElement>(null)
+  const attachmentVersion=useRef(0)
   const attachmentRoot=useRef<HTMLDivElement>(null)
   const [sidebar, setSidebar] = useState(() => matchMedia('(min-width: 900px)').matches)
   const reduced = useReducedMotion()
@@ -136,7 +144,7 @@ export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocal
       const available=capsule.clientWidth-164
       const width=context?.measureText(draft).width??0
       setMultiline(draft.includes('\n')||width>available)
-      field.style.height='0px';field.style.height=Math.min(field.scrollHeight,160)+'px'
+      field.style.height='auto';field.style.height=Math.min(field.scrollHeight,160)+'px'
     }
     refresh();let width=capsule.clientWidth;const observer=new ResizeObserver(()=>{if(capsule.clientWidth!==width){width=capsule.clientWidth;refresh()}});observer.observe(capsule)
     return()=>observer.disconnect()
@@ -160,8 +168,13 @@ export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocal
   async function submit(event?: FormEvent) {
     event?.preventDefault()
     browserDictation.current.dispose();setBrowserListening(false)
-    if (online && !pending && (!local?.llm.remote || externalConsent)) await send(draft, hasContext && savedContext, externalConsent,
-      local ? replyLanguage : undefined)
+    if (online && !pending && !readingFile && (!local?.llm.remote || externalConsent)){const sent=await send(draft.trim()||(attachedFiles.length?'Please explain the attached content.':''), hasContext && savedContext, externalConsent,local ? replyLanguage : undefined,attachedFiles);if(sent)setAttachedFiles([])}
+  }
+  useEffect(()=>{setAttachedFiles([]);setAttachmentError('');setReadingFile(false);attachmentVersion.current++;return()=>{attachmentVersion.current++}},[session?.id,expired])
+  useEffect(()=>{const shortcut=(event:KeyboardEvent)=>{if(event.ctrlKey&&event.shiftKey&&event.code==='KeyD'){event.preventDefault();document.querySelector<HTMLButtonElement>('.composer-mic:not(:disabled)')?.click()}};document.addEventListener('keydown',shortcut);return()=>document.removeEventListener('keydown',shortcut)},[])
+  async function chooseFiles(list:FileList|null){
+    if(!list)return;const version=attachmentVersion.current;setAttachmentError('');setReadingFile(true);setAttachments(false)
+    try{if(attachedFiles.length+list.length>2)throw new Error('Attach at most two files.');const next:ChatAttachment[]=[];for(const file of Array.from(list))next.push(await readChatAttachment(file));if(version===attachmentVersion.current)setAttachedFiles(items=>[...items,...next])}catch(error){if(version===attachmentVersion.current)setAttachmentError((error as Error).message)}finally{if(version===attachmentVersion.current)setReadingFile(false);if(uploadInput.current)uploadInput.current.value=''}
   }
   async function switchProfile(id: string, nextModule = actualModule) {
     if (pending) return
@@ -180,11 +193,11 @@ export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocal
   return <Modal hideHeading={Boolean(session)} title={modules[actualModule]}
     subtitle={subtitle}
     headerStart={session ? <>
-      <button className="icon-button" aria-label="Toggle chat history" aria-expanded={sidebar} aria-controls="chat-sidebar"
-        onClick={() => setSidebar(!sidebar)}><PanelLeft size={20} /></button>
+      <AnimateIcon asChild animateOnHover><button className="icon-button" aria-label="Toggle chat history" aria-expanded={sidebar} aria-controls="chat-sidebar"
+        onClick={() => setSidebar(!sidebar)}><PanelLeft size={20} animateOnHover /></button></AnimateIcon>
       <AnimatePresence initial={false}>{!sidebar && <motion.div className="header-title" initial={{opacity:0,x:-6}} animate={{opacity:1,x:0}} exit={{opacity:0,x:-6}} transition={{duration:noMotion?0:.18}}>{titleBlock}</motion.div>}</AnimatePresence>
     </> : undefined}
-    headerEnd={localTemporary!==undefined?<label className="switch-line local-temporary"><input type="checkbox" checked={localTemporary} disabled={!onLocalTemporary||Boolean(pending)} onChange={e=>onLocalTemporary?.(e.target.checked)}/>Temporary Chat</label>:undefined}
+    headerEnd={(localTemporary!==undefined||local)?<AnimateIcon asChild animateOnHover animation="path"><button type="button" role="checkbox" className="temporary-indicator" aria-label="Temporary Chat" aria-checked={localTemporary??true} disabled={!onLocalTemporary||Boolean(pending)} onClick={()=>onLocalTemporary?.(!localTemporary)}><MessageCircleDashed size={18} animateOnHover animation="path"/><span>Temporary Chat</span></button></AnimateIcon>:undefined}
     kind={session ? 'chat-dialog overflow-hidden chat-workspace' + (sidebar ? ' sidebar-open' : '') : ''} onClose={close}>
     {!session ? <form className="dialog-body grid gap-4 min-w-0" onSubmit={e => {
       e.preventDefault()
@@ -216,10 +229,10 @@ export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocal
           <div className="sidebar-content">
             <div className="sidebar-heading flex items-start justify-between gap-2">
               {titleBlock}
-              <button className="icon-button sidebar-toggle" aria-label="Collapse chat history" onClick={() => setSidebar(false)}><PanelLeft size={20} active /></button>
+              <AnimateIcon asChild animateOnHover><button className="icon-button sidebar-toggle" aria-label="Collapse chat history" onClick={() => setSidebar(false)}><PanelLeft size={20} animateOnHover /></button></AnimateIcon>
             </div>
           <button className="secondary new-chat" disabled={!!pending} onClick={() => { setDictating(false); if(voiceActive) onVoice?.(); void start(actualModule,session.profileId,session.mode,true) }}><Plus size={17} />New Chat</button>
-          <section><h3>{modules[actualModule]} Chats</h3>
+          <section><h3>Chat History</h3>
             {visibleThreads.map(thread =>
               <button key={thread.session.id} className="thread-link relative isolate w-full items-start gap-[10px] px-3 py-2.5 rounded-xl border border-transparent text-left leading-[1.5]"
                 disabled={!!pending} aria-current={(openingThread.length?thread.session.id==='opening-thread':thread.session.id===session.id) ? 'true' : undefined}
@@ -259,7 +272,7 @@ export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocal
           <div className={'ayu-message group' + (turn.reply.status === 'safety_response' ? ' safety-message p-[.7rem_.9rem] rounded-[.625rem]' : '')}>
             {turn.reply.status === 'safety_response' && <strong>Safety guidance</strong>}
             {actualModule==='tann'&&onSaveTakeaway&&(index>=1||citedSources(turn.reply).length>0)&&turn.reply.status!=='safety_response'&&<button className="save-takeaway" type="button" disabled={savedTakeawayIds.includes(session.id+'-'+turn.id)} onClick={()=>{onSaveTakeaway(cleanReplyText(turn.reply.text),citedSources(turn.reply).map(s=>s.id));setSavedTakeawayIds(ids=>[...ids,session.id+'-'+turn.id])}}>{savedTakeawayIds.includes(session.id+'-'+turn.id)?'Takeaway saved':'Save takeaway'}</button>}
-            <ReplyText text={cleanReplyText(turn.reply.text)} immediate={turn.reply.status === 'safety_response' || turn.streamed} />
+            <img className="assistant-emblem" src="/favicon.png" alt="" aria-hidden="true"/><ReplyText text={cleanReplyText(turn.reply.text)} immediate={turn.reply.status === 'safety_response' || turn.streamed} />
             {turn.reply.status === 'truncated' && <small>The service returned a shortened reply.</small>}
             {actualModule==='tann' && citedSources(turn.reply).length ? <MessageSources module={actualModule} reply={turn.reply} actions={<MessageActions text={cleanReplyText(turn.reply.text)}/>} /> : <MessageActions text={cleanReplyText(turn.reply.text)}/> }
           </div>
@@ -288,17 +301,19 @@ export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocal
         {speechActive && (local?.voice.enabled||browserVoice) ? <VoiceStageBoundary onExit={()=>{setDictating(false);if(voiceActive)onVoice?.()}}><ConversationVoice capability={local?.voice??{enabled:false,stt:false,localStt:false,model:'browser',edge:false,browserPlayback:false}} module={actualModule} persona={persona ?? 'feminine'} language={replyLanguage}
           consent={externalConsent} setDraft={setDraft} draft={draft} turn={turns.at(-1)} pending={pending==='send'} compact={dictating} stage={voiceStage} onTranscript={text=>online&&(!local?.llm.remote||externalConsent)?send(text,hasContext&&savedContext,externalConsent,replyLanguage):Promise.resolve(false)}
           onDone={()=>{setDictating(false);if(voiceActive){if(pending==='send')stopWaiting();onVoice?.()}}} /></VoiceStageBoundary> : <>
+        <input ref={uploadInput} type="file" hidden multiple aria-label="Choose chat attachment" onChange={e=>void chooseFiles(e.target.files)}/>
+        {attachedFiles.length>0&&<div className="attachment-previews">{attachedFiles.map(file=><span key={file.id}>{file.kind==='image'&&<img src={'data:'+file.mimeType+';base64,'+file.data} alt=""/>}{file.name}<button type="button" disabled={!!pending} aria-label={'Remove attachment '+file.name} onClick={()=>setAttachedFiles(items=>items.filter(x=>x.id!==file.id))}>×</button></span>)}</div>}
+        {readingFile&&<p role="status">Reading attachment…</p>}{attachmentError&&<p role="alert">{attachmentError}</p>}
         <div className="composer-actions input-capsule" data-multiline={multiline}>
           <div ref={attachmentRoot} className="attachment-control relative" onKeyDown={event => {
             if (event.key === 'Escape' && attachments) {
               event.preventDefault(); event.stopPropagation(); setAttachments(false); attachmentTrigger.current?.focus()
             }
           }}>
-            <AnimateIcon asChild animateOnHover><button type="button" ref={attachmentTrigger} className="icon-button" title="Attachment options" aria-label="Attachment options"
+            <AnimateIcon asChild animateOnHover><button type="button" ref={attachmentTrigger} className="icon-button" data-tooltip="Attachment options" aria-label="Attachment options"
               aria-expanded={attachments} aria-controls="attachment-options" onClick={() => setAttachments(!attachments)}><Upload size={20} animateOnHover /></button></AnimateIcon>
             {attachments && <div className="attachment-menu absolute z-2 left-0 bottom-[calc(100%_+_.25rem)] [background:var(--sheet)] [box-shadow:0_8px_30px_#15303c2e]" id="attachment-options">
-              {attachmentTypes.map(([label, Icon]) => <div key={label}><Icon size={16} />{label}</div>)}
-              <small>File uploads are coming soon.</small>
+              {attachmentTypes.map(([label, Icon]) => <button type="button" key={label} disabled={!local||local.llm.provider==='local'} onClick={()=>{if(uploadInput.current){uploadInput.current.accept=label==='Image'?'image/png,image/jpeg,image/webp':'.pdf,.txt';uploadInput.current.click()}}}><Icon size={16}/>{label}</button>)}<small>Sent to the model with this turn only. Avoid identifiers.</small>
             </div>}
           </div>
           <div className="composer-center flex-[1] min-w-0"><label className="sr-only" htmlFor="chat-draft">Message</label>
@@ -306,14 +321,14 @@ export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocal
               onKeyDown={e=>{if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing){e.preventDefault();void submit()}}}/>
           </div>
           {(local?.voice.enabled||browserStt) && <AnimateIcon asChild animateOnHover animation="wiggle"><button type="button" className="icon-button composer-mic" disabled={!!pending || expired || (!externalConsent && !local?.voice.localStt) || Boolean(local?.voice.enabled&&!local.voice.stt)}
-            aria-label={browserListening?'Stop dictation':'Dictate message'} aria-pressed={browserListening} title="Dictate message" onClick={()=>browserStt?toggleBrowserDictation():setDictating(true)}><Mic size={18} animateOnHover animation="wiggle"/></button></AnimateIcon>}
-          {(local?.voice.enabled || browserVoice || draft.trim() || pending === 'send') && <AnimateIcon asChild animateOnHover><button className="composer-primary" type="button"
-            aria-label={pending === 'send' ? 'Stop response' : draft.trim() ? 'Send message' : 'Voice chat'}
-            disabled={pending === 'send' ? false : draft.trim() ? !online || expired || restartRequired || !!pending || Boolean(local?.llm.remote && !externalConsent) : !(local?.voice.enabled||browserVoice) || !onVoice || expired || !!pending || (!externalConsent&&!local?.voice.localStt)}
-            onClick={event=>{event.preventDefault();if(pending==='send')stopWaiting();else if(draft.trim())void submit();else{browserDictation.current.dispose();setBrowserListening(false);onVoice?.()}}}>
-            <AnimatePresence mode="wait" initial={false}><motion.span key={pending==='send'?'stop':draft.trim()?'send':'voice'}
+            aria-label={browserListening?'Stop dictation':'Dictate message'} aria-pressed={browserListening} data-tooltip="Dictate" data-shortcut="Ctrl+Shift+D" onClick={()=>browserStt?toggleBrowserDictation():setDictating(true)}><Mic size={18} animateOnHover animation="wiggle"/></button></AnimateIcon>}
+          {(local?.voice.enabled || browserVoice || draft.trim() || attachedFiles.length || pending === 'send') && <AnimateIcon asChild animateOnHover><button className="composer-primary" type="button"
+            aria-label={pending === 'send' ? 'Stop response' : (draft.trim()||attachedFiles.length) ? 'Send message' : 'Voice chat'}
+            disabled={readingFile|| (pending === 'send' ? false : (draft.trim()||attachedFiles.length) ? !online || expired || restartRequired || !!pending || Boolean(local?.llm.remote && !externalConsent) : !(local?.voice.enabled||browserVoice) || !onVoice || expired || !!pending || (!externalConsent&&!local?.voice.localStt))}
+            onClick={event=>{event.preventDefault();if(pending==='send')stopWaiting();else if(draft.trim()||attachedFiles.length)void submit();else{browserDictation.current.dispose();setBrowserListening(false);onVoice?.()}}}>
+            <AnimatePresence mode="wait" initial={false}><motion.span key={pending==='send'?'stop':(draft.trim()||attachedFiles.length)?'send':'voice'}
               initial={{opacity:0,scale:.8}} animate={{opacity:1,scale:1}} exit={{opacity:0,scale:.8}} transition={{duration:noMotion?0:.16}}>
-              {pending==='send'?<Square size={18}/>:draft.trim()?<Send size={19} animateOnHover/>:<AudioLines size={19} animateOnHover/>}
+              {pending==='send'?<Square size={18}/>:(draft.trim()||attachedFiles.length)?<Send size={19} animateOnHover/>:<AudioLines size={19} animateOnHover/>}
             </motion.span></AnimatePresence>
           </button></AnimateIcon>}
         </div>

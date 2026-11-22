@@ -104,3 +104,7 @@ A **local test profile** is a simulated identity stored in this browser, not an 
 **Web Speech API:** browser-provided recognition and speech synthesis. Recognition can use the browser vendor's service; it is not a guarantee of offline processing. **BCP-47 language tag:** a language/region label such as hi-IN or or-IN used to request recognition and an installed voice.
 
 **Clinical mirror:** approved public reference text and vectors copied from the local index into separate Neon tables; this is retrieval, not model training. **Cosine similarity:** compares vector direction; here Postgres calculates it over 768-element real arrays. **GIN full-text index:** an index for matching words in the generated search_tsv column. **Readable document slug:** a stable title-based label instead of an opaque file hash; original hashes remain separate provenance fields.
+
+**Transient attachment** is a file read in the current browser tab and sent with one model turn. It is not uploaded into an AyuMitra file store or copied into saved conversation history. Provider processing still applies.
+
+**Signed recovery proof** is the previous anonymous session token plus a server-signed receipt for the exact recent turns. It lets a refreshed preview continue verified history without a database or re-running earlier model requests.

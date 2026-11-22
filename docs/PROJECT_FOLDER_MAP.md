@@ -108,3 +108,5 @@ The preview folder also owns `preview-request-origin.js`, keeping production/bra
 Browser speech adapters live in `frontend/src/services/browserSpeech.ts`; browser stage behavior lives beside the local adapter in `frontend/src/features/speech/BrowserConversationVoice.tsx`. No server speech provider is enabled by this client fallback.
 
 `backend/src/knowledge/` now includes shared clinical search rules, offline sync/export helpers and the serverless Neon reader. The additive schema remains in `backend/migrations/`; the CLI remains in `backend/src/scripts/`. Raw data and the persistent SQLite path are unchanged. `scripts/verify-live-knowledge.js` checks the deployed citation path.
+
+Transient attachment boundaries: `frontend/src/features/chat/chat-attachments.ts` handles browser extraction; `backend/src/ai/chat-attachments.js` handles validation; Gemini formatting remains under `backend/src/ai/providers/`. Preview continuity stays with the existing temporary chat client and signed preview API. `frontend/src/components/CleanTooltip.tsx` owns the reusable tooltip and top-layer renderer. Custom button artwork and the new favicon live in `frontend/public/`.

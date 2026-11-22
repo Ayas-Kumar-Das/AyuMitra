@@ -35,7 +35,7 @@ async function json(request) {
   let length = 0;
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     length += chunk.length;
-    if (length > 12000) throw new ApiError(413, 'body_limit', 'The request is too large.');
+    if (length > 1500000) throw new ApiError(413, 'body_limit', 'The request is too large.');
     chunks.push(chunk);
   }
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
@@ -107,7 +107,7 @@ export function createLocalApi({ env = process.env, model = createDevelopmentMod
     // and public guide cache. Mann never receives medication guides.
     retrieve: async (module, text, options) => ({ status: retrieval.count ? 'ready' : 'unavailable',
       sources: await eligibleSources(module, text, options) }),
-    async generate({ module, messages, signal, onDelta, externalConsent, preferredModel, evidenceIds }) {
+    async generate({ module, messages, signal, onDelta, externalConsent, preferredModel, evidenceIds,attachments }) {
       if (model.provider !== 'local' && externalConsent !== true) {
         throw new ApiError(403, 'consent_required', 'Allow external processing before sending an educational test question to a remote model.');
       }
@@ -121,7 +121,7 @@ export function createLocalApi({ env = process.env, model = createDevelopmentMod
           validateReply(prefix);
           if (module === 'mann') onDelta?.(fragment);
         };
-        return await model.generate({ module, messages, signal, preferredModel, evidenceIds,
+        return await model.generate({ module, messages, signal, preferredModel, evidenceIds, attachments,
           onDelta: model.provider === 'gemini' && !onDelta ? undefined : inspectDelta });
       } finally { activeModels--; }
     },
@@ -234,6 +234,7 @@ export function createLocalApi({ env = process.env, model = createDevelopmentMod
           !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(body.turnId))) {
         throw new ApiError(400, 'invalid_turn', 'The turn identifier is invalid.');
       }
+      const attachments=body.attachments; // The conversation manager validates using the real session module.
       let userProfileContext;
       if(body.userProfileContext!==undefined){
 
@@ -255,7 +256,7 @@ export function createLocalApi({ env = process.env, model = createDevelopmentMod
         streaming = true;
       }
       const result = await service.send(key, id, { text: clean(text) }, { ...empty, language: body.language ?? empty.language }, {
-        signal: abort.signal, profileContext, userProfileContext, allowHostedProfileContext:hostedProfiles, minorMode:body.minorMode===true, allowPrivateContext: model.provider === 'local', externalConsent: body.externalConsent, turnId: body.turnId, requestId,
+        signal: abort.signal, attachments, profileContext, userProfileContext, allowHostedProfileContext:hostedProfiles, minorMode:body.minorMode===true, allowPrivateContext: model.provider === 'local', externalConsent: body.externalConsent, turnId: body.turnId, requestId,
         onDelta: wantsStream ? delta => { begin(); event({ delta }); } : undefined,
       });
       if(result.evidence) {

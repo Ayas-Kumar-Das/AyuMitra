@@ -7,6 +7,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { MotionConfig } from 'motion/react'
 import {AppErrorBoundary} from '../components/AppErrorBoundary'
 import {isBrowserSttSupported,isBrowserTtsSupported} from '../services/browserSpeech'
+import { CleanTooltipLayer } from '../components/CleanTooltip'
 import { Header, moduleRoutes } from '../components/Header'
 import { Hero } from '../landing/Hero'
 import { createAyuClient, errorText, type Language, type Module, type Persona, type Profile, type Settings } from '../services/api'
@@ -313,7 +314,7 @@ function AppContent() {
   const back = moduleRoutes[last]
 
   return <div className="site-shell min-h-svh" data-motion-off={!enabled}>
-    <a className="skip-link" href="#main">Skip to content</a>
+    <CleanTooltipLayer/><a className="skip-link" href="#main">Skip to content</a>
     <MotionConfig reducedMotion={!enabled?'always':'user'}><Header active={active} last={last} page={pathname}
       onHistory={() => open('history')}
       onAbout={() => open('about')} onLanguage={() => open('language')} onUrgent={urgent} /></MotionConfig>

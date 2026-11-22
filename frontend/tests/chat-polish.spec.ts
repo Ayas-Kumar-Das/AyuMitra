@@ -212,6 +212,9 @@ test('multiline composer expands above its controls while the feed stays full-he
   expect(feed!.y).toBe(panel!.y)
   expect(feed!.height).toBe(panel!.height)
   await page.screenshot({path:info.outputPath('multiline-composer.png')})
+  await input.fill('')
+  await expect(page.locator('.input-capsule')).toHaveAttribute('data-multiline','false')
+  expect((await input.boundingBox())!.height).toBeLessThanOrEqual(48)
 })
 
 test('hands-free call sends after silence, speaks the reply, then listens again',async({page,context})=>{

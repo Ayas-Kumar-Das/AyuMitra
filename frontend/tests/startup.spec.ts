@@ -14,7 +14,7 @@ test('local voice remains available during startup and a failed check is recover
   await page.route('**/api/dev/ayu/sessions',route=>route.fulfill({json:{id:'startup',module:'tann',profileId:'local',mode:'temporary',expiresAt:new Date(Date.now()+1800000).toISOString()}}))
   await page.goto('http://localhost:5177/')
   await expect(page.locator('.hero[data-phase="resting"]')).toBeVisible()
-  await page.getByRole('button',{name:'Talk with Ayu'}).click()
+
   const voice=page.getByRole('button',{name:'Open voice chat',exact:true})
   await expect(voice).toBeEnabled()
   await expect(page.getByText(/coming soon/i)).toHaveCount(0)
@@ -22,7 +22,7 @@ test('local voice remains available during startup and a failed check is recover
   release()
   await expect(page.getByText('Chat is temporarily unavailable. Try opening it again.')).toBeVisible()
   ready=true
-  await page.getByRole('button',{name:'Talk with Ayu'}).click()
+
   await voice.click()
   await expect(page.locator('.voice-stage')).toBeVisible()
   await expect(page.getByRole('button',{name:'End voice call'})).toBeVisible()

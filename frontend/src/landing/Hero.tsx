@@ -1,7 +1,11 @@
 /** Displays the shared landing scene with content and artwork for the selected assistant. */
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowRight, Brain, MessageCircle, Mic, Mars, Venus } from 'lucide-react'
+import { ArrowRight, Brain, Mars, Venus } from 'lucide-react'
+import { MessageCircle } from '../components/animate-ui/icons/message-circle'
+import { AudioLines } from '../components/animate-ui/icons/audio-lines'
+import { AnimateIcon } from '@animate-ui/react/icons'
+import { CleanTooltip } from '../components/CleanTooltip'
 import { Link } from 'react-router-dom'
 import type { Module, Persona } from '../services/api'
 import { avatars, hand, prepareScene } from './sceneArtwork'
@@ -11,33 +15,8 @@ import {usePopoverDismiss} from '../hooks/usePopoverDismiss'
 export type AvatarState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'reassuring' | 'celebrating' | 'paused'
 const paths = { tann: '/', mann: '/ayumann' }
 
-function TalkActions({ onChat, onVoice, position }: { onChat: () => void; onVoice?: () => void; position: string }) {
-  const [expanded, setExpanded] = useState(false)
-  const id = useId()
-  const chat = useRef<HTMLButtonElement>(null)
-  const trigger = useRef<HTMLButtonElement>(null)
-  const room=useRef<HTMLDivElement>(null)
-  usePopoverDismiss(expanded,room,()=>setExpanded(false),trigger)
-  useEffect(() => { if (expanded) chat.current?.focus() }, [expanded])
-
-  return (
-    <div ref={room} className={'talk-actions grid ' + position} data-motion="actions" onKeyDown={event => {
-      if (event.key === 'Escape' && expanded) {
-        event.stopPropagation()
-        setExpanded(false)
-        trigger.current?.focus()
-      }
-    }}>
-      <button ref={trigger} className="hero-button min-h-[46px] inline-flex items-center justify-center gap-[.5rem] isolate no-underline text-[clamp(.9rem,_1.37vw,_1.16rem)] whitespace-nowrap talk-trigger w-full" aria-expanded={expanded} aria-controls={id}
-        tabIndex={expanded ? -1 : 0} data-hidden={expanded} onClick={() => setExpanded(true)}>Talk with Ayu</button>
-      <div className="talk-options flex items-center justify-center gap-[.4rem]" id={id} inert={!expanded} data-open={expanded}>
-        <button ref={chat} className="hero-button min-h-[46px] inline-flex items-center justify-center gap-[.5rem] isolate no-underline text-[clamp(.9rem,_1.37vw,_1.16rem)] whitespace-nowrap icon-action" onClick={()=>{setExpanded(false);trigger.current?.focus();onChat()}} aria-label="Open text chat"><MessageCircle size={18} /></button>
-        <button className={'hero-button min-h-[46px] inline-flex items-center justify-center gap-[.5rem] isolate no-underline text-[clamp(.9rem,_1.37vw,_1.16rem)] whitespace-nowrap icon-action' + (onVoice ? '' : ' voice-soon')} disabled={!onVoice}
-          onClick={()=>{setExpanded(false);trigger.current?.focus();onVoice?.()}} aria-label={onVoice ? 'Open voice chat' : 'Voice chat, coming soon'}><Mic size={17} /></button>
-      </div>
-      {expanded && !onVoice && <span className="voice-hint absolute top-[calc(100%_+_.3rem)] w-full text-center text-[.75rem] text-ayu-muted">Voice coming soon</span>}
-    </div>
-  )
+function TalkActions({onChat,onVoice,position,module}:{onChat:()=>void;onVoice?:()=>void;position:string;module:Module}){
+ return <div className={'talk-actions direct-talk-actions '+position} data-motion="actions"><CleanTooltip label={'Chat with '+(module==='tann'?'AyuTann':'AyuMann')}><AnimateIcon asChild animateOnHover animation="path"><button className="hero-button icon-action" aria-label="Open text chat" onClick={onChat}><MessageCircle size={21} animateOnHover animation="path"/></button></AnimateIcon></CleanTooltip><CleanTooltip label="Voice chat"><AnimateIcon asChild animateOnHover animation="path"><button className="hero-button icon-action" aria-label="Open voice chat" disabled={!onVoice} onClick={onVoice}><AudioLines size={21} animateOnHover animation="path"/></button></AnimateIcon></CleanTooltip></div>
 }
 
 function AvatarRenderer({ persona, state, canSwitch, onSwitch }: {
@@ -121,15 +100,15 @@ export function Hero({ greetingName, module, persona, enabled, paused, initialEn
             data-motion="tilt" src={hand} width="585" height="1600" draggable={false}
             alt="An anatomical hand showing vessels, bones and tendons" /></div>
           : <AvatarRenderer persona={scene.persona} state={paused || !enabled ? 'paused' : 'idle'} canSwitch={canInteract} onSwitch={onPersona} />}
-        {tann && <p className="hero-intro z-2 text-pretty" data-motion="intro">{greetingName && <span>Namaste, {greetingName}! </span>}Your health deserves more than answers, it deserves understanding. AyuTann is here to listen, guide, and empower you with knowledge, because every story deserves care.</p>}
+        {tann && <p className="hero-intro z-2 text-pretty" data-motion="intro">Your health deserves more than answers, it deserves understanding. AyuTann is here to listen, guide, and empower you with knowledge, because every story deserves care.</p>}
         {!tann && <p className="sr-only">AyuMann is a companion for conversations about emotions and everyday life.</p>}
         <div className="hero-controls" inert={!canInteract}>
           <div className="other-action" data-motion="actions">
             <Link className="hero-button relative min-h-[46px] inline-flex items-center justify-center gap-[.5rem] isolate no-underline text-[clamp(.9rem,_1.37vw,_1.16rem)] whitespace-nowrap" to={paths[opposite]} onPointerEnter={() => void prepareScene(opposite, persona)}>
-              {!tann&&greetingName&&<span className="hero-personal-greeting" title={greetingName}>Hey, {greetingName}.</span>}{tann ? 'AyuMann' : 'AyuTann'}{tann?<Brain size={19} aria-hidden="true"/>:<ArrowRight className="mobile-arrow" size={14} />}
+              <span className="switch-button-art"><img src={tann?'/assets/ayumann-button.png':'/assets/ayutann-button.png'} alt={tann?'AyuMann':'AyuTann'} draggable={false}/></span>
             </Link>
           </div>
-          <TalkActions position="talk-position" onChat={() => onChat(scene.module)} onVoice={onVoice && (() => onVoice(scene.module))} />
+          <TalkActions module={scene.module} position="talk-position" onChat={() => onChat(scene.module)} onVoice={onVoice && (() => onVoice(scene.module))} />
         </div>
         {assetFailure && <p className="asset-note absolute z-3 text-center [inset:auto_1rem_4rem] text-ayu-danger" role="status">Some artwork couldn’t load. Refresh to try again.</p>}
       </div>
