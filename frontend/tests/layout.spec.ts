@@ -14,8 +14,20 @@ test('Tann mockup keeps a shared left edge, one action row and transparent profi
   const other=await page.getByRole('link',{name:'AyuMann',exact:true}).boundingBox()
   const talk=await page.getByRole('button',{name:'Open text chat'}).boundingBox()
   expect(other!.y).toBeCloseTo(talk!.y,0)
-  expect(talk!.x-other!.x-other!.width).toBeCloseTo(20,0)
+  const voice=await page.getByRole('button',{name:'Open voice chat'}).boundingBox()
+  expect([other!.height,talk!.height,voice!.height]).toEqual([44,44,44])
+  expect(voice!.y).toBeCloseTo(talk!.y,0)
+  const profile=page.getByRole('link',{name:'Profile',exact:true})
+  const profileBounds=await profile.boundingBox()
+  expect([profileBounds!.width,profileBounds!.height]).toEqual([36,36])
   expect(await page.getByRole('link',{name:'Profile',exact:true}).evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
+  await profile.hover()
+  const tooltip=page.getByRole('tooltip')
+  await expect(tooltip).toHaveText('Profile')
+  const tipBounds=await tooltip.boundingBox()
+  expect(tipBounds!.x+tipBounds!.width/2).toBeCloseTo(profileBounds!.x+18,0)
+
+  expect(talk!.x-other!.x-other!.width).toBeCloseTo(12,0)
 })
 
 test('navigation remains transparent on every public route and the compact menu stays on screen', async ({ page }) => {

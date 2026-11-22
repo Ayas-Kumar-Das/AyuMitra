@@ -86,13 +86,23 @@ export function Hero({ greetingName, module, persona, enabled, paused, initialEn
     return () => window.clearTimeout(id)
   }, [opposite, persona, phase, tann])
 
+  const controls = (
+    <div className="hero-controls" inert={!canInteract}>
+      <div className="other-action" data-motion="actions">
+        <Link className="hero-button relative inline-flex items-center justify-center gap-[.5rem] isolate no-underline text-[clamp(.9rem,_1.37vw,_1.16rem)] whitespace-nowrap" to={paths[opposite]} onPointerEnter={() => void prepareScene(opposite, persona)}>
+          <span className="switch-button-art"><img src={tann?'/assets/ayumann-button.png':'/assets/ayutann-button.png'} alt={tann?'AyuMann':'AyuTann'} draggable={false}/></span>
+        </Link>
+      </div>
+      <TalkActions module={scene.module} position="talk-position" onChat={() => onChat(scene.module)} onVoice={onVoice && (() => onVoice(scene.module))} />
+    </div>
+  )
   return (
     <main id="main" tabIndex={-1} ref={stage} className={'hero hero--' + scene.module}
       data-phase={phase} data-movement={movement} data-paused={paused} onErrorCapture={() => setAssetFailure(true)}>
       {phase === 'waiting' && <div className="hero-loader absolute z-2 bottom-[10%] w-full text-center text-[1rem] opacity-0" role="status">Loading AyuMitra<span>.</span></div>}
       <div className="hero-scene [inset:0]" key={scene.module}>
         <h1 className="hero-title absolute [inset:0] pointer-events-none leading-[.87] tracking-[-.036em] m-0 text-ayu-ink" aria-label={tann ? 'Namaste Mitra!' : "I Listen. I Don't Judge"}>
-          <span className="hero-title-left" data-motion="left">{tann ? 'Namaste' : 'I Listen'}</span>
+          {!tann && <span className="hero-title-left" data-motion="left">I Listen</span>}
           <span className="hero-title-right" data-motion="right">{tann ? 'Mitra!' : <>I Don't <br className="judge-break" />Judge</>}</span>
         </h1>
         {tann
@@ -100,16 +110,11 @@ export function Hero({ greetingName, module, persona, enabled, paused, initialEn
             data-motion="tilt" src={hand} width="585" height="1600" draggable={false}
             alt="An anatomical hand showing vessels, bones and tendons" /></div>
           : <AvatarRenderer persona={scene.persona} state={paused || !enabled ? 'paused' : 'idle'} canSwitch={canInteract} onSwitch={onPersona} />}
-        {tann && <p className="hero-intro z-2 text-pretty" data-motion="intro">Your health deserves more than answers, it deserves understanding. AyuTann is here to listen, guide, and empower you with knowledge, because every story deserves care.</p>}
-        {!tann && <p className="sr-only">AyuMann is a companion for conversations about emotions and everyday life.</p>}
-        <div className="hero-controls" inert={!canInteract}>
-          <div className="other-action" data-motion="actions">
-            <Link className="hero-button relative min-h-[46px] inline-flex items-center justify-center gap-[.5rem] isolate no-underline text-[clamp(.9rem,_1.37vw,_1.16rem)] whitespace-nowrap" to={paths[opposite]} onPointerEnter={() => void prepareScene(opposite, persona)}>
-              <span className="switch-button-art"><img src={tann?'/assets/ayumann-button.png':'/assets/ayutann-button.png'} alt={tann?'AyuMann':'AyuTann'} draggable={false}/></span>
-            </Link>
-          </div>
-          <TalkActions module={scene.module} position="talk-position" onChat={() => onChat(scene.module)} onVoice={onVoice && (() => onVoice(scene.module))} />
-        </div>
+        {tann ? <div className="tann-hero-column">
+          <span className="hero-title hero-title-left" data-motion="left" aria-hidden="true">Namaste</span>
+          <p className="hero-intro z-2 text-pretty" data-motion="intro">Your health deserves more than answers, it deserves understanding. AyuTann is here to listen, guide, and empower you with knowledge, because every story deserves care.</p>
+          {controls}
+        </div> : controls}
         {assetFailure && <p className="asset-note absolute z-3 text-center [inset:auto_1rem_4rem] text-ayu-danger" role="status">Some artwork couldn’t load. Refresh to try again.</p>}
       </div>
       <footer className="hero-footer z-2 flex justify-between items-center" role="contentinfo">

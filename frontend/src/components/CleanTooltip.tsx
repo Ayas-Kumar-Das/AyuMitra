@@ -5,7 +5,7 @@ export function CleanTooltip({label,shortcut,children}:{label:string;shortcut?:s
 export function CleanTooltipLayer(){
  const [tip,setTip]=useState<{label:string;shortcut?:string;x:number;y:number}|null>(null)
  const tooltip=useRef<HTMLSpanElement>(null)
- useLayoutEffect(()=>{try{tooltip.current?.showPopover()}catch{/* Fixed-position fallback on older browsers. */}},[tip])
+ useLayoutEffect(()=>{try{const element=tooltip.current;if(!element||!tip)return;if(!element.matches(':popover-open'))element.showPopover();const half=element.offsetWidth/2;element.style.left=Math.max(half+8,Math.min(innerWidth-half-8,tip.x))+'px'}catch{/* Fixed-position fallback on older browsers. */}},[tip])
  useEffect(()=>{
   let timer:ReturnType<typeof setTimeout>,active:Element|null=null
   const hide=()=>{clearTimeout(timer);active=null;setTip(null)}
@@ -16,7 +16,7 @@ export function CleanTooltipLayer(){
    if(!target||target===active)return
    active=target;clearTimeout(timer)
    const anchor=target.matches('button,a')?target:target.querySelector('button,a')||target,r=anchor.getBoundingClientRect()
-   timer=setTimeout(()=>setTip({label:target.dataset.tooltip||target.getAttribute('aria-label')||'',shortcut:target.dataset.shortcut,x:Math.max(110,Math.min(innerWidth-110,r.x+r.width/2)),y:r.bottom+42>innerHeight?r.top-38:r.bottom+8}),150)
+   timer=setTimeout(()=>setTip({label:target.dataset.tooltip||target.getAttribute('aria-label')||'',shortcut:target.dataset.shortcut,x:r.x+r.width/2,y:r.bottom+42>innerHeight?r.top-38:r.bottom+8}),150)
   }
   const leave=(event:Event)=>{if(event instanceof PointerEvent&&active?.contains(event.relatedTarget as Node))return;hide()}
   document.addEventListener('pointerover',show);document.addEventListener('focusin',show);document.addEventListener('pointerout',leave)

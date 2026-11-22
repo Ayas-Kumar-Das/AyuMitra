@@ -46,7 +46,7 @@ export function Header({ active, last, page, onHistory, onAbout, onLanguage, onU
       <Link to="/medicines" aria-current={page === '/medicines' ? 'page' : undefined}>Medicines</Link>
       <button onClick={onAbout}>About</button>
       <a href="https://mail.google.com/mail/?view=cm&fs=1&to=ayuumitra%40gmail.com&su=AyuMitra%20Feedback" target="_blank" rel="noopener noreferrer">Contact Us</a>
-      <AnimateIcon asChild animateOnHover animation="wave"><Link className="account-icon place-items-center w-[44px] h-[44px]" aria-label="Profile" to="/profile"><CircleUserRound size={23} animateOnHover animation="wave" /></Link></AnimateIcon>
+      <AnimateIcon asChild animateOnHover animation="wave"><Link className="account-icon flex h-9 w-9 aspect-square shrink-0 rounded-full items-center justify-center p-0" aria-label="Profile" to="/profile"><CircleUserRound size={23} animateOnHover animation="wave" /></Link></AnimateIcon>
     </nav>
     <nav className="mobile-nav" aria-label="Main navigation" data-header-motion="nav">
       <Link to={moduleRoutes[active ?? last]}>{modules[active ?? last]}</Link>

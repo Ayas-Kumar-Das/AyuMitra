@@ -83,7 +83,10 @@ function AppContent() {
   const signedIn = Boolean(identity && !locked)
 
   const open = useCallback((value: Overlay) => { overlayRef.current = value; setOverlay(value) }, [])
+  const localOpenRequest=useRef(0)
+  const [chatStartupError,setChatStartupError]=useState('')
   const dismiss = () => {
+    localOpenRequest.current++
     if(anonymousLocal&&localProfile&&overlayRef.current==='chat'&&(temporary||!localProfile.historyConsent)) {
       const target=chatModule==='tann'?tannLocal:mannLocal
       target.stopWaiting();if(target.session)void localClient.endSession(target.session.id).catch(()=>{});target.clear()
@@ -214,16 +217,19 @@ function AppContent() {
     launchChat(module)
   }
   async function openLocal(module: Module, voice: boolean) {
+    const request = ++localOpenRequest.current
+    setChatModule(module)
+    setVoiceOpen(voice)
+    setChatStartupError('')
+    open('chat')
     try {
       const status = local ?? await localStatus()
+      if (request !== localOpenRequest.current || overlayRef.current !== 'chat') return
       setLocal(status)
       const target = module === 'tann' ? tannLocal : mannLocal
-      setChatModule(module)
-      setVoiceOpen(voice)
-      open('chat')
       if (!target.session || target.expired) await target.start(module, status.profile.id, 'temporary')
     } catch {
-      setNotice('Chat is temporarily unavailable. Try opening it again.')
+      if (request === localOpenRequest.current) setChatStartupError('Chat is temporarily unavailable. Try again.')
     }
   }
   function acceptIdentity(next: Identity) {
@@ -349,7 +355,7 @@ function AppContent() {
     </Suspense>
     {onboarding&&localProfile&&<LocalOnboarding profile={localProfile} close={()=>setOnboarding(false)} save={p=>{acceptLocal(p);setOnboarding(false)}}/>}
     {overlay === 'auth' && (anonymousLocal?<LocalSignIn close={dismiss} accept={acceptLocal}/>:<AuthDialog expired={locked} onClose={dismiss} onAuthenticated={acceptIdentity} onUrgent={urgent} />)}
-    {overlay === 'chat' && (signedIn || (anonymousLocal && local)) && <ChatDialog onSaveTakeaway={localProfile&&adult(localProfile)?(text,sourceIds)=>{const p=profileRef.current;if(!p)return;const saved=saveLocalProfile({...p,tannSummaries:[...p.tannSummaries,{id:crypto.randomUUID(),text,savedAt:new Date().toISOString(),sourceIds}]});setLocalProfile(saved);profileRef.current=saved}:undefined} key={chatModule} module={chatModule} greetingName={localProfile?.name} localTemporary={localProfile?temporary||!localProfile.historyConsent:undefined} onLocalTemporary={localProfile?.historyConsent?changeTemporary:undefined}
+    {overlay === 'chat' && (signedIn || anonymousLocal) && <ChatDialog instantWorkspace={anonymousLocal} startupError={chatStartupError} onRetryStartup={()=>void openLocal(chatModule,voiceOpen)} onSaveTakeaway={localProfile&&adult(localProfile)?(text,sourceIds)=>{const p=profileRef.current;if(!p)return;const saved=saveLocalProfile({...p,tannSummaries:[...p.tannSummaries,{id:crypto.randomUUID(),text,savedAt:new Date().toISOString(),sourceIds}]});setLocalProfile(saved);profileRef.current=saved}:undefined} key={chatModule} module={chatModule} greetingName={localProfile?.name} localTemporary={localProfile?temporary||!localProfile.historyConsent:undefined} onLocalTemporary={localProfile?.historyConsent?changeTemporary:undefined}
       threads={anonymousLocal ? { tann: tannLocal, mann: mannLocal } : { [chatModule]: accountConversation }} onThread={startChat}
       profiles={anonymousLocal && local ? [local.profile] : profiles}
       local={anonymousLocal ? local ?? undefined : undefined} voiceOpen={voiceOpen} onVoice={() => setVoiceOpen(value => !value)} persona={persona}

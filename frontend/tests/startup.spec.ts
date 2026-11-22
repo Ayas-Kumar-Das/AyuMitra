@@ -19,11 +19,23 @@ test('local voice remains available during startup and a failed check is recover
   await expect(voice).toBeEnabled()
   await expect(page.getByText(/coming soon/i)).toHaveCount(0)
   await voice.click()
+  await expect(page.locator("dialog.chat-workspace")).toBeVisible()
+  await expect(page.getByText("Connecting voice chat…")).toBeVisible()
   release()
-  await expect(page.getByText('Chat is temporarily unavailable. Try opening it again.')).toBeVisible()
+  await expect(page.getByText('Chat is temporarily unavailable. Try again.')).toBeVisible()
   ready=true
 
-  await voice.click()
+  await page.getByRole('button',{name:'Try again',exact:true}).click()
   await expect(page.locator('.voice-stage')).toBeVisible()
   await expect(page.getByRole('button',{name:'End voice call'})).toBeVisible()
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await expect(page.locator('.site-shell')).toHaveAttribute('data-motion-off','false')
+  const workspace=page.locator('dialog.chat-workspace')
+  const closesWithMotion = await workspace.evaluate(dialog => {
+    dialog.querySelector<HTMLButtonElement>('[aria-label=Close]')?.click()
+    return new Promise<boolean>(resolve=>requestAnimationFrame(()=>resolve(dialog.classList.contains('chat-closing'))))
+  })
+  expect(closesWithMotion).toBe(true)
+  await expect(workspace).toHaveCount(0)
+
 })

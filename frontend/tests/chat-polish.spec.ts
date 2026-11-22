@@ -51,8 +51,8 @@ test('attachment menu dismisses outside and Escape leaves the chat open',async({
   await mountChat(page)
   const trigger=page.getByRole('button',{name:'Attachment options',exact:true})
   await trigger.click();await expect(page.locator('.attachment-menu')).toBeVisible()
-  await page.getByRole('textbox',{name:'Message',exact:true}).click();await expect(page.locator('.attachment-menu')).toHaveCount(0)
-  await trigger.click();await page.keyboard.press('Escape');await expect(page.locator('.attachment-menu')).toHaveCount(0)
+  await page.getByRole('textbox',{name:'Message',exact:true}).click();await expect(page.locator('.attachment-menu')).toBeHidden()
+  await trigger.click();await page.keyboard.press('Escape');await expect(page.locator('.attachment-menu')).toBeHidden()
   await expect(trigger).toBeFocused();await expect(page.getByRole('dialog')).toBeVisible()
 })
 

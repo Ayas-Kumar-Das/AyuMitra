@@ -13,7 +13,7 @@ test('default route plays its entrance and both module routes survive a reload',
   await page.goto('/')
   await expect(page.locator('.hero')).toHaveAttribute('data-phase', 'entering')
   await expect(resting(page)).toBeVisible()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Namaste.*Mitra!/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Namaste Mitra!')
   await expect(page.getByRole('contentinfo').getByRole('button', { name: 'Urgent help' })).toBeVisible()
   await page.getByRole('main').getByRole('link', { name: 'AyuMann' }).click()
   await expect(page).toHaveURL(/ayumann$/)
