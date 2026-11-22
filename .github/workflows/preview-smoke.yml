@@ -2,6 +2,10 @@ name: Public preview smoke
 on:
   workflow_dispatch:
     inputs:
+      origin:
+        description: HTTPS production or deployment-specific Vercel origin
+        type: string
+        default: https://ayumitra-nine.vercel.app
       chat:
         description: Send one synthetic greeting to each assistant
         type: boolean
@@ -17,4 +21,5 @@ jobs:
       - name: Verify public routes and optional synthetic replies
         run: node scripts/verify-public-preview.js
         env:
+          AYU_SMOKE_ORIGIN: ${{ inputs.origin }}
           AYU_SMOKE_CHAT: ${{ inputs.chat }}
