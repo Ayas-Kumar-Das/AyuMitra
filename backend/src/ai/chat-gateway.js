@@ -171,7 +171,9 @@ export function createGateway({ env = process.env, fetcher = fetch, now = Date.n
 // Try the configured models in order. Access, safety, cancellation and partial replies have their own stop conditions.
 export function createGoogleFallback(generate, { wait = delay, now = Date.now } = {}) {
   const diagnostics = [];
-  const eligible = new Set(['model_unavailable','provider_quota','provider_overloaded','provider_unavailable','provider_timeout']);
+  // An incomplete provider stream is retryable only while no text was disclosed.
+  // The stop conditions below still make safety/access/account limits terminal.
+  const eligible = new Set(['model_unavailable','provider_quota','provider_overloaded','provider_unavailable','provider_timeout','stream_interrupted']);
   return {
     diagnostics: () => diagnostics.slice(),
     async generate({ preferredModel, onDelta, ...request }) {

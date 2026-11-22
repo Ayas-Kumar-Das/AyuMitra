@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,copyFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';import {join,resolve,sep} from 'node:path';
-import {spawn} from 'node:child_process';
+import {spawn,execFileSync} from 'node:child_process';
 
 test('local launcher resolves root-hoisted Vite instead of a missing frontend node_modules path',async t=>{
  const root=mkdtempSync(join(tmpdir(),'ayu launcher '));
@@ -17,7 +17,16 @@ test('local launcher resolves root-hoisted Vite instead of a missing frontend no
  const env={...process.env,AYU_DEV_BACKEND_PORT:'43991',AYU_DEV_FRONTEND_PORT:'43992'};
  delete env.DATABASE_URL;delete env.DATABASE_URL_UNPOOLED;delete env.NODE_ENV;
  const child=spawn(process.execPath,['scripts/dev-ayu.js'],{cwd:root,env,stdio:['ignore','pipe','pipe'],windowsHide:true});
- t.after(async()=>{child.kill('SIGTERM');await new Promise(done=>child.exitCode!==null?done():child.once('exit',done));const safe=resolve(root);assert.ok(safe.startsWith(resolve(tmpdir())+sep));rmSync(safe,{recursive:true,force:true,maxRetries:5,retryDelay:100});});
+ t.after(async()=>{
+  // Windows termination does not deliver the parent's JavaScript SIGTERM handler.
+  // Kill only this fixture's process tree so its children cannot pin the temp directory.
+  if(child.exitCode===null){
+   if(process.platform==='win32'){try{execFileSync('taskkill',['/PID',String(child.pid),'/T','/F'],{stdio:'ignore'})}catch{child.kill('SIGTERM')}}
+   else child.kill('SIGTERM');
+  }
+  await new Promise(done=>child.exitCode!==null?done():child.once('exit',done));
+  const safe=resolve(root);assert.ok(safe.startsWith(resolve(tmpdir())+sep));rmSync(safe,{recursive:true,force:true,maxRetries:5,retryDelay:100});
+ });
  const output=await new Promise((done,reject)=>{
   let text='';const timer=setTimeout(()=>reject(new Error('Launcher did not start both hoisted-workspace processes')),10000);
   const receive=chunk=>{text+=chunk;if(text.includes('BACKEND_READY')&&text.includes('FRONTEND_READY')){clearTimeout(timer);done(text)}};

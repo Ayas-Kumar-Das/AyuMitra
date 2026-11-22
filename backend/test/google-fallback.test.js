@@ -112,14 +112,14 @@ test('Google is default, its two gates are required, and arbitrary current or pr
 });
 
 
-test('timeout before disclosure falls back, but timeout after disclosure stops', async () => {
+for(const category of ['provider_timeout','stream_interrupted'])test(category+' before disclosure falls back, but after disclosure stops', async () => {
   for (const disclose of [false,true]) {
     const calls=[];
     const router=createGoogleFallback(async request=>{
       calls.push(request.modelConfig.model);
       if(calls.length===1){
         if(disclose)request.onDelta('Partial');
-        const error=new Error('deadline');error.code='provider_timeout';throw error;
+        const error=new Error('synthetic provider interruption');error.code=category;throw error;
       }
       return {text:'Completed.',model:request.modelConfig.model,status:'complete'};
     },{wait:async()=>{}});
