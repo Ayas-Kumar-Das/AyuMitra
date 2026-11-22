@@ -1,0 +1,30 @@
+{
+  "verifiedAt": "2026-11-22T09:09:53.789Z",
+  "status": "synced",
+  "local": {
+    "status": "complete",
+    "model": "gemini-embedding-2",
+    "dimension": 768,
+    "eligiblePassages": 3420,
+    "coveredPassages": 3420,
+    "eligibleUniqueHashes": 3168,
+    "coveredUniqueHashes": 3168,
+    "remainingUniqueHashes": 0,
+    "integrity": "ok"
+  },
+  "neon": {
+    "documents": 83,
+    "passages": 3420,
+    "vectors": 3420,
+    "clinical_storage_mb": "28.11",
+    "database_storage_mb": "98.50",
+    "model": "gemini-embedding-2",
+    "dimension": 768,
+    "exactPassageIdsAndHashes": true
+  },
+  "tables": [
+    "public.ayumitra_clinical_documents",
+    "public.ayumitra_clinical_passages"
+  ],
+  "deploymentStatus": "pending live verification"
+}

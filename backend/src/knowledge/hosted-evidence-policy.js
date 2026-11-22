@@ -1,7 +1,7 @@
 /** Checks exact note permissions or canonical, provenance-verified AyuTann PDF evidence.
  * Embedding approval remains separate; empty or garbled review pages stay local.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync,existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { knowledgePath } from './knowledge-db.js';
 import { cleanClinicalExcerpt } from './clinical-text.js';
@@ -15,7 +15,11 @@ const approvals = new Map(JSON.parse(readFileSync(new URL('inventory.json', root
 const clinicalSources = new Map();
 const canonicalStatements = new WeakMap();
 for (const name of ['icmr','clinical-resources']) {
-  const manifest=JSON.parse(readFileSync(new URL('../medical-knowledge/processed/'+name+'/manifest.json',root),'utf8').replace(/^\uFEFF/,''));
+  const path=new URL('../medical-knowledge/processed/'+name+'/manifest.json',root);
+  // Serverless readers use the separately approved Neon corpus. Missing local
+  // manifests grant no local PDF permissions and must not crash module loading.
+  if(!existsSync(path))continue;
+  const manifest=JSON.parse(readFileSync(path,'utf8').replace(/^\uFEFF/,''));
   for (const doc of manifest.documents) {
     const url=doc.officialSourceUrl || doc.sourceUrl;
     if (!url || !/Indian Council of Medical Research|World Health Organization|Ministry of Health|Centers for Disease Control/i.test(doc.publisher)) continue;

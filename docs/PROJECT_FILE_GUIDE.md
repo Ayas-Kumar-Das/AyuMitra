@@ -293,3 +293,16 @@ The shared chat component now hides voice controls when its capability is unavai
 - `frontend/src/features/speech/BrowserConversationVoice.tsx`: browser voice turn-taking and existing stage controls, separate from the local adapter.
 - `frontend/tests/browser-speech.spec.ts`: synthetic browser speech lifecycle tests.
 - [Browser speech fallback](BROWSER_SPEECH.md): usage, provider boundaries and actual verified status.
+
+## Neon clinical library
+
+- `backend/migrations/003_clinical_knowledge.sql`: additive readable document/passage schema, indexes and array cosine.
+- `backend/src/scripts/sync-knowledge-to-neon.js`: credential-safe offline sync command.
+- `backend/src/knowledge/knowledge-sync-records.js`: canonical hosted approval and readable source export.
+- `backend/src/knowledge/neon-knowledge-sync.js`: 200-row resumable upserts with no unrelated table writes.
+- `backend/src/knowledge/neon-knowledge-search.js`: read-only semantic/FTS retrieval for serverless preview.
+- `backend/src/knowledge/clinical-search-rules.js`: shared SQLite/Neon concepts and specialist scope rules, extracted from medical-document-search.js.
+- `backend/knowledge-neon-sync.json`: measured coverage/count/storage verification without credentials.
+- `backend/test/neon-knowledge.test.js`: isolated PostgreSQL schema and hybrid-search regression tests.
+- `scripts/verify-live-knowledge.js`: synthetic live citation checks; manual workflow input rag=true enables it.
+- [Neon clinical knowledge](NEON_CLINICAL_KNOWLEDGE.md): architecture, commands and verified status.

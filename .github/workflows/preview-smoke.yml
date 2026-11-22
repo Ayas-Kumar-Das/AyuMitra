@@ -10,6 +10,10 @@ on:
         description: Send one synthetic greeting to each assistant
         type: boolean
         default: false
+      rag:
+        description: Verify live Neon citations with synthetic clinical education turns
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -23,3 +27,8 @@ jobs:
         env:
           AYU_SMOKE_ORIGIN: ${{ inputs.origin }}
           AYU_SMOKE_CHAT: ${{ inputs.chat }}
+      - name: Verify Neon knowledge and cited clinical replies
+        if: ${{ inputs.rag }}
+        run: node scripts/verify-live-knowledge.js
+        env:
+          AYU_SMOKE_ORIGIN: ${{ inputs.origin }}

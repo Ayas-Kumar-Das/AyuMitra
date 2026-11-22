@@ -5,7 +5,7 @@ Runtime scope refinement, 21 November 2026: pediatric wasting/malnutrition guida
 
 ## Current semantic-index status (20 November 2026)
 
-The clinical source library remains **98 indexed records / 4,137 passages**. The 21 November 2026 Gemini Embedding 2 run saved **1,000 additional unique document vectors**, bringing the cache to **2,975 unique document vectors**, covering **3,225 of 3,420 eligible AyuTann passages**. **193 unique vectors remain**. The run used 25-passage batches with 13-second spacing and successfully retried a temporary rate limit after 65 seconds. Google then returned HTTP 429 for its **1,000-input daily Free-tier quota**; coverage is partial, not 100% complete. SQLite integrity is **ok**.
+The clinical source library remains **98 indexed records / 4,137 passages**. On 22 November 2026, the remaining **193 unique Gemini Embedding 2 vectors** were saved in eight paced batches. All **3,420 / 3,420 eligible AyuTann passages** now have 768-D embeddings (**3,168 unique passage vectors**), with **0 remaining** and SQLite integrity **ok**. The verified eligible corpus is also synced to Neon as **83 source documents / 3,420 passages / 3,420 vectors**. This is retrieval preparation, not model training or clinical validation.
 
 Runtime metadata is in `knowledge-clinical-embeddings.json`; the exact run is logged in `../work/clinical-embedding-25-run.log`. Resume the same `--all-clinical --confirm-free` command only after the provider daily quota resets. Saved vectors are reused. This is retrieval preparation, not model training. The earlier 3,421 all-module hosted-eligible count included an AyuMann note.
 
@@ -241,13 +241,13 @@ For **AyuTann**, the benchmark can help evaluate whether terms users enter retri
 
 | Layer | Role in AyuMitra |
 | --- | --- |
-| **Structured database** | Neon PostgreSQL serves the indexed Indian medicine catalog. |
+| **Structured database** | Neon PostgreSQL serves the indexed Indian medicine catalog and the separately named approved clinical-document/passage tables. |
 | **External reference API** | The backend contacts WHO for individual ICD-11 lookups. |
 | **Clinical references** | Local guideline PDFs and page-linked catalogs support review against original publications. |
 | **Offline research** | Local datasets and validation reports preserve source examples and research labels for controlled evaluation. Access depends on the applicable terms and privacy requirements. |
 | **Future retrieval** | A future system could select relevant passages from approved references at the time of a request. That would require a separate integration, permissions review, and evaluation. |
 
-The medicine catalog is the only dataset in Neon among the sources described here. The loopback development chat has verified retrieval over approved local references; hosted generation receives only exact authorized factual notes. Other local files require an explicit integration before a deployed model can use them. No fine-tuning or clinically validated reasoning pipeline has been established.
+Neon stores the medicine catalog and the verified, hosted-eligible clinical RAG corpus in separate tables. SQLite remains the complete local index. Only eligible AyuTann passages are exported; assessment questions and unrelated/private datasets are not enabled by this sync. No fine-tuning or clinically validated reasoning pipeline has been established.
 
 ## Medical responsibility
 
@@ -289,4 +289,8 @@ Medicine suggestions now group by normalized ingredient set across observed stre
 
 ## Public serverless preview integration
 
-The Vercel preview deliberately excludes raw/processed datasets and `.ayu-knowledge.sqlite`. Only the six reviewed author-written reference notes in `datasets/local-reference/`, with their existing publisher links and permission/hash metadata, are packaged for lexical chat evidence. They support bounded educational reference lookup, not model training or the full clinical vector library. Local persistent dataset status and hashes are unchanged. Public medicines use built-in patient guides and official read-only lookup; optional catalog SQL is explicitly gated. See [public preview deployment](../docs/PUBLIC_PREVIEW_DEPLOYMENT.md).
+The Vercel preview deliberately excludes raw/processed datasets and `.ayu-knowledge.sqlite`. The reviewed author-written notes remain packaged for AyuMann and for explicitly disabled Neon mode. AyuTann uses the configured Neon clinical tables when AYU_PREVIEW_RAG_ENABLED=true, with query embeddings and SQL full-text fallback. Raw files, source hashes and the local corpus path are preserved; eligible local embedding coverage is now complete. Public medicines use built-in patient guides and official read-only lookup; optional catalog SQL is explicitly gated. See [public preview deployment](../docs/PUBLIC_PREVIEW_DEPLOYMENT.md).
+
+## Approved clinical Neon mirror
+
+The ICMR STWs, verified ICMR/WHO/NHM/CDC references and authorized educational notes already eligible in the local corpus are mirrored as 83 human-readable source summaries and 3,420 searchable passages. The script validates the existing hosted-evidence policy before export, preserves source hashes and original IDs, and stores exact 768-D gemini-embedding-2 vectors. Raw PDFs and ZIPs remain local. The measured compacted clinical tables/indexes occupy 28.11 MB, with the whole configured database at 98.50 MB at verification; 10-15 MB was an estimate, not a measured total. Public runtime access is read-only. The preview integration is implemented and awaits the live deployment verification recorded in knowledge-neon-sync.json. [Architecture and runbook](../docs/NEON_CLINICAL_KNOWLEDGE.md).

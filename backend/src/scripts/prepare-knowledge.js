@@ -237,7 +237,7 @@ async function embeddings() {
 
 try {
   if (action==='ingest') ingest();
-  else if (action==='embed' && flags.includes('--all-clinical')) {
+  else if (action==='embed' && !flags.includes('--notes-only')) {
     // Clinical batches default to 25 inputs / 13 seconds, with temporary quota
     // backoff inside the job. Daily provider quotas remain authoritative.
     if(!flags.includes('--confirm-free') || env.GEMINI_FREE_TIER_CONFIRMED!=='true')throw new Error('Clinical embedding requires --confirm-free and the configured Free project confirmation.');
@@ -251,5 +251,5 @@ try {
     }
   }
   else if (action==='embed') await embeddings();
-  else throw new Error('Use ingest [--dry-run | --validate] or embed --confirm-free.');
+  else throw new Error('Use ingest [--dry-run | --validate] or embed --confirm-free [--notes-only].');
 } catch (error) { console.error(error.message); process.exitCode=1; }

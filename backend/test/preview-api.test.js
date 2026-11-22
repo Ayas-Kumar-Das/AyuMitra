@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {createPreviewApi} from '../src/preview/preview-api.js';
 
-async function fixture(t,overrides={}){
+async function fixture(t,overrides={},clinicalRetrieval){
   const requests=[];
   let time=Date.now();
   const env={AYU_PREVIEW_DEMO:'true',AYU_PREVIEW_SESSION_SECRET:randomBytes(32).toString('hex'),AYU_ALLOW_HOSTED_USER_INPUT:'true',
@@ -14,11 +14,11 @@ async function fixture(t,overrides={}){
     requests.push(request);
     request.onDelta?.('Synthetic ');request.onDelta?.('stream fixture.');
     const previous=request.messages.filter(message=>message.role==='assistant');
-    return {text:previous.length?'Synthetic follow-up fixture.':'Synthetic first-turn fixture.',provider:'gemini',model:'synthetic-test-only',status:'complete',usage:null};
+    return {text:(previous.length?'Synthetic follow-up fixture.':'Synthetic first-turn fixture.')+(request.evidenceIds?.length?' [ref:'+request.evidenceIds[0]+']':''),provider:'gemini',model:'synthetic-test-only',status:'complete',usage:null};
   }};
   const server=createServer(async(req,res)=>{
     // Deliberately discard every in-memory API instance to reproduce serverless cold starts.
-    const api=createPreviewApi({env,now:()=>time,model,retrieval:{count:0,search:()=>[],close(){}}});
+    const api=createPreviewApi({env,now:()=>time,model,retrieval:{count:0,search:()=>[],close(){}},clinicalRetrieval});
     try{await api.handle(req,res);}finally{api.close();}
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>server.close());
@@ -113,4 +113,24 @@ test('Vercel entry restores rewritten routes and accepts pre-parsed JSON bodies'
   const health=await fetch(base+'/api/[...route]?ayuPath=health');assert.equal(health.status,200);assert.equal((await health.json()).status,'ok');
   const session=await fetch(base+'/api/[...route]?ayuPath=preview/ayu/sessions',{method:'POST',headers:{'X-Ayu-Preview':'1','Content-Type':'application/json'},body:'{}'});
   assert.equal(session.status,200);assert.equal((await session.json()).module,'mann');
+});
+
+test('Neon evidence reaches the prompt/citation pipeline with triage deferral and Mann isolation',async t=>{
+  const searches=[],source={id:'neon-synthetic-source',document:'icmr-synthetic-dengue-workflow',module:'tann',title:'Synthetic ICMR dengue workflow',filename:'ICMR_Dengue_Test.pdf',url:'https://www.icmr.gov.in/synthetic.pdf',page:2,section:'Synthetic reference',excerpt:'Synthetic source text for a pipeline test only. This is not a real guideline or medical advice.',storage:'neon',reviewRequired:true,kind:'pdf_excerpt',bulk:true,hosted:true};
+  const clinical={enabled:true,embeddingStatus:'live',stats:async()=>({ready:true,source:'neon',count:1,passages:1,vectors:1}),searchAsync:async(module,text)=>{searches.push({module,text});return[source]},close(){}};
+  const f=await fixture(t,{},clinical);
+  assert.equal((await f.call('/api/preview/ayu/status')).body.rag.source,'neon');
+  const session=(await f.call('/api/preview/ayu/sessions',{module:'tann'})).body;
+  const path='/api/preview/ayu/sessions/'+session.id+'/messages';
+  const opening=(await f.call(path,{text:'I have a fever in a synthetic example.',externalConsent:true})).body;
+  assert.equal(opening.evidence,undefined);assert.equal(opening.citations,undefined);
+  const follow=(await f.call(path,{text:'What warning signs of dengue does the ICMR workflow describe?',externalConsent:true,recentHistory:opening.recentHistory,historyReceipt:opening.historyReceipt})).body;
+  assert.deepEqual(follow.evidence.citedIds,['neon-synthetic-source']);assert.equal(follow.evidence.sources[0].storage,'neon');
+  assert.match(f.requests.at(-1).messages[0].content,/Synthetic ICMR dengue workflow/);
+  const directSession=(await f.call('/api/preview/ayu/sessions',{module:'tann'})).body;
+  const direct=(await f.call('/api/preview/ayu/sessions/'+directSession.id+'/messages',{text:'Explain dengue warning signs from an ICMR guideline.',externalConsent:true})).body;
+  assert.deepEqual(direct.evidence.citedIds,['neon-synthetic-source']);
+  const before=searches.length,mann=(await f.call('/api/preview/ayu/sessions',{module:'mann'})).body;
+  await f.call('/api/preview/ayu/sessions/'+mann.id+'/messages',{text:'Hello, synthetic greeting.',externalConsent:true});
+  assert.equal(searches.length,before);assert.doesNotMatch(JSON.stringify(f.requests.at(-1).messages),/Synthetic ICMR dengue workflow/);
 });

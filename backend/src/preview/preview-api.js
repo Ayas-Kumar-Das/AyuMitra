@@ -17,6 +17,7 @@ import {createPatientMedicineSearch} from '../medicines/patient-medicine-search.
 import {createIndianMedicineCatalog} from '../medicines/indian-medicine-catalog.js';
 import {createPreviewSigner} from './signed-preview-state.js';
 import {previewRequestOrigin} from './preview-request-origin.js';
+import {createNeonKnowledgeSearch} from '../knowledge/neon-knowledge-search.js';
 
 const scope='/api/preview/ayu',cookieName='ayu_preview_identity',ttl=20*60_000;
 const recentSchema=z.array(z.object({role:z.enum(['user','assistant']),text:z.string().trim().min(1).max(2000)}).strict()).max(6);
@@ -34,11 +35,12 @@ async function readJson(request){
   try{return JSON.parse(text);}catch{throw new ApiError(400,'invalid_json','The preview request is invalid.');}
 }
 
-export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,medicines}={}){
-  let signer,notes,provider,medicineSearch;
+export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,medicines,clinicalRetrieval}={}){
+  let signer,notes,provider,medicineSearch,clinical;
   const buckets=new Map();let active=0;
   const getSigner=()=>signer??=createPreviewSigner(env.AYU_PREVIEW_SESSION_SECRET,now);
   const getNotes=()=>notes??=retrieval??createRetrieval();
+  const getClinical=()=>clinical??=clinicalRetrieval??createNeonKnowledgeSearch({env,now});
   // The preview request has a 45s overall abort inside the 60s function ceiling.
   const getModel=()=>provider??=model??createDevelopmentModel({...env,AYU_DEV_LLM_PROVIDER:'gemini',AYU_MODEL_TIMEOUT_MS:'12000',AYU_MODEL_RETRIES:'0'});
   function limit(request){
@@ -77,6 +79,13 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
   }
   function approvedSources(module,text){return getNotes().search(module,text).filter(source=>source.permissions?.hostedGeneration==='google-synthetic'&&
     source.permissions.textSha256===createHash('sha256').update(source.excerpt).digest('hex'));}
+  async function retrieve(module,text,options){
+    if(module==='tann'&&getClinical().enabled){
+      const sources=await getClinical().searchAsync(module,text,options);
+      return {status:getClinical().embeddingStatus==='database_unavailable'?'unavailable':'ready',sources};
+    }
+    return {status:getNotes().count?'ready':'unavailable',sources:approvedSources(module,text)};
+  }
 
   async function handle(request,response){
     response.setHeader('Content-Type','application/json; charset=utf-8');response.setHeader('Cache-Control','no-store');response.setHeader('X-Content-Type-Options','nosniff');
@@ -103,9 +112,10 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
       const hosted=env.AYU_ALLOW_HOSTED_USER_INPUT==='true';
       if(url.pathname===scope+'/status'&&request.method==='GET'){
         const ready=env.AYU_DEV_GOOGLE_SYNTHETIC==='true'&&env.GEMINI_FREE_TIER_CONFIRMED==='true';
+        const rag=getClinical().enabled?await getClinical().stats():{ready:Boolean(getNotes().count),count:getNotes().count,passages:getNotes().count,vectors:0,documentVectors:0,method:'Reviewed reference notes · preview lexical search'};
         return send({enabled:true,preview:true,authRequired:false,persistent:false,profile,
           llm:{provider:'gemini',remote:true,hostedProfileContext:hosted,tann:ready&&Boolean(env.GEMINI_API_KEY_TANN||env.GEMINI_API_KEY),mann:ready&&Boolean(env.GEMINI_API_KEY_MANN||env.GEMINI_API_KEY)},
-          rag:{ready:Boolean(getNotes().count),count:getNotes().count,passages:getNotes().count,vectors:0,documentVectors:0,method:'Reviewed reference notes · preview lexical search'},voice:{enabled:false,stt:false,edge:false,browserPlayback:false}});
+          rag,voice:{enabled:false,stt:false,edge:false,browserPlayback:false}});
       }
       if(url.pathname===scope+'/sessions'&&request.method==='POST'){
         const parsed=z.object({module:z.enum(['tann','mann'])}).strict().safeParse(await readJson(request));
@@ -126,7 +136,7 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
       active++;acquired=true;
       service=createConversations({validateReply,ttl:Math.max(1,session.exp-now()),now,store:{profile:async()=>profile},medicationLookup:async()=>[],
         prepareTurn:(module,text,prior)=>requireHostedInput(module,text,{educationalContext:prior.length>0}),
-        retrieve:async(module,text)=>({status:getNotes().count?'ready':'unavailable',sources:approvedSources(module,text)}),
+        retrieve,
         generate:request=>getModel().generate({...request,signal:controller.signal})});
       account=visitor.sub;internal=await service.start(account,{module:session.module,mode:'temporary',profileId:visitor.sub});
       service.restorePreviewHistory(account,internal.id,history);
@@ -146,5 +156,5 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
       clearTimeout(timer);response.removeListener('close',onClose);if(acquired)active--;if(service)service.clear(account);
     }
   }
-  return {handle,close(){notes?.close();}};
+  return {handle,close(){notes?.close();clinical?.close();}};
 }

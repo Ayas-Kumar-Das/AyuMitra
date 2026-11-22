@@ -33,7 +33,8 @@ test('unrelated specialist PDFs and weak generic overlaps produce no evidence', 
     assert.deepEqual(retrieval.search('tann','common cold antibiotics'),[]);
     assert.ok(!retrieval.search('tann','chest pain breathlessness').some(source=>source.id==='psych'));
     assert.ok(retrieval.search('tann','anxiety panic attack chest pain').some(source=>source.id==='psych'));
-    assert.deepEqual(retrieval.search('tann','dengue warning signs').map(s=>s.id),['dengue']);
+    assert.deepEqual(retrieval.search('tann','dengue warning signs'),[]);
+    assert.deepEqual(retrieval.search('tann','child dengue warning signs').map(s=>s.id),['dengue']);
     assert.ok(retrieval.search('tann','abortion spotting bleeding').some(s=>s.id==='abortion'));
     assert.ok(retrieval.search('tann','urinary infection antibiotics').some(s=>s.id==='uti'));
     assert.ok(retrieval.search('tann','breast cancer chemotherapy').some(s=>s.id==='cancer'));

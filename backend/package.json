@@ -20,6 +20,7 @@
     "start:speech": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/server.js --local-data --speech-test",
     "knowledge:ingest": "node src/scripts/prepare-knowledge.js ingest",
     "knowledge:embed": "node src/scripts/prepare-knowledge.js embed",
+    "knowledge:sync-neon": "node src/scripts/sync-knowledge-to-neon.js",
     "knowledge:audit": "python src/scripts/audit-dataset-inventory.py",
     "knowledge:verify": "node src/scripts/knowledge-verify.js"
   },

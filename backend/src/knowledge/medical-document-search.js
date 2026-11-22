@@ -9,63 +9,20 @@ import { knowledgePath, cosine, digest, dimension, storedVectorModel } from './k
 import { permitsHostedEvidence } from './hosted-evidence-policy.js';
 import { createGeminiEmbeddings } from './gemini-embeddings.js';
 import { classifyHostedInput } from '../ai/hosted-input-policy.js';
+import {createNeonKnowledgeSearch} from './neon-knowledge-search.js';
 
-const concepts = {
-  urination: ['urination','urinary','dysuria','peshab','moot','susu','burning urination','peeing','polyuria','frequent urination','पेशाब','पेशाब में जलन','ପରିସ୍ରା','ପରିସ୍ରା ଜଳା'],
-  dysuria: ['dysuria','burning urination','peshab mein jalan','peshab me jalan','ପରିସ୍ରାରେ ଜଳା'],
-  thirst: ['thirsty','thirst','polydipsia','pyaas','pyas','ପିଆସ','प्यास'],
-  anemia: ['anemia','anaemia','weakness','dizziness','kamzori','kamjori','chakkar','khoon ki kami','खून की कमी','कमजोरी','चक्कर','ରକ୍ତହୀନତା','ଦୁର୍ବଳତା'],
-  fever: ['fever','bukhar','dengue','typhoid','बुखार','ଡେଙ୍ଗୁ','ଜ୍ୱର'],
-  diarrhea: ['diarrhea','diarrhoea','diarrheal','diarrhoeal','loose motion','dast','दस्त','ଡାଇରିଆ','ଝାଡ଼ା'],
-  menstruation: ['menstruation','menstrual','periods','mahavari','spotting','pcos','माहवारी','मासिक','ମାସିକ','ଋତୁସ୍ରାବ'],
-  diabetes: ['diabetes','blood sugar','blood glucose','hyperglycaemia','hyperglycemia','मधुमेह','sugar ki bimari','ମଧୁମେହ'],
-  insulin: ['insulin resistance','responding to insulin','insulin sensitivity','इंसुलिन प्रतिरोध'],
-  prevention: ['prevention','prevent','lower my risk','lower the risk','reduce the risk','रोकथाम','risk kam'],
-  education: ['diabetes education','self management','self-management','learn to manage','patient education'],
-  anxiety: ['anxiety','anxiety disorder','anxious','चिंता विकार','ghabrahat','ଉଦ୍ବେଗ'],
-  relaxation: ['stress management','relaxation','mindfulness','unwind','relax'],
-  psychological: ['psychological treatment','talk therapy','cognitive behavioural','cbt','problem solving'],
-  wasting: ['wasting','malnutrition','undernutrition','nutritional oedema','underweight','कुपोषण','ଅପପୁଷ୍ଟି'],
-  children: ['child','children','infants','under five','childhood','paediatric','paediatrics','pediatric','pediatrics','bacche','bachche','bacha','baby','बच्चे','ଶିଶୁ'],
-  cold: ['common cold','जुकाम','sardi','ଥଣ୍ଡା'],
-  antibiotics: ['antibiotics','antibiotic','एंटीबायोटिक','antibiotic dawa'],
-  infertility: ['infertility','बांझपन','निःसंतानता','ବନ୍ଧ୍ୟତ୍ୱ','bandhyatva'],
-  definition: ['definition','define','what is','what does','what means','परिभाषा','मतलब','ଅର୍ଥ','କ’ଣ'],
-  postnatal: ['postnatal','postpartum','after childbirth','प्रसव के बाद','ପ୍ରସବ ପରେ'],
-  duration: ['duration','how long','how many weeks','six weeks','कितने सप्ताह','କେତେ ସପ୍ତାହ'],
-  complementaryFeeding: ['complementary feeding','पूरक आहार','ପୂରକ ଖାଦ୍ୟ'],
-};
-export { cleanClinicalExcerpt } from './clinical-text.js';
-import { cleanClinicalExcerpt } from './clinical-text.js';
-const stop = new Set('what when where could would should will about have does from with this that they them which help there their some many does into can for the are and how why was were mean tell explain please fictional scene according public who is of'.split(' '));
-const tokenize = text => [...new Set((text.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])
-  .filter(value => value.length > 1 && !stop.has(value)))];
-// Broad symptom or medicine words cannot establish a specialist document's scope.
-const specialistScopes = [
-  [/wasting|nutritional oedema|acute malnutrition|infants and children under 5|young child feeding/i, /\b(?:infant|baby|newborn|toddler|child|children|under 5|malnutrition|wasting|underweight|stunting|bacch[aeo]|shishu)\b/i],
-  [/psychiatr|anxiety disorder|depression|mental health/i, /\b(?:anxiety|panic attack|depression|depressed|mental health|stress|phobia|ocd|ptsd|insomnia)\b/i],
-  [/tuberculos|tubercular/i, /\b(?:tuberculosis|tubercular|tb)\b|टीबी|क्षय|ଯକ୍ଷ୍ମା/i],
-  [/infant and young child feeding|newborn|neonatal/i, /\b(?:child|children|infant|baby|newborn|neonatal|bacche|bachche)\b|बच्च|ଶିଶୁ/i],
-  [/postpartum|postnatal/i, /\b(?:postpartum|postnatal|childbirth|delivery)\b|प्रसव|ପ୍ରସବ/i],
-  [/abortion|termination of pregnancy/i, /\b(?:abortion|miscarriage|termination of pregnancy)\b/i],
-  [/cancer|oncolog|tumou?r|chemotherap|Consensus Document for Management/i, /\b(?:cancer|oncology|tumou?r|chemotherapy|malignan\w*|myelodysplastic|mds)\b/i],
-  [/stem.cell/i, /\bstem.cell\w*\b/i],
-  [/biorepositor|biobank/i, /\b(?:biorepositor\w*|biobank\w*)\b/i],
-  [/urinary tract|\buti\b/i, /\b(?:urinary|urination|uti|bladder|kidney|dysuria)\b/i],
-];
-const genericTerms = new Set('hai hain ho ko mein me ka ki ke aur rha raha rhi rahi bohot bahut aa rahe so much during feeling want my am to of in on at an by be as it not or than then just also more less any way avoid prevent manage normal mild routine symptom symptoms signs common give get getting need use using care treatment guideline guidelines information explain about help does can could would should'.split(' '));
-function conceptsOf(text) {
-  const canonical = ' ' + text.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}\p{M}]+/gu,' ') + ' ';
-  return new Set(Object.entries(concepts).filter(([,aliases]) => aliases.some(alias =>
-    canonical.includes(' ' + alias.replace(/-/g,' ') + ' '))).map(([concept]) => concept));
-}
-const intent = (module,text) => module === 'tann' ||
-  /\b(?:symptoms?|disorder|condition|clinician|professional|evidence|guideline|what is|what are|describe|recommendation|self.care|definition|psychological treatment)\b|लक्षण|विकार|ଲକ୍ଷଣ/iu.test(text);
+import {conceptsOf,tokenize,specialistScopes,genericTerms,intent} from './clinical-search-rules.js';
+export {cleanClinicalExcerpt} from './clinical-text.js';
+import {cleanClinicalExcerpt} from './clinical-text.js';
 
 // Open the index for searches scoped to the assistant and the model’s permission to receive the source.
 export function createPersistentRetrieval(path = knowledgePath, { useVectors = true, env = process.env, fetcher = fetch, evidencePolicy = permitsHostedEvidence, now = Date.now, cacheSize = 128 } = {}) {
   if(!Number.isInteger(cacheSize)||cacheSize<1||cacheSize>512)throw new Error('Invalid query cache capacity');
-  if (!existsSync(path)) {const fallback=createRetrieval();return {...fallback,searchAsync:async(...args)=>fallback.search(...args)};}
+  if (!existsSync(path)) {
+    const remote=createNeonKnowledgeSearch({env});
+    if(remote.enabled)return remote;
+    const fallback=createRetrieval();return {...fallback,searchAsync:async(...args)=>fallback.search(...args)};
+  }
   const db = new DatabaseSync(path,{readOnly:true});
   try {
     const vectorModel=storedVectorModel(db);

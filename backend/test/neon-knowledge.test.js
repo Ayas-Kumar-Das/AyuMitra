@@ -1,0 +1,66 @@
+/** Validates additive Neon schema, batching, semantic/FTS fallbacks and citation provenance
+ * against isolated PostgreSQL. No configured database or external API is contacted. */
+import test from 'node:test';import assert from 'node:assert/strict';
+import {PGlite} from '@electric-sql/pglite';
+import {syncClinicalKnowledge} from '../src/knowledge/neon-knowledge-sync.js';
+import {createNeonKnowledgeSearch,clinicalDocumentMatches} from '../src/knowledge/neon-knowledge-search.js';
+import {readableSourceFile} from '../src/knowledge/knowledge-sync-records.js';
+import {digest,dimension,vectorBlob} from '../src/knowledge/knowledge-db.js';
+
+const env={AYU_PREVIEW_DEMO:'true',AYU_PREVIEW_RAG_ENABLED:'true'};
+function sqlFor(db){const sql=(parts,...values)=>{let text=parts[0];values.forEach((value,i)=>{text+='$'+(i+1)+parts[i+1]});return db.query(text,values).then(result=>result.rows)};sql.query=(text,values)=>db.query(text,values).then(result=>result.rows);return sql;}
+const unit=index=>Array.from({length:dimension},(_,i)=>Number(i===index));
+function fixtures(){
+ const documents=[['dengue','Synthetic Dengue Workflows'],['diabetes','Synthetic Diabetes Guideline'],['abortion','Abortion care guideline']].map(([id,title])=>({document_slug:id,source_file_name:title+'.pdf',document_title:title,publisher_organization:'Indian Council of Medical Research (ICMR)',source_url:'https://www.icmr.gov.in/'+id+'.pdf',source_file_hash:digest(id),original_document_ids:[id],passage_count:0}));
+ const passages=[];
+ for(let i=0;i<203;i++){
+  const document=documents[i<201?0:i===201?1:2],text=i<201?'Synthetic reference text for testing dengue warning signs only, fixture passage '+i:i===201?'Synthetic reference text about insulin resistance for database tests only.':'Synthetic abortion reference fixture for specialist-scope tests only.';
+  passages.push({passage_id:document.document_slug+'-'+i,document_slug:document.document_slug,source_file_name:document.source_file_name,document_title:document.document_title,section_heading:'Synthetic fixture',page_number:i+1,passage_text:text,passage_hash:digest(text),clean_text_hash:digest(text),source_kind:'pdf_excerpt',source_rights_note:'Synthetic test fixture, not medical guidance',review_required:false,hosted_approved:true,embedding_model:'gemini-embedding-2',embedding_dimension:dimension,embedding_vector:unit(i===0||i===202?0:1)});
+ }
+ for(const document of documents)document.passage_count=passages.filter(p=>p.document_slug===document.document_slug).length;
+ return {model:'gemini-embedding-2',dimension,integrity:'ok',documents,passages};
+}
+test('clinical Neon schema and retrieval keep imports idempotent and search read-only',async t=>{
+ const db=new PGlite();t.after(()=>db.close());const sql=sqlFor(db),records=fixtures(),progress=[];
+ const first=await syncClinicalKnowledge(sql,records,{progress:row=>progress.push(row.savedPassages)});
+ assert.equal(first.documents,3);assert.equal(first.passages,203);assert.equal(first.embedded_passages,203);assert.deepEqual(progress,[200,203]);
+ const again=await syncClinicalKnowledge(sql,records);assert.equal(again.passages,203);assert.equal(again.documents,3);
+ const indexes=await sql`SELECT indexname FROM pg_indexes WHERE tablename='ayumitra_clinical_passages'`;
+ assert.ok(indexes.some(row=>row.indexname==='idx_ayumitra_clinical_passages_tsv'));assert.ok(indexes.some(row=>row.indexname==='idx_ayumitra_clinical_passages_doc'));
+ await t.test('semantic matches require no exact words, retain scores/pages and exclude unrelated specialist sources',async()=>{
+  let embedded=0;const retrieval=createNeonKnowledgeSearch({env,sql,embeddings:{enabled:true,query:async()=>{embedded++;return vectorBlob(unit(0))}}});
+  const rows=await retrieval.searchAsync('tann','novel phrasing',{externalConsent:true});
+  assert.equal(rows[0].id,'dengue-0');assert.ok(rows[0].similarity>0.99);assert.equal(rows[0].storage,'neon');assert.equal(rows[0].page,1);assert.ok(rows.every(row=>!row.title.includes('Abortion')));assert.ok(rows.length<=4);
+  await retrieval.searchAsync('tann','novel phrasing',{externalConsent:true});assert.equal(embedded,1);
+  const stats=await retrieval.stats();assert.equal(stats.passages,203);assert.equal(stats.vectors,203);
+  assert.deepEqual(await retrieval.searchAsync('mann','novel phrasing',{externalConsent:true}),[]);assert.equal(embedded,1);retrieval.close();
+ });
+ await t.test('429 and missing consent fall back to English PostgreSQL full-text matches',async()=>{
+  let requests=0;const retrieval=createNeonKnowledgeSearch({env,sql,embeddings:{enabled:true,query:async()=>{requests++;const error=new Error('synthetic quota');error.status=429;throw error}}});
+  const rows=await retrieval.searchAsync('tann','dengue warning signs',{externalConsent:true});assert.ok(rows.length>0);assert.equal(requests,1);
+  assert.ok((await retrieval.searchAsync('tann','insulin resistance',{externalConsent:true})).some(row=>row.document==='diabetes'));assert.equal(requests,1);
+  await retrieval.searchAsync('tann','dengue warning signs',{externalConsent:false});assert.equal(requests,1);retrieval.close();
+ });
+ await t.test('tampered evidence and invalid vector dimensions are rejected',async()=>{
+  await sql`UPDATE public.ayumitra_clinical_passages SET passage_text='tampered' WHERE passage_id='dengue-0'`;
+  const retrieval=createNeonKnowledgeSearch({env,sql,embeddings:{enabled:true,query:async()=>vectorBlob(unit(0))}});
+  const rows=await retrieval.searchAsync('tann','novel phrasing',{externalConsent:true});assert.ok(rows.every(row=>row.id!=='dengue-0'));
+  await assert.rejects(sql`UPDATE public.ayumitra_clinical_passages SET embedding_vector=${[1,2]}::real[] WHERE passage_id='dengue-0'`);
+  retrieval.close();
+ });
+});
+test('readable filenames and scope gates preserve domain boundaries',()=>{
+ assert.equal(readableSourceFile({filename:'C:/temporary/'+ 'a'.repeat(32)+'_ICMR_Fever.pdf'}),'ICMR_Fever.pdf');
+ assert.equal(clinicalDocumentMatches({document_title:'Abortion care guideline',source_file_name:'guide.pdf'},'ordinary spotting'),false);
+ assert.equal(clinicalDocumentMatches({document_title:'Paediatrics (All)',source_file_name:'guide.pdf'},'dengue warning signs'),false);
+ assert.equal(clinicalDocumentMatches({document_title:'Paediatrics (All)',source_file_name:'guide.pdf'},'child dengue warning signs'),true);
+ assert.equal(clinicalDocumentMatches({document_title:'Vaginal discharge',source_file_name:'note.txt'},'peeing so much and feeling thirsty'),false);
+});
+
+// Timeout behavior is deliberately exercised without a provider request.
+test('query embedding timeout retains useful PostgreSQL lexical retrieval',async t=>{
+ const db=new PGlite();t.after(()=>db.close());const sql=sqlFor(db);await syncClinicalKnowledge(sql,fixtures());
+ const reader=createNeonKnowledgeSearch({env,sql,embeddings:{enabled:true,query:async()=>{const error=new Error('synthetic timeout');error.name='TimeoutError';throw error}}});
+ const rows=await reader.searchAsync('tann','insulin resistance',{externalConsent:true});
+ assert.ok(rows.some(row=>row.document==='diabetes'));assert.equal(reader.embeddingStatus,'unavailable');reader.close();
+});
