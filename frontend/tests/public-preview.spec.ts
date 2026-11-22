@@ -1,5 +1,7 @@
 /** Exercises the public-mode UI against signed sessions with synthetic model replies. */
 import {test,expect} from '@playwright/test'
+// These layout checks exercise unsupported browsers; native speech has separate mocks.
+test.beforeEach(async({page})=>{await page.addInitScript(()=>{Object.defineProperty(window,'SpeechRecognition',{value:undefined,configurable:true});Object.defineProperty(window,'webkitSpeechRecognition',{value:undefined,configurable:true})})})
 
 test('local and preview text-only chats share the supplied font and modal geometry',async({page},info)=>{
   await page.emulateMedia({reducedMotion:'reduce'})

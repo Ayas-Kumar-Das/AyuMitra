@@ -288,3 +288,8 @@ Adult health personalization is enabled automatically; saving transcripts is sti
 - `.github/workflows/preview-smoke.yml`: manually dispatched checks from an independent GitHub runner, without provider secrets in CI.
 
 The shared chat component now hides voice controls when its capability is unavailable. App demo processing defaults and the Vite supplied-font default are shared by local and public preview builds; the standalone preview consent-bar styling has been removed.
+
+- `frontend/src/services/browserSpeech.ts`: replaceable Web Speech recognition, language mapping and synthesis with cancellation.
+- `frontend/src/features/speech/BrowserConversationVoice.tsx`: browser voice turn-taking and existing stage controls, separate from the local adapter.
+- `frontend/tests/browser-speech.spec.ts`: synthetic browser speech lifecycle tests.
+- [Browser speech fallback](BROWSER_SPEECH.md): usage, provider boundaries and actual verified status.

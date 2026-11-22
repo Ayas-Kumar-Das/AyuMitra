@@ -6,6 +6,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { MotionConfig } from 'motion/react'
 import {AppErrorBoundary} from '../components/AppErrorBoundary'
+import {isBrowserSttSupported,isBrowserTtsSupported} from '../services/browserSpeech'
 import { Header, moduleRoutes } from '../components/Header'
 import { Hero } from '../landing/Hero'
 import { createAyuClient, errorText, type Language, type Module, type Persona, type Profile, type Settings } from '../services/api'
@@ -323,7 +324,7 @@ function AppContent() {
         ? <Hero greetingName={anonymousLocal?localProfile?.name:undefined} module={active} persona={persona} enabled={enabled} paused={Boolean(overlay) || speechOpen || !pageVisible} initialEntrance={!introPlayed.current}
           onReady={() => { introPlayed.current = true }}
           onPersona={value => void updatePersona(value).catch(() => setNotice('Appearance changed here. The account preference could not be saved. Try again in Profile.'))}
-          onChat={startChat} onVoice={!previewDemo && anonymousLocal && (local === null || local.voice.enabled) ? module => void openLocal(module, true) : undefined}
+          onChat={startChat} onVoice={anonymousLocal && (local?.voice.enabled || (!previewDemo&&local===null) || (isBrowserSttSupported()&&isBrowserTtsSupported())) ? module => void openLocal(module, true) : undefined}
           onUrgent={urgent} onPrivacy={()=>open('privacy')} onFaq={()=>open('faq')} onTerms={() => open('terms')} />
         : pathname === '/medicines'
           ? <MedicinesPage back={back} />

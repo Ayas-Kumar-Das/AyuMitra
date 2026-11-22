@@ -1,0 +1,53 @@
+/** Browser-only voice turn-taking. It owns recognition/playback cleanup and never
+ * calls local recording or synthesis endpoints. The existing local adapter is separate.
+ */
+import {lazy,Suspense,useEffect,useRef,useState} from 'react'
+import {createPortal} from 'react-dom'
+import {Mic,Pause,Play,Square} from '../../components/animate-ui/icons/AnimatedIcons'
+import type {Persona,Reply} from '../../services/api'
+import {createBrowserDictation,speakWithBrowserTts,stopBrowserTts} from '../../services/browserSpeech'
+const VoiceOrb=lazy(()=>import('./VoiceOrb').then(module=>({default:module.VoiceOrb})))
+export function BrowserConversationVoice({persona,language='en',consent,turn,pending,stage,onTranscript,onDone}:{persona:Persona;language?:string;consent:boolean;turn?:{id:number;reply:Reply};pending:boolean;stage?:HTMLElement|null;onTranscript?:(text:string)=>Promise<boolean>;onDone?:()=>void}){
+  const [phase,setPhase]=useState('Ready'),[error,setError]=useState(''),[muted,setMuted]=useState(false)
+  // A generation counter prevents cancelled recognition/playback callbacks from
+  // restarting the microphone after an interruption, module change or unmount.
+  const controller=useRef(createBrowserDictation()),alive=useRef(false),epoch=useRef(0),last=useRef(turn?.id),mutedRef=useRef(false)
+  const latest=useRef({onTranscript,language,consent});latest.current={onTranscript,language,consent}
+  const cancel=()=>{epoch.current++;controller.current.dispose();stopBrowserTts()}
+  function listen(){
+    cancel();if(!alive.current||mutedRef.current||!latest.current.consent)return
+    const version=epoch.current;let final='',failed=false
+    setError('');setPhase('Listening')
+    controller.current.start({lang:latest.current.language,onFinal:text=>{final=[final,text].filter(Boolean).join(' ')},onError:message=>{failed=true;if(alive.current&&version===epoch.current){setError(message);setPhase('Ready')}},onEnd:()=>{
+      if(!alive.current||version!==epoch.current||mutedRef.current||failed)return
+      if(!final.trim()){setPhase('Ready');return}
+      if(final.length>2000){setError('Try a shorter spoken message.');setPhase('Ready');return}
+      setPhase('Thinking')
+      void latest.current.onTranscript?.(final).then(sent=>{if(!sent&&alive.current&&version===epoch.current){setPhase('Ready');setError('The message could not be sent. Please try again.')}}).catch(()=>{if(alive.current&&version===epoch.current){setPhase('Ready');setError('The message could not be sent. Please try again.')}})
+    }})
+  }
+  useEffect(()=>{alive.current=true;listen();return()=>{alive.current=false;cancel()}},[])
+  useEffect(()=>{if(!consent){cancel();setPhase('Ready')}},[consent])
+  useEffect(()=>{if(pending){controller.current.dispose();stopBrowserTts();setPhase('Thinking');setError('')}},[pending])
+  useEffect(()=>{
+    if(!turn||turn.id===last.current)return;last.current=turn.id;cancel()
+    if(mutedRef.current||!consent){setPhase('Ready');return}
+    const version=epoch.current;setPhase('Preparing playback')
+    void speakWithBrowserTts(turn.reply.text,{lang:turn.reply.language==='auto'?language:turn.reply.language,persona,onStart:()=>{if(alive.current&&version===epoch.current)setPhase('Speaking')}}).then(result=>{
+      if(result==='ended'&&alive.current&&version===epoch.current&&!mutedRef.current)listen()
+    }).catch(failure=>{if(alive.current&&version===epoch.current){setError((failure as Error).message);setPhase('Ready')}})
+  },[turn?.id])
+  const pause=()=>{
+    if(phase==='Speaking'){window.speechSynthesis.pause();setPhase('Paused');return}
+    if(phase==='Paused'){window.speechSynthesis.resume();setPhase('Speaking');return}
+    if(phase==='Listening'){mutedRef.current=true;setMuted(true);cancel();setPhase('Ready');return}
+    mutedRef.current=false;setMuted(false);listen()
+  }
+  const state=error?'error':phase==='Thinking'?'thinking':phase==='Speaking'?'speaking':phase==='Listening'?'listening':'idle'
+  const content=<div className="voice-stage" aria-label="Voice conversation"><Suspense fallback={<div className="voice-bars-orb"/>}><VoiceOrb state={state} volume={phase==='Speaking'?.45:phase==='Listening'?.2:0}/></Suspense><p role="status" className="voice-stage-caption">{error||(phase==='Thinking'?'Thinking…':phase==='Speaking'?'Speaking…':phase==='Listening'?'Listening…':muted?'Microphone paused':phase)}</p></div>
+  return <>{stage?createPortal(content,stage):content}<section className="voice-call-controls" aria-label="Voice controls">
+    <button type="button" className="icon-button speech-round" disabled={pending||!consent} aria-label={phase==='Speaking'?'Pause playback':phase==='Paused'?'Resume playback':phase==='Listening'?'Mute microphone':'Start recording'} onClick={pause}>{phase==='Speaking'?<Pause size={19}/>:phase==='Paused'?<Play size={19}/>:<Mic size={19}/>}</button>
+    {(phase==='Speaking'||phase==='Paused')&&<button type="button" className="icon-button speech-round" aria-label="Interrupt reply and listen" onClick={listen}><Mic size={19}/></button>}
+    <button type="button" className="icon-button speech-round" aria-label="End voice call" onClick={()=>{cancel();onDone?.()}}><Square size={18}/></button>
+  </section></>
+}

@@ -63,3 +63,7 @@ Verification after the repair: 123 backend tests and all 50 frontend browser tes
 ## Local and production visual parity
 
 The supplied Seasons font is selected by default in development and production (AYU_LICENSED_WEBFONT is anything except false); explicitly setting false selects the existing fallback. Built CSS references a hashed WOFF2 file beside it in frontend/dist/assets. Preview-only consent-bar styles and the extra welcome warning have been removed. When a local/preview capability reports voice.enabled=false, unavailable microphone and empty-composer voice buttons are hidden; typing still displays Send and an active response still displays Stop. Local speech controls remain available when their capability is enabled. No speech provider is enabled on Vercel by this visual change.
+
+## Browser voice fallback
+
+The public preview now offers browser dictation and voice chat when the browser supports them. The backend voice status remains false for server adapters; the frontend detects recognition and synthesis independently. Local Windows STT/Edge TTS retain priority when enabled. Vercel permits same-origin microphone access and still blocks camera access. See [browser speech usage and restrictions](BROWSER_SPEECH.md).

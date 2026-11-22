@@ -19,6 +19,7 @@ import type { Conversation } from './useConversation'
 import { MessageSources } from './MessageSources'
 import { citedSources, cleanReplyText } from './reply-references'
 import {usePopoverDismiss} from '../../hooks/usePopoverDismiss'
+import {createBrowserDictation,isBrowserSttSupported,isBrowserTtsSupported,stopBrowserTts} from '../../services/browserSpeech'
 
 export function availableProfiles(profiles: Profile[], module: Module) {
   return profiles.filter(profile => profile.kind === 'self' || (module === 'tann' && profile.authorization?.granted))
@@ -73,8 +74,21 @@ export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocal
   const [multiline,setMultiline] = useState(false)
   const [dictating, setDictating] = useState(false)
   const [voiceStage, setVoiceStage] = useState<HTMLDivElement | null>(null)
-  const voiceActive = Boolean(voiceOpen && local?.voice.enabled)
+  const browserStt=!local?.voice.enabled&&isBrowserSttSupported()
+  const browserVoice=browserStt&&isBrowserTtsSupported()
+  const [browserListening,setBrowserListening]=useState(false)
+  const [browserSpeechError,setBrowserSpeechError]=useState('')
+  const browserDictation=useRef(createBrowserDictation())
+  const voiceActive = Boolean(voiceOpen && (local?.voice.enabled||browserVoice))
   const speechActive = dictating || voiceActive
+  useEffect(()=>{setBrowserListening(false);setBrowserSpeechError('');return()=>{browserDictation.current.dispose();if(!local?.voice.enabled)stopBrowserTts()}},[session?.id,actualModule])
+  function toggleBrowserDictation(){
+    if(browserListening){browserDictation.current.stop();return}
+    let text=draft.trimEnd()
+    setBrowserSpeechError('');setBrowserListening(true)
+    const append=(part:string)=>[text,part].filter(Boolean).join(' ').slice(0,2000)
+    browserDictation.current.start({lang:replyLanguage,onInterim:part=>setDraft(append(part)),onFinal:part=>{text=append(part);setDraft(text)},onError:message=>{setBrowserSpeechError(message);setBrowserListening(false)},onEnd:()=>setBrowserListening(false)})
+  }
 
   const list = useRef<HTMLDivElement>(null)
   const attachmentTrigger = useRef<HTMLButtonElement>(null)
@@ -142,9 +156,10 @@ export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocal
     query.addEventListener('change', compact)
     return () => query.removeEventListener('change', compact)
   }, [])
-  const close = () => { setDictating(false); if (voiceActive) onVoice?.(); onDismiss() }
+  const close = () => { browserDictation.current.dispose();setBrowserListening(false);setDictating(false); if (voiceActive) onVoice?.(); onDismiss() }
   async function submit(event?: FormEvent) {
     event?.preventDefault()
+    browserDictation.current.dispose();setBrowserListening(false)
     if (online && !pending && (!local?.llm.remote || externalConsent)) await send(draft, hasContext && savedContext, externalConsent,
       local ? replyLanguage : undefined)
   }
@@ -270,7 +285,7 @@ export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocal
         {hasContext && !expired && <label className="switch-line context-setting">
           <input type="checkbox" checked={savedContext} onChange={e => setSavedContext(e.target.checked)} /> Use eligible saved context
         </label>}
-        {speechActive && local?.voice.enabled ? <VoiceStageBoundary onExit={()=>{setDictating(false);if(voiceActive)onVoice?.()}}><ConversationVoice capability={local.voice} module={actualModule} persona={persona ?? 'feminine'}
+        {speechActive && (local?.voice.enabled||browserVoice) ? <VoiceStageBoundary onExit={()=>{setDictating(false);if(voiceActive)onVoice?.()}}><ConversationVoice capability={local?.voice??{enabled:false,stt:false,localStt:false,model:'browser',edge:false,browserPlayback:false}} module={actualModule} persona={persona ?? 'feminine'} language={replyLanguage}
           consent={externalConsent} setDraft={setDraft} draft={draft} turn={turns.at(-1)} pending={pending==='send'} compact={dictating} stage={voiceStage} onTranscript={text=>online&&(!local?.llm.remote||externalConsent)?send(text,hasContext&&savedContext,externalConsent,replyLanguage):Promise.resolve(false)}
           onDone={()=>{setDictating(false);if(voiceActive){if(pending==='send')stopWaiting();onVoice?.()}}} /></VoiceStageBoundary> : <>
         <div className="composer-actions input-capsule" data-multiline={multiline}>
@@ -287,15 +302,15 @@ export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocal
             </div>}
           </div>
           <div className="composer-center flex-[1] min-w-0"><label className="sr-only" htmlFor="chat-draft">Message</label>
-            <textarea ref={input} id="chat-draft" value={draft} onChange={e=>setDraft(e.target.value)} maxLength={2000} placeholder="Write a message…" rows={1}
+            <textarea ref={input} id="chat-draft" value={draft} onChange={e=>{if(browserListening){browserDictation.current.dispose();setBrowserListening(false)}setDraft(e.target.value)}} maxLength={2000} placeholder="Write a message…" rows={1}
               onKeyDown={e=>{if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing){e.preventDefault();void submit()}}}/>
           </div>
-          {local?.voice.enabled !== false && <AnimateIcon asChild animateOnHover animation="wiggle"><button type="button" className="icon-button composer-mic" disabled={!!pending || expired || !local?.voice.enabled || !local.voice.stt || (!externalConsent && !local.voice.localStt)}
-            aria-label={local?.voice.enabled ? 'Dictate message' : 'Dictation, coming soon'} title="Dictate message" onClick={()=>setDictating(true)}><Mic size={18} animateOnHover animation="wiggle"/></button></AnimateIcon>}
-          {(local?.voice.enabled !== false || draft.trim() || pending === 'send') && <AnimateIcon asChild animateOnHover><button className="composer-primary" type="button"
+          {(local?.voice.enabled||browserStt) && <AnimateIcon asChild animateOnHover animation="wiggle"><button type="button" className="icon-button composer-mic" disabled={!!pending || expired || (!externalConsent && !local?.voice.localStt) || Boolean(local?.voice.enabled&&!local.voice.stt)}
+            aria-label={browserListening?'Stop dictation':'Dictate message'} aria-pressed={browserListening} title="Dictate message" onClick={()=>browserStt?toggleBrowserDictation():setDictating(true)}><Mic size={18} animateOnHover animation="wiggle"/></button></AnimateIcon>}
+          {(local?.voice.enabled || browserVoice || draft.trim() || pending === 'send') && <AnimateIcon asChild animateOnHover><button className="composer-primary" type="button"
             aria-label={pending === 'send' ? 'Stop response' : draft.trim() ? 'Send message' : 'Voice chat'}
-            disabled={pending === 'send' ? false : draft.trim() ? !online || expired || restartRequired || !!pending || Boolean(local?.llm.remote && !externalConsent) : !local?.voice.enabled || !onVoice || expired || !!pending}
-            onClick={event=>{event.preventDefault();if(pending==='send')stopWaiting();else if(draft.trim())void submit();else onVoice?.()}}>
+            disabled={pending === 'send' ? false : draft.trim() ? !online || expired || restartRequired || !!pending || Boolean(local?.llm.remote && !externalConsent) : !(local?.voice.enabled||browserVoice) || !onVoice || expired || !!pending || (!externalConsent&&!local?.voice.localStt)}
+            onClick={event=>{event.preventDefault();if(pending==='send')stopWaiting();else if(draft.trim())void submit();else{browserDictation.current.dispose();setBrowserListening(false);onVoice?.()}}}>
             <AnimatePresence mode="wait" initial={false}><motion.span key={pending==='send'?'stop':draft.trim()?'send':'voice'}
               initial={{opacity:0,scale:.8}} animate={{opacity:1,scale:1}} exit={{opacity:0,scale:.8}} transition={{duration:noMotion?0:.16}}>
               {pending==='send'?<Square size={18}/>:draft.trim()?<Send size={19} animateOnHover/>:<AudioLines size={19} animateOnHover/>}
@@ -303,6 +318,8 @@ export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocal
           </button></AnimateIcon>}
         </div>
         </>}
+        {browserSpeechError&&<small role="status" className="composer-note">{browserSpeechError}</small>}
+        {browserListening&&<small role="status" className="composer-note">Listening…</small>}
         {local && <small className="composer-note">Educational guidance only · Avoid sharing personal IDs or medical records.</small>}
         {!local && <small className="composer-note">Voice and dictation are coming soon.</small>}
       </form>

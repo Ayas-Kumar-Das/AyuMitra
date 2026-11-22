@@ -6,13 +6,19 @@ import type { Module, Persona, Reply } from '../../services/api'
 import { localSpeech, type LocalStatus } from '../../services/temporaryChatClient'
 import { browserPlayback, installedVoices, mediaPlayback, type Playback } from './playback'
 import { startRecording } from './recording'
+import {BrowserConversationVoice} from './BrowserConversationVoice'
 
 const VoiceOrb = lazy(() => import('./VoiceOrb').then(module => ({default:module.VoiceOrb})))
-export function ConversationVoice({ capability, module, persona, consent, setDraft, turn, pending, compact = false, onDone, draft = '', stage, onTranscript }: {
+type VoiceProps={
   capability: LocalStatus['voice']; module: Module; persona: Persona; consent: boolean; setDraft: (text: string) => void
   turn?: { id: number; reply: Reply }; pending: boolean
   compact?: boolean; onDone?: () => void; draft?: string; stage?: HTMLElement | null; onTranscript?: (text:string)=>Promise<boolean>
-}) {
+  language?:string
+}
+export function ConversationVoice(props:VoiceProps){
+  return props.capability.enabled?<LocalConversationVoice {...props}/>:<BrowserConversationVoice key={props.module} {...props}/>
+}
+function LocalConversationVoice({ capability, module, persona, consent, setDraft, turn, pending, compact = false, onDone, draft = '', stage, onTranscript }:VoiceProps) {
   const mounted=useRef(true)
   const [outputLevel,setOutputLevel] = useState(0)
   const [paused, setPaused] = useState(false)

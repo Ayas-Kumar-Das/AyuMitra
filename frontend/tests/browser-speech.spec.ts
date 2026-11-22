@@ -1,0 +1,106 @@
+/** Browser-speech lifecycle checks use deterministic API mocks, never real microphones or providers. */
+import {test,expect,type Page} from '@playwright/test'
+async function speechMock(page:Page){
+ await page.addInitScript(()=>{
+  const state:any={instances:[],utterances:[],cancelled:0,started:0,aborted:0,stopped:0,paused:0,resumed:0}
+  class Recognition{
+   lang='';continuous=false;interimResults=false;onresult:any;onerror:any;onend:any;active=false
+   constructor(){state.instances.push(this)}
+   start(){this.active=true;state.started++}
+   stop(){state.stopped++;this.active=false;this.onend?.()}
+   abort(){state.aborted++;this.active=false}
+   emit(text:string,final=true){this.onresult?.({resultIndex:0,results:[Object.assign([{transcript:text}],{isFinal:final})]});if(final){this.active=false;this.onend?.()}}
+   fail(error:string){this.onerror?.({error})}
+  }
+  class Utterance{onstart:any;onend:any;onerror:any;lang='';voice:any;constructor(public text:string){}}
+  const synthesis={getVoices:()=>[{name:'Synthetic Zira',lang:'en-IN'},{name:'Synthetic Ravi',lang:'en-IN'},{name:'Synthetic Swara',lang:'hi-IN'},{name:'Synthetic Madhur',lang:'hi-IN'}],cancel(){state.cancelled++;state.current=null},speak(utterance:any){state.utterances.push(utterance);state.current=utterance;utterance.onstart?.()},pause(){state.paused++},resume(){state.resumed++}}
+  Object.defineProperty(window,'SpeechRecognition',{value:Recognition,configurable:true})
+  Object.defineProperty(window,'webkitSpeechRecognition',{value:Recognition,configurable:true})
+  Object.defineProperty(window,'SpeechSynthesisUtterance',{value:Utterance,configurable:true})
+  Object.defineProperty(window,'speechSynthesis',{value:synthesis,configurable:true})
+  ;(window as any).__speech=state
+ })
+ await page.emulateMedia({reducedMotion:'reduce'})
+}
+async function openChat(page:Page,module='tann'){
+ await page.goto('http://localhost:5178/'+(module==='mann'?'ayumann':''))
+ await page.getByRole('button',{name:'Talk with Ayu',exact:true}).click()
+ await page.getByRole('button',{name:'Open text chat',exact:true}).click()
+ await expect(page.getByRole('button',{name:'Dictate message',exact:true})).toBeVisible()
+}
+test('fallback dictation is explicit, editable, handles denial/no-speech and releases recognition',async({page})=>{
+ await speechMock(page);await openChat(page)
+ expect(await page.evaluate(()=>(window as any).__speech.started)).toBe(0)
+ let messages=0;page.on('request',request=>{if(request.url().endsWith('/messages'))messages++})
+ await page.getByPlaceholder('Write a message…').fill('Existing draft')
+ await page.getByRole('button',{name:'Dictate message',exact:true}).click()
+ await page.evaluate(()=>(window as any).__speech.instances.at(-1).emit('interim speech',false))
+ await expect(page.getByPlaceholder('Write a message…')).toHaveValue('Existing draft interim speech')
+ await page.evaluate(()=>(window as any).__speech.instances.at(-1).emit('final speech'))
+ await expect(page.getByPlaceholder('Write a message…')).toHaveValue('Existing draft final speech');expect(messages).toBe(0)
+ for(const [code,copy]of [['not-allowed','Microphone permission was not granted.'],['no-speech','No speech was heard.']]){
+  await page.getByRole('button',{name:'Dictate message',exact:true}).click();await page.evaluate(code=>(window as any).__speech.instances.at(-1).fail(code),code)
+  await expect(page.getByRole('status').filter({hasText:copy})).toBeVisible()
+ }
+ await page.getByRole('button',{name:'Dictate message',exact:true}).click()
+ await page.getByRole('button',{name:'Stop dictation',exact:true}).click()
+ expect(await page.evaluate(()=>(window as any).__speech.stopped)).toBeGreaterThan(0)
+ await page.getByRole('button',{name:'Dictate message',exact:true}).click()
+ await page.getByRole('button',{name:'Close',exact:true}).click()
+ expect(await page.evaluate(()=>(window as any).__speech.instances.some((x:any)=>x.active))).toBe(false)
+})
+test('browser call sends normal text, speaks, pauses/resumes, listens again and cancels on close',async({page},info)=>{
+ await speechMock(page)
+ let sent:any,calls=0
+ await page.route('**/api/preview/ayu/sessions/*/messages',async route=>{
+  calls++;sent=route.request().postDataJSON();await new Promise(resolve=>setTimeout(resolve,150))
+  await route.fulfill({contentType:'application/x-ndjson',body:JSON.stringify({reply:{text:'**Synthetic** reply [ref:fixture].',status:'complete',language:'en',evidence:{sources:[],citedIds:[]}}})+'\n'})
+ })
+ await openChat(page,'mann')
+ await page.getByRole('button',{name:'Voice chat',exact:true}).click()
+ await expect(page.getByRole('status').filter({hasText:'Listening…'})).toBeVisible()
+ await page.evaluate(()=>(window as any).__speech.instances.at(-1).emit('A synthetic spoken greeting'))
+ await expect.poll(()=>sent?.text).toBe('A synthetic spoken greeting');expect(sent.externalConsent).toBe(true)
+ await expect(page.getByRole('status').filter({hasText:'Speaking…'})).toBeVisible()
+ expect(calls).toBe(1)
+ expect(await page.evaluate(()=>(window as any).__speech.utterances.at(-1).text)).toBe('Synthetic reply.')
+ await page.getByRole('button',{name:'Pause playback',exact:true}).click()
+ await page.getByRole('button',{name:'Resume playback',exact:true}).click()
+ expect(await page.evaluate(()=>(window as any).__speech.resumed)).toBe(1)
+ await page.screenshot({path:info.outputPath('browser-voice-speaking.png')})
+ const started=await page.evaluate(()=>(window as any).__speech.started)
+ await page.evaluate(()=>(window as any).__speech.current.onend())
+ await expect.poll(()=>page.evaluate(()=>(window as any).__speech.started)).toBe(started+1)
+ await page.getByRole('button',{name:'Mute microphone',exact:true}).click()
+ await expect(page.getByRole('status').filter({hasText:'Microphone paused'})).toBeVisible()
+ await page.getByRole('button',{name:'Start recording',exact:true}).click()
+ await page.evaluate(()=>(window as any).__speech.instances.at(-1).emit('Another synthetic greeting'))
+ await expect(page.getByRole('button',{name:'Interrupt reply and listen',exact:true})).toBeVisible()
+ await page.getByRole('button',{name:'Interrupt reply and listen',exact:true}).click()
+ expect(await page.evaluate(()=>(window as any).__speech.current)).toBeNull()
+ await page.evaluate(()=>(window as any).__speech.instances.at(-1).emit('A final synthetic greeting'))
+ await expect(page.getByRole('status').filter({hasText:'Speaking…'})).toBeVisible()
+ await page.getByRole('button',{name:'Close',exact:true}).click()
+ expect(await page.evaluate(()=>(window as any).__speech.instances.some((x:any)=>x.active))).toBe(false)
+ expect(await page.evaluate(()=>(window as any).__speech.current)).toBeNull()
+})
+test('helpers map languages, select voice hints, strip references and settle cancelled playback',async({page})=>{
+ await speechMock(page);await page.goto('http://localhost:5178/')
+ const result=await page.evaluate(async()=>{
+  const path='/src/services/browserSpeech.ts';const speech=await import(path)
+  const playback=speech.speakWithBrowserTts('**Hello** [ref:abc]',{lang:'Hindi',persona:'masculine'})
+  const utterance=(window as any).__speech.current
+  const selected={lang:utterance.lang,voice:utterance.voice.name,text:utterance.text}
+  speech.stopBrowserTts()
+  const cancelled=await playback
+  const failed=speech.speakWithBrowserTts('Synthetic failed playback').catch((error:Error)=>error.message)
+  ;(window as any).__speech.current.onerror({error:'synthesis-failed'})
+  const error=await failed
+  Object.defineProperty(window,'SpeechRecognition',{value:undefined,configurable:true})
+  const webkit=speech.isBrowserSttSupported()
+  Object.defineProperty(window,'webkitSpeechRecognition',{value:undefined,configurable:true})
+  return {selected,result:cancelled,languages:['English','Hinglish','Hindi','Odia'].map(speech.browserSpeechLanguage),error,webkit,unsupported:speech.isBrowserSttSupported()}
+ })
+ expect(result).toMatchObject({selected:{lang:'hi-IN',voice:'Synthetic Madhur',text:'Hello'},result:'cancelled',languages:['en-IN','en-IN','hi-IN','or-IN'],webkit:true,unsupported:false})
+ expect(result.error).toContain('could not play')
+})

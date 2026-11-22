@@ -16,6 +16,7 @@ async function check(path,kind){
   try{
     const response=await fetch(base+path,{redirect:'manual',signal:AbortSignal.timeout(20000),headers:{'X-Ayu-Development':'1',Origin:base}});
     const content=await response.text();
+    if(path==='/'&&!/microphone=\(self\)/i.test(response.headers.get('permissions-policy')??''))flagFailure('Production microphone Permissions-Policy is missing same-origin access');
     if(path==='/'&&response.status===200)indexHtml=content;
     const data=kind==='html'?null:JSON.parse(content);
     const valid=response.status===200&&(kind==='html'?response.headers.get('content-type')?.includes('text/html')&&/<html/i.test(content):

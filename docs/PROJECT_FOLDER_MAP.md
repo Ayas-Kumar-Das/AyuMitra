@@ -104,3 +104,5 @@ Local profile workspace implementation: `frontend/src/features/profile/ProfileDa
 The preview folder also owns `preview-request-origin.js`, keeping production/branch origin validation together. Local workspace startup remains in `scripts/dev-ayu.js`; its hoisted-dependency regression fixture is in `backend/test/local-launcher.test.js`.
 
 `.github/workflows/preview-smoke.yml` runs the public route verification script on manual dispatch; it does not deploy or receive provider credentials.
+
+Browser speech adapters live in `frontend/src/services/browserSpeech.ts`; browser stage behavior lives beside the local adapter in `frontend/src/features/speech/BrowserConversationVoice.tsx`. No server speech provider is enabled by this client fallback.
