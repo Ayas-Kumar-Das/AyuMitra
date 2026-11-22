@@ -69,13 +69,13 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
       return { tann, mann, provider, remote: provider !== 'local',
         model: provider === 'gemini' ? googlePriority[0] : provider === 'local' ? model : undefined };
     },
-    async generate({ module, messages, signal, onDelta, preferredModel, evidenceIds = [], attachments=[] }) {
+    async generate({ module, messages, signal, onDelta, preferredModel, evidenceIds = [], attachments=[], previewProfilePermission=false }) {
       signal?.throwIfAborted();
       if(attachments.length&&provider!=='gemini')throw new ApiError(400,'attachments_unavailable','Attachments require the Gemini preview.');
       if (provider === 'gemini') {
         if (!googleEnabled) throw new ApiError(503, 'google_gate', 'Google generation is disabled. Confirm the configured key belongs to the intended Free project with billing disabled, then enable synthetic evaluation.');
         // Recheck history and adult profile permission at the transport boundary; strip structured user wrappers.
-        const prepared = prepareHostedMessages(module, messages, {allowHostedUserInput:env.AYU_ALLOW_HOSTED_USER_INPUT==='true'&&env.NODE_ENV!=='production'});
+        const prepared = prepareHostedMessages(module, messages, {allowHostedUserInput:previewProfilePermission===true||(env.AYU_ALLOW_HOSTED_USER_INPUT==='true'&&env.NODE_ENV!=='production')});
         // The conversation builder owns personality and rhythm. This transport adds
         // only source obligations, so AyuMann does not inherit a clinical persona.
         if (evidenceIds.length) prepared[0] = { ...prepared[0], content: prepared[0].content + '\nUse the supplied evidence only for claims it supports. Include supporting IDs in [ref:ID] format for this turn, even if a source appeared earlier. Follow the selected assistant’s conversational style.' };

@@ -48,7 +48,7 @@ test('both assistants retain verified history through cold starts without stored
       history=result.body.recentHistory;historyReceipt=result.body.historyReceipt;
       assert.ok(history.length<=6);assert.ok(history.every(message=>message.text.length<=2000));
       const outbound=JSON.stringify(f.requests.at(-1).messages);assert.doesNotMatch(outbound,/never@example|Synthetic owner/);
-      if(module==='mann')assert.doesNotMatch(outbound,/Penicillin allergy|Synthetic medicine/);
+      if(module==='mann')assert.doesNotMatch(outbound,/Penicillin allergy|Synthetic medicine|User identity context|userProfileContext/);
       else assert.match(outbound,/Penicillin allergy/);
     }
     assert.equal((await f.call('/api/preview/ayu/sessions/'+session.id+'/end',{})).status,200);
@@ -71,14 +71,17 @@ test('forged histories, foreign identities, malformed bodies and expired tokens 
 
 test('preview opt-in, external processing and granular adult consent remain independent',async t=>{
   const disabled=await fixture(t,{AYU_PREVIEW_DEMO:'false'});assert.equal((await disabled.call('/api/preview/ayu/status')).status,404);
-  for(const gate of ['false','true']){
-    const f=await fixture(t,{AYU_ALLOW_HOSTED_USER_INPUT:gate});await f.call('/api/preview/ayu/status');
+  for(const gate of ['false',undefined]){
+    const f=await fixture(t,{AYU_ALLOW_HOSTED_PROFILE_CONTEXT:gate,AYU_ALLOW_HOSTED_USER_INPUT:'false',NODE_ENV:'production'});await f.call('/api/preview/ayu/status');
     const session=(await f.call('/api/preview/ayu/sessions',{module:'tann'})).body,path='/api/preview/ayu/sessions/'+session.id+'/messages';
     assert.equal((await f.call(path,{text:'Hello',userProfileContext:profile})).status,403);
     for(const p of [profile,{...profile,healthConsent:false},{...profile,age:17},{...profile,age:null}]){
       const result=await f.call(path,{text:'Explain a general example.',externalConsent:true,userProfileContext:p});assert.equal(result.status,200);
-      const system=f.requests.at(-1).messages[0].content;
-      assert.equal(system.includes('Authorized User Health Context'),gate==='true'&&p.healthConsent===true&&p.age!==null&&p.age>=18);
+      const request=f.requests.at(-1);
+      const {prepareHostedMessages}=await import('../src/ai/hosted-input-policy.js');
+      assert.doesNotThrow(()=>prepareHostedMessages('tann',request.messages,{allowHostedUserInput:request.previewProfilePermission}));
+      const system=request.messages[0].content;
+      assert.equal(system.includes('Authorized User Health Context'),gate!=='false'&&p.healthConsent===true&&p.age!==null&&p.age>=18);
     }
   }
 });

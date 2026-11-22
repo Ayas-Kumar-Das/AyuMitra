@@ -110,7 +110,7 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
       if(request.headers['x-ayu-preview']!=='1'&&request.headers['x-ayu-development']!=='1')throw new ApiError(403,'preview_origin','Use the AyuMitra preview client.');
       const visitor=identity(request,response);
       const profile={id:visitor.sub,kind:'self',details:{},authorization:null};
-      const hosted=env.AYU_ALLOW_HOSTED_USER_INPUT==='true';
+      const hosted=env.AYU_ALLOW_HOSTED_PROFILE_CONTEXT!=='false';
       if(url.pathname===scope+'/status'&&request.method==='GET'){
         const ready=env.AYU_DEV_GOOGLE_SYNTHETIC==='true'&&env.GEMINI_FREE_TIER_CONFIRMED==='true';
         const rag=getClinical().enabled?await getClinical().stats():{ready:Boolean(getNotes().count),count:getNotes().count,passages:getNotes().count,vectors:0,documentVectors:0,method:'Reviewed reference notes · preview lexical search'};
@@ -150,11 +150,11 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
       service=createConversations({validateReply,ttl:Math.max(1,session.exp-now()),now,store:{profile:async()=>profile},medicationLookup:async()=>[],
         prepareTurn:(module,text,prior)=>requireHostedInput(module,text,{educationalContext:prior.length>0}),
         retrieve,
-        generate:request=>getModel().generate({...request,signal:controller.signal})});
+        generate:request=>getModel().generate({...request,previewProfilePermission:hosted,signal:controller.signal})});
       account=visitor.sub;internal=await service.start(account,{module:session.module,mode:'temporary',profileId:visitor.sub});
       service.restorePreviewHistory(account,internal.id,history);
       const reply=await service.send(account,internal.id,{text:body.text},{language:body.language??'auto'},
-        {signal:controller.signal,attachments,externalConsent:true,userProfileContext:body.userProfileContext,allowHostedProfileContext:hosted,minorMode:body.minorMode,turnId:body.turnId,
+        {signal:controller.signal,attachments,externalConsent:true,userProfileContext:session.module==='tann'?body.userProfileContext:undefined,allowHostedProfileContext:hosted,minorMode:body.minorMode,turnId:body.turnId,
           onDelta:request.headers.accept==='application/x-ndjson'?delta=>{if(!response.headersSent)response.setHeader('Content-Type','application/x-ndjson; charset=utf-8');response.write(JSON.stringify({delta})+'\n');}:undefined});
       const recentHistory=reply.status==='safety_response'?[]:[...history,{role:'user',text:body.text},{role:'assistant',text:reply.text.slice(0,2000)}].slice(-6);
       const historyReceipt=getSigner().sign('history',{session:session.id,sub:visitor.sub,exp:session.exp,hash:getSigner().historyHash(recentHistory)});

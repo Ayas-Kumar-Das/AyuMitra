@@ -104,13 +104,12 @@ function AppContent() {
     if(!profile)return {}
     if(!adult(profile))return {minorMode:true}
     if(remoteRef.current&&!hostedProfileRef.current)return {}
-    if(module==='tann'&&!profile.healthConsent)return {}
-    if(remoteRef.current&&!profile.healthConsent)return {}
+    if(module!=='tann'||!profile.healthConsent)return {}
     const matched=module==='tann'?matchFamily(profile,text||''):undefined
     if(sessionId&&matched)familySubjects.current.set(sessionId,matched.id)
     else if(sessionId&&/\b(?:i have|myself|for me|my symptoms|father|mother|wife|husband|papa|maa)\b/i.test(text||''))familySubjects.current.delete(sessionId)
     const subject=module==='tann'?(matched||profile.familyMembers.find(m=>m.id===familySubjects.current.get(sessionId||''))):undefined
-    return {minorMode:false,userProfileContext:module==='mann'?{age:profile.age,gender:profile.gender,language:profile.language,healthConsent:profile.healthConsent}:{...clinicalPayload(profile),healthConsent:profile.healthConsent,language:profile.language,...(subject?{activeSubject:{relationship:subject.relationship,...clinicalPayload(subject)}}:{})}}
+    return {minorMode:false,userProfileContext:{...clinicalPayload(profile),healthConsent:profile.healthConsent,language:profile.language,...(subject?{activeSubject:{relationship:subject.relationship,...clinicalPayload(subject)}}:{})}}
   }),[])
   const tannLocal = useConversation(localClient, true)
   const mannLocal = useConversation(localClient, true)

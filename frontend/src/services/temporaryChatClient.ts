@@ -57,7 +57,7 @@ export function createLocalConversationClient(context:(module?:Module,text?:stri
     const supplied=context(sessionModules.get(id),text,id)
     const raw=supplied.userProfileContext as Record<string,unknown>|undefined
     const allowedSubject=(v:unknown)=>{if(!v||typeof v!=='object')return undefined;const r=v as Record<string,unknown>;return Object.fromEntries(['relationship','age','gender','heightCm','weightKg','bmi','bmiCategory','ongoingMedications','conditions','surgeries','allergies','additionalNotes'].filter(k=>k in r).map(k=>[k,r[k]]))}
-    const profile=raw?Object.fromEntries(['age','gender','language','healthConsent','heightCm','weightKg','bmi','bmiCategory','ongoingMedications','conditions','surgeries','allergies','additionalNotes','activeSubject'].filter(key=>key in raw).map(key=>[key,key==='activeSubject'?allowedSubject(raw[key]):raw[key]])):undefined
+    const profile=raw&&sessionModules.get(id)==='tann'&&raw.healthConsent===true?Object.fromEntries(['age','gender','language','healthConsent','heightCm','weightKg','bmi','bmiCategory','ongoingMedications','conditions','surgeries','allergies','additionalNotes','activeSubject'].filter(key=>key in raw).map(key=>[key,key==='activeSubject'?allowedSubject(raw[key]):raw[key]])):undefined
     const previous=histories.get(id)
     const options = post({attachments:attachments?.map(a=>a.kind==='image'?{kind:a.kind,mimeType:a.mimeType,data:a.data}:{kind:a.kind,text:a.text}), ...(previewDemo?{recentHistory:previous?.recentHistory??[],historyReceipt:previous?.historyReceipt}:{}),text, externalConsent, language, turnId, minorMode:supplied.minorMode, ...(profile?{userProfileContext:profile}:{}) })
     const send=()=>call('sessions/' + (aliases.get(id)||id) + '/messages', {
