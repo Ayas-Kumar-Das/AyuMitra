@@ -41,3 +41,13 @@
 .profile-workspace .profile-actions .switch-line{display:flex;align-items:center;gap:8px;width:100%;min-height:28px}.profile-workspace .profile-actions .switch-line input{width:16px;min-height:16px;height:16px;flex:none}
 
 @media(min-width:1024px){.profile-workspace .profile-actions .switch-line{width:auto;flex:1 1 220px;font-size:11px;min-height:24px}.profile-workspace .profile-actions{gap:6px}}
+
+/* Keep the heading descenders clear and all first-visit fields visible. */
+.profile-workspace>header h1{line-height:1.2}
+.profile-workspace>header p{margin-top:8px;margin-bottom:8px}
+.profile-workspace>header>button{margin-bottom:8px}
+.profile-health-fields{border:0;padding:0;margin:0;min-width:0}
+.profile-health-fields:disabled{opacity:.65}
+@media(min-width:1024px){.profile-workspace{min-height:100dvh}.profile-column{overflow-y:auto}.profile-actions{flex-shrink:0}}
+
+@media(min-width:1024px){.profile-workspace>header{position:relative;padding-right:225px}.profile-workspace>header>button{position:absolute;right:0;bottom:0}}

@@ -60,9 +60,8 @@ test('preview text chat works without account auth and sends bounded verified hi
 
 test('preview profile export, safe medicine links and root recovery boundary remain usable',async({page})=>{
   await page.goto('http://localhost:5178/profile')
-  await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.getByRole('button',{name:'Continue as Test User'}).click()
-  await page.getByLabel('Age',{exact:true}).fill('30');await page.getByRole('button',{name:'Next',exact:true}).click();await page.getByRole('button',{name:'Next',exact:true}).click()
-  await page.getByLabel('Personalize AyuTann with my health profile').uncheck();await page.getByRole('button',{name:'Save profile',exact:true}).click()
+  await page.getByRole('button',{name:'Fill Sample Test Profile',exact:true}).click()
+  await page.getByLabel('Personalize AyuTann with my health profile').uncheck()
   const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download Data (JSON)',exact:true}).click();expect((await download).suggestedFilename()).toBe('ayumitra-health-summary.json')
   const pdf=page.waitForEvent('download');await page.getByRole('button',{name:'Download Health Summary (FHIR PDF)',exact:true}).click();expect((await pdf).suggestedFilename()).toBe('ayumitra-fhir-health-summary.pdf')
   await page.goto('http://localhost:5178/medicines');await page.getByRole('searchbox').fill('para');await page.getByRole('searchbox').press('Enter');await expect(page.getByRole('heading',{name:'What it is used for',exact:true})).toBeVisible()

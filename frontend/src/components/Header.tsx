@@ -45,7 +45,7 @@ export function Header({ active, last, page, onHistory, onAbout, onLanguage, onU
       <Link to={moduleRoutes[active ?? last]}>{modules[active ?? last]}</Link>
       <Link to="/medicines" aria-current={page === '/medicines' ? 'page' : undefined}>Medicines</Link>
       <button onClick={onAbout}>About</button>
-      <a href="mailto:ayuumitra@gmail.com">Contact Us</a>
+      <a href="https://mail.google.com/mail/?view=cm&fs=1&to=ayuumitra%40gmail.com&su=AyuMitra%20Feedback" target="_blank" rel="noopener noreferrer">Contact Us</a>
       <AnimateIcon asChild animateOnHover animation="wave"><Link className="account-icon place-items-center w-[44px] h-[44px]" aria-label="Profile" to="/profile"><CircleUserRound size={23} animateOnHover animation="wave" /></Link></AnimateIcon>
     </nav>
     <nav className="mobile-nav" aria-label="Main navigation" data-header-motion="nav">
@@ -53,7 +53,7 @@ export function Header({ active, last, page, onHistory, onAbout, onLanguage, onU
       <HeaderMenu label="Open menu" icon={<Menu size={23} />}>{close => <>
         <Link to="/medicines" onClick={close}>Medicines</Link>
         <button onClick={() => { close(); onAbout() }}>About</button>
-        <a href="mailto:ayuumitra@gmail.com">Contact Us</a>
+        <a href="https://mail.google.com/mail/?view=cm&fs=1&to=ayuumitra%40gmail.com&su=AyuMitra%20Feedback" target="_blank" rel="noopener noreferrer">Contact Us</a>
         <Link to="/profile" onClick={close}>Profile</Link>
         <button onClick={() => { close(); onUrgent() }}>Urgent help</button>
       </>}</HeaderMenu>

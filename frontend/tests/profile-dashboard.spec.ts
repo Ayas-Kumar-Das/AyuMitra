@@ -47,7 +47,7 @@ test('typeahead accepts medicine results and custom health entries',async({page}
  await page.getByRole('option',{name:'Synthetic Paracetamol',exact:true}).click()
  await expect(page.getByRole('button',{name:'Remove Synthetic Paracetamol'})).toBeVisible()
  await page.getByRole('combobox',{name:'Existing conditions',exact:true}).fill('Custom user condition')
- await page.locator('fieldset').filter({hasText:'Existing conditions'}).getByRole('button',{name:'Add',exact:true}).click()
+ await page.getByRole('group',{name:'Existing conditions',exact:true}).getByRole('button',{name:'Add',exact:true}).click()
  await page.getByRole('button',{name:'Save changes',exact:true}).click()
  const p=await page.evaluate(()=>JSON.parse(localStorage.getItem('ayu-local-profile-v1')!));expect(p.ongoingMedications).toEqual(['Synthetic Paracetamol']);expect(p.conditions).toEqual(['Custom user condition'])
 })
@@ -60,4 +60,27 @@ test('family context stays anonymous through follow-ups and takeaways require ex
  for(const text of ['My papa has a cough','Yes, it started today']){const sent=page.waitForRequest('**/api/dev/ayu/sessions/*/messages');await page.getByPlaceholder('Write a message…').fill(text);await page.getByRole('button',{name:'Send message'}).click();const p=(await sent).postDataJSON().userProfileContext;expect(p.activeSubject.relationship).toBe('Father');expect(p.activeSubject.conditions).toEqual(['Asthma']);expect(JSON.stringify(p)).not.toMatch(/Private owner|Private relative|name|email|password/);await expect(page.getByRole('button',{name:'Send message'})).toHaveCount(0)}
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('ayu-local-profile-v1')!).tannSummaries)).toEqual([])
  await page.getByRole('button',{name:'Save takeaway',exact:true}).click();expect((await page.evaluate(()=>JSON.parse(localStorage.getItem('ayu-local-profile-v1')!).tannSummaries)).length).toBe(1)
+})
+
+
+test('first visit and unfinished profiles render immediately, autosave locally and expose Gmail contact',async({page})=>{
+ const profileWrites:string[]=[]
+ page.on('request',request=>{if(request.method()!=='GET'&&/profile|onboard/i.test(request.url()))profileWrites.push(request.url())})
+ await page.goto('http://localhost:5177/profile')
+ await expect(page.getByLabel('Name',{exact:true})).toBeVisible()
+ await expect(page.locator('.bmi-card')).toBeVisible()
+ await expect(page.getByRole('button',{name:'Add family member',exact:true})).toBeVisible()
+ await page.getByRole('button',{name:'Fill Sample Test Profile',exact:true}).click()
+ await expect(page.locator('.bmi-card')).toContainText('22.0')
+ await page.getByLabel('Name',{exact:true}).fill('Synthetic browser reader')
+ await page.getByLabel('Height (cm)',{exact:true}).fill('170')
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('ayu-local-profile-v1')!))
+ expect(saved.name).toBe('Synthetic browser reader');expect(saved.heightCm).toBe(170);expect(saved.healthConsent).toBe(true)
+ await page.evaluate(()=>{const p=JSON.parse(localStorage.getItem('ayu-local-profile-v1')!);p.onboarded=false;localStorage.setItem('ayu-local-profile-v1',JSON.stringify(p))})
+ await page.reload();await expect(page.getByLabel('Name',{exact:true})).toHaveValue('Synthetic browser reader')
+ await expect(page.getByRole('heading',{name:'Health snapshot',exact:true})).toBeVisible()
+ const contact=page.getByRole('link',{name:'Contact Us',exact:true}).first()
+ await expect(contact).toHaveAttribute('href','https://mail.google.com/mail/?view=cm&fs=1&to=ayuumitra%40gmail.com&su=AyuMitra%20Feedback')
+ await expect(contact).toHaveAttribute('target','_blank');await expect(contact).toHaveAttribute('rel','noopener noreferrer')
+ expect(profileWrites).toEqual([])
 })

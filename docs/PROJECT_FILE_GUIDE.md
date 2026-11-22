@@ -306,3 +306,11 @@ The shared chat component now hides voice controls when its capability is unavai
 - `backend/test/neon-knowledge.test.js`: isolated PostgreSQL schema and hybrid-search regression tests.
 - `scripts/verify-live-knowledge.js`: synthetic live citation checks; manual workflow input rag=true enables it.
 - [Neon clinical knowledge](NEON_CLINICAL_KNOWLEDGE.md): architecture, commands and verified status.
+
+## Browser-only profile workspace
+
+- `frontend/src/features/profile/ProfileDashboard.tsx`: immediately available first-visit and saved-profile editor, per-field localStorage saves, synthetic sample profile, adult-only clinical fields, family editing, BMI and JSON/FHIR PDF exports. No profile API or Neon writes.
+- `frontend/src/components/Header.tsx`: desktop/mobile Contact Us links open Gmail compose using the configured support address.
+- `frontend/tests/profile-dashboard.spec.ts` and `frontend/tests/local-profile.spec.ts`: workspace visibility, autosaving, minor restrictions, consent, anonymous chat context and exports.
+
+Consented adult AyuTann context excludes identifiers and supports family subjects. AyuMann receives only age, gender, language and consent, never clinical profile fields. Real account-backed profile storage remains planned.
