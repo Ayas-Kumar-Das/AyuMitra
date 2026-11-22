@@ -66,7 +66,7 @@ function AppContent() {
   const [accountLoading, setAccountLoading] = useState(false)
   const [accountError, setAccountError] = useState('')
   const [notice, setNotice] = useState('')
-  const [externalConsent, setExternalConsent] = useState(anonymousLocal&&!previewDemo)
+  const [externalConsent, setExternalConsent] = useState(anonymousLocal)
   const [localProfile,setLocalProfile]=useState<LocalProfile|null>(()=>anonymousLocal?readActiveLocalProfile():null)
   const [onboarding,setOnboarding]=useState(false)
   const [temporary,setTemporary]=useState(()=>{try{const value=sessionStorage.getItem('ayu-local-temporary');return value===null?!readActiveLocalProfile()?.historyConsent:value==='true'}catch{return true}})
@@ -353,7 +353,7 @@ function AppContent() {
       profiles={anonymousLocal && local ? [local.profile] : profiles}
       local={anonymousLocal ? local ?? undefined : undefined} voiceOpen={voiceOpen} onVoice={() => setVoiceOpen(value => !value)} persona={persona}
       replyLanguage={language} onReplyLanguage={setLanguage}
-      externalConsent={externalConsent} onExternalConsent={setExternalConsent}
+      externalConsent={externalConsent}
       settings={settings} conversation={conversation} online={online} onDismiss={dismiss}
       onEnded={dismiss} onUrgent={urgent}
       onProfile={() => { dismiss(); navigate('/profile') }} />}

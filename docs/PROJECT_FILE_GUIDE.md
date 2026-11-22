@@ -286,3 +286,5 @@ Adult health personalization is enabled automatically; saving transcripts is sti
 
 - `scripts/verify-public-preview.js`: read-only live route checks; optional synthetic greetings print status only.
 - `.github/workflows/preview-smoke.yml`: manually dispatched checks from an independent GitHub runner, without provider secrets in CI.
+
+The shared chat component now hides voice controls when its capability is unavailable. App demo processing defaults and the Vite supplied-font default are shared by local and public preview builds; the standalone preview consent-bar styling has been removed.

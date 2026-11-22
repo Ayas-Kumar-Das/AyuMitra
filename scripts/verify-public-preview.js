@@ -6,10 +6,12 @@ const origin=new URL(process.env.AYU_SMOKE_ORIGIN||'https://ayumitra-nine.vercel
 if(origin.protocol!=='https:'||origin.username||origin.password)throw new Error('Use an HTTPS preview origin without credentials.');
 const base=origin.origin;
 let failures=0;
+let indexHtml='';
 async function check(path,kind){
   try{
     const response=await fetch(base+path,{redirect:'manual',signal:AbortSignal.timeout(20000),headers:{'X-Ayu-Development':'1',Origin:base}});
     const content=await response.text();
+    if(path==='/'&&response.status===200)indexHtml=content;
     const data=kind==='html'?null:JSON.parse(content);
     const valid=response.status===200&&(kind==='html'?response.headers.get('content-type')?.includes('text/html')&&/<html/i.test(content):
       kind==='health'?data.status==='ok':data.llm?.tann===true&&data.llm?.mann===true);
@@ -19,6 +21,27 @@ async function check(path,kind){
 }
 for(const path of ['/','/profile','/ayumann','/medicines'])await check(path,'html');
 await check('/health','health');await check('/api/preview/ayu/status','status');
+
+// Resolve assets exactly as the browser does, including root-relative CSS URLs.
+if(!failures&&process.env.AYU_SMOKE_FONT!=='false')try{
+  const styles=[...indexHtml.matchAll(/<link\b[^>]*>/gi)].map(match=>match[0]).filter(tag=>/rel=["']stylesheet["']/i.test(tag));
+  let font;
+  for(const tag of styles){
+    const href=/href=["']([^"']+)["']/i.exec(tag)?.[1];
+    if(!href)continue;
+    const cssUrl=new URL(href,base);if(cssUrl.origin!==base)continue;
+    const response=await fetch(cssUrl,{signal:AbortSignal.timeout(20000)});
+    if(response.status!==200)throw new Error('stylesheet_unavailable');
+    const css=await response.text();
+    const url=[...css.matchAll(/url\(([^)]+)\)/g)].map(match=>match[1].replace(/["']/g,'').trim()).find(value=>/the-seasons-regular[^/]*\.woff2/.test(value));
+    if(url){font=new URL(url,cssUrl);break;}
+  }
+  if(!font||font.origin!==base)throw new Error('font_reference_missing');
+  const response=await fetch(font,{signal:AbortSignal.timeout(20000)});
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  if(response.status!==200||String.fromCharCode(...bytes.slice(0,4))!=='wOF2')throw new Error('invalid_font_asset');
+  console.log('Bundled Seasons font and CSS URL: PASS');
+}catch(error){console.log('Bundled Seasons font and CSS URL: FAIL '+(error.cause?.code||error.name));failures++;}
 
 if(process.env.AYU_SMOKE_CHAT==='true'&&!failures)await Promise.all(['tann','mann'].map(async module=>{
   let cookie='',session;

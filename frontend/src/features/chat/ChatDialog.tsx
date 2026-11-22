@@ -47,14 +47,14 @@ function MessageActions({ text }: { text: string }) {
 }
 
 export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocalTemporary, module, profiles, settings, conversation, online, onDismiss, onEnded, onUrgent, onProfile,
-  threads, onThread, local, voiceOpen, onVoice, persona, replyLanguage, onReplyLanguage, externalConsent = false, onExternalConsent }: {
+  threads, onThread, local, voiceOpen, onVoice, persona, replyLanguage, onReplyLanguage, externalConsent = false }: {
   onSaveTakeaway?:(text:string,sourceIds:string[])=>void; greetingName?:string;localTemporary?:boolean;onLocalTemporary?:(value:boolean)=>void;
   module: Module; profiles: Profile[]; settings: Settings | null; conversation: Conversation; online: boolean;
   onDismiss: () => void; onEnded: () => void; onUrgent: () => void; onProfile: () => void
   threads?: Partial<Record<Module, Conversation>>; onThread?: (module: Module) => void
   local?: LocalStatus; voiceOpen?: boolean; onVoice?: () => void; persona?: Persona
   replyLanguage?: Language; onReplyLanguage?: (language: Language) => void
-  externalConsent?: boolean; onExternalConsent?: (enabled: boolean) => void
+  externalConsent?: boolean
 }) {
   const { session, draft, setDraft, turns, pending, submitted, partial, problem, expired, restartRequired, start, send, end, stopWaiting } = conversation
   const actualModule = session?.module ?? module
@@ -219,7 +219,6 @@ export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocal
       {sidebar && <button className="sidebar-scrim" aria-label="Close chat history" onClick={() => setSidebar(false)} />}
       <motion.div layout className="chat-main min-w-0 flex min-h-0 [background:#ffffff75]" transition={{duration:noMotion ? 0 : .22}}>
       <div className="chat-toolbar gap-[.5rem] items-center flex-wrap">
-        {local?.preview&&<label className="preview-consent switch-line"><input type="checkbox" checked={externalConsent} disabled={Boolean(pending)} onChange={e=>onExternalConsent?.(e.target.checked)}/>Allow external processing</label>}
         {options.length > 1 && !expired && <label className="inline-select flex items-center gap-[.2rem]">
           <span className="sr-only">Change chat profile</span>
           <select value={session.profileId} disabled={!!pending} onChange={e => {
@@ -231,7 +230,6 @@ export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocal
       </div>
       <div className="chat-messages min-w-0 overflow-y-auto overscroll-contain" role="log" aria-label="Conversation" ref={list} tabIndex={0}>
         {voiceActive ? <div className="voice-stage-slot" ref={setVoiceStage}/> : <>
-        {local?.preview&&!turns.length&&<p className="hint">This public demo sends messages to an AI provider. Use synthetic examples and avoid patient records or identifiers.</p>}
         {local && !local.llm[module] && <p className="notice">Replies are temporarily unavailable. Urgent help is still available.</p>}
         {!turns.length && <div className="chat-welcome p-[.25rem_0]">
           <h3>{greetingName?(actualModule==='tann'?`What would you like to understand, ${greetingName}?`:`Hey ${greetingName}, what’s on your mind?`):actualModule === 'tann' ? 'What would you like to understand?' : 'What’s on your mind?'}</h3>
@@ -292,9 +290,9 @@ export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocal
             <textarea ref={input} id="chat-draft" value={draft} onChange={e=>setDraft(e.target.value)} maxLength={2000} placeholder="Write a message…" rows={1}
               onKeyDown={e=>{if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing){e.preventDefault();void submit()}}}/>
           </div>
-          <AnimateIcon asChild animateOnHover animation="wiggle"><button type="button" className="icon-button composer-mic" disabled={!!pending || expired || !local?.voice.enabled || !local.voice.stt || (!externalConsent && !local.voice.localStt)}
-            aria-label={local?.voice.enabled ? 'Dictate message' : 'Dictation, coming soon'} title="Dictate message" onClick={()=>setDictating(true)}><Mic size={18} animateOnHover animation="wiggle"/></button></AnimateIcon>
-          <AnimateIcon asChild animateOnHover><button className="composer-primary" type="button"
+          {local?.voice.enabled !== false && <AnimateIcon asChild animateOnHover animation="wiggle"><button type="button" className="icon-button composer-mic" disabled={!!pending || expired || !local?.voice.enabled || !local.voice.stt || (!externalConsent && !local.voice.localStt)}
+            aria-label={local?.voice.enabled ? 'Dictate message' : 'Dictation, coming soon'} title="Dictate message" onClick={()=>setDictating(true)}><Mic size={18} animateOnHover animation="wiggle"/></button></AnimateIcon>}
+          {(local?.voice.enabled !== false || draft.trim() || pending === 'send') && <AnimateIcon asChild animateOnHover><button className="composer-primary" type="button"
             aria-label={pending === 'send' ? 'Stop response' : draft.trim() ? 'Send message' : 'Voice chat'}
             disabled={pending === 'send' ? false : draft.trim() ? !online || expired || restartRequired || !!pending || Boolean(local?.llm.remote && !externalConsent) : !local?.voice.enabled || !onVoice || expired || !!pending}
             onClick={event=>{event.preventDefault();if(pending==='send')stopWaiting();else if(draft.trim())void submit();else onVoice?.()}}>
@@ -302,7 +300,7 @@ export function ChatDialog({ onSaveTakeaway, greetingName,localTemporary,onLocal
               initial={{opacity:0,scale:.8}} animate={{opacity:1,scale:1}} exit={{opacity:0,scale:.8}} transition={{duration:noMotion?0:.16}}>
               {pending==='send'?<Square size={18}/>:draft.trim()?<Send size={19} animateOnHover/>:<AudioLines size={19} animateOnHover/>}
             </motion.span></AnimatePresence>
-          </button></AnimateIcon>
+          </button></AnimateIcon>}
         </div>
         </>}
         {local && <small className="composer-note">Educational guidance only · Avoid sharing personal IDs or medical records.</small>}

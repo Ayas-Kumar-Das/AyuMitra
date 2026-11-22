@@ -184,7 +184,9 @@ test('sidebar contents keep a fixed width and icon paths move without tilting',a
   await mountChat(page,false)
   await page.getByRole('button',{name:'Collapse chat history'}).click()
   const content=page.locator('.sidebar-content')
-  if(await content.count())expect((await content.boundingBox())!.width).toBe(260)
+  // Exit transforms can briefly change the visual bounding box by a fraction;
+  // the content's layout width must remain fixed throughout that transition.
+  if(await content.count())expect(await content.evaluate(el=>parseFloat(getComputedStyle(el).width))).toBe(260)
   await expect(content).toHaveCount(0)
   const upload=page.getByRole('button',{name:'Attachment options'})
   const resting=await upload.locator('svg > g').boundingBox()

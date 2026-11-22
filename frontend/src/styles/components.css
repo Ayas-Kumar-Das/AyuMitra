@@ -394,6 +394,3 @@ button.icon-button, a.account-icon, .chat-workspace .message-actions .compact { 
 
 }
 
-/* Keep the public consent control readable above the scrolling feed. */
-.chat-workspace .preview-consent{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#fffaf2;border:1px solid #e6dfd3;border-radius:10px;font-size:12px;line-height:1.4}
-.chat-workspace .chat-main:has(.preview-consent) .chat-messages{padding-top:var(--chat-top-padding,150px)}
