@@ -26,5 +26,15 @@
     "public.ayumitra_clinical_documents",
     "public.ayumitra_clinical_passages"
   ],
-  "deploymentStatus": "pending live verification"
+  "deploymentStatus": "live_verified",
+  "deploymentUrl": "https://ayumitra-nine.vercel.app",
+  "liveVerification": {
+    "verifiedAt": "2026-11-22T09:27:55.700601+00:00",
+    "workflowRun": "https://github.com/Ayas-Kumar-Das/AyuMitra/actions/runs/45007460129",
+    "publicHttpChecks": true,
+    "neonCounts": true,
+    "directClinicalCitations": true,
+    "openingTriageCitationDeferral": true,
+    "turnTwoClinicalCitations": true
+  }
 }
