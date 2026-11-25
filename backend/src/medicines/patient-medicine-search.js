@@ -43,10 +43,11 @@ export function createPatientMedicineSearch({env=process.env,catalog=createIndia
       const key=medicineSearchKey(text),known=store().allGuides().filter(g=>g.status==='reviewed-summary');
       const trailing=/[-–—]\s*$/.test(text)?known.flatMap(g=>g.aliases??[]).filter(alias=>medicineSearchKey(alias).startsWith(key)&&/[-–—][a-z]/i.test(alias)).sort((a,b)=>a.length-b.length)[0]:null;
       const generic=!trailing?known.find(g=>ingredientNames(g.genericName??g.name).length===1&&medicineSearchKey(g.genericName??g.name).startsWith(key)):null;
-      const rows=await catalog.search(trailing??text);
+      const lookupText=trailing??text;
+      const [rows,curated]=await Promise.all([catalog.search(lookupText),store().search(lookupText,{external:false})]);
       const groups=groupCatalogRows(rows,generic?ingredientSetKey(generic.genericName??generic.name):undefined);
       if(!groups.length){
-        const local=await store().search(trailing??text,{external:rows.length===0});
+        const local=curated.length||rows.length?curated:await store().search(lookupText,{external:true});
         return [...new Map(local.map(g=>[ingredientSetKey(g.genericName??g.name),decorate(g,generic&&ingredientSetKey(g.genericName??g.name)===ingredientSetKey(generic.genericName??generic.name)?generic.genericName:g.name)])).values()].slice(0,6);
       }
       const [extras, groupGuides]=await Promise.all([

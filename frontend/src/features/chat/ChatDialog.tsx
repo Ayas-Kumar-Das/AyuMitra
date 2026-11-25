@@ -1,6 +1,7 @@
 import { Cardio, Mirage } from 'ldrs/react'
 import 'ldrs/react/Cardio.css'
 import 'ldrs/react/Mirage.css'
+import {ComposerVoicePill} from '../speech/ComposerVoicePill'
 import {useMicrophoneLevel} from '../speech/microphone-level'
 import {GeminiLiveCall} from '../voice/GeminiLiveCall'
 import {readLocalChats,readLocalThreadTitles,renameLocalThread} from '../profile/local-profile-store'
@@ -96,7 +97,10 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
   const [multiline,setMultiline] = useState(false)
   const [dictating, setDictating] = useState(false)
   const [voiceStage, setVoiceStage] = useState<HTMLDivElement | null>(null)
+  const hostedDictation=Boolean(local?.voice.hostedDictation)
   const browserStt=!local?.voice.enabled&&isBrowserSttSupported()
+  const browserPill=Boolean(local?.preview)&&browserStt&&!hostedDictation
+  const pillDictation=hostedDictation||browserPill||Boolean(local?.voice.enabled&&local.voice.stt)
   const browserVoice=browserStt&&isBrowserTtsSupported()
   const [browserListening,setBrowserListening]=useState(false)
   const [browserPaused,setBrowserPaused]=useState(false)
@@ -212,7 +216,7 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
     if (online && !pending && !readingFile && (!local?.llm.remote || externalConsent)){const sent=await send(draft.trim()||(attachedFiles.length?'Please explain the attached content.':''), hasContext && savedContext, externalConsent,local ? replyLanguage : undefined,attachedFiles,recoverVoice);if(sent)setAttachedFiles([])}
   }
   useEffect(()=>{setAttachedFiles([]);setAttachmentError('');setReadingFile(false);attachmentVersion.current++;return()=>{attachmentVersion.current++}},[session?.id,expired])
-  useEffect(()=>{const shortcut=(event:KeyboardEvent)=>{if(event.ctrlKey&&event.shiftKey&&event.code==='KeyD'){event.preventDefault();document.querySelector<HTMLButtonElement>('.composer-mic:not(:disabled)')?.click()}};document.addEventListener('keydown',shortcut);return()=>document.removeEventListener('keydown',shortcut)},[])
+  useEffect(()=>{const shortcut=(event:KeyboardEvent)=>{if(event.ctrlKey&&event.shiftKey&&event.code==='KeyD'){event.preventDefault();document.querySelector<HTMLButtonElement>('.composer-voice-pill button:not(:disabled), .composer-mic:not(:disabled)')?.click()}};document.addEventListener('keydown',shortcut);return()=>document.removeEventListener('keydown',shortcut)},[])
   async function chooseFiles(list:FileList|null){
     if(!list)return;const version=attachmentVersion.current;setAttachmentError('');setReadingFile(true);setAttachments(false)
     try{if(attachedFiles.length+list.length>2)throw new Error('Attach at most two files.');const next:ChatAttachment[]=[];for(const file of Array.from(list))next.push(await readChatAttachment(file));if(version===attachmentVersion.current)setAttachedFiles(items=>[...items,...next])}catch(error){if(version===attachmentVersion.current)setAttachmentError((error as Error).message)}finally{if(version===attachmentVersion.current)setReadingFile(false);if(uploadInput.current)uploadInput.current.value=''}
@@ -275,7 +279,7 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
         onClick={() => {setEditingTitle(null);setSidebar(!sidebar)}}><PanelLeft size={20} animateOnHover /></button></AnimateIcon>
       <div className="header-title">{titleBlock}</div>
     </> : undefined}
-    headerEnd={(onLocalTemporary||session)?<AnimateIcon asChild animateOnHover animation="path"><button type="button" role="checkbox" className="temporary-indicator" data-tooltip-disabled aria-label="Temporary Chat" aria-checked={isTemporaryChat} disabled={Boolean(pending)||expired||!session} onClick={()=>{setEditingTitle(null);if(onLocalTemporary)onLocalTemporary(!isTemporaryChat);else if(session)void start(actualModule,session.profileId,isTemporaryChat?'normal':'temporary',true)}}><MessageCircleDashed size={18} animateOnHover animation="path"/><span>Temporary Chat</span></button></AnimateIcon>:undefined}
+    headerEnd={(onLocalTemporary||session)?<AnimateIcon asChild animateOnHover animation="path"><button type="button" role="checkbox" className="temporary-indicator" data-tooltip-disabled aria-label="Temporary Chat" aria-checked={isTemporaryChat} disabled={Boolean(pending)||expired||!session} onClick={()=>{setEditingTitle(null);if(onLocalTemporary)onLocalTemporary(!isTemporaryChat);else if(session)void start(actualModule,session.profileId,isTemporaryChat?'normal':'temporary',true)}}><MessageCircleDashed size={18} animateOnHover /><span>Temporary Chat</span></button></AnimateIcon>:undefined}
     kind={'chat-transition'+(closing?' chat-closing':'')+((session||instantWorkspace)?' chat-dialog overflow-hidden chat-workspace'+(session&&sidebar?' sidebar-open':''):'')} onClose={close}>
     {!session && instantWorkspace ? <div className="chat-startup">
       <p role={startupError||problem?'alert':'status'}>{startupError||problem?.message||(voiceOpen?'Connecting voice chat…':'Connecting chat…')}</p>
@@ -434,7 +438,9 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
             <textarea ref={input} id="chat-draft" value={draft} onChange={e=>{if(browserListening){browserDictation.current.dispose();setBrowserListening(false)}setDraft(e.target.value)}} maxLength={2000} placeholder="Write a message…" rows={1}
               onKeyDown={e=>{if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing){e.preventDefault();void submit()}}}/>
           </div>
-          {(local?.voice.enabled||browserStt) && <AnimateIcon asChild animateOnHover animation="wiggle"><button type="button" className="icon-button composer-mic" disabled={!!pending || expired || (!externalConsent && !local?.voice.localStt) || Boolean(local?.voice.enabled&&!local.voice.stt)}
+          {pillDictation ? <ComposerVoicePill hosted={hostedDictation} browser={browserPill} language={replyLanguage}
+            disabled={Boolean(pending)||expired||(!externalConsent&&(hostedDictation||!local?.voice.localStt))}
+            onText={text=>setDraft([draft.trimEnd(),text].filter(Boolean).join(' ').slice(0,2000))}/> : browserStt && <AnimateIcon asChild animateOnHover animation="wiggle"><button type="button" className="icon-button composer-mic" disabled={!!pending || expired || (!externalConsent && !local?.voice.localStt) || Boolean(local?.voice.enabled&&!local.voice.stt)}
             aria-label={browserListening?'Stop dictation':'Dictate message'} aria-pressed={browserListening} data-tooltip="Dictate" data-shortcut="Ctrl+Shift+D" onClick={()=>browserStt?toggleBrowserDictation():setDictating(true)}><Mic size={18} animateOnHover animation="wiggle"/></button></AnimateIcon>}
           {(liveAvailable || local?.voice.enabled || browserVoice || draft.trim() || attachedFiles.length || pending === 'send') && <AnimateIcon asChild animateOnHover><button className="composer-primary" type="button"
             aria-label={pending === 'send' ? 'Stop response' : (draft.trim()||attachedFiles.length) ? 'Send message' : 'Voice chat'}

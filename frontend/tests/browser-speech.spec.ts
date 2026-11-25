@@ -35,12 +35,12 @@ test('fallback dictation is explicit, editable, handles denial/no-speech and rel
  await page.getByPlaceholder('Write a message…').fill('Existing draft')
  await page.getByRole('button',{name:'Dictate message',exact:true}).click()
  await page.evaluate(()=>(window as any).__speech.instances.at(-1).emit('interim speech',false))
- await expect(page.getByRole('region',{name:'Dictation'}).getByRole('button')).toHaveCount(2)
+ await expect(page.locator('.composer-voice-pill').getByRole('button')).toHaveCount(2)
  await page.evaluate(()=>(window as any).__speech.instances.at(-1).emit('final speech'))
  await expect(page.getByPlaceholder('Write a message…')).toHaveValue('Existing draft final speech');expect(messages).toBe(0)
  for(const [code,copy]of [['not-allowed','Microphone permission was not granted.'],['no-speech','No speech was heard.']]){
   await page.getByRole('button',{name:'Dictate message',exact:true}).click();await page.evaluate(code=>(window as any).__speech.instances.at(-1).fail(code),code)
-  await expect(page.getByRole('status').filter({hasText:copy})).toBeVisible()
+  await expect(page.getByRole('alert').filter({hasText:copy})).toBeVisible()
  }
  await page.getByRole('button',{name:'Dictate message',exact:true}).click()
  await page.getByRole('button',{name:'Stop dictation',exact:true}).click()
@@ -75,7 +75,7 @@ test('browser call sends normal text, speaks, pauses/resumes, listens again and 
  await expect(page.getByRole('status').filter({hasText:'Microphone paused'})).toBeVisible()
  await page.getByRole('button',{name:'Resume microphone',exact:true}).click()
  await page.evaluate(()=>(window as any).__speech.instances.at(-1).emit('Another synthetic greeting'))
- await expect(page.getByRole('region',{name:'Voice controls'}).getByRole('button')).toHaveCount(2)
+ await expect(page.getByRole('region',{name:'Voice controls'}).getByRole('button')).toHaveCount(3)
  await expect(page.getByRole('status').filter({hasText:'Speaking…'})).toBeVisible()
  await page.getByRole('button',{name:'End voice call',exact:true}).click()
  await expect(page.getByRole('log')).toContainText('Another synthetic greeting')

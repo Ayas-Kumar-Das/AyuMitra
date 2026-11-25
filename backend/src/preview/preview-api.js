@@ -19,6 +19,8 @@ import {createPatientMedicineSearch} from '../medicines/patient-medicine-search.
 import {createIndianMedicineCatalog} from '../medicines/indian-medicine-catalog.js';
 import {createPreviewSigner} from './signed-preview-state.js';
 import {previewRequestOrigin} from './preview-request-origin.js';
+import {createGroqStt,sttLanguages,whisperModels} from '../speech/groq-stt.js';
+import {inspectWav,maxAudioBytes} from '../speech/wav.js';
 import {createNeonKnowledgeSearch} from '../knowledge/neon-knowledge-search.js';
 
 const scope='/api/preview/ayu',cookieName='ayu_preview_identity',ttl=20*60_000;
@@ -37,7 +39,7 @@ async function readJson(request){
   try{return JSON.parse(text);}catch{throw new ApiError(400,'invalid_json','The preview request is invalid.');}
 }
 
-export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,medicines,clinicalRetrieval}={}){
+export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,medicines,clinicalRetrieval,stt=createGroqStt({env})}={}){
   let signer,notes,provider,medicineSearch,clinical;
   const buckets=new Map();let active=0;
   const getSigner=()=>signer??=createPreviewSigner(env.AYU_PREVIEW_SESSION_SECRET,now);
@@ -89,6 +91,8 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
     return {status:getNotes().count?'ready':'unavailable',sources:approvedSources(module,text)};
   }
 
+  const dictationReady=Boolean(env.GROQ_API_KEY)&&env.GROQ_FREE_TIER_CONFIRMED==='true'&&
+    (env.STT_PROVIDER||'groq')==='groq'&&whisperModels.includes(env.STT_MODEL||whisperModels[0]);
   const voiceLive=createVoiceLive({env,now,publicPreview:true,retrieve:async text=>(await retrieve('tann',text,{externalConsent:false})).sources});
 
   async function handle(request,response){
@@ -101,6 +105,31 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
       if(env.AYU_PREVIEW_DEMO!=='true')throw new ApiError(404,'not_found','Preview demo is disabled.');
       const origin=previewRequestOrigin(request,env);
       const url=new URL(request.url,origin);limit(request);
+      if(url.pathname==='/api/voice/transcribe'&&request.method==='POST'){
+        if(request.headers.origin!==origin||request.headers['x-ayu-dictation-consent']!=='1')
+          throw new ApiError(403,'dictation_consent','Allow hosted dictation before recording.');
+        if(!dictationReady)throw new ApiError(503,'stt_unavailable','Hosted dictation is not configured.');
+        const language=url.searchParams.get('language')||'auto';
+        if(request.headers['content-type']?.split(';')[0]!=='audio/wav'||!sttLanguages.includes(language))
+          throw new ApiError(400,'invalid_audio','Send audio/wav with language auto, en or hi.');
+        if(Number(request.headers['content-length'])>maxAudioBytes)throw new ApiError(413,'body_limit','The recording is too large.');
+        if(active>=4)throw new ApiError(429,'preview_limit','Dictation is busy. Try again shortly.');
+        active++;acquired=true;
+        let body=request.body;
+        if(body===undefined){
+          const chunks=[];let size=0;
+          for await(const chunk of request.iterator({destroyOnReturn:false})){
+            size+=chunk.length;
+            if(size>maxAudioBytes)throw new ApiError(413,'body_limit','The recording is too large.');
+            chunks.push(chunk);
+          }
+          body=Buffer.concat(chunks,size);
+        }
+        if(!Buffer.isBuffer(body))throw new ApiError(400,'invalid_audio','Send a binary WAV recording.');
+        const {audio}=inspectWav(body);
+        const result=await stt({audio,language,signal:controller.signal});
+        return send({text:result.text});
+      }
       if(url.pathname.startsWith('/api/voice/live-'))return await voiceLive.handle(request,response);
       if(url.pathname==='/health'&&request.method==='GET')return send({status:'ok',mode:'preview',persistent:false});
       if(url.pathname==='/api/v1/emergency-guidance'&&request.method==='GET')return send({text:safetyReply({level:'immediate'},url.searchParams.get('language')??'en')});
@@ -120,7 +149,7 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
         const rag=getClinical().enabled?await getClinical().stats():{ready:Boolean(getNotes().count),count:getNotes().count,passages:getNotes().count,vectors:0,documentVectors:0,method:'Reviewed reference notes · preview lexical search'};
         return send({enabled:true,preview:true,authRequired:false,persistent:false,profile,
           llm:{provider:'gemini',remote:true,hostedProfileContext:hosted,tann:ready&&Boolean(env.GEMINI_API_KEY_TANN||env.GEMINI_API_KEY),mann:ready&&Boolean(env.GEMINI_API_KEY_MANN||env.GEMINI_API_KEY)},
-          rag,voice:{live:{tann:voiceLive.available('tann')&&origin===publicVoiceOrigin,mann:voiceLive.available('mann')&&origin===publicVoiceOrigin},enabled:false,stt:false,edge:false,browserPlayback:false}});
+          rag,voice:{live:{tann:voiceLive.available('tann')&&origin===publicVoiceOrigin,mann:voiceLive.available('mann')&&origin===publicVoiceOrigin},hostedDictation:dictationReady,enabled:false,stt:false,edge:false,browserPlayback:false}});
       }
       if(url.pathname===scope+'/sessions'&&request.method==='POST'){
         const parsed=z.object({module:z.enum(['tann','mann'])}).strict().safeParse(await readJson(request));
