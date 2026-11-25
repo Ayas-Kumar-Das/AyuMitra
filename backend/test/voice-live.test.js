@@ -65,7 +65,7 @@ test('public Live accepts the production origin and verifies tools across Vercel
     publicPreview:true,mint:async()=>({name:'auth_tokens/fixture'}),retrieve:async()=>[]};
   const api=createVoiceLive(options);
   const browser=(handler,route,body,origin=production)=>{
-    const req={method:'POST',url:'/api/voice/live-'+route,body,headers:{host:'ayumitra-care.vercel.app',origin,
+    const req={method:'POST',url:'/api/voice/live-'+route+'?ayuPath=voice%2Flive-'+route,body,headers:{host:'ayumitra-care.vercel.app',origin,
       'x-ayu-development':'1','x-vercel-forwarded-for':'192.0.2.5'}};
     let status;
     let data;

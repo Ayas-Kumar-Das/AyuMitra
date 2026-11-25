@@ -38,6 +38,7 @@ export function createVoiceLive({ env=process.env, retrieve, mint, medicineLooku
     const send = (status,data) => response.writeHead(status,{'Cache-Control':'no-store','Content-Type':'application/json'}).end(JSON.stringify(data));
     const error = (status,message) => send(status,{error:{message}});
     const host=request.headers.host??'';
+    const pathname=request.url?.split('?',1)[0];
     const local=/^(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(host) && request.headers.origin==='http://'+host;
     const production='https://'+host===publicVoiceOrigin && request.headers.origin===publicVoiceOrigin;
     if(request.method!=='POST' || request.headers['x-ayu-development']!=='1' ||
@@ -63,7 +64,7 @@ export function createVoiceLive({ env=process.env, retrieve, mint, medicineLooku
         }catch{return undefined;}
       };
       for(const [id,session] of sessions)if(session.expires<=now())sessions.delete(id);
-      if(request.url==='/api/voice/live-token') {
+      if(pathname==='/api/voice/live-token') {
         const {module,resume}=data;
         if(!['tann','mann'].includes(module)||data.consent!==true)return error(400,'Voice consent and an assistant are required.');
         if(!available(module))return error(503,'Gemini Live is unavailable in this configuration.');
@@ -102,19 +103,19 @@ export function createVoiceLive({ env=process.env, retrieve, mint, medicineLooku
 
       const session=capability();
       if(!session)return error(403,'Voice session expired.');
-      if(request.url==='/api/voice/live-end'){
+      if(pathname==='/api/voice/live-end'){
         sessions.delete(data.session);
         return send(200,{ended:true});
       }
       if(publicPreview ? !allow(address,'action',600) : ++session.calls>240)return error(429,'Voice session request limit reached.');
-      if(request.url==='/api/voice/live-safety'){
+      if(pathname==='/api/voice/live-safety'){
         if(typeof data.text!=='string'||data.text.length>4000)return error(400,'Invalid transcript.');
         const safety=inspectSafety(data.text,undefined,session.safety);
         const message=safetyReply(safety,['en','hi','hinglish','od'].includes(data.language)?data.language:'en',session.safety);
         session.safety=safety;
         return send(200,{message});
       }
-      if(request.url!=='/api/voice/live-tool')return error(404,'Unknown voice route.');
+      if(pathname!=='/api/voice/live-tool')return error(404,'Unknown voice route.');
       if(session.module!=='tann'||!tools.includes(data.name))return error(403,'Tool is not available for this assistant.');
       const query=typeof data.query==='string'?data.query.trim():'';
       if(!query||query.length>240)return error(400,'Invalid tool query.');
