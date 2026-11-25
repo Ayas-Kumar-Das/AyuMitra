@@ -210,6 +210,12 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
       if (attempt === generation.current) { setPending(null); inFlight.current = false }
     }
   }
-  return { history, resume, createdAt, session, turns, draft, setDraft, pending, submitted, partial, problem, clear, start, send, stopWaiting, end, expired, restartRequired }
+  // Live replies already exist. Append only to the current browser thread.
+  function appendVoiceTurn(text:string,reply:Reply){
+    const id=nextTurn.current++
+    setTurns(items=>[...items,{id,text,reply,streamed:true}])
+  }
+
+  return { appendVoiceTurn, history, resume, createdAt, session, turns, draft, setDraft, pending, submitted, partial, problem, clear, start, send, stopWaiting, end, expired, restartRequired }
 }
 export type Conversation = ReturnType<typeof useConversation>

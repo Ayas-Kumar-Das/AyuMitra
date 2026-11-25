@@ -33,7 +33,7 @@ const credentialFiles = { ...settings('.env'), ...settings('.env.local') };
 const imported = Object.fromEntries(Object.entries(credentialFiles).filter(([key]) =>
   /^(GEMINI_API_KEY(?:_TANN|_MANN)?|GROQ_API_KEY|AYU(?:TANN|MANN)_LLM_(?:MODEL|PROVIDER))$/.test(key)));
 const localSettings = Object.fromEntries(Object.entries(settings('.env.conversation.local')).filter(([key]) =>
-  /^(AYU_(?:DEV|LOCAL|MODEL|MAX|ALLOW)_\w+|(?:GEMINI|GROQ)_FREE_TIER_CONFIRMED|GEMINI_API_KEY_(?:TANN|MANN)|STT_\w+|TTS_PROVIDER|EDGE_TTS_\w+)$/.test(key)));
+  /^(AYU_(?:DEV|LOCAL|MODEL|MAX|ALLOW)_\w+|(?:GEMINI|GROQ)_FREE_TIER_CONFIRMED|GEMINI_API_KEY_(?:TANN|MANN)|GEMINI_LIVE_MODEL|STT_\w+|TTS_PROVIDER|EDGE_TTS_\w+)$/.test(key)));
 const env = { ...imported, ...localSettings, ...process.env };
 // Catalogue access is separate from the account store. Only the backend gets this connection.
 env.AYU_LOCAL_MEDICINE_DATABASE_URL ??= credentialFiles.AYU_LOCAL_MEDICINE_DATABASE_URL ?? credentialFiles.DATABASE_URL;

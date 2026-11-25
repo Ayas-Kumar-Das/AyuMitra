@@ -394,3 +394,12 @@ button.icon-button, a.account-icon, .chat-workspace .message-actions .compact { 
 
 }
 
+
+/* Compact controls leave the live transcript visible throughout the call. */
+.voice-live-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.voice-live-controls p { flex-basis: 100%; margin: 0 0 4px; }

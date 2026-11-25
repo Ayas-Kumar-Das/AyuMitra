@@ -332,3 +332,10 @@ The chat attachment choices use the official Animate UI image and file-text icon
 - `frontend/src/components/PillNav.jsx` and `PillNav.css`: React Bits navigation surface adapted to the app router and existing dialog actions.
 - `frontend/src/components/GlassSurface.jsx` and `GlassSurface.css`: React Bits glass renderer for the hero switch, chat and voice controls. Matching declarations expose their typed props.
 - `frontend/src/assets/ayutann-button.png` and `ayumann-button.png`: user-supplied hero switch artwork bundled by Vite.
+
+## Local Gemini Live voice
+
+- `backend/src/routes/voice-live.js` mints single-use, persona-scoped tokens in the dedicated loopback server and authorizes public clinical tools with a temporary session capability.
+- `frontend/src/features/voice/gemini-live-client.ts` manages the browser WebSocket, audio queue, interruption, transcript events, and two reconnect attempts. The PCM worklet sends mono 16 kHz audio. `GeminiLiveCall.tsx` handles consent, mute, and hang-up.
+- Start with `AYU_DEV_GEMINI_LIVE=true` and `GEMINI_FREE_TIER_CONFIRMED=true` in the local conversation environment, then run `npm run dev:ayu`. Select an assistant, open voice, and explicitly agree before the microphone starts. `GEMINI_LIVE_MODEL` overrides the default preview model.
+- Use synthetic scenarios only. Audio goes directly to Google. Transcript safety checks run after receipt and can interrupt playback with local guidance. Profile context is deliberately omitted from the provider setup. Completed transcripts follow the existing browser history consent and Temporary Chat policy.

@@ -11,7 +11,7 @@ import { createGeminiEmbeddings } from './gemini-embeddings.js';
 import { classifyHostedInput } from '../ai/hosted-input-policy.js';
 import {createNeonKnowledgeSearch} from './neon-knowledge-search.js';
 
-import {conceptsOf,tokenize,specialistScopes,genericTerms,intent} from './clinical-search-rules.js';
+import {conceptsOf,tokenize,specialistScopes,genericTerms,intent,supportsCoreTopic } from './clinical-search-rules.js';
 export {cleanClinicalExcerpt} from './clinical-text.js';
 import {cleanClinicalExcerpt} from './clinical-text.js';
 
@@ -101,10 +101,11 @@ export function createPersistentRetrieval(path = knowledgePath, { useVectors = t
           const semantic=common ? common / Math.sqrt(labels.size * queryConcepts.size) : 0;
           const passageVector=qVector && (availableVectors.get(source.id) || (source.hosted && vector.get(vectorModel,dimension,'passage',source.embeddingHash)?.vector));
           const similarity=passageVector ? cosine(qVector,passageVector) : undefined;
-          const vectorMatch=module==='tann' && availableVectors.has(source.id) && similarity>=0.62;
+          const vectorMatch=module==='tann' && availableVectors.has(source.id) && similarity>=0.67;
           const exactTitle=question.toLowerCase().includes(source.title.toLowerCase());
           const coreTopics=[...queryConcepts].filter(topic=>['dysuria','thirst','diarrhea'].includes(topic));
-          if(source.bulk && !vectorMatch && coreTopics.some(topic=>!labels.has(topic)))continue;
+          if(source.bulk && coreTopics.some(topic=>!labels.has(topic)))continue;
+          if (!supportsCoreTopic(question, source.title+' '+(source.section??'')+' '+cleanClinicalExcerpt(source.excerpt))) continue;
           const focused=conceptsOf(source.title+' '+(source.section??'')+' '+cleanClinicalExcerpt(source.excerpt).slice(0,600));
           const focusedMatches=[...queryConcepts].filter(topic=>focused.has(topic)&&!['definition','duration','children','antibiotics'].includes(topic)).length;
           // A symptom shared with a condition-specific note is not evidence that
@@ -117,7 +118,7 @@ export function createPersistentRetrieval(path = knowledgePath, { useVectors = t
             (keywordRank>=0 ? 1/(4+keywordRank) : 0)+Math.max(0,(similarity??0)-0.45)*0.55;
           const domainMatches=overlap.filter(term=>!genericTerms.has(term));
           const topicMatch=matchingConcepts.some(concept=>!['definition','duration','antibiotics','prevention','education','children','menstruation'].includes(concept));
-          if (source.bulk && !vectorMatch && (lexicalScore<0.45 || (!exactTitle && domainMatches.length<2 && !topicMatch))) continue;
+          if (source.bulk && !exactTitle && (lexicalScore<0.45 || (domainMatches.length<2 && !topicMatch))) continue;
           const score=qVector ? 0.75*Math.max(0,similarity??0)+0.25*Math.min(1,lexicalScore) : lexicalScore;
           candidates.push({source:{...source,...(qVector?{similarity,score}:{})},score});
         }

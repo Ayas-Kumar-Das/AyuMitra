@@ -1,3 +1,4 @@
+import {GeminiLiveCall} from '../voice/GeminiLiveCall'
 import {readLocalChats,readLocalThreadTitles,renameLocalThread} from '../profile/local-profile-store'
 import {readChatAttachment,type ChatAttachment} from './chat-attachments'
 /** Shows messages, draft controls, profile selection and voice for the active assistant. */
@@ -96,8 +97,16 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
   const [browserListening,setBrowserListening]=useState(false)
   const [browserSpeechError,setBrowserSpeechError]=useState('')
   const browserDictation=useRef(createBrowserDictation())
-  const voiceActive = Boolean(voiceOpen && (local?.voice.enabled||browserVoice))
+  const liveAvailable = Boolean(local?.voice.live?.[actualModule])
+  const geminiLive = Boolean(voiceOpen && liveAvailable)
+  const voiceActive = Boolean(voiceOpen && (liveAvailable||local?.voice.enabled||browserVoice))
   const speechActive = dictating || voiceActive
+  useEffect(() => {
+    if (!geminiLive) return
+    setDictating(false)
+    browserDictation.current.dispose()
+    stopBrowserTts()
+  }, [geminiLive])
   useEffect(()=>{setBrowserListening(false);setBrowserSpeechError('');return()=>{browserDictation.current.dispose();if(!local?.voice.enabled)stopBrowserTts()}},[session?.id,actualModule])
   function toggleBrowserDictation(){
     if(browserListening){browserDictation.current.stop();return}
@@ -116,7 +125,7 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
 
   useEffect(() => {
     if (list.current) list.current.scrollTo({top:turns.length||submitted||partial?list.current.scrollHeight:0,behavior:noMotion?'instant':'smooth'})
-  }, [session?.id, turns.length, partial, submitted, pending, noMotion])
+  }, [session?.id, turns.length, partial, submitted, pending, noMotion, voiceActive])
 
   useEffect(() => {
     const viewport = window.visualViewport
@@ -338,7 +347,7 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
         {hasSwitch && !expired && <button className="text-button" disabled={!!pending} onClick={() => void switchProfile(availableProfiles(profiles,module)[0]?.id ?? session.profileId,module)}>Switch to {modules[module]}</button>}
       </div>
       <div className={"chat-messages min-w-0 overflow-y-auto overscroll-contain"+(voiceActive?" chat-voice-feed":"")} role="log" aria-label="Conversation" ref={list} tabIndex={0}>
-        {voiceActive ? <div className="voice-stage-slot" ref={setVoiceStage}/> : <>
+        {voiceActive ? <div className="voice-stage-slot" ref={geminiLive?undefined:setVoiceStage}/> : <>
         {local && !local.llm[module] && <p className="notice">Replies are temporarily unavailable. Urgent help is still available.</p>}
         {!turns.length && <div className="chat-welcome p-[.25rem_0]">
         <AnimatePresence initial={false}>
@@ -386,7 +395,12 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
         {hasContext && !expired && <label className="switch-line context-setting">
           <input type="checkbox" checked={savedContext} onChange={e => setSavedContext(e.target.checked)} /> Use eligible saved context
         </label>}
-        {closing&&speechActive ? null : speechActive && (local?.voice.enabled||browserVoice) ? <VoiceStageBoundary onExit={()=>{setDictating(false);if(voiceActive)onVoice?.()}}><ConversationVoice capability={local?.voice??{enabled:false,stt:false,localStt:false,model:'browser',edge:false,browserPlayback:false}} module={actualModule} persona={persona ?? 'feminine'} language={replyLanguage}
+        {closing&&speechActive ? null : geminiLive ?
+          <GeminiLiveCall key={session.id} module={actualModule} language={replyLanguage}
+            onTurn={(turn,incomplete)=>conversation.appendVoiceTurn(turn.input,{
+              text:turn.output,status:turn.safety?'safety_response':incomplete?'truncated':'complete',language:replyLanguage??'en',
+              citations:turn.safety?[]:turn.citations,
+            })} onDone={()=>onVoice?.()}/> : !geminiLive && speechActive && (local?.voice.enabled||browserVoice) ? <VoiceStageBoundary onExit={()=>{setDictating(false);if(voiceActive)onVoice?.()}}><ConversationVoice capability={local?.voice??{enabled:false,stt:false,localStt:false,model:'browser',edge:false,browserPlayback:false}} module={actualModule} persona={persona ?? 'feminine'} language={replyLanguage}
           consent={externalConsent} setDraft={setDraft} draft={draft} turn={turns.at(-1)} pending={pending==='send'} compact={dictating} stage={voiceStage} onTranscript={text=>text.trim()&&online&&(!local?.llm.remote||externalConsent)?send(text,hasContext&&savedContext,externalConsent,replyLanguage,undefined,true):Promise.resolve(false)}
           onDone={()=>{setDictating(false);if(voiceActive){if(pending==='send')stopWaiting();onVoice?.()}}} /></VoiceStageBoundary> : <>
         <input ref={uploadInput} type="file" hidden multiple aria-label="Choose chat attachment" onChange={e=>void chooseFiles(e.target.files)}/>
@@ -410,9 +424,9 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
           </div>
           {(local?.voice.enabled||browserStt) && <AnimateIcon asChild animateOnHover animation="wiggle"><button type="button" className="icon-button composer-mic" disabled={!!pending || expired || (!externalConsent && !local?.voice.localStt) || Boolean(local?.voice.enabled&&!local.voice.stt)}
             aria-label={browserListening?'Stop dictation':'Dictate message'} aria-pressed={browserListening} data-tooltip="Dictate" data-shortcut="Ctrl+Shift+D" onClick={()=>browserStt?toggleBrowserDictation():setDictating(true)}><Mic size={18} animateOnHover animation="wiggle"/></button></AnimateIcon>}
-          {(local?.voice.enabled || browserVoice || draft.trim() || attachedFiles.length || pending === 'send') && <AnimateIcon asChild animateOnHover><button className="composer-primary" type="button"
+          {(liveAvailable || local?.voice.enabled || browserVoice || draft.trim() || attachedFiles.length || pending === 'send') && <AnimateIcon asChild animateOnHover><button className="composer-primary" type="button"
             aria-label={pending === 'send' ? 'Stop response' : (draft.trim()||attachedFiles.length) ? 'Send message' : 'Voice chat'}
-            disabled={readingFile|| (pending === 'send' ? false : (draft.trim()||attachedFiles.length) ? !online || expired || restartRequired || !!pending || Boolean(local?.llm.remote && !externalConsent) : !(local?.voice.enabled||browserVoice) || !onVoice || expired || !!pending || (!externalConsent&&!local?.voice.localStt))}
+            disabled={readingFile|| (pending === 'send' ? false : (draft.trim()||attachedFiles.length) ? !online || expired || restartRequired || !!pending || Boolean(local?.llm.remote && !externalConsent) : !(liveAvailable||local?.voice.enabled||browserVoice) || !onVoice || expired || !!pending || (!liveAvailable&&!externalConsent&&!local?.voice.localStt))}
             onClick={event=>{event.preventDefault();if(pending==='send')stopWaiting();else if(draft.trim()||attachedFiles.length)void submit();else{browserDictation.current.dispose();setBrowserListening(false);onVoice?.()}}}>
             <AnimatePresence mode="wait" initial={false}><motion.span key={pending==='send'?'stop':(draft.trim()||attachedFiles.length)?'send':'voice'}
               initial={noMotion?false:{opacity:0,scale:.8}} animate={{opacity:1,scale:1}} exit={noMotion?undefined:{opacity:0,scale:.8}} transition={{duration:noMotion?0:.16}}>

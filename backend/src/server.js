@@ -9,6 +9,7 @@ import { getDatabase } from './accounts/neon-services.js';
 import { createAyuApi } from './routes/account-and-chat-api.js';
 import { ApiError } from './routes/api-error.js';
 import { createStore } from './accounts/account-store.js';
+import { createVoiceLive } from './routes/voice-live.js';
 import { createSpeechApi } from './speech/speech-test-api.js';
 
 const host = '127.0.0.1';
@@ -42,11 +43,17 @@ const ayu = createAyuApi({
     throw new ApiError(503, 'generation_disabled', 'Live conversation generation is unavailable. Use synthetic development cases for model testing.');
   },
 });
+const voiceLive = local && createVoiceLive({retrieve:local.liveEvidence});
 const speech = createSpeechApi({ enabled: process.argv.includes('--speech-test') });
 const server = createServer({ requestTimeout: 30_000, headersTimeout: 10_000 }, async (request, response) => {
   const pathname = request.url?.split('?', 1)[0];
 
   response.setHeader('Content-Type', 'application/json; charset=utf-8');
+
+  if (pathname?.startsWith('/api/voice/live-') && voiceLive) {
+    await voiceLive.handle(request,response);
+    return;
+  }
 
   if (pathname?.startsWith('/api/dev/ayu/')) {
     if (local) await local.handle(request, response);

@@ -97,7 +97,7 @@ test('cosine supports equal-length non-normalized Float32 blobs and rejects malf
   assert.equal(cosine(blob([NaN,0]),blob([1,0])),0);
 });
 
-test('zero-keyword semantic matches scan every eligible vector, respect scope and cache queries',async t=>{
+test('semantic search rejects unsupported zero-overlap matches, respect scope and cache queries',async t=>{
   let retrieval;const directory=mkdtempSync(join(tmpdir(),'ayu-semantic-'));t.after(()=>{retrieval?.close();rmSync(directory,{recursive:true});});
   const path=join(directory,'index.sqlite'),db=initKnowledge(path);
   for(const [id,title,approved] of [['right','Hydration reference',true],['restricted','Unverified reference',false],['oncology','Consensus Document for Management of Cancer',true]]){
@@ -117,7 +117,7 @@ test('zero-keyword semantic matches scan every eligible vector, respect scope an
   assert.deepEqual(await retrieval.searchAsync('tann','unrelated synthetic words'),[]);
   assert.equal(requests,0,'Consent is required before external embedding');
   const result=await retrieval.searchAsync('tann','unrelated synthetic words',{externalConsent:true});
-  assert.deepEqual(result.map(row=>row.id),['right']);assert.equal(result[0].similarity,1);
+  assert.deepEqual(result,[]);
   await retrieval.searchAsync('tann','unrelated synthetic words',{externalConsent:true});assert.equal(requests,1);
   await retrieval.searchAsync('mann','unrelated synthetic words',{externalConsent:true});assert.equal(requests,1);
   await retrieval.searchAsync('tann','My report has patient ID fixture-private',{externalConsent:true});assert.equal(requests,1);

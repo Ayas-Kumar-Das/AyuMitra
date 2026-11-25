@@ -27,11 +27,11 @@ test('clinical Neon schema and retrieval keep imports idempotent and search read
  const again=await syncClinicalKnowledge(sql,records);assert.equal(again.passages,203);assert.equal(again.documents,3);
  const indexes=await sql`SELECT indexname FROM pg_indexes WHERE tablename='ayumitra_clinical_passages'`;
  assert.ok(indexes.some(row=>row.indexname==='idx_ayumitra_clinical_passages_tsv'));assert.ok(indexes.some(row=>row.indexname==='idx_ayumitra_clinical_passages_doc'));
- await t.test('semantic matches require no exact words, retain scores/pages and exclude unrelated specialist sources',async()=>{
+ await t.test('semantic matches require a clinical topic, retain scores/pages and exclude unrelated specialist sources',async()=>{
   let embedded=0;const retrieval=createNeonKnowledgeSearch({env,sql,embeddings:{enabled:true,query:async()=>{embedded++;return vectorBlob(unit(0))}}});
-  const rows=await retrieval.searchAsync('tann','novel phrasing',{externalConsent:true});
+  const rows=await retrieval.searchAsync('tann','dengue warning signs',{externalConsent:true});
   assert.equal(rows[0].id,'dengue-0');assert.ok(rows[0].similarity>0.99);assert.equal(rows[0].storage,'neon');assert.equal(rows[0].page,1);assert.ok(rows.every(row=>!row.title.includes('Abortion')));assert.ok(rows.length<=4);
-  await retrieval.searchAsync('tann','novel phrasing',{externalConsent:true});assert.equal(embedded,1);
+  await retrieval.searchAsync('tann','dengue warning signs',{externalConsent:true});assert.equal(embedded,1);
   const stats=await retrieval.stats();assert.equal(stats.passages,203);assert.equal(stats.vectors,203);
   assert.deepEqual(await retrieval.searchAsync('mann','novel phrasing',{externalConsent:true}),[]);assert.equal(embedded,1);retrieval.close();
  });

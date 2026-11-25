@@ -5,7 +5,7 @@
 import {neon} from '@neondatabase/serverless';
 import {createGeminiEmbeddings} from './gemini-embeddings.js';
 import {digest,dimension} from './knowledge-db.js';
-import {conceptsOf,tokenize,specialistScopes,genericTerms} from './clinical-search-rules.js';
+import {conceptsOf,tokenize,specialistScopes,genericTerms,supportsCoreTopic } from './clinical-search-rules.js';
 import {classifyHostedInput} from '../ai/hosted-input-policy.js';
 
 export function clinicalDocumentMatches(document,question){
@@ -85,15 +85,16 @@ export function createNeonKnowledgeSearch({env=process.env,sql,embeddings=create
           WHERE p.hosted_approved AND p.document_slug=ANY($4::text[]) AND p.embedding_model=$5 AND p.embedding_dimension=768
             AND ($3::real[] IS NOT NULL OR p.search_tsv @@ query.words OR p.search_tsv @@ query.concepts))
           SELECT *,CASE WHEN $3::real[] IS NULL THEN lexical ELSE 0.75*greatest(0,similarity)+0.25*least(1,lexical*12) END AS score
-          FROM ranked WHERE similarity>=0.62 OR lexical>0 ORDER BY score DESC,passage_id LIMIT 48`,[question,expansion,vector||null,allowed.map(row=>row.document_slug),model],options.signal);
+          FROM ranked WHERE similarity>=0.67 OR lexical>0 ORDER BY score DESC,passage_id LIMIT 48`,[question,expansion,vector||null,allowed.map(row=>row.document_slug),model],options.signal);
         const lookup=new Map(allowed.map(document=>[document.document_slug,document])),seen=new Set(),sources=[];
         for(const row of rows){
           const document=lookup.get(row.document_slug);
           if(!document||!publicDocument(document,row.source_kind)||digest(row.passage_text)!==row.clean_text_hash||seen.has(row.clean_text_hash))continue;
           if((row.passage_text.match(/\b(?:Dr|Prof)\.?\s+[A-Z][a-z]+/g)||[]).length>=4)continue;
+          if(!supportsCoreTopic(question,row.document_title+' '+(row.section_heading??'')+' '+row.passage_text))continue;
           const words=new Set(tokenize(row.document_title+' '+row.passage_text)),overlap=terms.filter(term=>words.has(term)&&!genericTerms.has(term));
           const labels=conceptsOf(row.document_title+' '+row.passage_text),topic=[...queryConcepts].some(value=>labels.has(value)&&!['definition','duration','antibiotics','prevention','education','children','menstruation'].includes(value));
-          if(Number(row.similarity)<0.62&&overlap.length<2&&!(topic&&overlap.length>=1))continue;
+          if(overlap.length<2 && !(topic && (overlap.length>=1 || Number(row.similarity)>=0.67)))continue;
           seen.add(row.clean_text_hash);
           sources.push({id:row.passage_id,document:row.document_slug,module:'tann',title:row.document_title,filename:row.source_file_name,
             publisher:document.publisher_organization,url:document.source_url,sourceHash:document.source_file_hash,hash:row.passage_hash,

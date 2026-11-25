@@ -1,5 +1,6 @@
 /** Shared clinical concepts and specialist scope rules for SQLite and Neon retrieval. */
 const concepts = {
+  sinus: ['sinus','sinusitis','sinus pressure','eyebrow headache','pain above my eyebrow'],
   urination: ['urination','urinary','dysuria','peshab','moot','susu','burning urination','peeing','polyuria','frequent urination','पेशाब','पेशाब में जलन','ପରିସ୍ରା','ପରିସ୍ରା ଜଳା'],
   dysuria: ['dysuria','burning urination','peshab mein jalan','peshab me jalan','ପରିସ୍ରାରେ ଜଳା'],
   thirst: ['thirsty','thirst','polydipsia','pyaas','pyas','ପିଆସ','प्यास'],
@@ -29,6 +30,7 @@ const tokenize = text => [...new Set((text.toLowerCase().normalize('NFC').match(
   .filter(value => value.length > 1 && !stop.has(value)))];
 // Broad symptom or medicine words cannot establish a specialist document's scope.
 const specialistScopes = [
+  [/sexually transmitted|reproductive tract infections|\brti[ /-]+sti\b|\bstis?\b/i, /\b(?:sexually transmitted|sexual exposure|stis?|rti|syphilis|gonorrh[oe]+a|chlamydia|genital sores?)\b/i],
   [/wasting|nutritional oedema|acute malnutrition|infants and children under 5|young child feeding/i, /\b(?:infant|baby|newborn|toddler|child|children|under 5|malnutrition|wasting|underweight|stunting|bacch[aeo]|shishu)\b/i],
   [/paediatr|pediatr/i, /\b(?:child|children|infant|baby|newborn|toddler|paediatric|pediatric|bacche|bachche)\b|बच्च|ଶିଶୁ/i],
   [/vaginal|cervical mucus/i, /\b(?:vaginal|vagina|vulva|cervical|cervix|discharge|ovulation|menstrual|period|spotting)\b|स्राव|ମାସିକ/i],
@@ -52,4 +54,16 @@ const intent = (module,text) => module === 'tann' ||
   /\b(?:symptoms?|disorder|condition|clinician|professional|evidence|guideline|what is|what are|describe|recommendation|self.care|definition|psychological treatment)\b|लक्षण|विकार|ଲକ୍ଷଣ/iu.test(text);
 
 
-export {conceptsOf,tokenize,specialistScopes,genericTerms,intent};
+// Named conditions and ambiguous symptom terms need focused clinical evidence.
+function supportsCoreTopic(question, evidence) {
+  const focusedTopics = [
+    [/\bsinus(?:itis|es)?\b|\beyebrow\b.{0,20}\bheadache\b|\bheadache\b.{0,20}\beyebrow\b/iu, /\b(?:rhinosinusitis|sinusitis|paranasal sinus|sinus pressure|sinus infection)\b/iu],
+    [/\bdengue\b|डेंगू|ଡେଙ୍ଗୁ/iu, /\bdengue\b|डेंगू|ଡେଙ୍ଗୁ/iu],
+    [/\binsulin (?:resistance|sensitivity)\b/iu, /\b(?:insulin resistance|insulin sensitivity|insulin.resistant|respond.{0,30}insulin)\b/iu],
+  ];
+  const workflowHeading = evidence.match(/standard treatment workf(?:l|\uFB02)ow[\s\S]{0,220}?(?=\bICD[ -])/iu)?.[0];
+  const focus = workflowHeading ?? evidence.slice(0, 650);
+  return focusedTopics.every(([query, passage]) => !query.test(question) || passage.test(focus));
+}
+
+export {supportsCoreTopic,conceptsOf,tokenize,specialistScopes,genericTerms,intent};

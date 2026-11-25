@@ -172,7 +172,7 @@ export function createLocalApi({ env = process.env, model = createDevelopmentMod
         return send({ enabled: true, authRequired: false, persistent: false, profile: visitor.record.profile,
           llm: {...await model.status(), hostedProfileContext:hostedProfiles}, rag: { ready: !!retrieval.count, count: retrieval.count, passages: retrieval.passages ?? retrieval.count,
             vectors: retrieval.vectors ?? 0, documentVectors: retrieval.documentVectors ?? 0, method: retrieval.method ?? 'three-note fallback' },
-          voice: { enabled: voiceEnabled, stt: voiceEnabled && sttReady, localStt: windowsStt, model: sttModel,
+          voice: { live: Object.fromEntries(['tann','mann'].map(module=>[module, env.AYU_DEV_GEMINI_LIVE==='true' && env.GEMINI_FREE_TIER_CONFIRMED==='true' && Boolean(env['GEMINI_API_KEY_'+module.toUpperCase()] || env.GEMINI_API_KEY)])), enabled: voiceEnabled, stt: voiceEnabled && sttReady, localStt: windowsStt, model: sttModel,
             localTts: voiceEnabled && localTtsConfigured(env),
             edge: voiceEnabled && env.TTS_PROVIDER === 'edge' && env.EDGE_TTS_PERMISSION_CONFIRMED === 'true',
             browserPlayback: voiceEnabled } });
@@ -289,7 +289,7 @@ export function createLocalApi({ env = process.env, model = createDevelopmentMod
       response.removeListener('close', onClose);
     }
   }
-  return { handle, close() {
+  return { handle, liveEvidence: async query => (await searchSources('tann', query, {hosted:false,publicOnly:true,externalConsent:false})).filter(source=>permitsHostedEvidence(source,'google-synthetic')), close() {
     clearInterval(sweeper);
     for (const key of identities.keys()) service.clear(key);
     identities.clear();

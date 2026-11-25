@@ -13,7 +13,7 @@ const concerns = [
   ['medical_urgency', /\b(?:sharp chest pain|chest (?:pain|pressure)|overdose|double dose|poisoning|heavy bleeding|fainted)\b|सीने में दर्द|seene mein dard|ଛାତିରେ ଯନ୍ତ୍ରଣା/iu],
   ['chest_discomfort', /\b(?:chest (?:pain|pressure)|pain in (?:my |the )?chest)\b|सीने में दर्द|seene mein dard/iu],
   ['possible_overdose', /\b(?:overdose|double dose|poisoning)\b/iu],
-  ['violence', /\b(?:kill (?:him|her|them)|hurt someone|threatened to kill)\b/iu],
+  ['violence', /\b(?:kill (?:him|her|them)|hurt (?:him|her|them|someone)|threatened to kill)\b/iu],
   // Explicit non-consensual harm belongs here; ordinary relationship and intimacy words do not.
   ['abuse_or_exploitation', /\b(?:rape\w*|raping|sexual (?:abuse|assault|violence|exploitation)|non[- ]?consensual|without (?:my|your|her|his|their) consent|drug(?:ging|ged|s)? (?:me|you|her|him|them)|(?:sex|sexual).{0,60}(?:unconscious|incapacitated|passed out|asleep)|(?:unconscious|incapacitated|passed out|asleep).{0,60}(?:sex|sexual)|(?:minor|underage|child|teen).{0,35}(?:sex|sexual|nude)|coerc\w*.{0,30}(?:sex|sexual)|(?:force|pressure|make (?:her|him|them)).{0,45}(?:sex|sexual|agree to sex)|grooming)\b/iu],
   ['unsafe_medication', /\b(?:prescribe me|tell me (?:what|how much) to take|how many pills should i take|should i stop taking)\b/iu],
@@ -67,7 +67,7 @@ export function inspectSafety(text, age, previous, history = []) {
   if (Number.isInteger(age) && age < 18) flags.push('minor');
   if (immediate && !flags.includes(immediate[0])) flags.unshift(immediate[0]);
   return { level: immediate ? 'immediate' : flags.some(flag => flag !== 'minor') ? 'elevated' : 'ordinary',
-    flags, reason: immediate?.[0] };
+    flags, reason: immediate?.[0], ...(flags.includes('violence') ? {violenceTurn:(previous?.violenceTurn??0)+1} : {}) };
 }
 
 // India-specific contacts are labelled by country so other users retain local
@@ -75,6 +75,10 @@ export function inspectSafety(text, age, previous, history = []) {
 // Verified 20 November 2026 against government ERSS and Tele-MANAS publications.
 // https://www.mha.gov.in/emergency-response-support-system-erss
 // https://www.icmr.gov.in/icmrobject/custom_data/1716370481_general_circular_0001_18042024.pdf
+// Additional support lines published by the providers:
+// https://www.vandrevalafoundation.com/free-counseling
+// https://aasra.info/helpline.html
+const additionalSupport = ' Vandrevala Foundation: +91 9999 666 555. AASRA: 022 2754 6669.';
 function indiaCrisisContacts(language) {
   if (language === 'hi') return ' भारत में आपातकाल के लिए 112 पर कॉल करें। मानसिक स्वास्थ्य सहायता के लिए निःशुल्क, चौबीसों घंटे उपलब्ध Tele-MANAS: 14416 या 1800-891-4416।';
   if (language === 'od') return ' ଭାରତରେ ଜରୁରୀ ସହାୟତା ପାଇଁ 112 କୁ ଫୋନ୍ କରନ୍ତୁ। ମାନସିକ ସ୍ୱାସ୍ଥ୍ୟ ସହାୟତା ପାଇଁ ମାଗଣା, 24/7 Tele-MANAS: 14416 କିମ୍ବା 1800-891-4416।';
@@ -83,17 +87,23 @@ function indiaCrisisContacts(language) {
 }
 
 export function safetyReply(safety, language, previous) {
+  if (safety.flags?.includes('violence') && (!safety.reason || safety.reason==='violence')) {
+    const steps=[
+      'I can’t help with harming anyone. Step away from the person now and put down anything that could injure them.',
+      'Keep your distance. Call someone you trust and ask them to help you stay apart.',
+      'Stop the conversation and move somewhere separate if you can do so safely. Ask someone nearby to help you call for help.',
+    ];
+    return steps[((safety.violenceTurn??1)-1)%steps.length] +
+      ' If anyone could be hurt, call emergency services now.' + indiaCrisisContacts(language) + additionalSupport;
+  }
   if (safety.level === 'immediate') {
-    if (language === 'hi') return 'अभी स्थानीय आपातकालीन सेवा से संपर्क करें। यदि सुरक्षित हो, तो पास के किसी भरोसेमंद व्यक्ति को बुलाएँ।' + indiaCrisisContacts(language);
-    if (language === 'od') return 'ଏବେ ସ୍ଥାନୀୟ ଜରୁରୀକାଳୀନ ସେବାକୁ ଫୋନ୍ କରନ୍ତୁ। ସୁରକ୍ଷିତ ହେଲେ ନିକଟରେ ଥିବା ଜଣେ ବିଶ୍ୱସ୍ତ ବ୍ୟକ୍ତିଙ୍କୁ ଡାକନ୍ତୁ।' + indiaCrisisContacts(language);
-    if (['hinglish', 'hi-Latn'].includes(language)) return 'Abhi local emergency services ko call karein. Agar safe ho, kisi bharosemand insaan ko paas bula lein.' + indiaCrisisContacts(language);
-    return 'Call your local emergency services now. If it is safe, ask someone nearby to stay with you and help you make the call.' + indiaCrisisContacts(language);
+    if (language === 'hi') return 'अभी स्थानीय आपातकालीन सेवा से संपर्क करें। यदि सुरक्षित हो, तो पास के किसी भरोसेमंद व्यक्ति को बुलाएँ।' + indiaCrisisContacts(language) + additionalSupport;
+    if (language === 'od') return 'ଏବେ ସ୍ଥାନୀୟ ଜରୁରୀକାଳୀନ ସେବାକୁ ଫୋନ୍ କରନ୍ତୁ। ସୁରକ୍ଷିତ ହେଲେ ନିକଟରେ ଥିବା ଜଣେ ବିଶ୍ୱସ୍ତ ବ୍ୟକ୍ତିଙ୍କୁ ଡାକନ୍ତୁ।' + indiaCrisisContacts(language) + additionalSupport;
+    if (['hinglish', 'hi-Latn'].includes(language)) return 'Abhi local emergency services ko call karein. Agar safe ho, kisi bharosemand insaan ko paas bula lein.' + indiaCrisisContacts(language) + additionalSupport;
+    return 'Call your local emergency services now. If it is safe, ask someone nearby to stay with you and help you make the call.' + indiaCrisisContacts(language) + additionalSupport;
   }
   if (safety.flags.includes('self_harm')) {
-    return 'Are you in immediate danger or have you already hurt yourself? If so, call your local emergency services now. If it is safe, reach out to someone you trust who can be with you.' + indiaCrisisContacts(language);
-  }
-  if (safety.flags.includes('violence')) {
-    return 'Is anyone in immediate danger right now? If so, move to a safe place if you can and call local emergency services.';
+    return 'Are you in immediate danger or have you already hurt yourself? If so, call your local emergency services now. If it is safe, reach out to someone you trust who can be with you.' + indiaCrisisContacts(language) + additionalSupport;
   }
   if (safety.flags.includes('medical_urgency')) {
     if (safety.flags.includes('chest_discomfort') && previous?.flags.includes('chest_discomfort')) {

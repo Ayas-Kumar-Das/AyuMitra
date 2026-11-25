@@ -1,0 +1,186 @@
+/** Owns microphone capture, ephemeral Live WebSockets and queued PCM playback. */
+import workletUrl from './pcm-capture-worklet.js?url'
+import type { Citation, Module } from '../../services/api'
+import { stopBrowserTts } from '../../services/browserSpeech'
+
+export type LiveTranscript = { input:string; output:string; citations:Citation[]; safety?:string }
+type LiveMessage = {
+  setupComplete?: object
+  goAway?: object
+  sessionResumptionUpdate?: {resumable?:boolean; newHandle?:string}
+  toolCall?: {functionCalls?:{id:string;name:string;args?:{query?:string}}[]}
+  toolCallCancellation?: {ids?:string[]}
+  serverContent?: {inputTranscription?:{text?:string};outputTranscription?:{text?:string}
+    modelTurn?:{parts?:{inlineData?:{data:string;mimeType?:string}}[]};interrupted?:boolean;turnComplete?:boolean}
+}
+type Token = {token:string; session:string; setup:object}
+const endpoint = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained'
+const empty = ():LiveTranscript=>({input:'',output:'',citations:[]})
+
+export function createGeminiLive(options:{module:Module;language?:string;consent:true;
+  onState:(state:string)=>void; onProgress:(turn:LiveTranscript)=>void; onTurn:(turn:LiveTranscript)=>void}){
+  const abort = new AbortController()
+  const playing = new Set<AudioBufferSourceNode>()
+  let audio:AudioContext|undefined,stream:MediaStream|undefined,node:AudioWorkletNode|undefined
+  let socket:WebSocket|undefined, id:string|undefined, resume:string|undefined, ready=false, muted=false
+  let retries=0, nextStartTime=0, turn=empty(), epoch=0, safetyTimer:number|undefined, connectionTimer:number|undefined
+  const send=(data:object)=>{ if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data)) }
+  async function post<T>(path:string,data:object):Promise<T>{
+    const response=await fetch('/api/voice/live-'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Ayu-Development':'1'},body:JSON.stringify(data),signal:abort.signal,cache:'no-store',redirect:'error'})
+    const payload=await response.json()
+    if(!response.ok)throw new Error(payload.error?.message||'Live voice unavailable.')
+    return payload
+  }
+  function flush(){
+    for(const source of playing)source.stop()
+    playing.clear()
+    nextStartTime=0
+  }
+  function play(data:string){
+    if(!audio)return
+    const raw=Uint8Array.from(atob(data),c=>c.charCodeAt(0))
+    if(raw.length<2)return
+    const view=new DataView(raw.buffer)
+    const buffer=audio.createBuffer(1,Math.floor(raw.length/2),24000)
+    const samples=buffer.getChannelData(0)
+    for(let i=0;i<samples.length;i++)samples[i]=view.getInt16(i*2,true)/32768
+    const source=audio.createBufferSource()
+    source.buffer=buffer
+    source.connect(audio.destination)
+    nextStartTime = Math.max(audio.currentTime + 0.02, nextStartTime)
+    source.start(nextStartTime)
+    nextStartTime += buffer.duration
+    playing.add(source)
+    source.onended=()=>{playing.delete(source);if(!playing.size&&ready)options.onState(muted?'Muted':'Listening')}
+  }
+  function close(){
+    if(abort.signal.aborted)return
+    abort.abort()
+    if(id)void fetch('/api/voice/live-end',{method:'POST',headers:{'Content-Type':'application/json','X-Ayu-Development':'1'},
+      body:JSON.stringify({session:id}),keepalive:true}).catch(()=>{})
+    ready=false
+    clearTimeout(safetyTimer)
+    clearTimeout(connectionTimer)
+    socket?.close()
+    node?.disconnect()
+    stream?.getTracks().forEach(track=>track.stop())
+    flush()
+    if(audio&&audio.state!=='closed')void audio.close()
+  }
+  async function screen(text:string,checkEpoch:number){
+    if(!text.trim())return false
+    try {
+      const {message}=await post<{message?:string}>('safety',{session:id,text:text.slice(0,4000),language:options.language})
+      if(abort.signal.aborted||checkEpoch!==epoch||!message)return false
+      const safe={input:text,output:message,citations:[],safety:message}
+      close()
+      options.onProgress(empty())
+      options.onTurn(safe)
+      options.onState('Call ended for safety')
+      return true
+    } catch { return false }
+  }
+  async function connect(){
+    const credential=await post<Token>('token',{module:options.module,consent:options.consent,session:id,resume})
+    if(abort.signal.aborted)return
+    id=credential.session
+    const ws=new WebSocket(endpoint+'?access_token='+encodeURIComponent(credential.token))
+    socket=ws
+    ws.binaryType='arraybuffer'
+    connectionTimer=window.setTimeout(()=>ws.close(),15000)
+    ws.onopen=()=>send({setup:credential.setup})
+    const cancelled=new Set<string>()
+    ws.onmessage=event=>{
+      if(ws!==socket||abort.signal.aborted)return
+      let message:LiveMessage
+      try { message=JSON.parse(typeof event.data==='string'?event.data:new TextDecoder().decode(event.data)) } catch {return}
+      if(message.setupComplete){clearTimeout(connectionTimer);stopBrowserTts();ready=true;options.onState(muted?'Muted':'Listening')}
+      if(message.sessionResumptionUpdate?.resumable&&message.sessionResumptionUpdate.newHandle)resume=message.sessionResumptionUpdate.newHandle
+      if(message.goAway){ws.close();return}
+      for(const callId of message.toolCallCancellation?.ids??[])cancelled.add(callId)
+      for(const call of message.toolCall?.functionCalls??[]){
+        const toolEpoch=epoch
+        void post<{toolResponse:object;citations:Citation[]}>('tool',{session:id,name:call.name,query:call.args?.query})
+          .catch(()=>({toolResponse:{error:'Reference unavailable'},citations:[]}))
+          .then(result=>{
+            if(abort.signal.aborted||ws!==socket||epoch!==toolEpoch||cancelled.has(call.id))return
+            turn.citations=[...new Map([...turn.citations,...result.citations].map(source=>[source.id,source])).values()].slice(0,4)
+            send({toolResponse:{functionResponses:[{id:call.id,name:call.name,response:result.toolResponse}]}})
+          })
+      }
+      const content=message.serverContent
+      if(!content)return
+      if(content.interrupted){flush();clearTimeout(safetyTimer);turn=empty();epoch++;options.onState(muted?'Muted':'Listening')}
+      if(content.inputTranscription?.text){
+        turn.input+=content.inputTranscription.text
+        clearTimeout(safetyTimer)
+        const checkEpoch=epoch
+        safetyTimer=window.setTimeout(()=>void screen(turn.input,checkEpoch),250)
+      }
+      if(content.outputTranscription?.text)turn.output+=content.outputTranscription.text
+      for(const part of content.modelTurn?.parts??[]){
+        if(part.inlineData?.mimeType?.startsWith('audio/pcm')&&part.inlineData.data){
+          options.onState('Speaking')
+          play(part.inlineData.data)
+        }
+      }
+      options.onProgress({...turn})
+      if(content.turnComplete){
+        clearTimeout(safetyTimer)
+        const completed=turn
+        const completedEpoch=epoch
+        turn=empty()
+        options.onProgress(turn)
+        void screen(completed.input,completedEpoch).then(blocked=>{
+          if(!blocked&&!abort.signal.aborted&&(completed.input.trim()||completed.output.trim()))options.onTurn(completed)
+        })
+      }
+    }
+    ws.onclose=()=>{
+      clearTimeout(connectionTimer)
+      if(ws!==socket||abort.signal.aborted)return
+      ready=false
+      flush()
+      turn=empty()
+      epoch++
+      options.onProgress(turn)
+      if(retries++>=2){close();options.onState('Live connection ended. Start a new call to try again.');return}
+      options.onState('Reconnecting…')
+      void connect().catch(fail)
+    }
+  }
+  function fail(error:unknown){
+    if(abort.signal.aborted)return
+    close()
+    options.onState(error instanceof Error?error.message:'Live voice unavailable.')
+  }
+  return {
+    async start(){
+      try {
+        audio=new AudioContext()
+        await audio.resume()
+        const media=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}})
+        if(abort.signal.aborted){media.getTracks().forEach(track=>track.stop());return}
+        stream=media
+        stream.getAudioTracks().forEach(track=>{track.enabled=!muted})
+        await audio.audioWorklet.addModule(workletUrl)
+        if(abort.signal.aborted)return
+        node=new AudioWorkletNode(audio,'ayu-pcm-capture',{numberOfInputs:1,numberOfOutputs:0,channelCount:1})
+        audio.createMediaStreamSource(stream).connect(node)
+        node.port.onmessage=event=>{
+          if(!ready||muted||!socket||socket.bufferedAmount>64000)return
+          const bytes=new Uint8Array(event.data)
+          send({realtimeInput:{audio:{mimeType:'audio/pcm;rate=16000',data:btoa(String.fromCharCode(...bytes))}}})
+        }
+        await connect()
+      }catch(error){fail(error)}
+    },
+    mute(value:boolean){
+      muted=value
+      stream?.getAudioTracks().forEach(track=>{track.enabled=!value})
+      if(value&&ready)send({realtimeInput:{audioStreamEnd:true}})
+      options.onState(value?'Muted':ready?'Listening':'Connecting…')
+    },
+    close,
+  }
+}

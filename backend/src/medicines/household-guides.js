@@ -54,6 +54,26 @@ householdGuides.push({id:'ors',name:'ORS',aliases:['ORS','Oral rehydration salts
 householdGuides.push({id:'telmisartan',name:'Telmisartan',aliases:['Telmisartan','Telma'],uses:'Treats high blood pressure. Some people are prescribed it to lower their risk of heart and circulation problems.',sideEffects:['Dizziness','Light-headedness','Fainting, severe weakness or swelling of the face needs urgent help.'],precautions:'Pregnancy, kidney problems and potassium supplements need clinician review. Blood pressure and blood tests may be needed. '+check,sourceUrl:'https://medlineplus.gov/druginfo/meds/a601249.html',status:'reviewed-summary'});
 householdGuides.push({id:'ondansetron',name:'Ondansetron',aliases:['Ondansetron','Emeset','Ondem'],uses:'Helps prevent or treat nausea and vomiting in certain situations when prescribed. Persistent vomiting needs assessment of its cause.',sideEffects:['Headache','Constipation','A racing heartbeat, fainting or severe dizziness needs urgent help.'],precautions:'Check heart rhythm problems and interactions with other medicines. '+check,sourceUrl:'https://medlineplus.gov/druginfo/meds/a601209.html',status:'reviewed-summary'});
 householdGuides.push(...indianHouseholdGuides);
+// Separate saline products from medicated sprays to keep their precautions distinct.
+const nhsDecongestants='https://www.nhs.uk/medicines/decongestants/';
+const nhsSaline='https://www.nhs.uk/conditions/sinusitis-sinus-infection/';
+const nasalGuides=[
+  ['otrivin','Otrivin','Xylometazoline',false],
+  ['otrivin-saline','Otrivin Saline','Sodium chloride',true],
+  ['otrivin-oxy','Otrivin Oxy','Oxymetazoline',false],
+  ['nasivion','Nasivion','Oxymetazoline',false],
+  ['sodium-chloride-nasal-drops','Sodium Chloride Nasal Drops','Sodium chloride',true],
+];
+for(const [id,name,genericName,saline] of nasalGuides){
+  householdGuides.push({
+    id,name,genericName,aliases:[name],
+    uses:saline?'Moistens dry nasal passages and helps rinse away mucus.':'Temporarily relieves a blocked nose.',
+    sideEffects:saline?['Temporary stinging or irritation.']:['Nasal stinging, dryness or discomfort.'],
+    precautions:saline?'Use a product labeled for nasal use and follow its leaflet. Do not share the nozzle.':'Check the exact formulation and age limits on the pack. Follow any shorter leaflet limit and do not use longer than five days because congestion can rebound. Ask a pharmacist about suitability in pregnancy or with high blood pressure.',
+    sourceUrl:saline?nhsSaline:nhsDecongestants,status:'reviewed-summary',
+  });
+}
+
 // Keep urgent warnings separate from common effects for the four-card reader.
 // Upgrade bundled records before they enter either cache, preserving all warnings.
 for(const guide of householdGuides){

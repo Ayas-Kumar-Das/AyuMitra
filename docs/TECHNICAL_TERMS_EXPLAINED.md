@@ -108,3 +108,9 @@ A **local test profile** is a simulated identity stored in this browser, not an 
 **Transient attachment** is a file read in the current browser tab and sent with one model turn. It is not uploaded into an AyuMitra file store or copied into saved conversation history. Provider processing still applies.
 
 **Signed recovery proof** is the previous anonymous session token plus a server-signed receipt for the exact recent turns. It lets a refreshed preview continue verified history without a database or re-running earlier model requests.
+
+## Gemini Live voice
+
+- **Ephemeral token**: A single-use, short-lived credential that lets the browser connect to Google Live without receiving a server API key.
+- **AudioWorklet and PCM**: A browser audio processor turns microphone frames into raw 16-bit mono samples. Ayu sends them at 16 kHz and plays returned samples at 24 kHz.
+- **Barge-in**: A Live interruption event stops the audio already scheduled to play when the user starts speaking again.

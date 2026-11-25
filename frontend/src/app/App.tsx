@@ -354,7 +354,7 @@ function AppContent() {
         ? <Hero greetingName={anonymousLocal?localProfile?.name:undefined} module={active} persona={persona} enabled={enabled} paused={Boolean(overlay) || speechOpen || !pageVisible} initialEntrance={!introPlayed.current}
           onReady={() => { introPlayed.current = true }}
           onPersona={value => void updatePersona(value).catch(() => setNotice('Appearance changed here. The account preference could not be saved. Try again in Profile.'))}
-          onChat={startChat} onVoice={anonymousLocal && (local?.voice.enabled || (!previewDemo&&local===null) || (isBrowserSttSupported()&&isBrowserTtsSupported())) ? module => void openLocal(module, true) : undefined}
+          onChat={startChat} onVoice={anonymousLocal && (local?.voice.live?.[active ?? last] || local?.voice.enabled || (!previewDemo&&local===null) || (isBrowserSttSupported()&&isBrowserTtsSupported())) ? module => void openLocal(module, true) : undefined}
           onUrgent={urgent} onPrivacy={()=>open('privacy')} onFaq={()=>open('faq')} onTerms={() => open('terms')} />
         : pathname === '/medicines'
           ? <MedicinesPage back={back} />
