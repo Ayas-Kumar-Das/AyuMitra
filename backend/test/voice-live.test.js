@@ -29,6 +29,8 @@ test('Live issues single-use credentials with persona keys, tool constraints and
     assert.equal(uses,1);
     assert.equal(config.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName,voice);
     assert.deepEqual(config.responseModalities,['AUDIO']);
+    assert.deepEqual(config.thinkingConfig,{thinkingBudget:0});
+    assert.deepEqual(config.realtimeInputConfig,{automaticActivityDetection:{silenceDurationMs:750}});
     assert.equal(Boolean(config.tools),module==='tann');
     assert.equal(response.body.model,minted.at(-1).config.liveConnectConstraints.model);
     assert.deepEqual(response.body.config,config);
