@@ -468,3 +468,11 @@ html.profile-route-transition::view-transition-new(root) { animation: profile-ro
 .chat-workspace .chat-voice-feed { padding: 0; }
 .voice-stage { padding-inline: 24px; gap: clamp(8px, 3vh, 24px); }
 .voice-stage .voice-bars-orb { width: min(224px, 48vw, 30dvh); }
+.clean-tooltip[data-side=left] { transform: translateY(-50%); }
+.ayu-pill-nav .account-icon { width: 40px; height: 40px; }
+.voice-stage .speech-round { width: 44px; height: 44px; border: 1px solid #02456d26; border-radius: 50%; }
+.chat-workspace .composer-dictation.input-capsule {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+}
+.composer-dictation .dictation-input { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 40px; border: 0; background: transparent; box-shadow: none; }
+.composer-dictation .speech-round { width: 36px; height: 36px; flex: none; }

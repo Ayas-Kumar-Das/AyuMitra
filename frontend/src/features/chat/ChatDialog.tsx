@@ -1,6 +1,7 @@
 import { Cardio, Mirage } from 'ldrs/react'
 import 'ldrs/react/Cardio.css'
 import 'ldrs/react/Mirage.css'
+import {useMicrophoneLevel} from '../speech/microphone-level'
 import {GeminiLiveCall} from '../voice/GeminiLiveCall'
 import {readLocalChats,readLocalThreadTitles,renameLocalThread} from '../profile/local-profile-store'
 import {readChatAttachment,type ChatAttachment} from './chat-attachments'
@@ -8,7 +9,7 @@ import {readChatAttachment,type ChatAttachment} from './chat-attachments'
 
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { ChevronDown, Plus, History, Pencil } from 'lucide-react'
-import {   Square, Copy, Check } from '../../components/animate-ui/icons/AnimatedIcons'
+import { Pause, Play, Square, Copy, Check } from '../../components/animate-ui/icons/AnimatedIcons'
 import { PanelLeft } from '../../components/animate-ui/icons/panel-left'
 import { MessageCircleDashed } from '../../components/animate-ui/icons/message-circle-dashed'
 import { Image as FileImage } from '@/components/animate-ui/icons/image'
@@ -98,6 +99,8 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
   const browserStt=!local?.voice.enabled&&isBrowserSttSupported()
   const browserVoice=browserStt&&isBrowserTtsSupported()
   const [browserListening,setBrowserListening]=useState(false)
+  const [browserPaused,setBrowserPaused]=useState(false)
+  const dictationLevel=useMicrophoneLevel(browserListening)
   const [browserSpeechError,setBrowserSpeechError]=useState('')
   const browserDictation=useRef(createBrowserDictation())
   const liveAvailable = Boolean(local?.voice.live?.[actualModule])
@@ -107,12 +110,13 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
   useEffect(() => {
     if (!geminiLive) return
     setDictating(false)
+    setBrowserListening(false);setBrowserPaused(false)
     browserDictation.current.dispose()
     stopBrowserTts()
   }, [geminiLive])
-  useEffect(()=>{setBrowserListening(false);setBrowserSpeechError('');return()=>{browserDictation.current.dispose();if(!local?.voice.enabled)stopBrowserTts()}},[session?.id,actualModule])
+  useEffect(()=>{setBrowserListening(false);setBrowserPaused(false);setBrowserSpeechError('');return()=>{browserDictation.current.dispose();if(!local?.voice.enabled)stopBrowserTts()}},[session?.id,actualModule])
   function toggleBrowserDictation(){
-    if(browserListening){browserDictation.current.stop();return}
+    setBrowserPaused(false)
     let text=draft.trimEnd()
     setBrowserSpeechError('');setBrowserListening(true)
     const append=(part:string)=>[text,part].filter(Boolean).join(' ').slice(0,2000)
@@ -301,9 +305,9 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
       }}>
       <aside id="chat-sidebar" className="chat-sidebar" aria-label="Chat history">
         <div className="sidebar-content">
-          <button className="secondary new-chat" aria-label="New Chat" data-tooltip-disabled={sidebar||undefined} data-tooltip-side="right" disabled={!!pending} onClick={()=>{setEditingTitle(null);setDictating(false);if(voiceActive)onVoice?.();void start(actualModule,session.profileId,session.mode,true)}}><Plus size={17}/><span aria-hidden="true">New Chat</span></button>
+          <button className="secondary new-chat" aria-label="New Chat" data-tooltip-disabled={sidebar||undefined} data-tooltip-side="left" disabled={!!pending} onClick={()=>{setEditingTitle(null);setDictating(false);if(voiceActive)onVoice?.();void start(actualModule,session.profileId,session.mode,true)}}><Plus size={17}/><span aria-hidden="true">New Chat</span></button>
           <div className="chat-history-rail" inert={sidebar} aria-hidden={sidebar}>
-            <button type="button" className="icon-button" aria-label="Chat History" data-tooltip-side="right" onClick={()=>setSidebar(true)}><History size={19}/></button>
+            <button type="button" className="icon-button" aria-label="Chat History" data-tooltip-side="left" onClick={()=>setSidebar(true)}><History size={19}/></button>
           </div>
           <section className="thread-list" inert={!sidebar} aria-hidden={!sidebar}>
             <h3>Chat History</h3>
@@ -350,7 +354,11 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
         {hasSwitch && !expired && <button className="text-button" disabled={!!pending} onClick={() => void switchProfile(availableProfiles(profiles,module)[0]?.id ?? session.profileId,module)}>Switch to {modules[module]}</button>}
       </div>
       <div className={"chat-messages min-w-0 overflow-y-auto overscroll-contain"+(voiceActive?" chat-voice-feed":"")} role="log" aria-label="Conversation" ref={list} tabIndex={0}>
-        {voiceActive ? <div className="voice-stage-slot" ref={geminiLive?undefined:setVoiceStage}/> : <>
+        {voiceActive ? <div className="voice-stage-slot" ref={geminiLive?undefined:setVoiceStage}>{geminiLive&&!closing&&<GeminiLiveCall key={session.id} module={actualModule} language={replyLanguage}
+            onTurn={(turn,incomplete)=>conversation.appendVoiceTurn(turn.input,{
+              text:turn.output,status:turn.safety?'safety_response':incomplete?'truncated':'complete',language:replyLanguage??'en',
+              citations:turn.safety?[]:turn.citations,
+            })} onDone={()=>onVoice?.()}/>}</div> : <>
         {local && !local.llm[module] && <p className="notice">Replies are temporarily unavailable. Urgent help is still available.</p>}
         {!turns.length && <div className="chat-welcome p-[.25rem_0]">
         <AnimatePresence initial={false}>
@@ -380,8 +388,8 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
         {pending === 'send' && <div className="user-message justify-self-end pending-message">{submitted}</div>}
         {pending === 'send' && !partial && <div className="ayu-message thinking-message inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl w-fit" role="status">
           Thinking{!noMotion&&<span className="inline-flex items-center" aria-hidden="true">{actualModule==='tann'
-            ? <Cardio size="36" stroke="3.5" speed="2" color="#02456d"/>
-            : <Mirage size="48" speed="2.5" color="#02456d"/>}</span>}
+            ? <Cardio size="22" stroke="2.5" speed="2" color="#02456d"/>
+            : <Mirage size="28" speed="2.5" color="#02456d"/>}</span>}
         </div>}
         {partial && <div className="ayu-message" aria-live="off">
           {!pending && <strong>Incomplete reply</strong>}
@@ -400,14 +408,13 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
         {hasContext && !expired && <label className="switch-line context-setting">
           <input type="checkbox" checked={savedContext} onChange={e => setSavedContext(e.target.checked)} /> Use eligible saved context
         </label>}
-        {closing&&speechActive ? null : geminiLive ?
-          <GeminiLiveCall key={session.id} module={actualModule} language={replyLanguage}
-            onTurn={(turn,incomplete)=>conversation.appendVoiceTurn(turn.input,{
-              text:turn.output,status:turn.safety?'safety_response':incomplete?'truncated':'complete',language:replyLanguage??'en',
-              citations:turn.safety?[]:turn.citations,
-            })} onDone={()=>onVoice?.()}/> : !geminiLive && speechActive && (local?.voice.enabled||browserVoice) ? <VoiceStageBoundary onExit={()=>{setDictating(false);if(voiceActive)onVoice?.()}}><ConversationVoice capability={local?.voice??{enabled:false,stt:false,localStt:false,model:'browser',edge:false,browserPlayback:false}} module={actualModule} persona={persona ?? 'feminine'} language={replyLanguage}
+        {closing&&speechActive ? null : geminiLive ? null : !geminiLive && speechActive && (local?.voice.enabled||browserVoice) ? <VoiceStageBoundary onExit={()=>{setDictating(false);if(voiceActive)onVoice?.()}}><ConversationVoice capability={local?.voice??{enabled:false,stt:false,localStt:false,model:'browser',edge:false,browserPlayback:false}} module={actualModule} persona={persona ?? 'feminine'} language={replyLanguage}
           consent={externalConsent} setDraft={setDraft} draft={draft} turn={turns.at(-1)} pending={pending==='send'} compact={dictating} stage={voiceStage} onTranscript={text=>text.trim()&&online&&(!local?.llm.remote||externalConsent)?send(text,hasContext&&savedContext,externalConsent,replyLanguage,undefined,true):Promise.resolve(false)}
-          onDone={()=>{setDictating(false);if(voiceActive){if(pending==='send')stopWaiting();onVoice?.()}}} /></VoiceStageBoundary> : <>
+          onDone={()=>{setDictating(false);if(voiceActive){if(pending==='send')stopWaiting();onVoice?.()}}} /></VoiceStageBoundary> : (browserListening||browserPaused) ? <section className="composer-dictation input-capsule" aria-label="Dictation">
+          <div className="dictation-input"><span className="audio-wave" aria-hidden="true">{Array.from({length:12},(_,index)=><i key={index} style={{transform:`scaleY(${.14+dictationLevel*(.55+.35*Math.sin(index*.7))})`}}/>)}</span></div>
+          <button type="button" className="icon-button speech-round" aria-label={browserPaused?"Resume dictation":"Pause dictation"} onClick={()=>{if(browserPaused)toggleBrowserDictation();else{browserDictation.current.dispose();setBrowserListening(false);setBrowserPaused(true)}}}>{browserPaused?<Play size={18}/>:<Pause size={18}/>}</button>
+          <button type="button" className="icon-button speech-round" aria-label="Stop dictation" onClick={()=>{setBrowserPaused(false);browserDictation.current.stop()}}><Square size={18}/></button>
+        </section> : <>
         <input ref={uploadInput} type="file" hidden multiple aria-label="Choose chat attachment" onChange={e=>void chooseFiles(e.target.files)}/>
         {attachedFiles.length>0&&<div className="attachment-previews">{attachedFiles.map(file=><span key={file.id}>{file.kind==='image'&&<img src={'data:'+file.mimeType+';base64,'+file.data} alt=""/>}{file.name}<button type="button" disabled={!!pending} aria-label={'Remove attachment '+file.name} onClick={()=>setAttachedFiles(items=>items.filter(x=>x.id!==file.id))}>×</button></span>)}</div>}
         {readingFile&&<p role="status">Reading attachment…</p>}{attachmentError&&<p role="alert">{attachmentError}</p>}

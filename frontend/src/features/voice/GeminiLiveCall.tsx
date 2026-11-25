@@ -1,7 +1,10 @@
 /** Starts Gemini Live on open and releases its transcript when the call ends. */
-import {useEffect,useRef,useState} from 'react'
+import {Mic,MicOff,Square} from 'lucide-react'
+import {lazy,Suspense,useEffect,useRef,useState} from 'react'
 import type {Module} from '../../services/api'
 import {createGeminiLive,type LiveTranscript} from './gemini-live-client'
+
+const VoiceOrb=lazy(()=>import('../speech/VoiceOrb').then(module=>({default:module.VoiceOrb})))
 
 export function GeminiLiveCall({module,language,onTurn,onDone}:{
   module:Module;language?:string;onTurn:(turn:LiveTranscript,incomplete?:boolean)=>void;onDone:()=>void;
@@ -9,11 +12,12 @@ export function GeminiLiveCall({module,language,onTurn,onDone}:{
   const call=useRef<ReturnType<typeof createGeminiLive>|null>(null)
   const [state,setState]=useState('Connecting…')
   const [muted,setMuted]=useState(false)
+  const [input,setInput]=useState(0),[output,setOutput]=useState(0),[stopping,setStopping]=useState(false)
   const completed=useRef<LiveTranscript[]>([])
   const partial=useRef<LiveTranscript|null>(null)
 
   useEffect(()=>{
-    const live=createGeminiLive({module,language,consent:true,onState:setState,
+    const live=createGeminiLive({module,language,consent:true,onState:setState,onInputLevel:setInput,onOutputLevel:setOutput,
       onProgress:turn=>{partial.current=turn},
       onTurn:turn=>{completed.current.push(turn)},
     })
@@ -22,18 +26,24 @@ export function GeminiLiveCall({module,language,onTurn,onDone}:{
     return ()=>live.close()
   },[module,language])
 
-  function end(){
-    call.current?.close()
+  async function end(){
+    setStopping(true)
+    await call.current?.finish()
     completed.current.forEach(turn=>onTurn(turn))
     const remaining=partial.current
     if(remaining&&(remaining.input.trim()||remaining.output.trim()))onTurn(remaining,true)
     onDone()
   }
 
-  return <div className="voice-live-controls">
-    <p role="status">{state}</p>
-    {['Connecting…','Listening','Speaking','Muted','Reconnecting…'].includes(state)&&
-      <button type="button" className="secondary" aria-pressed={muted} onClick={()=>{call.current?.mute(!muted);setMuted(!muted)}}>{muted?'Unmute':'Mute'}</button>}
-    <button type="button" className="secondary" onClick={end}>End voice mode</button>
+  const orbState=state==='Speaking'?'speaking':state==='Listening'?'listening'
+    :state==='Connecting…'||state==='Reconnecting…'?'connecting':muted?'idle':'thinking'
+  return <div className="voice-stage" aria-label="Voice conversation">
+    <Suspense fallback={<div className="voice-bars-orb"/>}><VoiceOrb state={orbState} volume={orbState==='speaking'?output:orbState==='listening'?input:0}/></Suspense>
+    <p className="voice-stage-caption" role="status">{state}</p>
+    <section className="voice-call-controls" aria-label="Voice controls">
+      <button type="button" className="icon-button speech-round" disabled={stopping} aria-label={muted?'Resume microphone':'Pause microphone'}
+        onClick={()=>{call.current?.mute(!muted);setMuted(!muted)}}>{muted?<MicOff size={19}/>:<Mic size={19}/>}</button>
+      <button type="button" className="icon-button speech-round" disabled={stopping} aria-label="End voice call" onClick={()=>void end()}><Square size={17}/></button>
+    </section>
   </div>
 }

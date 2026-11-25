@@ -35,7 +35,7 @@ test('fallback dictation is explicit, editable, handles denial/no-speech and rel
  await page.getByPlaceholder('Write a message…').fill('Existing draft')
  await page.getByRole('button',{name:'Dictate message',exact:true}).click()
  await page.evaluate(()=>(window as any).__speech.instances.at(-1).emit('interim speech',false))
- await expect(page.getByPlaceholder('Write a message…')).toHaveValue('Existing draft interim speech')
+ await expect(page.getByRole('region',{name:'Dictation'}).getByRole('button')).toHaveCount(2)
  await page.evaluate(()=>(window as any).__speech.instances.at(-1).emit('final speech'))
  await expect(page.getByPlaceholder('Write a message…')).toHaveValue('Existing draft final speech');expect(messages).toBe(0)
  for(const [code,copy]of [['not-allowed','Microphone permission was not granted.'],['no-speech','No speech was heard.']]){

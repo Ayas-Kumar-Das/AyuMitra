@@ -1,9 +1,11 @@
 /** Maps the existing conversation and audio signals to the passive orb-ui bars theme. */
 import { Orb, type OrbState } from 'orb-ui'
 
+const barsTheme={name:'bars',appearance:{colors:{idle:'#02456d',connecting:'#02456d',listening:'#02456d',thinking:'#02456d',speaking:'#02456d',error:'#02456d'}}} as const
+
 export function VoiceOrb({state,volume}:{state:OrbState;volume:number}) {
   return <div className="voice-bars-orb" data-state={state} aria-hidden="true">
-    <Orb theme="bars" size={224} interactive={false} signal={{
+    <Orb theme={barsTheme} size={224} interactive={false} signal={{
       state,
       inputVolume: state==='listening'?volume:0,
       outputVolume: state==='speaking'?volume:0,

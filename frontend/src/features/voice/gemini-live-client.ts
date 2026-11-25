@@ -18,15 +18,17 @@ const endpoint = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativ
 const empty = ():LiveTranscript=>({input:'',output:'',citations:[]})
 
 export function createGeminiLive(options:{module:Module;language?:string;consent:true;
-  onState:(state:string)=>void; onProgress:(turn:LiveTranscript)=>void; onTurn:(turn:LiveTranscript)=>void}){
+  onState:(state:string)=>void; onInputLevel?:(level:number)=>void; onOutputLevel?:(level:number)=>void; onProgress:(turn:LiveTranscript)=>void; onTurn:(turn:LiveTranscript)=>void}){
   const abort = new AbortController()
+  const settling = new Set<Promise<void>>()
   const playing = new Set<AudioBufferSourceNode>()
+  let outputMeter:AnalyserNode|undefined,meterTimer:number|undefined
   let audio:AudioContext|undefined,stream:MediaStream|undefined,node:AudioWorkletNode|undefined
-  let socket:WebSocket|undefined, id:string|undefined, resume:string|undefined, ready=false, muted=false
+  let socket:WebSocket|undefined, id:string|undefined, resume:string|undefined, ready=false, muted=false, finishing=false
   let retries=0, nextStartTime=0, turn=empty(), epoch=0, safetyTimer:number|undefined, connectionTimer:number|undefined
   const send=(data:object)=>{ if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data)) }
   async function post<T>(path:string,data:object):Promise<T>{
-    const response=await fetch('/api/voice/live-'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Ayu-Development':'1'},body:JSON.stringify(data),signal:abort.signal,cache:'no-store',redirect:'error'})
+    const response=await fetch('/api/voice/live-'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Ayu-Development':'1'},body:JSON.stringify(data),signal:path==='safety'?AbortSignal.any([abort.signal,AbortSignal.timeout(3000)]):abort.signal,cache:'no-store',redirect:'error'})
     const payload=await response.json()
     if(!response.ok)throw new Error(payload.error?.message||'Live voice unavailable.')
     return payload
@@ -46,7 +48,7 @@ export function createGeminiLive(options:{module:Module;language?:string;consent
     for(let i=0;i<samples.length;i++)samples[i]=view.getInt16(i*2,true)/32768
     const source=audio.createBufferSource()
     source.buffer=buffer
-    source.connect(audio.destination)
+    source.connect(outputMeter ?? audio.destination)
     nextStartTime = Math.max(audio.currentTime + 0.02, nextStartTime)
     source.start(nextStartTime)
     nextStartTime += buffer.duration
@@ -61,6 +63,7 @@ export function createGeminiLive(options:{module:Module;language?:string;consent
     ready=false
     clearTimeout(safetyTimer)
     clearTimeout(connectionTimer)
+    clearInterval(meterTimer)
     socket?.close()
     node?.disconnect()
     stream?.getTracks().forEach(track=>track.stop())
@@ -91,7 +94,7 @@ export function createGeminiLive(options:{module:Module;language?:string;consent
     ws.onopen=()=>send({setup:credential.setup})
     const cancelled=new Set<string>()
     ws.onmessage=event=>{
-      if(ws!==socket||abort.signal.aborted)return
+      if(ws!==socket||abort.signal.aborted||finishing)return
       let message:LiveMessage
       try { message=JSON.parse(typeof event.data==='string'?event.data:new TextDecoder().decode(event.data)) } catch {return}
       if(message.setupComplete){clearTimeout(connectionTimer);stopBrowserTts();ready=true;options.onState(muted?'Muted':'Listening')}
@@ -131,14 +134,15 @@ export function createGeminiLive(options:{module:Module;language?:string;consent
         const completedEpoch=epoch
         turn=empty()
         options.onProgress(turn)
-        void screen(completed.input,completedEpoch).then(blocked=>{
+        const check=screen(completed.input,completedEpoch).then(blocked=>{
           if(!blocked&&!abort.signal.aborted&&(completed.input.trim()||completed.output.trim()))options.onTurn(completed)
-        })
+        }).finally(()=>settling.delete(check))
+        settling.add(check)
       }
     }
     ws.onclose=()=>{
       clearTimeout(connectionTimer)
-      if(ws!==socket||abort.signal.aborted)return
+      if(ws!==socket||abort.signal.aborted||finishing)return
       ready=false
       flush()
       turn=empty()
@@ -158,6 +162,13 @@ export function createGeminiLive(options:{module:Module;language?:string;consent
     async start(){
       try {
         audio=new AudioContext()
+        outputMeter=audio.createAnalyser()
+        outputMeter.connect(audio.destination)
+        const samples=new Float32Array(outputMeter.fftSize)
+        meterTimer=window.setInterval(()=>{
+          outputMeter?.getFloatTimeDomainData(samples)
+          options.onOutputLevel?.(playing.size?Math.min(1,Math.sqrt(samples.reduce((sum,x)=>sum+x*x,0)/samples.length)*5):0)
+        },50)
         await audio.resume()
         const media=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}})
         if(abort.signal.aborted){media.getTracks().forEach(track=>track.stop());return}
@@ -170,6 +181,8 @@ export function createGeminiLive(options:{module:Module;language?:string;consent
         node.port.onmessage=event=>{
           if(!ready||muted||!socket||socket.bufferedAmount>64000)return
           const bytes=new Uint8Array(event.data)
+          const samples=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2)
+          options.onInputLevel?.(Math.min(1,Math.sqrt(samples.reduce((sum,x)=>sum+(x/32768)**2,0)/samples.length)*8))
           send({realtimeInput:{audio:{mimeType:'audio/pcm;rate=16000',data:btoa(String.fromCharCode(...bytes))}}})
         }
         await connect()
@@ -180,6 +193,15 @@ export function createGeminiLive(options:{module:Module;language?:string;consent
       stream?.getAudioTracks().forEach(track=>{track.enabled=!value})
       if(value&&ready)send({realtimeInput:{audioStreamEnd:true}})
       options.onState(value?'Muted':ready?'Listening':'Connecting…')
+    },
+    async finish(){
+      finishing=true
+      ready=false
+      clearTimeout(safetyTimer)
+      stream?.getTracks().forEach(track=>track.stop())
+      flush()
+      await Promise.allSettled(settling)
+      close()
     },
     close,
   }
