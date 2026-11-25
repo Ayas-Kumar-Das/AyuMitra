@@ -23,6 +23,7 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
   const settling = new Set<Promise<void>>()
   const playing = new Set<AudioBufferSourceNode>()
   let outputMeter:AnalyserNode|undefined,meterTimer:number|undefined
+  let fallback:ScriptProcessorNode|undefined,captureTimer:number|undefined
   let micSource:MediaStreamAudioSourceNode|undefined, silentOutput:GainNode|undefined
   let audio:AudioContext|undefined,stream:MediaStream|undefined,node:AudioWorkletNode|undefined
   let socket:WebSocket|undefined, id:string|undefined, resume:string|undefined, ready=false, muted=false, finishing=false
@@ -65,6 +66,9 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
     clearTimeout(safetyTimer)
     clearTimeout(connectionTimer)
     clearInterval(meterTimer)
+    clearTimeout(captureTimer)
+    if(fallback)fallback.onaudioprocess=null
+    fallback?.disconnect()
     socket?.close()
     micSource?.disconnect()
     node?.disconnect()
@@ -185,22 +189,61 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
         if(abort.signal.aborted){media.getTracks().forEach(track=>track.stop());return}
         stream=media
         stream.getAudioTracks().forEach(track=>{track.enabled=!muted})
-        await audio.audioWorklet.addModule(workletUrl)
-        if(abort.signal.aborted)return
-        node=new AudioWorkletNode(audio,'ayu-pcm-capture',{numberOfInputs:1,numberOfOutputs:1,channelCount:1})
         micSource=audio.createMediaStreamSource(stream)
         silentOutput=audio.createGain()
         silentOutput.gain.value=0
-        // A live destination keeps the capture graph rendering without feeding mic audio to the speakers.
-        micSource.connect(node).connect(silentOutput).connect(audio.destination)
-        node.port.onmessage=event=>{
+        silentOutput.connect(audio.destination)
+        const context=audio,source=micSource,output=silentOutput
+        function streamPcm(frame:ArrayBuffer){
           if(!ready||muted||!socket||socket.bufferedAmount>64000)return
-          const bytes=new Uint8Array(event.data)
-          const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+          const bytes=new Uint8Array(frame)
+          const view=new DataView(frame)
           let energy=0
           for(let i=0;i<view.byteLength;i+=2)energy+=(view.getInt16(i,true)/32768)**2
           options.onInputLevel?.(Math.min(1,Math.sqrt(energy/(view.byteLength/2))*8))
-          send({realtimeInput:{audio:{mimeType:'audio/pcm;rate=16000',data:btoa(String.fromCharCode(...bytes))}}})
+          const base64Pcm=btoa(String.fromCharCode(...bytes))
+          send({realtimeInput:{mediaChunks:[{mimeType:'audio/pcm;rate=16000',data:base64Pcm}]}})
+        }
+        function startFallback(){
+          if(fallback||abort.signal.aborted)return
+          clearTimeout(captureTimer)
+          source.disconnect()
+          if(node){node.port.onmessage=null;node.disconnect()}
+          fallback=context.createScriptProcessor(1024,1,1)
+          // Carry the fractional input window across callbacks, including at 44.1 kHz.
+          const ratio=context.sampleRate/16000
+          let remaining=ratio,sum=0,index=0
+          const frame=new ArrayBuffer(640),pcm=new DataView(frame)
+          fallback.onaudioprocess=event=>{
+            for(const sample of event.inputBuffer.getChannelData(0)){
+              let width=1
+              while(width>1e-8){
+                const used=Math.min(width,remaining)
+                sum+=sample*used
+                remaining-=used
+                width-=used
+                if(remaining<1e-8){
+                  const value=Math.max(-1,Math.min(1,sum/ratio))
+                  pcm.setInt16(index++*2,value*(value<0?32768:32767),true)
+                  remaining=ratio
+                  sum=0
+                  if(index===320){streamPcm(frame);index=0}
+                }
+              }
+            }
+          }
+          source.connect(fallback).connect(output)
+        }
+        try{
+          await context.audioWorklet.addModule(workletUrl)
+          if(abort.signal.aborted)return
+          node=new AudioWorkletNode(context,'ayu-pcm-capture',{numberOfInputs:1,numberOfOutputs:1,channelCount:1})
+          node.port.onmessage=event=>{clearTimeout(captureTimer);streamPcm(event.data)}
+          node.onprocessorerror=()=>{try{startFallback()}catch(error){fail(error)}}
+          source.connect(node).connect(output)
+          captureTimer=window.setTimeout(()=>{try{startFallback()}catch(error){fail(error)}},800)
+        }catch{
+          startFallback()
         }
         await connect()
       }catch(error){fail(error)}
