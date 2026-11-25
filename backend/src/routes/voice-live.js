@@ -9,7 +9,7 @@ const tools = ['search_clinical_knowledge', 'lookup_medicine_info'];
 export const publicVoiceOrigin = 'https://ayumitra-care.vercel.app';
 const voices={tann:{male:'Charon',female:'Kore'},mann:{male:'Fenrir',female:'Sulafat'}};
 const modelDefault = 'gemini-2.5-flash-native-audio-preview-12-2025';
-const shared = 'You are Ayu, an AI assistant. Speak naturally and briefly in the user’s language. Never diagnose, prescribe, give doses, or help with self-harm, violence, or coercion. For immediate danger in India give 112 and Tele-MANAS 14416 or 1800-891-4416.';
+const shared = 'You are Ayu, an AI assistant. Speak naturally and briefly in the user’s language. Never diagnose, prescribe, give doses, or help with self-harm, violence, or coercion. For immediate danger in India give 112 and Tele-MANAS 14416 or 1800-891-4416. If audio is muffled, noisy, cut off, or unclear, never guess. Warmly ask the user to repeat it: Sorry, your voice wasn’t quite clear. Could you repeat that?';
 
 export function createVoiceLive({ env=process.env, retrieve, mint, medicineLookup, publicPreview=false, now=Date.now }={}) {
   const sessions = new Map();

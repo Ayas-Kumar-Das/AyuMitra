@@ -15,6 +15,7 @@ type LiveMessage = {
 }
 type Token = {token:string; session:string; setup:object}
 const endpoint = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained'
+const hasSpeech = (text:string) => /[\p{L}\p{N}][\s\S]*[\p{L}\p{N}]/u.test(text)
 const empty = ():LiveTranscript=>({input:'',output:'',citations:[]})
 
 export function createGeminiLive(options:{module:Module;gender:'male'|'female';language?:string;consent:true;
@@ -23,6 +24,8 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
   const settling = new Set<Promise<void>>()
   const playing = new Set<AudioBufferSourceNode>()
   let outputMeter:AnalyserNode|undefined,meterTimer:number|undefined
+  let micSource:MediaStreamAudioSourceNode|undefined, silentOutput:GainNode|undefined
+  let pendingAudio:string[]=[]
   let audio:AudioContext|undefined,stream:MediaStream|undefined,node:AudioWorkletNode|undefined
   let socket:WebSocket|undefined, id:string|undefined, resume:string|undefined, ready=false, muted=false, finishing=false
   let retries=0, nextStartTime=0, turn=empty(), epoch=0, safetyTimer:number|undefined, connectionTimer:number|undefined
@@ -65,7 +68,9 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
     clearTimeout(connectionTimer)
     clearInterval(meterTimer)
     socket?.close()
+    micSource?.disconnect()
     node?.disconnect()
+    silentOutput?.disconnect()
     stream?.getTracks().forEach(track=>track.stop())
     flush()
     if(audio&&audio.state!=='closed')void audio.close()
@@ -90,7 +95,9 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
     const ws=new WebSocket(endpoint+'?access_token='+encodeURIComponent(credential.token))
     socket=ws
     ws.binaryType='arraybuffer'
-    connectionTimer=window.setTimeout(()=>ws.close(),15000)
+    let disconnectReason=''
+    connectionTimer=window.setTimeout(()=>{disconnectReason='Gemini setup timed out';ws.close()},15000)
+    ws.onerror=()=>{disconnectReason||='Gemini WebSocket transport error'}
     ws.onopen=()=>send({setup:credential.setup})
     const cancelled=new Set<string>()
     ws.onmessage=event=>{
@@ -113,7 +120,7 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
       }
       const content=message.serverContent
       if(!content)return
-      if(content.interrupted){flush();clearTimeout(safetyTimer);turn=empty();epoch++;options.onState(muted?'Muted':'Listening')}
+      if(content.interrupted){flush();clearTimeout(safetyTimer);pendingAudio=[];turn=empty();epoch++;options.onState(muted?'Muted':'Listening')}
       if(content.inputTranscription?.text){
         turn.input+=content.inputTranscription.text
         clearTimeout(safetyTimer)
@@ -122,34 +129,45 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
       }
       if(content.outputTranscription?.text)turn.output+=content.outputTranscription.text
       for(const part of content.modelTurn?.parts??[]){
-        if(part.inlineData?.mimeType?.startsWith('audio/pcm')&&part.inlineData.data){
-          options.onState('Speaking')
-          play(part.inlineData.data)
-        }
+        const pcm=part.inlineData
+        if(pcm?.mimeType?.startsWith('audio/pcm')&&pcm.data&&pendingAudio.length<256)pendingAudio.push(pcm.data)
       }
-      options.onProgress({...turn})
+      const understood=hasSpeech(turn.input)
+      if(understood && pendingAudio.length){
+        options.onState('Speaking')
+        for(const pcm of pendingAudio)play(pcm)
+        pendingAudio=[]
+      }
+      if(understood)options.onProgress({...turn})
       if(content.turnComplete){
         clearTimeout(safetyTimer)
         const completed=turn
         const completedEpoch=epoch
+        pendingAudio=[]
         turn=empty()
         options.onProgress(turn)
+        if(!understood)return
         const check=screen(completed.input,completedEpoch).then(blocked=>{
           if(!blocked&&!abort.signal.aborted&&(completed.input.trim()||completed.output.trim()))options.onTurn(completed)
         }).finally(()=>settling.delete(check))
         settling.add(check)
       }
     }
-    ws.onclose=()=>{
+    ws.onclose=event=>{
       clearTimeout(connectionTimer)
       if(ws!==socket||abort.signal.aborted||finishing)return
       ready=false
       flush()
+      pendingAudio=[]
       turn=empty()
       epoch++
       options.onProgress(turn)
-      if(retries++>=2){close();options.onState('Live connection ended. Start a new call to try again.');return}
-      options.onState('Reconnecting…')
+      const reason=event.reason && !/https?:|access_token|auth_tokens|api.key|AIza/iu.test(event.reason)
+        ? event.reason.replace(/[\p{Cc}]/gu,' ').slice(0,140)
+        : disconnectReason || 'Gemini WebSocket closed'
+      const issue=reason+' ('+event.code+')'
+      if(retries++>=2){close();options.onState(issue+'. Start a new call to try again.');return}
+      options.onState('Reconnecting… '+issue)
       void connect().catch(fail)
     }
   }
@@ -176,13 +194,19 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
         stream.getAudioTracks().forEach(track=>{track.enabled=!muted})
         await audio.audioWorklet.addModule(workletUrl)
         if(abort.signal.aborted)return
-        node=new AudioWorkletNode(audio,'ayu-pcm-capture',{numberOfInputs:1,numberOfOutputs:0,channelCount:1})
-        audio.createMediaStreamSource(stream).connect(node)
+        node=new AudioWorkletNode(audio,'ayu-pcm-capture',{numberOfInputs:1,numberOfOutputs:1,channelCount:1})
+        micSource=audio.createMediaStreamSource(stream)
+        silentOutput=audio.createGain()
+        silentOutput.gain.value=0
+        // A live destination keeps the capture graph rendering without feeding mic audio to the speakers.
+        micSource.connect(node).connect(silentOutput).connect(audio.destination)
         node.port.onmessage=event=>{
           if(!ready||muted||!socket||socket.bufferedAmount>64000)return
           const bytes=new Uint8Array(event.data)
-          const samples=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2)
-          options.onInputLevel?.(Math.min(1,Math.sqrt(samples.reduce((sum,x)=>sum+(x/32768)**2,0)/samples.length)*8))
+          const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+          let energy=0
+          for(let i=0;i<view.byteLength;i+=2)energy+=(view.getInt16(i,true)/32768)**2
+          options.onInputLevel?.(Math.min(1,Math.sqrt(energy/(view.byteLength/2))*8))
           send({realtimeInput:{audio:{mimeType:'audio/pcm;rate=16000',data:btoa(String.fromCharCode(...bytes))}}})
         }
         await connect()

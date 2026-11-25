@@ -47,7 +47,7 @@ export function GeminiLiveCall({module,language,onTurn,onDone}:{
   }
 
   const orbState=state==='Speaking'?'speaking':state==='Listening'?'listening'
-    :state==='Connecting…'||state==='Reconnecting…'?'connecting':muted?'idle':'thinking'
+    :state==='Connecting…'||state.startsWith('Reconnecting…')?'connecting':muted?'idle':'thinking'
   return <div className="voice-stage" aria-label="Voice conversation">
     <Suspense fallback={<div className="voice-bars-orb"/>}><VoiceOrb state={orbState} volume={orbState==='speaking'?output:orbState==='listening'?input:0}/></Suspense>
     <p className="voice-stage-caption" role="status">{state}</p>

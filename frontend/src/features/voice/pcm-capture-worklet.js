@@ -2,7 +2,7 @@
 class PcmCapture extends AudioWorkletProcessor {
   remaining = sampleRate / 16000;
   sum = 0;
-  output = new Int16Array(320);
+  output = new DataView(new ArrayBuffer(640));
   index = 0;
 
   process(inputs) {
@@ -15,13 +15,13 @@ class PcmCapture extends AudioWorkletProcessor {
         width -= used;
         if (this.remaining < 1e-8) {
           const sample = Math.max(-1, Math.min(1, this.sum * 16000 / sampleRate));
-          this.output[this.index++] = sample < 0 ? sample * 32768 : sample * 32767;
+          this.output.setInt16(this.index++ * 2, sample < 0 ? sample * 32768 : sample * 32767, true);
           this.sum = 0;
           this.remaining = sampleRate / 16000;
         }
-        if (this.index === this.output.length) {
+        if (this.index * 2 === this.output.byteLength) {
           this.port.postMessage(this.output.buffer, [this.output.buffer]);
-          this.output = new Int16Array(320);
+          this.output = new DataView(new ArrayBuffer(640));
           this.index = 0;
         }
       }
