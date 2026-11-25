@@ -55,14 +55,14 @@ function AvatarRenderer({ persona, state, canSwitch, onSwitch }: {
             setHovered(false)
             head.current?.focus()
           }}>
-          <button ref={head} className="avatar-head absolute [inset:0] w-full min-w-[44px] min-h-[44px] p-0 [background:transparent]" aria-label={'Change Ayu appearance. Currently ' + persona}
+          <button ref={head} className="avatar-head absolute [inset:0] w-full min-w-[44px] min-h-[44px] p-0 [background:transparent]" data-tooltip-disabled aria-label={'Change Ayu appearance. Currently ' + persona}
             aria-controls={id} aria-expanded={visible} aria-disabled={!canSwitch}
             onClick={() => { if (canSwitch) { setOpened(value => !value); setHovered(false) } }} />
           <div className="avatar-popover absolute bottom-[100%] left-[50%] pb-[.35rem]" id={id} data-visible={visible} inert={!visible}>
             {([other] as const).map((value,index)=>{
               const ChoiceIcon=value==='feminine'?Venus:Mars
-              return <button key={value} ref={index===0?choice:undefined} className="avatar-choice" aria-label={'Switch to '+avatars[value].label} aria-pressed={value===persona}
-                onClick={()=>{setOpened(false);setHovered(false);head.current?.focus();onSwitch(value)}}><ChoiceIcon size={20}/></button>
+              return <button key={value} ref={index===0?choice:undefined} className="avatar-choice" data-tooltip-disabled aria-label={'Switch to '+avatars[value].label} aria-pressed={value===persona}
+                onClick={()=>{setOpened(false);setHovered(false);head.current?.focus();onSwitch(value)}}><ChoiceIcon size={24}/></button>
             })}
           </div>
         </div>

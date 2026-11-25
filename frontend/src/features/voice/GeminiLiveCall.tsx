@@ -1,6 +1,8 @@
 /** Starts Gemini Live on open and releases its transcript when the call ends. */
 import {Mic,MicOff,Square} from 'lucide-react'
 import {lazy,Suspense,useEffect,useRef,useState} from 'react'
+import {usePreferredGender} from './preferred-gender'
+import {VoiceGenderButton} from './VoiceGenderButton'
 import type {Module} from '../../services/api'
 import {createGeminiLive,type LiveTranscript} from './gemini-live-client'
 
@@ -9,27 +11,36 @@ const VoiceOrb=lazy(()=>import('../speech/VoiceOrb').then(module=>({default:modu
 export function GeminiLiveCall({module,language,onTurn,onDone}:{
   module:Module;language?:string;onTurn:(turn:LiveTranscript,incomplete?:boolean)=>void;onDone:()=>void;
 }){
+  const gender=usePreferredGender()
   const call=useRef<ReturnType<typeof createGeminiLive>|null>(null)
   const [state,setState]=useState('Connecting…')
   const [muted,setMuted]=useState(false)
+  const mutedRef=useRef(false)
   const [input,setInput]=useState(0),[output,setOutput]=useState(0),[stopping,setStopping]=useState(false)
-  const completed=useRef<LiveTranscript[]>([])
+  const completed=useRef<(LiveTranscript & {incomplete?:boolean})[]>([])
   const partial=useRef<LiveTranscript|null>(null)
 
   useEffect(()=>{
-    const live=createGeminiLive({module,language,consent:true,onState:setState,onInputLevel:setInput,onOutputLevel:setOutput,
+    setState('Connecting…')
+    const live=createGeminiLive({module,gender,language,consent:true,onState:setState,onInputLevel:setInput,onOutputLevel:setOutput,
       onProgress:turn=>{partial.current=turn},
       onTurn:turn=>{completed.current.push(turn)},
     })
     call.current=live
+    if(mutedRef.current)live.mute(true)
     void live.start()
-    return ()=>live.close()
-  },[module,language])
+    return ()=>{
+      const unfinished=partial.current
+      if(unfinished && (unfinished.input.trim()||unfinished.output.trim()))completed.current.push({...unfinished,incomplete:true})
+      partial.current=null
+      live.close()
+    }
+  },[module,language,gender])
 
   async function end(){
     setStopping(true)
     await call.current?.finish()
-    completed.current.forEach(turn=>onTurn(turn))
+    completed.current.forEach(turn=>onTurn(turn,turn.incomplete))
     const remaining=partial.current
     if(remaining&&(remaining.input.trim()||remaining.output.trim()))onTurn(remaining,true)
     onDone()
@@ -42,7 +53,8 @@ export function GeminiLiveCall({module,language,onTurn,onDone}:{
     <p className="voice-stage-caption" role="status">{state}</p>
     <section className="voice-call-controls" aria-label="Voice controls">
       <button type="button" className="icon-button speech-round" disabled={stopping} aria-label={muted?'Resume microphone':'Pause microphone'}
-        onClick={()=>{call.current?.mute(!muted);setMuted(!muted)}}>{muted?<MicOff size={19}/>:<Mic size={19}/>}</button>
+        onClick={()=>{mutedRef.current=!muted;call.current?.mute(!muted);setMuted(!muted)}}>{muted?<MicOff size={19}/>:<Mic size={19}/>}</button>
+      <VoiceGenderButton disabled={stopping}/>
       <button type="button" className="icon-button speech-round" disabled={stopping} aria-label="End voice call" onClick={()=>void end()}><Square size={17}/></button>
     </section>
   </div>

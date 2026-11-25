@@ -1,3 +1,4 @@
+import {VoiceGenderButton} from '../voice/VoiceGenderButton'
 /** Runs hands-free speech turns and reply playback; compact dictation returns an editable draft. */
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -189,6 +190,7 @@ function LocalConversationVoice({ capability, module, persona, consent, setDraft
       <button className="icon-button speech-round" type="button" aria-label={pauseLabel}
         disabled={busy || (!mayTranscribe && !speaking && state !== 'Paused' && state !== 'Ready to play')} onClick={togglePause}>
         {compact ? (paused?<Play size={19}/>:<Pause size={19}/>) : (pauseLabel.startsWith('Pause')?<Mic size={19}/>:<MicOff size={19}/>)}</button>
+      {!compact&&<VoiceGenderButton/>}
       <button className="icon-button speech-round" type="button" aria-label={compact ? 'Stop and transcribe' : 'End voice call'}
         disabled={compact && state === 'Transcribing'} onClick={()=>{
           if(compact && state === 'Listening') finish()

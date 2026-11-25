@@ -1,3 +1,4 @@
+import {VoiceGenderButton} from '../voice/VoiceGenderButton'
 /** Browser-only voice turn-taking. It owns recognition/playback cleanup and never
  * calls local recording or synthesis endpoints. The existing local adapter is separate.
  */
@@ -57,6 +58,7 @@ export function BrowserConversationVoice({persona,language='en',consent,turn,pen
     <p role="status" className="voice-stage-caption">{error||(phase==='Thinking'?'Thinking…':phase==='Speaking'?'Speaking…':phase==='Listening'?'Listening…':muted?'Microphone paused':phase)}</p>
     <section className="voice-call-controls" aria-label="Voice controls">
       <button type="button" className="icon-button speech-round" disabled={pending||!consent} aria-label={phase==='Speaking'?'Pause playback':phase==='Paused'?'Resume playback':phase==='Listening'?'Pause microphone':'Resume microphone'} onClick={pause}>{pausing?<Mic size={19}/>:<MicOff size={19}/>}</button>
+      <VoiceGenderButton/>
       <button type="button" className="icon-button speech-round" aria-label="End voice call" onClick={()=>{cancel();onDone?.()}}><Square size={18}/></button>
     </section>
   </div>

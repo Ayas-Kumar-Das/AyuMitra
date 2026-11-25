@@ -20,13 +20,14 @@ test('Live issues single-use credentials with persona keys, tool constraints and
   const minted=[];
   const mint=async(key,config)=>{minted.push({key,config});return {name:'auth_tokens/fixture'}};
   const api=createVoiceLive({env,mint});
-  for(const module of ['tann','mann']){
-    const response=await post(api,'token',{module,consent:true,profileContext:{name:'never forward'}});
+  for(const [module,gender,voice] of [['tann','male','Charon'],['tann','female','Kore'],['mann','male','Fenrir'],['mann','female','Sulafat']]){
+    const response=await post(api,'token',{module,gender,consent:true,profileContext:{name:'never forward'}});
     assert.equal(response.status,200);
     assert.ok(response.body.session);
     assert.equal(minted.at(-1).key,'fixture-'+module);
     const {uses,liveConnectConstraints:{config}}=minted.at(-1).config;
     assert.equal(uses,1);
+    assert.equal(config.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName,voice);
     assert.deepEqual(config.responseModalities,['AUDIO']);
     assert.equal(Boolean(config.tools),module==='tann');
     assert.doesNotMatch(JSON.stringify(config),/never forward/);

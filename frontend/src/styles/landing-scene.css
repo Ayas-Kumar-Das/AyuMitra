@@ -63,7 +63,7 @@
   transition: opacity var(--popover) var(--out), transform var(--popover) var(--out);
 }
 .avatar-choice {
-  @apply rounded-[.6rem] p-[.4rem_.8rem];
+  @apply inline-grid place-items-center w-10 h-10 rounded-full p-0;
   @apply [border:1px_solid_#31587355] [background:var(--sheet)];
 }
 .hero-intro {

@@ -7,6 +7,7 @@ import { createMedicineGuides } from '../medicines/medicine-guides.js';
 
 const tools = ['search_clinical_knowledge', 'lookup_medicine_info'];
 export const publicVoiceOrigin = 'https://ayumitra-care.vercel.app';
+const voices={tann:{male:'Charon',female:'Kore'},mann:{male:'Fenrir',female:'Sulafat'}};
 const modelDefault = 'gemini-2.5-flash-native-audio-preview-12-2025';
 const shared = 'You are Ayu, an AI assistant. Speak naturally and briefly in the user’s language. Never diagnose, prescribe, give doses, or help with self-harm, violence, or coercion. For immediate danger in India give 112 and Tele-MANAS 14416 or 1800-891-4416.';
 
@@ -65,8 +66,9 @@ export function createVoiceLive({ env=process.env, retrieve, mint, medicineLooku
       };
       for(const [id,session] of sessions)if(session.expires<=now())sessions.delete(id);
       if(pathname==='/api/voice/live-token') {
-        const {module,resume}=data;
+        const {module,resume,gender='male'}=data;
         if(!['tann','mann'].includes(module)||data.consent!==true)return error(400,'Voice consent and an assistant are required.');
+        if(!['male','female'].includes(gender))return error(400,'Choose male or female for the voice.');
         if(!available(module))return error(503,'Gemini Live is unavailable in this configuration.');
         const existing=capability();
         if(data.session && existing?.module!==module)return error(403,'Invalid voice session.');
@@ -77,7 +79,7 @@ export function createVoiceLive({ env=process.env, retrieve, mint, medicineLooku
         const tann=module==='tann';
         const config={
           responseModalities:['AUDIO'],
-          speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:tann?'Aoede':'Leda'}}},
+          speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voices[module][gender]}}},
           inputAudioTranscription:{}, outputAudioTranscription:{},
           contextWindowCompression:{slidingWindow:{}}, sessionResumption:{...(resume?{handle:resume}:{})},
           systemInstruction:shared+(tann?

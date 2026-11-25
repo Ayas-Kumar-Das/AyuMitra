@@ -17,7 +17,7 @@ type Token = {token:string; session:string; setup:object}
 const endpoint = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained'
 const empty = ():LiveTranscript=>({input:'',output:'',citations:[]})
 
-export function createGeminiLive(options:{module:Module;language?:string;consent:true;
+export function createGeminiLive(options:{module:Module;gender:'male'|'female';language?:string;consent:true;
   onState:(state:string)=>void; onInputLevel?:(level:number)=>void; onOutputLevel?:(level:number)=>void; onProgress:(turn:LiveTranscript)=>void; onTurn:(turn:LiveTranscript)=>void}){
   const abort = new AbortController()
   const settling = new Set<Promise<void>>()
@@ -84,7 +84,7 @@ export function createGeminiLive(options:{module:Module;language?:string;consent
     } catch { return false }
   }
   async function connect(){
-    const credential=await post<Token>('token',{module:options.module,consent:options.consent,session:id,resume})
+    const credential=await post<Token>('token',{module:options.module,gender:options.gender,consent:options.consent,session:id,resume})
     if(abort.signal.aborted)return
     id=credential.session
     const ws=new WebSocket(endpoint+'?access_token='+encodeURIComponent(credential.token))

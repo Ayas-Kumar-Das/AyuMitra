@@ -1,3 +1,4 @@
+import {setPreferredGender,usePreferredGender} from '../features/voice/preferred-gender'
 /** Connects the AyuTann and AyuMann landing scenes to navigation, chat, voice,
  * profiles and development test panels.
  */
@@ -29,7 +30,6 @@ const MedicinesPage = lazy(() => import('../features/MedicinesPage'))
 const ProfilePage = lazy(() => import('../features/profile/ProfilePage').then(module => ({ default: module.ProfilePage })))
 const SpeechTest = import.meta.env.DEV ? lazy(() => import('../features/speech/SpeechTest')) : null
 const KnowledgeTest = import.meta.env.DEV ? lazy(() => import('../features/KnowledgeTest')) : null
-const personas = ['masculine', 'feminine'] as const
 const previewDemo = import.meta.env.VITE_AYU_PREVIEW_DEMO === 'true'
 const anonymousLocal = previewDemo || import.meta.env.DEV && import.meta.env.VITE_AYU_LOCAL_CONVERSATION === 'true' &&
   ['localhost','127.0.0.1','[::1]'].includes(window.location.hostname)
@@ -49,7 +49,7 @@ function AppContent() {
   }
   const active: Module | null = pathname === '/' ? 'tann' : pathname === '/ayumann' ? 'mann' : null
   const [last, setLast] = useState<Module>(active ?? 'tann')
-  const [persona, setPersona] = useStored<Persona>('ayu-appearance', anonymousLocal&&readActiveLocalProfile()?.gender==='Female'?'feminine':'masculine', personas, 'session')
+  const persona:Persona = usePreferredGender()==='female'?'feminine':'masculine'
   const [language, setLanguage] = useStored<Language>('ayu-language', 'auto', languages)
   const [motion, setMotion] = useStored<MotionPreference>('ayu-motion', 'system', ['system', 'off'])
   const { online, pageVisible, reducedMotion } = useAvailability()
@@ -131,7 +131,7 @@ function AppContent() {
   },[tannLocal.turns,mannLocal.turns,temporary,localProfile])
   // Synchronize revocation/deletion across tabs without writing to account APIs.
   useEffect(()=>{if(!anonymousLocal)return;const sync=(event:StorageEvent)=>{if(event.key==='ayu-local-profile-v1'||event.key==='ayu-local-signed-in-v1'||event.key===null){setLocalProfile(readActiveLocalProfile());for(const target of [tannLocal,mannLocal]){target.stopWaiting();if(target.session)void localClient.endSession(target.session.id).catch(()=>{});target.clear()}setTemporary(true)}};window.addEventListener('storage',sync);return()=>window.removeEventListener('storage',sync)},[tannLocal.clear,mannLocal.clear,tannLocal.session,mannLocal.session,localClient])
-  function acceptLocal(p:LocalProfile){try{const saved=saveLocalProfile(p);setLocalSignedIn(true);setLocalProfile(saved);setLanguage(saved.language);if((!localProfile||saved.gender!==localProfile.gender)&&(saved.gender==='Female'||saved.gender==='Male'))setPersona(saved.gender==='Female'?'feminine':'masculine');tannLocal.stopWaiting();mannLocal.stopWaiting();if(tannLocal.session)void localClient.endSession(tannLocal.session.id).catch(()=>{});if(mannLocal.session)void localClient.endSession(mannLocal.session.id).catch(()=>{});tannLocal.clear();mannLocal.clear();setTemporary(!saved.historyConsent);open(null);setOnboarding(!saved.onboarded)}catch{setNotice('Browser storage is unavailable. Enable local storage to save a test profile.')}}
+  function acceptLocal(p:LocalProfile){try{const saved=saveLocalProfile(p);setLocalSignedIn(true);setLocalProfile(saved);setLanguage(saved.language);tannLocal.stopWaiting();mannLocal.stopWaiting();if(tannLocal.session)void localClient.endSession(tannLocal.session.id).catch(()=>{});if(mannLocal.session)void localClient.endSession(mannLocal.session.id).catch(()=>{});tannLocal.clear();mannLocal.clear();setTemporary(!saved.historyConsent);open(null);setOnboarding(!saved.onboarded)}catch{setNotice('Browser storage is unavailable. Enable local storage to save a test profile.')}}
   function clearLocalHistory(){clearLocalChats();tannLocal.stopWaiting();mannLocal.stopWaiting();if(tannLocal.session)void localClient.endSession(tannLocal.session.id).catch(()=>{});if(mannLocal.session)void localClient.endSession(mannLocal.session.id).catch(()=>{});tannLocal.clear();mannLocal.clear()}
   function removeLocal(){clearLocalHistory();deleteLocalAccount();setLocalProfile(null);setTemporary(true);setOnboarding(false);open(null)}
   async function changeTemporary(value:boolean){
@@ -178,7 +178,6 @@ function AppContent() {
         if (!current) return
         setSettings(prefs)
         setLanguage(prefs.language)
-        if (prefs.voice === 'masculine' || prefs.voice === 'feminine') setPersona(prefs.voice)
       } catch (error) {
         if (current) setAccountError(errorText(error))
       } finally {
@@ -187,7 +186,7 @@ function AppContent() {
     }
     void load()
     return () => { current = false }
-  }, [identity?.id, locked, revision, api, setPersona, setLanguage])
+  }, [identity?.id, locked, revision, api, setLanguage])
 
   useEffect(() => {
     if (!notice) return
@@ -271,8 +270,7 @@ function AppContent() {
     if (Object.keys(patch).some(key => ['memoryEnabled','crossModuleContextEnabled','tannProfileEnabled','mannProfileEnabled'].includes(key))) clearConversation()
   }
   async function updatePersona(value: Persona) {
-    setPersona(value)
-    if (signedIn) await updateSettings({ voice: value })
+    setPreferredGender(value==='feminine'?'female':'male')
   }
   async function updateLanguage(value: Language) {
     if(anonymousLocal&&localProfile&&['en','hinglish','hi','od'].includes(value)){const saved=saveLocalProfile({...localProfile,language:value as LocalProfile['language']});setLocalProfile(saved)}
@@ -353,7 +351,7 @@ function AppContent() {
       {active
         ? <Hero greetingName={anonymousLocal?localProfile?.name:undefined} module={active} persona={persona} enabled={enabled} paused={Boolean(overlay) || speechOpen || !pageVisible} initialEntrance={!introPlayed.current}
           onReady={() => { introPlayed.current = true }}
-          onPersona={value => void updatePersona(value).catch(() => setNotice('Appearance changed here. The account preference could not be saved. Try again in Profile.'))}
+          onPersona={value => void updatePersona(value)}
           onChat={startChat} onVoice={anonymousLocal && (local?.voice.live?.[active ?? last] || local?.voice.enabled || (!previewDemo&&local===null) || (isBrowserSttSupported()&&isBrowserTtsSupported())) ? module => void openLocal(module, true) : undefined}
           onUrgent={urgent} onPrivacy={()=>open('privacy')} onFaq={()=>open('faq')} onTerms={() => open('terms')} />
         : pathname === '/medicines'
