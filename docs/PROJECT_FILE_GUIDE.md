@@ -241,6 +241,8 @@ Full Indian medicine bridge: `backend/src/medicines/indian-medicine-catalog.js` 
 
 Medicine grouping: `backend/src/medicines/medicine-search-groups.js` owns punctuation search keys, exact composition/strength/form group keys and readable brand stems. The catalog service supplies ranked candidates and matching brand examples without changing Neon; the patient service returns at most six grouped guides. `frontend/src/features/MedicineGuideCards.tsx` now shows complete concise content without page controls; the existing MedicinesPage renders composition subtitles and brand pills. Paths/routes remain unchanged. [Current behavior and evidence](../backend/MEDICINE_GUIDES.md).
 
+Medicine search responsiveness: `frontend/src/features/MedicineExplore.tsx` supplies local name-only suggestions while the public guide request loads. `frontend/src/services/api.ts` caches successful guide responses in the browser. `backend/src/medicines/patient-medicine-search.js` shares concurrent lookups, caches assembled results, and fetches matching brands alongside guide assembly.
+
 
 Medicine ingredient grouping refinement: `medicine-search-groups.js` now groups active ingredient sets across strengths, strips missing-strength tags and retains exact formulations as metadata. `patient-medicine-search.js` distinguishes ingredient prefixes from explicit brands and trailing-separator hints. `frontend/src/styles/medicine-guides.css` bounds the dropdown and insets the Medicines-only logo; Header supplies the existing route to those scoped rules. `frontend/tests/medicine-guides.spec.ts` verifies six-option scrolling, 5px scrollbar styling and logo bounds. Existing paths and routes are unchanged. [Final verification](../backend/MEDICINE_GUIDES.md).
 
@@ -290,7 +292,7 @@ Adult health personalization is enabled automatically; saving transcripts is sti
 The shared chat component now hides voice controls when its capability is unavailable. App demo processing defaults and the Vite supplied-font default are shared by local and public preview builds; the standalone preview consent-bar styling has been removed.
 
 - `frontend/src/services/browserSpeech.ts`: replaceable Web Speech recognition, language mapping and synthesis with cancellation.
-- `frontend/src/features/speech/BrowserConversationVoice.tsx`: browser voice turn-taking and existing stage controls, separate from the local adapter.
+- `frontend/src/features/speech/BrowserConversationVoice.tsx`: browser voice turn-taking and stage controls, with bounded microphone reconnection for silence and network errors.
 - `frontend/tests/browser-speech.spec.ts`: synthetic browser speech lifecycle tests.
 - [Browser speech fallback](BROWSER_SPEECH.md): usage, provider boundaries and actual verified status.
 
@@ -309,7 +311,7 @@ The shared chat component now hides voice controls when its capability is unavai
 
 ## Browser-only profile workspace
 
-- `frontend/src/features/profile/ProfileDashboard.tsx`: immediately available first-visit and saved-profile editor, per-field localStorage saves, synthetic sample profile, adult-only clinical fields, family editing, BMI and JSON/FHIR PDF exports. No profile API or Neon writes.
+- `frontend/src/features/profile/ProfileDashboard.tsx`: first-visit and saved-profile editor with Personal Basics, Health Snapshot, and Privacy & Exports tabs. Save changes commits the profile to local storage. Includes a synthetic sample profile, adult-only clinical fields, family editing, BMI, and JSON/FHIR PDF exports. No profile API or Neon writes.
 - `frontend/src/components/Header.tsx`: desktop/mobile Contact Us links open Gmail compose using the configured support address.
 - `frontend/tests/profile-dashboard.spec.ts` and `frontend/tests/local-profile.spec.ts`: workspace visibility, autosaving, minor restrictions, consent, anonymous chat context and exports.
 
@@ -324,3 +326,9 @@ Consented adult AyuTann context excludes identifiers and supports family subject
 Preview recovery remains in `frontend/src/services/temporaryChatClient.ts` and `backend/src/preview/preview-api.js` (there is no previewApi.ts). Recovery requires the old signed session plus the exact signed history receipt, accepts at most two hours of staleness, binds a new session to the refreshed anonymous visitor, and retries once. It never accepts invented client history. Preview history stays in tab memory; close/reload clears it. Safety and consent checks remain active. Pure clarification/acknowledgment replies omit public citation payloads; actual grounded explanations retain citations.
 
 The chat attachment choices use the official Animate UI image and file-text icons under frontend/src/components/animate-ui/icons/. The chat workspace connects in place and retains its native dialog during the close transition.
+
+## Glass navigation and hero controls
+
+- `frontend/src/components/PillNav.jsx` and `PillNav.css`: React Bits navigation surface adapted to the app router and existing dialog actions.
+- `frontend/src/components/GlassSurface.jsx` and `GlassSurface.css`: React Bits glass renderer for the hero switch, chat and voice controls. Matching declarations expose their typed props.
+- `frontend/src/assets/ayutann-button.png` and `ayumann-button.png`: user-supplied hero switch artwork bundled by Vite.

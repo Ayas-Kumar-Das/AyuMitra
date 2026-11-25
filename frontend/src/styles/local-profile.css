@@ -51,3 +51,54 @@
 @media(min-width:1024px){.profile-workspace{min-height:100dvh}.profile-column{overflow-y:auto}.profile-actions{flex-shrink:0}}
 
 @media(min-width:1024px){.profile-workspace>header{position:relative;padding-right:225px}.profile-workspace>header>button{position:absolute;right:0;bottom:0}}
+.profile-workspace.profile-tab-workspace { display: block; width: 100%; max-width: none; height: auto; min-height: 100dvh; overflow: visible; background: #f6f0e6; }
+.profile-tab-workspace > header, .profile-tab-card { max-width: 48rem; margin-inline: auto; }
+.profile-tab-workspace > header { margin-bottom: 16px; }
+.profile-tab-card { padding: clamp(16px, 4vw, 32px); background: #fffdf9; border: 1px solid #02456d1a; border-radius: 24px; box-shadow: 0 2px 8px #02456d0a; }
+.profile-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; padding: 4px; margin-bottom: 20px; background: #f6f0e6; border-radius: 14px; }
+.profile-tabs button { min-height: 44px; padding: 6px; border: 0; border-radius: 10px; background: transparent; }
+.profile-tabs button[aria-selected=true] { background: #fffdf9; color: #02456d; box-shadow: 0 1px 4px #02456d14; }
+.profile-tab-card [role=tabpanel] > section + section { margin-top: 20px; }
+.profile-tab-card h2 { margin: 0 0 10px; font-size: 1.05rem; font-weight: 600; }
+.profile-tab-footer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 16px; margin-top: 16px; border-top: 1px solid #02456d1a; }
+.profile-tab-footer p { margin: 0; font-size: 0.875rem; }
+.profile-export-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.profile-tab-card .takeaway-list { max-height: none; overflow: visible; }
+.profile-tab-card .profile-basics-grid { margin-bottom: 16px; }
+.profile-tab-card .height-measurement { position: relative; min-width: 0; padding: 0; border: 0; }
+.profile-tab-card .height-measurement legend { padding: 0; color: inherit; font-size: .875rem; }
+.profile-tab-card .height-inputs { display: flex; gap: 8px; margin-top: 4px; }
+.profile-tab-card .height-inputs label { flex: 1; min-width: 0; }
+.profile-tab-card .height-units { position: absolute; right: 0; top: -20px; display: flex; gap: 2px; }
+.profile-tab-card .height-units button { min-height: 28px; padding: 2px 8px; font-size: .75rem; }
+.profile-tab-card .height-units [aria-pressed=true] { background: #e3eef0; border-color: #02456d50; }
+@media (min-width: 620px) {
+  .profile-tab-card .profile-basics-grid { grid-template-columns: 2fr 1fr 1.5fr; }
+  .profile-tab-card .height-measurement + label { align-self: end; }
+}
+.profile-workspace.profile-tab-workspace { padding-top: calc(var(--header, 64px) + 12px); padding-bottom: 16px; }
+.profile-workspace.profile-tab-workspace > header > a { display: inline-flex; gap: 6px; align-items: center; color: #02456d; font-size: .875rem; font-weight: 500; text-decoration: none; }
+.profile-tab-workspace > header > a:hover { opacity: .75; }
+.profile-tab-card { padding: clamp(16px, 3vw, 24px); }
+.profile-tabs { margin-bottom: 12px; }
+.profile-tab-card [role=tabpanel] > section + section { margin-top: 12px; }
+.profile-tab-card h2 { margin-bottom: 6px; }
+.profile-tab-footer { margin-top: 12px; padding-top: 12px; }
+.profile-tab-card .profile-basics-grid { margin-bottom: 12px; }
+.profile-tab-card .profile-setting {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 10px 14px; margin-bottom: 6px; background: #faf6ef;
+  border: 1px solid #02456d1a; border-radius: 12px; font-size: .875rem;
+}
+.profile-tab-card .profile-setting input { width: 16px; height: 16px; min-height: 16px; margin: 0; flex: none; accent-color: #02456d; }
+@media (min-width: 760px) {
+  .profile-tab-card .profile-export-actions { justify-content: space-between; flex-wrap: nowrap; }
+  .profile-tab-card .profile-export-actions button { white-space: nowrap; font-size: .79rem; padding-inline: 10px; }
+  .profile-tab-card .bmi-card { padding-block: 6px; }
+  .profile-tab-card .bmi-card p { margin-block: 2px; }
+}
+@media (min-width: 760px) and (max-height: 780px) {
+  .profile-tab-workspace > header { margin-bottom: 10px; }
+  .profile-tab-card { padding-block: 16px; }
+  .profile-tab-card .bmi-card { margin-block: 6px 0; }
+}

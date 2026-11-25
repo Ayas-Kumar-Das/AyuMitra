@@ -32,6 +32,20 @@ test('unavailable catalog keeps offline guides and never turns unknown medicines
  try{const service=createPatientMedicineSearch({catalog,guides});assert.equal((await service.search('Dolo'))[0].genericName,'Paracetamol');assert.equal(catalog.status,'unavailable');assert.equal(formulationDetails('Unknown tablet','Unknown ingredient (10mg)').prescriptionCategory,'unverified');assert.equal(formulationDetails('Paracetamol Infusion','Paracetamol (1000mg)').prescriptionCategory,'unverified');assert.match(formulationDetails('Fixture SR DT','Metformin (500mg)').strengthNote,/modified-release/);}finally{guides.close()}
 });
 
+test('patient guide search shares concurrent lookups and caches the assembled response', async () => {
+ let calls=0;
+ const catalog={status:'ready',async search(){calls++;return [{name:'Dolo 650 Tablet',salt_composition:'Paracetamol (650mg)'}];}};
+ const guides=createMedicineGuides({path:':memory:',env:{}});
+ try {
+  const service=createPatientMedicineSearch({catalog,guides});
+  const [first, concurrent]=await Promise.all([service.search('Dolo'),service.search('Dolo')]);
+  assert.ok(first.length);
+  assert.deepEqual(concurrent,first);
+  assert.deepEqual(await service.search('Dolo'),first);
+  assert.equal(calls,1);
+ } finally { guides.close(); }
+});
+
 test('catalog punctuation is normalized without SQL wildcard injection and cached calls stay bounded',async()=>{
  const calls=[];const catalog=createIndianMedicineCatalog({query:async(sql,args)=>{calls.push({sql,args});return []}});
  await catalog.search('brand%_');await catalog.search('brand%_');assert.equal(calls.length,1);assert.equal(calls[0].args[0],'%brand%');assert.match(calls[0].sql,/LIMIT 180/);assert.match(calls[0].sql,/public.indian_medicines/);

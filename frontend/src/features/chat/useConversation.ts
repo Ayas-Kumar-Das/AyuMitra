@@ -61,7 +61,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     }, Math.max(0, expires))
     return () => window.clearTimeout(trigger)
   }, [session, temporaryOnly])
-  async function start(module: Module, profileId: string, mode: Mode, keepCurrent = false) {
+  async function start(module: Module, profileId: string, mode: Mode, keepCurrent = false, discardHistory = false) {
     if (inFlight.current) return false
     inFlight.current = true
     const attempt = generation.current
@@ -70,6 +70,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     try {
       const created = await api.startSession({ module, profileId, mode })
       if (attempt !== generation.current) return false
+      if (discardHistory) { setHistory([]); setDraft('') }
       if (keepCurrent && session && !expired && session.module === module && session.profileId === profileId) {
         setHistory(items => [...items.filter(item => item.session.id !== session.id && Date.parse(item.session.expiresAt) > Date.now()), {session, turns, draft, createdAt}])
         setDraft('')
@@ -106,7 +107,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     return () => window.clearTimeout(timer)
   }, [history])
   // Send the current draft and consent choices, then update this session with the incoming reply.
-  async function send(text = draft, useSavedContext = false, externalConsent = false, language?: LocalReplyLanguage,attachments?:ChatAttachment[]) {
+  async function send(text = draft, useSavedContext = false, externalConsent = false, language?: LocalReplyLanguage,attachments?:ChatAttachment[], recoverVoice = false) {
     if (inFlight.current || !session || expired || restartRequired || !text.trim()) return false
     const content = text.trim()
     const key = JSON.stringify([session.id, content, language, externalConsent,attachments?.map(a=>a.id)])
@@ -124,9 +125,23 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     let interrupted = false
     let streamed = false
     try {
-      const reply = await api.sendMessage(session.id, content, useSavedContext, controller.signal, value => {
+      const requestReply = () => api.sendMessage(session.id, content, useSavedContext, controller.signal, value => {
         if (!controller.signal.aborted && attempt === generation.current) { streamed = true; setPartial(cleanReplyText(value)) }
       }, externalConsent, language, turnId,attachments)
+      let retries = 0
+      const reply: Reply = await (async () => {
+        for (;;) {
+          controller.signal.throwIfAborted()
+          try {
+            return await requestReply()
+          } catch (error) {
+            // Only replay a request when its turn ID can prevent duplicate delivery.
+            if (!recoverVoice || !turnId || retries >= 2 || !(error instanceof ApiError) ||
+                !['connection', 'stream_interrupted', 'provider_timeout', 'provider_overloaded'].includes(error.code)) throw error
+            await new Promise(resolve => window.setTimeout(resolve, 250 * 2 ** retries++))
+          }
+        }
+      })()
       if (controller.signal.aborted || attempt !== generation.current) return false
       retryTurn.current = null
       setTurns(history => [...history, { id: nextTurn.current++, text: content, streamed, reply: { ...reply, text: cleanReplyText(reply.text) } }])

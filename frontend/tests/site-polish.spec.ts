@@ -10,13 +10,13 @@ async function chatFixture(page:Page,preview=false){
 }
 test('custom hero tooltips, supplied artwork and favicon replace native titles',async({page},info)=>{
  await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');await expect(page.locator('.hero[data-phase="resting"]')).toBeVisible()
- await expect(page.locator('.switch-button-art img')).toHaveAttribute('src','/assets/ayumann-button.png')
+ await expect(page.locator('.switch-button-art img')).toHaveAttribute('src',/ayumann-button(?:-[\w-]+)?\.png$/)
  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href','/favicon.png')
  await page.getByRole('button',{name:'Open text chat',exact:true}).hover()
  await expect(page.getByRole('tooltip')).toHaveText('Chat with AyuTann')
  await expect(page.locator('[title]')).toHaveCount(0)
  await page.screenshot({path:info.outputPath('hero-desktop.png')})
- await page.goto('/ayumann');await expect(page.locator('.hero[data-phase="resting"]')).toBeVisible();await expect(page.locator('.switch-button-art img')).toHaveAttribute('src','/assets/ayutann-button.png')
+ await page.goto('/ayumann');await expect(page.locator('.hero[data-phase="resting"]')).toBeVisible();await expect(page.locator('.switch-button-art img')).toHaveAttribute('src',/ayutann-button(?:-[\w-]+)?\.png$/)
  await page.setViewportSize({width:375,height:812});await page.screenshot({path:info.outputPath('hero-phone.png')});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(375)
 })
 test('image and PDF attachments are removable and travel with only their selected turn',async({page},info)=>{

@@ -39,19 +39,22 @@ export function createPatientMedicineSearch({env=process.env,catalog=createIndia
     if(external)cache.saveGuide({...result,aliases:[row.name]});
     return result;
   }
-  return {
-    get catalogStatus(){return catalog.status;},
-    async search(text){
+  async function resolveSearch(text){
       const key=medicineSearchKey(text),known=store().allGuides().filter(g=>g.status==='reviewed-summary');
       const trailing=/[-–—]\s*$/.test(text)?known.flatMap(g=>g.aliases??[]).filter(alias=>medicineSearchKey(alias).startsWith(key)&&/[-–—][a-z]/i.test(alias)).sort((a,b)=>a.length-b.length)[0]:null;
       const generic=!trailing?known.find(g=>ingredientNames(g.genericName??g.name).length===1&&medicineSearchKey(g.genericName??g.name).startsWith(key)):null;
       const rows=await catalog.search(trailing??text);
-      const local=await store().search(trailing??text,{external:rows.length===0});
       const groups=groupCatalogRows(rows,generic?ingredientSetKey(generic.genericName??generic.name):undefined);
-      if(!groups.length)return [...new Map(local.map(g=>[ingredientSetKey(g.genericName??g.name),decorate(g,generic&&ingredientSetKey(g.genericName??g.name)===ingredientSetKey(generic.genericName??generic.name)?generic.genericName:g.name)])).values()].slice(0,6);
-      const extras=await catalog.matchingBrands?.(groups.map(group=>group.row.salt_composition))??[];
-      return Promise.all(groups.map(async group=>{
-        const guide=await fromCatalog(group.row,{external:medicineSearchKey(text)===medicineSearchKey(group.row.name)});
+      if(!groups.length){
+        const local=await store().search(trailing??text,{external:rows.length===0});
+        return [...new Map(local.map(g=>[ingredientSetKey(g.genericName??g.name),decorate(g,generic&&ingredientSetKey(g.genericName??g.name)===ingredientSetKey(generic.genericName??generic.name)?generic.genericName:g.name)])).values()].slice(0,6);
+      }
+      const [extras, groupGuides]=await Promise.all([
+        catalog.matchingBrands?.(groups.map(group=>group.row.salt_composition))??[],
+        Promise.all(groups.map(group=>fromCatalog(group.row,{external:medicineSearchKey(text)===medicineSearchKey(group.row.name)}))),
+      ]);
+      return groups.map((group,index)=>{
+        const guide=groupGuides[index];
         const matching=[...group.rows,...extras.filter(row=>ingredientSetKey(row.salt_composition)===group.key)];
         const ingredientTitle=generic&&ingredientSetKey(generic.genericName??generic.name)===group.key;
         const priority=['pand','pantocidd','pantopd','pansecd','pan','panpure','pantop','pantocid','dolo','calpol','pacimol','paracip','crocin','azee','azithral','cetzine','zyrtec'];
@@ -61,7 +64,30 @@ export function createPatientMedicineSearch({env=process.env,catalog=createIndia
         const brands=new Map();for(const row of examples){const family=medicineSearchKey(brandTitle(row.name));if(!brands.has(family))brands.set(family,brandExampleTitle(row.name));}
         return {...guide,...groupVariations(matching),id:'ingredients-'+group.key,name:ingredientTitle?(generic.genericName??generic.name):brandTitle(group.row.name),catalogName:group.row.name,searchTerm:ingredientTitle?(generic.genericName??generic.name):(trailing??text),
           brandExamples:[...brands.values()].slice(0,6),formulationUnconfirmed:true};
-      }));
+      });
+  }
+  // Cache completed guide responses and share concurrent requests for the same query.
+  const responses=new Map(), searching=new Map();
+  return {
+    get catalogStatus(){return catalog.status;},
+    async search(text){
+      const key=text.trim();
+      const cached=responses.get(key);
+      responses.delete(key);
+      if(cached&&cached.until>Date.now()){
+        responses.set(key,cached);
+        return cached.rows;
+      }
+      if(searching.has(key))return searching.get(key);
+      const pending=resolveSearch(text).then(rows=>{
+        if(rows.length&&catalog.status!=='unavailable'){
+          responses.set(key,{rows,until:Date.now()+60_000});
+          if(responses.size>128)responses.delete(responses.keys().next().value);
+        }
+        return rows;
+      }).finally(()=>searching.delete(key));
+      searching.set(key,pending);
+      return pending;
     },
     async medicationContext(text){
       const local=reportedMedicationContext(text);

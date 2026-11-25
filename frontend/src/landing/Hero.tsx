@@ -1,3 +1,6 @@
+import GlassSurface from '../components/GlassSurface.jsx'
+import tannButton from '../assets/ayutann-button.png'
+import mannButton from '../assets/ayumann-button.png'
 /** Displays the shared landing scene with content and artwork for the selected assistant. */
 
 import { useEffect, useId, useRef, useState } from 'react'
@@ -16,7 +19,7 @@ export type AvatarState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'reas
 const paths = { tann: '/', mann: '/ayumann' }
 
 function TalkActions({onChat,onVoice,position,module}:{onChat:()=>void;onVoice?:()=>void;position:string;module:Module}){
- return <div className={'talk-actions direct-talk-actions '+position} data-motion="actions"><CleanTooltip label={'Chat with '+(module==='tann'?'AyuTann':'AyuMann')}><AnimateIcon asChild animateOnHover animation="path"><button className="hero-button icon-action" aria-label="Open text chat" onClick={onChat}><MessageCircle size={21} animateOnHover animation="path"/></button></AnimateIcon></CleanTooltip><CleanTooltip label="Voice chat"><AnimateIcon asChild animateOnHover animation="path"><button className="hero-button icon-action" aria-label="Open voice chat" disabled={!onVoice} onClick={onVoice}><AudioLines size={21} animateOnHover animation="path"/></button></AnimateIcon></CleanTooltip></div>
+ return <div className={'talk-actions direct-talk-actions '+position} data-motion="actions"><CleanTooltip label={'Chat with '+(module==='tann'?'AyuTann':'AyuMann')}><GlassSurface width={44} height={44} borderRadius={22}><AnimateIcon asChild animateOnHover animation="path"><button className="hero-button icon-action" aria-label="Open text chat" onClick={onChat}><MessageCircle size={21} animateOnHover animation="path"/></button></AnimateIcon></GlassSurface></CleanTooltip><CleanTooltip label="Voice chat"><GlassSurface width={44} height={44} borderRadius={22}><AnimateIcon asChild animateOnHover animation="path"><button className="hero-button icon-action" aria-label="Open voice chat" disabled={!onVoice} onClick={onVoice}><AudioLines size={21} animateOnHover animation="path"/></button></AnimateIcon></GlassSurface></CleanTooltip></div>
 }
 
 function AvatarRenderer({ persona, state, canSwitch, onSwitch }: {
@@ -89,9 +92,9 @@ export function Hero({ greetingName, module, persona, enabled, paused, initialEn
   const controls = (
     <div className="hero-controls" inert={!canInteract}>
       <div className="other-action" data-motion="actions">
-        <Link className="hero-button relative inline-flex items-center justify-center gap-[.5rem] isolate no-underline text-[clamp(.9rem,_1.37vw,_1.16rem)] whitespace-nowrap" to={paths[opposite]} onPointerEnter={() => void prepareScene(opposite, persona)}>
-          <span className="switch-button-art"><img src={tann?'/assets/ayumann-button.png':'/assets/ayutann-button.png'} alt={tann?'AyuMann':'AyuTann'} draggable={false}/></span>
-        </Link>
+        <GlassSurface width={154} height={44} borderRadius={22}><Link className="hero-button relative inline-flex items-center justify-center gap-[.5rem] isolate no-underline text-[clamp(.9rem,_1.37vw,_1.16rem)] whitespace-nowrap" to={paths[opposite]} onPointerEnter={() => void prepareScene(opposite, persona)}>
+          <span className="switch-button-art"><img src={tann?mannButton:tannButton} alt={tann?'AyuMann':'AyuTann'} draggable={false}/></span>
+        </Link></GlassSurface>
       </div>
       <TalkActions module={scene.module} position="talk-position" onChat={() => onChat(scene.module)} onVoice={onVoice && (() => onVoice(scene.module))} />
     </div>

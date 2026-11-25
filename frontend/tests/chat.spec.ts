@@ -58,15 +58,16 @@ test('signup, onboarding, family selection, real session lifecycle and draft rec
 
   await page.getByRole('button', { name: 'Open text chat' }).click()
   await dialog.getByLabel('Chat profile').selectOption({ label: 'Anirudh Rao' })
-  await expect(dialog.getByRole('checkbox', { name: 'Temporary chat' })).toBeChecked()
+  await expect(dialog.getByRole('checkbox', { name: 'Temporary chat' })).not.toBeChecked()
+  await dialog.getByRole('checkbox', { name: 'Temporary chat' }).check()
   const started = page.waitForResponse(response => response.url().endsWith('/api/v1/sessions') && response.request().method() === 'POST')
   await dialog.getByRole('button', { name: 'Start chat' }).click()
   const startedPayload = await (await started).json()
   expect(startedPayload.mode).toBe('temporary')
-  await expect(dialog.getByText('Anirudh Rao · Temporary chat')).toBeVisible()
+  await expect(dialog).toHaveAccessibleName('AyuTann')
 
-  await dialog.getByRole('button', { name: 'Collapse chat history' }).click()
-  await expect(dialog.getByRole('complementary', { name: 'Chat history' })).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Toggle chat history' }).click()
+  await expect(dialog.getByRole('complementary', { name: 'Chat history' })).toHaveCSS('width','56px')
   await dialog.getByRole('button', { name: 'Toggle chat history' }).click()
   await expect(dialog.getByRole('complementary', { name: 'Chat history' })).toBeVisible()
 
@@ -87,7 +88,8 @@ test('signup, onboarding, family selection, real session lifecycle and draft rec
   await expect(dialog).toHaveAccessibleName('AyuTann')
 
   await dialog.getByLabel('Change chat profile').selectOption({ label: 'Kavya Rao (self)' })
-  await expect(dialog.getByText('Kavya Rao (self) · Temporary chat')).toBeVisible()
+  await expect(dialog.getByLabel('Change chat profile').locator('option:checked')).toHaveText('Kavya Rao (self)')
+  await expect(dialog.getByText('Temporary Chat', { exact: true })).toBeVisible()
   await expect(dialog.getByText('Safety guidance', { exact: true })).toHaveCount(0)
   await expect(draft).toHaveValue('')
 

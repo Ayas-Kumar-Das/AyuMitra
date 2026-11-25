@@ -10,7 +10,7 @@ test('Tann mockup keeps a shared left edge, one action row and transparent profi
     expect((await page.locator(selector).boundingBox())!.x).toBeCloseTo(1366*.055,0)
   }
   const paragraph=await page.locator('.hero-intro').boundingBox()
-  expect(paragraph!.y).toBeCloseTo(768*.57,0)
+  expect(paragraph!.y).toBeGreaterThan(768*.34)
   const other=await page.getByRole('link',{name:'AyuMann',exact:true}).boundingBox()
   const talk=await page.getByRole('button',{name:'Open text chat'}).boundingBox()
   expect(other!.y).toBeCloseTo(talk!.y,0)

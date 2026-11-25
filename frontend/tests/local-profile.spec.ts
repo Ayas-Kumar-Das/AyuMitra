@@ -15,25 +15,38 @@ async function signIn(page:Page,age='28'){
 }
 async function chat(page:Page){await page.goto('http://localhost:5177/');await page.getByRole('button',{name:'Open text chat',exact:true}).click()}
 test('adult onboarding enables health by default while saved history remains optional',async({page})=>{
- await fixture(page);await signIn(page);await page.getByRole('button',{name:'Penicillin allergy',exact:true}).click();
+ await fixture(page);await signIn(page);await page.getByRole('tab',{name:'Health Snapshot'}).click();await page.getByRole('button',{name:'Penicillin allergy',exact:true}).click();
+ await page.getByRole('tab',{name:'Privacy & Exports'}).click()
  await expect(page.getByLabel('Personalize AyuTann with my health profile')).toBeChecked()
- await page.getByLabel('Save chat history on this device').check();
+ await page.getByLabel('Save chat history on this device').check();await page.getByRole('button',{name:'Save changes',exact:true}).click()
  await chat(page);await page.getByPlaceholder('Write a message…').fill('Explain a general example.');await page.getByRole('button',{name:'Send message',exact:true}).click();await expect(page.getByText('A synthetic test response.',{exact:true}).first()).toBeVisible()
  const state=await page.evaluate(()=>({profile:JSON.parse(localStorage.getItem('ayu-local-profile-v1')!),chats:JSON.parse(localStorage.getItem('ayu-local-chats-v1')!)}));expect(state.profile.healthConsent).toBe(true);expect(state.profile.allergies).toEqual(['Penicillin allergy']);expect(state.chats[0].messages).toHaveLength(2)
+ const temporary=page.getByRole('checkbox',{name:'Temporary Chat',exact:true})
+ await expect(temporary).not.toBeChecked()
+ await temporary.click()
+ await expect(temporary).toBeChecked()
+ await expect(page.getByText('Temporary Chat is active',{exact:false})).toBeVisible()
+ const history=page.getByRole('complementary',{name:'Chat history'})
+ await expect(history.getByText('Temporary chat is on',{exact:false})).toBeVisible()
+ await expect(history.locator('.thread-row')).toHaveCount(0)
+ await page.getByPlaceholder('Write a message…').fill('A temporary test question.')
+ await page.getByRole('button',{name:'Send message',exact:true}).click()
+ await expect(page.getByText('A synthetic test response.',{exact:true}).first()).toBeVisible()
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('ayu-local-chats-v1')!))).toEqual(state.chats)
  await page.goto('http://localhost:5177/profile');await expect(page.getByText('Saved chats on this device',{exact:true})).toHaveCount(0)
- await page.getByLabel('Save chat history on this device').uncheck();await page.getByRole('button',{name:'Save changes',exact:true}).click();expect(await page.evaluate(()=>localStorage.getItem('ayu-local-chats-v1'))).toBeNull()
+ await page.getByRole('tab',{name:'Privacy & Exports'}).click();await page.getByLabel('Save chat history on this device').uncheck();await page.getByRole('button',{name:'Save changes',exact:true}).click();expect(await page.evaluate(()=>localStorage.getItem('ayu-local-chats-v1'))).toBeNull()
 })
 test('under-18 profiles cannot save clinical context or chat archives',async({page})=>{
- await fixture(page);await signIn(page,'16');await expect(page.getByText('No adult health snapshot is stored for minors.')).toBeVisible();await expect(page.getByLabel('Save chat history on this device')).toBeDisabled();
+ await fixture(page);await signIn(page,'16');await page.getByRole('tab',{name:'Health Snapshot'}).click();await expect(page.getByText('Enter an age of 18 or older',{exact:false})).toBeVisible();await page.getByRole('tab',{name:'Privacy & Exports'}).click();await page.getByRole('button',{name:'Save changes',exact:true}).click();await expect(page.getByLabel('Save chat history on this device')).toBeDisabled();
  await page.goto('http://localhost:5177/profile');await expect(page.getByRole('button',{name:'Add family member'})).toBeDisabled()
  const p=await page.evaluate(()=>JSON.parse(localStorage.getItem('ayu-local-profile-v1')!));expect(p.healthConsent).toBe(false);expect(p.familyMembers).toEqual([])
 })
 test('delete data clears device profile and archives',async({page})=>{
- await fixture(page);await signIn(page);await page.goto('http://localhost:5177/profile')
+ await fixture(page);await signIn(page);await page.getByRole('button',{name:'Save changes',exact:true}).click();await page.getByRole('tab',{name:'Privacy & Exports'}).click()
  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Clear local profile',exact:true}).click();expect(await page.evaluate(()=>localStorage.getItem('ayu-local-profile-v1'))).toBeNull()
 })
 test('profile edits preserve manual appearance and archives retain their 20-message bound',async({page})=>{
- await fixture(page);await signIn(page);await page.evaluate(()=>sessionStorage.setItem('ayu-appearance','masculine'));await page.goto('http://localhost:5177/profile');await page.getByRole('button',{name:'Save changes',exact:true}).click();expect(await page.evaluate(()=>sessionStorage.getItem('ayu-appearance'))).toBe('masculine')
+ await fixture(page);await signIn(page);await page.getByRole('button',{name:'Save changes',exact:true}).click();await page.evaluate(()=>sessionStorage.setItem('ayu-appearance','masculine'));await page.goto('http://localhost:5177/profile');await page.getByRole('button',{name:'Save changes',exact:true}).click();expect(await page.evaluate(()=>sessionStorage.getItem('ayu-appearance'))).toBe('masculine')
  const result=await page.evaluate(async()=>{const path='/src/features/profile/local-profile-store.ts';const store=await import(/* @vite-ignore */ path);const p={...store.newLocalProfile(),age:25,historyConsent:true};store.saveLocalThread(p,{id:'bounded',module:'mann',updatedAt:Date.now(),messages:Array.from({length:30},(_,i)=>({role:i%2?'assistant':'user',text:String(i)}))});return store.readLocalChats().find((r:{id:string})=>r.id==='bounded')});expect(result.messages).toHaveLength(20);expect(result.messages[0].text).toBe('10')
 })
 test('hosted adult context excludes identifying fields and isolates Mann clinical data',async({page})=>{
@@ -47,10 +60,10 @@ test('hosted adult context excludes identifying fields and isolates Mann clinica
 
 
 test('health consent can be withdrawn and sign-out preserves the saved profile',async({page})=>{
- await fixture(page);await signIn(page);await page.getByRole('button',{name:'Asthma',exact:true}).click();
- await page.goto('http://localhost:5177/profile');await page.getByLabel('Personalize AyuTann with my health profile').uncheck();await page.getByRole('button',{name:'Save changes',exact:true}).click()
+ await fixture(page);await signIn(page);await page.getByRole('tab',{name:'Health Snapshot'}).click();await page.getByRole('button',{name:'Asthma',exact:true}).click();
+ await page.getByRole('button',{name:'Save changes',exact:true}).click();await page.goto('http://localhost:5177/profile');await page.getByRole('tab',{name:'Privacy & Exports'}).click();await page.getByLabel('Personalize AyuTann with my health profile').uncheck();await page.getByRole('button',{name:'Save changes',exact:true}).click()
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('ayu-local-profile-v1')!));expect(saved.healthConsent).toBe(false);expect(saved.conditions).toEqual(['Asthma'])
  await page.getByRole('button',{name:'Sign out',exact:true}).click();await expect(page.getByLabel('Name',{exact:true})).toBeVisible();await page.reload();await expect(page.getByLabel('Name',{exact:true})).toBeVisible()
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('ayu-local-profile-v1')!).conditions)).toEqual(['Asthma'])
- await page.getByLabel('Name',{exact:true}).fill('New local test');await page.getByLabel('Age',{exact:true}).fill('28');await expect(page.getByLabel('Personalize AyuTann with my health profile')).toBeChecked()
+ await page.getByLabel('Name',{exact:true}).fill('New local test');await page.getByLabel('Age',{exact:true}).fill('28');await page.getByRole('tab',{name:'Privacy & Exports'}).click();await expect(page.getByLabel('Personalize AyuTann with my health profile')).toBeChecked()
 })

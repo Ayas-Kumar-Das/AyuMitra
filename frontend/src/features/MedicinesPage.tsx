@@ -6,29 +6,33 @@ import {Link} from 'react-router-dom'
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react'
 import {errorText,publicApi,type Medicine} from '../services/api'
 import {usePopoverDismiss} from '../hooks/usePopoverDismiss'
-import {MedicineGuideCards} from './MedicineGuideCards'
-import {MedicineExplore} from './MedicineExplore'
+import {MedicineGuideCards,compactStrengths} from './MedicineGuideCards'
+import {MedicineExplore,commonMedicineSuggestions} from './MedicineExplore'
 
 export default function MedicinesPage({back}:{back:string}){
  const [input,setInput]=useState(''),[query,setQuery]=useState(''),[attempt,setAttempt]=useState(0)
+ const [resolvedQuery,setResolvedQuery]=useState('')
  const [results,setResults]=useState<Medicine[]>([]),[guide,setGuide]=useState<Medicine|null>(null)
  const [state,setState]=useState<'idle'|'loading'|'error'|'ready'>('idle'),[error,setError]=useState('')
  const [suggestions,setSuggestions]=useState(false)
  const searchArea=useRef<HTMLDivElement>(null),intent=useRef<string|null>(null)
  const reduced=useReducedMotion()
  usePopoverDismiss(suggestions,searchArea,()=>setSuggestions(false))
- useEffect(()=>{const timer=setTimeout(()=>setQuery(input.trim()),200);return()=>clearTimeout(timer)},[input])
+ useEffect(()=>{const timer=setTimeout(()=>setQuery(input.trim()),120);return()=>clearTimeout(timer)},[input])
  useEffect(()=>{
   if(!query){setResults([]);setState('idle');return}
   const controller=new AbortController();setState('loading');setError('')
-  publicApi.medicines(query,controller.signal).then(({results:matches})=>{if(controller.signal.aborted)return;setResults(matches);if(intent.current===query){setGuide(matches[0]??null);intent.current=null}setState('ready')}).catch(failure=>{if(!controller.signal.aborted){setState('error');setError(errorText(failure))}})
+  publicApi.medicines(query,controller.signal).then(({results:matches})=>{if(controller.signal.aborted)return;setResults(matches);setResolvedQuery(query);if(intent.current===query){setGuide(matches[0]??null);intent.current=null}setState('ready')}).catch(failure=>{if(!controller.signal.aborted){setState('error');setError(errorText(failure))}})
   return()=>controller.abort()
  },[query,attempt])
  const choose=(name:string)=>{intent.current=name;setInput(name);setQuery(name);setSuggestions(false);if(query===name)setAttempt(value=>value+1)}
  const select=(medicine:Medicine)=>{setGuide(medicine);choose(medicine.searchTerm??medicine.catalogName??medicine.name)}
- const submit=(event:FormEvent)=>{event.preventDefault();setSuggestions(false);if(results.length&&query===input.trim())select(results[0]);else choose(input.trim())}
+ const submit=(event:FormEvent)=>{event.preventDefault();setSuggestions(false);if(results.length&&resolvedQuery===input.trim())select(results[0]);else choose(input.trim())}
  const clear=()=>{intent.current=null;setInput('');setQuery('');setGuide(null);setSuggestions(false);setError('')}
- const dropdown=suggestions&&!!input.trim()&&state==='ready'&&results.length>0
+ const matches=resolvedQuery===input.trim()?results:[]
+ const instant=query===input.trim()&&input.trim()&&!matches.length&&!(state==='ready'&&resolvedQuery===query)
+   ? commonMedicineSuggestions(query):[]
+ const dropdown=suggestions&&state!=='error'&&Boolean(matches.length||instant.length)
  return <main className="utility medicines-page medicine-guide-page" data-reading={Boolean(guide)} id="main" tabIndex={-1}>
   <Link to={back} className="back-link"><ArrowLeft size={16}/> Back</Link>
   <header className="utility-heading"><h1>Medicines</h1><p>Understand your medicine and what to watch for.</p></header>
@@ -38,14 +42,14 @@ export default function MedicinesPage({back}:{back:string}){
     <input id="medicine-query" type="search" placeholder="Search a brand or generic name" value={input} maxLength={100} aria-controls={dropdown?'medicine-suggestions':undefined} onClick={()=>{if(input.trim())setSuggestions(true)}} onFocus={()=>{if(input.trim())setSuggestions(true)}} onChange={event=>{intent.current=null;setInput(event.target.value);setSuggestions(true)}}/>
     {!!input&&<button type="button" className="icon-button" aria-label="Clear search" onClick={clear}><X size={18}/></button>}
    </form>
-   <AnimatePresence>{dropdown&&<motion.div key="suggestions" id="medicine-suggestions" className="medicine-suggestions" aria-label="Medicine suggestions" initial={reduced?false:{opacity:0,y:-5}} animate={{opacity:1,y:0}} exit={{opacity:0,y:reduced?0:-4}} transition={reduced?{duration:0}:{type:'spring',stiffness:420,damping:32}}>{results.slice(0,6).map(medicine=><button type="button" key={medicine.id} onClick={()=>select(medicine)}><span>{medicine.name}</span><small>{medicine.compositionSubtitle??medicine.catalogComposition??medicine.genericName}</small>{!!medicine.brandExamples?.length&&<small className="suggestion-brands">{medicine.brandExamples.join(' · ')}</small>}</button>)}</motion.div>}</AnimatePresence>
+   <AnimatePresence>{dropdown&&<motion.div key="suggestions" id="medicine-suggestions" className="medicine-suggestions" aria-label="Medicine suggestions" initial={reduced?false:{opacity:0,y:-5}} animate={{opacity:1,y:0}} exit={{opacity:0,y:reduced?0:-4}} transition={reduced?{duration:0}:{type:'spring',stiffness:420,damping:32}}>{instant.map(name=><button type="button" key={name} onClick={()=>choose(name)}><span>{name}</span></button>)}{matches.slice(0,6).map(medicine=><button type="button" key={medicine.id} onClick={()=>select(medicine)}><span>{medicine.name}</span><small>{medicine.compositionSubtitle??medicine.catalogComposition??medicine.genericName}</small>{!!medicine.brandExamples?.length&&<small className="suggestion-brands">{medicine.brandExamples.join(' · ')}</small>}</button>)}</motion.div>}</AnimatePresence>
   </div>
   <section className="medicine-guide-results" aria-label="Medicine search results" aria-busy={state==='loading'} inert={dropdown} data-obscured={dropdown}>
    {state==='loading'&&<p className="medicine-query-status" role="status">Finding your medicine guide…</p>}
    {state==='error'&&<div className="medicine-query-status"><p role="alert" className="error">{error}</p><button className="secondary" onClick={()=>setAttempt(value=>value+1)}>Retry</button></div>}
    {state==='ready'&&!results.length&&<p role="status" className="medicine-query-status">No matches for “{query}”. Try the exact name on the pack.</p>}
    <AnimatePresence mode="wait" initial={false}><motion.div className="medicine-view" key={guide?'guide-'+guide.id:'explore'} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} exit={{opacity:0,y:reduced?0:-4}} transition={{duration:reduced?0:.16,ease:'easeOut'}}>
-    {guide?<><div className="medicine-guide-title"><h2>{guide.name}</h2><p>{guide.compositionSubtitle??guide.catalogComposition??guide.genericName}</p>{!!guide.brandExamples?.length&&<div className="medicine-brand-strip" aria-label="Matching Indian brand names"><span>Common Indian brand names</span><ul>{guide.brandExamples.map(name=><li key={name}>{name}</li>)}</ul></div>}{guide.status!=='reviewed-summary'&&<p>{guide.status==='guide-unavailable'?'Uses not confirmed.':guide.status==='ingredient-references'?'Ingredient information; full combination not confirmed.':guide.status==='source-grounded-summary'?'Simplified label; review pending.':'Label excerpt; review pending.'}</p>}</div><MedicineGuideCards medicine={guide}/></>:<MedicineExplore onChoose={choose}/>}
+    {guide?<><div className="medicine-guide-title"><h2>{guide.name}</h2><p>{compactStrengths(guide.compositionSubtitle??guide.catalogComposition??guide.genericName)}</p>{!!guide.brandExamples?.length&&<div className="medicine-brand-strip" aria-label="Matching Indian brand names"><span>Common Indian brand names</span><ul>{guide.brandExamples.map(name=><li key={name}>{name}</li>)}</ul></div>}{guide.status!=='reviewed-summary'&&<p>{guide.status==='guide-unavailable'?'Uses not confirmed.':guide.status==='ingredient-references'?'Ingredient information; full combination not confirmed.':guide.status==='source-grounded-summary'?'Simplified label; review pending.':'Label excerpt; review pending.'}</p>}</div><MedicineGuideCards medicine={guide}/></>:<MedicineExplore onChoose={choose}/>}
    </motion.div></AnimatePresence>
   </section>
  </main>

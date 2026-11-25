@@ -162,9 +162,28 @@ export function createAyuClient(getToken: GetToken, sessionExpired: () => void) 
 }
 export type AyuClient = ReturnType<typeof createAyuClient>
 
+type MedicineSearchResponse = { results: Medicine[]; source?: string }
+const medicineResponses = new Map<string, { until: number; response: MedicineSearchResponse }>()
+async function searchMedicines(q: string, signal: AbortSignal) {
+  signal.throwIfAborted()
+  const text = q.trim()
+  const cached = medicineResponses.get(text)
+  medicineResponses.delete(text)
+  if (cached && cached.until > Date.now()) {
+    medicineResponses.set(text, cached)
+    return cached.response
+  }
+  const response = await request<MedicineSearchResponse>('/api/medicines/search?' + new URLSearchParams({ q: text }), { signal })
+  signal.throwIfAborted()
+  if (response.results.length) {
+    medicineResponses.set(text, { until: Date.now() + 60_000, response })
+    if (medicineResponses.size > 64) medicineResponses.delete(medicineResponses.keys().next().value!)
+  }
+  return response
+}
+
 export const publicApi = {
-  medicines: (q: string, signal: AbortSignal) =>
-    request<{ results: Medicine[]; source?: string }>('/api/medicines/search?' + new URLSearchParams({ q }), { signal }),
+  medicines: searchMedicines,
   emergency: (language: Language = 'en', signal?: AbortSignal) =>
     request<{ text: string }>('/api/v1/emergency-guidance?' + new URLSearchParams({ language }), { signal }),
 }

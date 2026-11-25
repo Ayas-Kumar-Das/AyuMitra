@@ -104,3 +104,26 @@ test('helpers map languages, select voice hints, strip references and settle can
  expect(result).toMatchObject({selected:{lang:'hi-IN',voice:'Synthetic Madhur',text:'Hello'},result:'cancelled',languages:['en-IN','en-IN','hi-IN','or-IN'],webkit:true,unsupported:false})
  expect(result.error).toContain('could not play')
 })
+test('voice ignores silence and reconnects interrupted streams with the same turn ID',async({page})=>{
+ await speechMock(page)
+ const turnIds:string[]=[]
+ await page.route('**/api/preview/ayu/sessions/*/messages',async route=>{
+  turnIds.push(route.request().postDataJSON().turnId)
+  await route.fulfill({contentType:'application/x-ndjson',body:turnIds.length<3
+   ? '{"delta":"Interrupted"}\n'
+   : '{"reply":{"text":"Recovered reply.","status":"complete","language":"en"}}\n'})
+ })
+ await openChat(page,'mann')
+ await page.getByRole('button',{name:'Voice chat',exact:true}).click()
+ await expect.poll(()=>page.evaluate(()=>(window as any).__speech.started)).toBe(1)
+ await page.evaluate(()=>(window as any).__speech.instances.at(-1).emit('   '))
+ await expect.poll(()=>page.evaluate(()=>(window as any).__speech.started)).toBe(2)
+ await page.evaluate(()=>(window as any).__speech.instances.at(-1).fail('network'))
+ await expect.poll(()=>page.evaluate(()=>(window as any).__speech.started)).toBe(3)
+ expect(turnIds).toEqual([])
+ await page.evaluate(()=>(window as any).__speech.instances.at(-1).emit('Reconnect this spoken turn'))
+ await expect(page.getByRole('status').filter({hasText:'Speaking…'})).toBeVisible()
+ expect(turnIds).toHaveLength(3)
+ expect(turnIds[0]).toBeTruthy()
+ expect(new Set(turnIds).size).toBe(1)
+})

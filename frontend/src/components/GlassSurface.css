@@ -1,0 +1,144 @@
+.glass-surface {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: background-color 200ms ease-out, scale 200ms ease-out;
+}
+
+.glass-surface__filter {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  z-index: -1;
+}
+
+.glass-surface__content {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+  border-radius: inherit;
+  position: relative;
+  z-index: 1;
+}
+
+.glass-surface {
+  --glass-clear: rgb(255 255 255 / calc(var(--glass-frost, 0.14) + 0.08));
+  --glass-depth: inset 0 1.5px 1px rgb(255 255 255 / 0.95),
+    inset 0 -1.5px 2px rgb(2 69 109 / 0.10),
+    0 8px 24px -4px rgb(2 69 109 / 0.08);
+  background: var(--glass-clear);
+  box-shadow: var(--glass-depth);
+}
+
+/* Paint the rim independently so the glass does not shrink its hit targets. */
+.glass-surface::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(255 255 255 / 0.85);
+  border-radius: inherit;
+  filter: brightness(var(--glass-brightness, 1.08));
+  pointer-events: none;
+}
+
+.glass-surface--svg {
+  backdrop-filter: var(--filter-id, url(#glass-filter)) saturate(var(--glass-saturation));
+}
+
+.glass-surface--fallback {
+  -webkit-backdrop-filter: blur(8px) saturate(var(--glass-saturation));
+  backdrop-filter: blur(8px) saturate(var(--glass-saturation));
+}
+
+.glass-surface__canvas,
+.glass-surface__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.glass-surface__frame {
+  background: var(--glass-clear);
+}
+
+@media (hover: hover) {
+  .glass-surface:has(:is(button:enabled, a):hover):not(.nav-glass) {
+    background: rgb(255 255 255 / 0.38);
+    scale: 1.02;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-surface { transition: none; }
+  .glass-surface:has(:is(button:enabled, a):hover):not(.nav-glass) { scale: 1; }
+}
+
+.glass-surface__sheen,
+.glass-surface__rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.glass-surface__sheen {
+  filter: brightness(var(--glass-brightness, 1.08));
+  background: linear-gradient(
+    135deg,
+    light-dark(hsl(0 0% 100% / 0.42), hsl(0 0% 100% / 0.14)) 0%,
+    transparent 42%,
+    transparent 64%,
+    light-dark(hsl(0 0% 100% / 0.18), hsl(0 0% 100% / 0.05)) 100%
+  );
+}
+
+.glass-surface__rim {
+  padding: 3px;
+  background: linear-gradient(
+    150deg,
+    light-dark(hsl(0 0% 100% / 0.7), hsl(0 0% 100% / 0.34)),
+    light-dark(hsl(0 0% 100% / 0.1), hsl(0 0% 100% / 0.03)) 45%,
+    light-dark(hsl(0 0% 100% / 0.08), hsl(0 0% 100% / 0.02)) 60%,
+    light-dark(hsl(0 0% 100% / 0.42), hsl(0 0% 100% / 0.18))
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+.glass-surface__line,
+.glass-surface__glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
+.glass-surface__line {
+  background: rgb(255 255 255 / 0.85);
+}
+
+.glass-surface__glow {
+  background: rgb(2 69 109 / 0.08);
+}
+
+.glass-surface:focus-visible {
+  outline: 2px solid light-dark(#007aff, #0a84ff);
+  outline-offset: 2px;
+}

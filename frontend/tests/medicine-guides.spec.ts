@@ -109,3 +109,24 @@ test('long ingredient dropdown stays bounded with a thin scrollbar and an inset 
   await page.keyboard.press('Escape');await expect(dropdown).toHaveCount(0)
  }
 })
+test('curated suggestions appear before the API and repeat lookups use the frontend cache',async({page})=>{
+ const guide={...householdGuides.find((row:{aliases:string[]})=>row.aliases.includes('Dolo 650'))!,name:'Dolo 650',genericName:'Paracetamol'}
+ let requests=0, release:()=>void=()=>{}
+ const delayed=new Promise<void>(resolve=>{release=resolve})
+ await page.route('**/api/medicines/search?*',async route=>{
+  requests++
+  await delayed
+  await route.fulfill({json:{results:[guide]}})
+ })
+ await page.goto('/medicines')
+ const input=page.getByRole('searchbox')
+ await input.fill('Dolo')
+ const suggestion=page.getByLabel('Medicine suggestions').getByRole('button',{name:'Dolo 650'})
+ try { await expect(suggestion).toBeVisible();await expect.poll(()=>requests).toBe(1) }
+ finally { release() }
+ await expect(suggestion.getByText('Paracetamol',{exact:true})).toBeVisible()
+ await page.getByRole('button',{name:'Clear search'}).click()
+ await input.fill('Dolo')
+ await expect(suggestion.getByText('Paracetamol',{exact:true})).toBeVisible()
+ expect(requests).toBe(1)
+})

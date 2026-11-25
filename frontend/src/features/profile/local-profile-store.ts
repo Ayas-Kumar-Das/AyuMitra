@@ -19,7 +19,7 @@ export interface LocalProfile extends HealthMeasurements {familyMembers:FamilyMe
  ongoingMedications:string[];conditions:string[];surgeries:string[];allergies:string[];
  healthConsent:boolean;historyConsent:boolean;onboarded:boolean
 }
-export interface LocalThread {id:string;module:Module;updatedAt:number;messages:{role:'user'|'assistant';text:string;citationIds?:string[]}[]}
+export interface LocalThread {id:string;title?:string;module:Module;updatedAt:number;messages:{role:'user'|'assistant';text:string;citationIds?:string[]}[]}
 const profileKey='ayu-local-profile-v1',historyKey='ayu-local-chats-v1'
 export const adult=(profile:LocalProfile|null)=>profile?.age!==null&&profile?.age!==undefined&&profile.age>=18
 const cleanTags=(value:unknown)=>Array.isArray(value)?value.filter(x=>typeof x==='string').map(x=>x.trim().slice(0,80)).filter(Boolean).slice(0,10):[]
@@ -52,8 +52,8 @@ export function readLocalProfile():LocalProfile|null {
 }
 export function saveLocalProfile(p:LocalProfile){const safe=sanitizeProfile(p);localStorage.setItem(profileKey,JSON.stringify(safe));if(!safe.historyConsent)clearLocalChats();return safe}
 export function readLocalChats():LocalThread[]{try{const rows=JSON.parse(localStorage.getItem(historyKey)||'[]');return Array.isArray(rows)?rows.filter(r=>typeof r.id==='string'&&['tann','mann'].includes(r.module)&&Array.isArray(r.messages)).slice(-40).map(r=>({...r,messages:r.messages.slice(-20)})):[]}catch{return []}}
-export function saveLocalThread(profile:LocalProfile|null,thread:LocalThread){if(!adult(profile)||!profile?.historyConsent)return;const rows=readLocalChats().filter(r=>r.id!==thread.id);localStorage.setItem(historyKey,JSON.stringify([...rows,{...thread,messages:thread.messages.slice(-20).map(m=>({role:m.role,text:m.text.slice(0,8000),...(m.citationIds?{citationIds:m.citationIds}: {})}))}].slice(-40)))}
-export function clearLocalChats(){localStorage.removeItem(historyKey)}
+export function saveLocalThread(profile:LocalProfile|null,thread:LocalThread){if(!adult(profile)||!profile?.historyConsent)return;const chats=readLocalChats();const title=chats.find(r=>r.id===thread.id)?.title;const rows=chats.filter(r=>r.id!==thread.id);localStorage.setItem(historyKey,JSON.stringify([...rows,{title,...thread,messages:thread.messages.slice(-20).map(m=>({role:m.role,text:m.text.slice(0,8000),...(m.citationIds?{citationIds:m.citationIds}: {})}))}].slice(-40)))}
+export function clearLocalChats(){localStorage.removeItem(historyKey);localStorage.removeItem(threadTitlesKey)}
 export function deleteLocalAccount(){for(const key of Object.keys(localStorage))if(key.startsWith('ayu-'))localStorage.removeItem(key);for(const key of Object.keys(sessionStorage))if(key.startsWith('ayu-'))sessionStorage.removeItem(key)}
 export function newLocalProfile(name='Test User',email='test@example.invalid',age:number|null=null):LocalProfile{return {...emptyMeasurements,familyMembers:[],tannSummaries:[],version:1,id:crypto.randomUUID(),name,email,age,gender:'Prefer not to say',language:'en',ongoingMedications:[],conditions:[],surgeries:[],allergies:[],healthConsent:age!==null&&age>=18,historyConsent:false,onboarded:false}}
 
@@ -68,4 +68,23 @@ export function clinicalPayload(p:LocalProfile|FamilyMemberProfile){
  const result=calculateBmi(p.heightUnit,p.heightCm,p.heightFt,p.heightIn,p.weightKg)
  const cm=p.heightUnit==='cm'?p.heightCm:p.heightFt!==null&&p.heightIn!==null?(p.heightFt*12+p.heightIn)*2.54:null
  return {age:p.age,gender:p.gender,heightCm:cm!==null&&cm>=30&&cm<=300?cm:null,weightKg:p.weightKg,bmi:result?.bmi??null,bmiCategory:result?.category??null,ongoingMedications:p.ongoingMedications,conditions:p.conditions,surgeries:p.surgeries,allergies:p.allergies,additionalNotes:p.additionalNotes}
+}
+
+const threadTitlesKey='ayu-local-chat-titles-v1'
+/** Reads explicitly chosen titles independently of transcript retention. */
+export function readLocalThreadTitles():Record<string,string>{
+ try {
+  const titles:unknown=JSON.parse(localStorage.getItem(threadTitlesKey)??'{}')
+  if(!titles||typeof titles!=='object'||Array.isArray(titles))return {}
+  return Object.fromEntries(Object.entries(titles).filter(([,title])=>typeof title==='string'))
+ } catch {return {}}
+}
+/** Persists only an explicit title and updates a matching browser archive. */
+export function renameLocalThread(id:string,title:string){
+ const clean=title.trim().slice(0,80)
+ if(!clean)return
+ const titles=Object.entries(readLocalThreadTitles()).filter(([key])=>key!==id)
+ localStorage.setItem(threadTitlesKey,JSON.stringify(Object.fromEntries([...titles,[id,clean]].slice(-80))))
+ const threads=readLocalChats()
+ if(threads.some(thread=>thread.id===id))localStorage.setItem(historyKey,JSON.stringify(threads.map(thread=>thread.id===id?{...thread,title:clean}:thread)))
 }

@@ -5,6 +5,13 @@ import {ChevronDown} from 'lucide-react'
 import {safeWebUrl} from '../services/safe-web-url'
 import type {Medicine} from '../services/api'
 
+/** Keep long catalog strength lists readable without hiding ordinary prose. */
+export function compactStrengths(value?:string){
+ if(!value)return value
+ const items=value.split(/\s*[·|]\s*|,\s*(?=\d)|\s+\/\s+(?=\d)/u)
+ if(items.length<=4)return value
+ return items.slice(0,4).join(' · ')+' + '+(items.length-4)+' more strengths'
+}
 function GuideCard({title,items,list,compact,open,onToggle,reference,registry,prescription,strength}:{title:string;items:string[];list?:boolean;compact:boolean;open:boolean;onToggle:()=>void;reference?:string;registry?:string;prescription?:Medicine['prescriptionCategory'];strength?:string}){
  const referenceUrl=safeWebUrl(reference),registryUrl=safeWebUrl(registry)
  return <article className="medicine-guide-card" data-open={!compact||open}>
@@ -26,7 +33,7 @@ export function MedicineGuideCards({medicine}:{medicine:Medicine}){
  useEffect(()=>{const media=matchMedia('(max-width: 767px), (max-height: 699px)');const update=()=>setCompact(media.matches);media.addEventListener('change',update);return()=>media.removeEventListener('change',update)},[])
  useEffect(()=>setOpen(0),[medicine.id,medicine.name])
  const cards=[
-  {title:'What it is used for',items:[medicine.uses],strength:medicine.strengthNote,prescription:medicine.prescriptionCategory},
+  {title:'What it is used for',items:[medicine.uses],strength:compactStrengths(medicine.strengthNote),prescription:medicine.prescriptionCategory},
   {title:'Possible side effects',items:medicine.sideEffects,list:true},
   {title:'Things to keep in mind',items:[medicine.precautions]},
   {title:'When to get urgent help',items:medicine.urgentSigns??['For severe symptoms, seek urgent medical advice.'],list:true,reference:medicine.sourceUrl,registry:medicine.drugRegistryUrl},

@@ -13,22 +13,25 @@ export function BrowserConversationVoice({persona,language='en',consent,turn,pen
   // restarting the microphone after an interruption, module change or unmount.
   const controller=useRef(createBrowserDictation()),alive=useRef(false),epoch=useRef(0),last=useRef(turn?.id),mutedRef=useRef(false)
   const latest=useRef({onTranscript,language,consent});latest.current={onTranscript,language,consent}
-  const cancel=()=>{epoch.current++;controller.current.dispose();stopBrowserTts()}
-  function listen(){
+  const reconnectTimer=useRef<number|undefined>(undefined)
+  const cancel=()=>{window.clearTimeout(reconnectTimer.current);epoch.current++;controller.current.dispose();stopBrowserTts()}
+  function listen(retries = 0, retryNotice = ''){
     cancel();if(!alive.current||mutedRef.current||!latest.current.consent)return
     const version=epoch.current;let final='',failed=false
-    setError('');setPhase('Listening')
-    controller.current.start({lang:latest.current.language,onFinal:text=>{final=[final,text].filter(Boolean).join(' ')},onError:message=>{failed=true;if(alive.current&&version===epoch.current){setError(message);setPhase('Ready')}},onEnd:()=>{
+    setError(retryNotice);setPhase('Listening')
+    const reconnect=()=>{reconnectTimer.current=window.setTimeout(()=>{if(version===epoch.current)listen(retries+1,retryNotice)},250*2**retries)}
+    controller.current.start({lang:latest.current.language,onFinal:text=>{final=[final,text].filter(Boolean).join(' ')},onError:(message,code)=>{failed=true;if(alive.current&&version===epoch.current){if((code==='no-speech'||code==='network')&&retries<2)reconnect();else{setError(message);setPhase('Ready')}}},onEnd:()=>{
       if(!alive.current||version!==epoch.current||mutedRef.current||failed)return
-      if(!final.trim()){setPhase('Ready');return}
+      if(!final.trim()){if(retries<2)reconnect();else setPhase('Ready');return}
       if(final.length>2000){setError('Try a shorter spoken message.');setPhase('Ready');return}
-      setPhase('Thinking')
-      void latest.current.onTranscript?.(final).then(sent=>{if(!sent&&alive.current&&version===epoch.current){setPhase('Ready');setError('The message could not be sent. Please try again.')}}).catch(()=>{if(alive.current&&version===epoch.current){setPhase('Ready');setError('The message could not be sent. Please try again.')}})
+      setError('');setPhase('Thinking')
+      const resumeAfterFailure=()=>{if(alive.current&&version===epoch.current)listen(0,'The message could not be sent. Speak again or retry your draft.')}
+      void latest.current.onTranscript?.(final).then(sent=>{if(!sent)resumeAfterFailure()}).catch(resumeAfterFailure)
     }})
   }
   useEffect(()=>{alive.current=true;listen();return()=>{alive.current=false;cancel()}},[])
   useEffect(()=>{if(!consent){cancel();setPhase('Ready')}},[consent])
-  useEffect(()=>{if(pending){controller.current.dispose();stopBrowserTts();setPhase('Thinking');setError('')}},[pending])
+  useEffect(()=>{if(pending){window.clearTimeout(reconnectTimer.current);controller.current.dispose();stopBrowserTts();setPhase('Thinking');setError('')}},[pending])
   useEffect(()=>{
     if(!turn||turn.id===last.current)return;last.current=turn.id;cancel()
     if(mutedRef.current||!consent){setPhase('Ready');return}
@@ -47,7 +50,8 @@ export function BrowserConversationVoice({persona,language='en',consent,turn,pen
   const content=<div className="voice-stage" aria-label="Voice conversation"><Suspense fallback={<div className="voice-bars-orb"/>}><VoiceOrb state={state} volume={phase==='Speaking'?.45:phase==='Listening'?.2:0}/></Suspense><p role="status" className="voice-stage-caption">{error||(phase==='Thinking'?'Thinking…':phase==='Speaking'?'Speaking…':phase==='Listening'?'Listening…':muted?'Microphone paused':phase)}</p></div>
   return <>{stage?createPortal(content,stage):content}<section className="voice-call-controls" aria-label="Voice controls">
     <button type="button" className="icon-button speech-round" disabled={pending||!consent} aria-label={phase==='Speaking'?'Pause playback':phase==='Paused'?'Resume playback':phase==='Listening'?'Mute microphone':'Start recording'} onClick={pause}>{phase==='Speaking'?<Pause size={19}/>:phase==='Paused'?<Play size={19}/>:<Mic size={19}/>}</button>
-    {(phase==='Speaking'||phase==='Paused')&&<button type="button" className="icon-button speech-round" aria-label="Interrupt reply and listen" onClick={listen}><Mic size={19}/></button>}
+    {(phase==='Speaking'||phase==='Paused')&&<button type="button" className="icon-button speech-round" aria-label="Interrupt reply and listen" onClick={()=>listen()}><Mic size={19}/></button>}
+    {error&&consent&&!pending&&<button type="button" className="secondary" onClick={()=>listen()}>Retry microphone</button>}
     <button type="button" className="icon-button speech-round" aria-label="End voice call" onClick={()=>{cancel();onDone?.()}}><Square size={18}/></button>
   </section></>
 }

@@ -64,10 +64,14 @@ function LocalConversationVoice({ capability, module, persona, consent, setDraft
       const hint = capability.localStt ? 'en' : language
       const data = await (await localSpeech('transcribe?language=' + hint, audio, 'audio/wav', controller.signal)).json()
       controller.signal.throwIfAborted()
-      if (!data.text?.trim()) throw new Error('No speech was recognized. Try another short recording.')
-      if (data.text.length > 2000) throw new Error('The transcript is too long for a chat turn. Record a shorter clip.')
-      if(compact){setDraft(data.text);setState('Review the transcript before sending.');onDone?.()}
-      else if(onTranscript){setDraft(data.text);setState('Thinking');const delivered=await onTranscript(data.text);if(!delivered && mounted.current){setState('Idle');setError('The turn could not be sent. Check the connection or processing permission.')}}
+      const text = data.text?.trim()
+      if (!text) {
+        if (!compact) { void record(); return }
+        throw new Error('No speech was recognized. Try another short recording.')
+      }
+      if (text.length > 2000) throw new Error('The transcript is too long for a chat turn. Record a shorter clip.')
+      if(compact){setDraft(text);setState('Review the transcript before sending.');onDone?.()}
+      else if(onTranscript){setDraft(text);setState('Thinking');const delivered=await onTranscript(text);if(!delivered && mounted.current){setState('Idle');setError('The turn could not be sent. Check the connection or processing permission.')}}
     } catch (failure) {
       if (!controller.signal.aborted) { setError((failure as Error).message); setState('Idle') }
     }

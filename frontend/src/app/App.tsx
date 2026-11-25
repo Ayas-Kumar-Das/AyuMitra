@@ -2,7 +2,8 @@
  * profiles and development test panels.
  */
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { MotionConfig } from 'motion/react'
 import {AppErrorBoundary} from '../components/AppErrorBoundary'
@@ -71,7 +72,7 @@ function AppContent() {
   const [externalConsent, setExternalConsent] = useState(anonymousLocal)
   const [localProfile,setLocalProfile]=useState<LocalProfile|null>(()=>anonymousLocal?readActiveLocalProfile():null)
   const [onboarding,setOnboarding]=useState(false)
-  const [temporary,setTemporary]=useState(()=>{try{const value=sessionStorage.getItem('ayu-local-temporary');return value===null?!readActiveLocalProfile()?.historyConsent:value==='true'}catch{return true}})
+  const [temporary,setTemporary]=useState(false)
   const profileRef=useRef(localProfile);profileRef.current=localProfile
   const remoteRef=useRef(true)
   const hostedProfileRef=useRef(false)
@@ -87,7 +88,7 @@ function AppContent() {
   const [chatStartupError,setChatStartupError]=useState('')
   const dismiss = () => {
     localOpenRequest.current++
-    if(anonymousLocal&&localProfile&&overlayRef.current==='chat'&&(temporary||!localProfile.historyConsent)) {
+    if(anonymousLocal&&overlayRef.current==='chat'&&(temporary||(localProfile&&!localProfile.historyConsent))) {
       const target=chatModule==='tann'?tannLocal:mannLocal
       target.stopWaiting();if(target.session)void localClient.endSession(target.session.id).catch(()=>{});target.clear()
     }
@@ -120,7 +121,6 @@ function AppContent() {
   const { clear: clearConversation } = conversation
 
   useEffect(() => { if (active) setLast(active) }, [active])
-  useEffect(()=>{if(anonymousLocal)try{if(localProfile)sessionStorage.setItem('ayu-local-temporary',String(temporary));else sessionStorage.removeItem('ayu-local-temporary')}catch{/* Keep the privacy choice in memory. */}},[temporary,Boolean(localProfile)])
   useEffect(()=>{
     if(!anonymousLocal||temporary||!localProfile?.historyConsent||!adult(localProfile))return
     try { for(const thread of [tannLocal,mannLocal])if(thread.session&&thread.turns.length)saveLocalThread(localProfile,{
@@ -134,10 +134,16 @@ function AppContent() {
   function acceptLocal(p:LocalProfile){try{const saved=saveLocalProfile(p);setLocalSignedIn(true);setLocalProfile(saved);setLanguage(saved.language);if((!localProfile||saved.gender!==localProfile.gender)&&(saved.gender==='Female'||saved.gender==='Male'))setPersona(saved.gender==='Female'?'feminine':'masculine');tannLocal.stopWaiting();mannLocal.stopWaiting();if(tannLocal.session)void localClient.endSession(tannLocal.session.id).catch(()=>{});if(mannLocal.session)void localClient.endSession(mannLocal.session.id).catch(()=>{});tannLocal.clear();mannLocal.clear();setTemporary(!saved.historyConsent);open(null);setOnboarding(!saved.onboarded)}catch{setNotice('Browser storage is unavailable. Enable local storage to save a test profile.')}}
   function clearLocalHistory(){clearLocalChats();tannLocal.stopWaiting();mannLocal.stopWaiting();if(tannLocal.session)void localClient.endSession(tannLocal.session.id).catch(()=>{});if(mannLocal.session)void localClient.endSession(mannLocal.session.id).catch(()=>{});tannLocal.clear();mannLocal.clear()}
   function removeLocal(){clearLocalHistory();deleteLocalAccount();setLocalProfile(null);setTemporary(true);setOnboarding(false);open(null)}
-  function changeTemporary(value:boolean){
-    for(const target of [tannLocal,mannLocal]){target.stopWaiting();if(target.session)void localClient.endSession(target.session.id).catch(()=>{});target.clear()}
+  async function changeTemporary(value:boolean){
+    if(!local)return
+    const target=chatModule==='tann'?tannLocal:mannLocal
+    const other=chatModule==='tann'?mannLocal:tannLocal
+    const request=localOpenRequest.current
+    if(!await target.start(chatModule,local.profile.id,'temporary',false,true)||request!==localOpenRequest.current)return
+    // Switch the storage policy only after the fresh session has replaced the old turns.
+    for(const thread of [target,other])if(thread.session)void localClient.endSession(thread.session.id).catch(()=>{})
+    other.clear()
     setTemporary(value)
-    if(local)void (chatModule==='tann'?tannLocal:mannLocal).start(chatModule,local.profile.id,'temporary')
   }
   function clearLocalHistorySessions(){tannLocal.stopWaiting();mannLocal.stopWaiting();if(tannLocal.session)void localClient.endSession(tannLocal.session.id).catch(()=>{});if(mannLocal.session)void localClient.endSession(mannLocal.session.id).catch(()=>{});tannLocal.clear();mannLocal.clear();open(null);setNotice('Chat mode changed. Open a new chat to continue.')}
 
@@ -218,6 +224,7 @@ function AppContent() {
   }
   async function openLocal(module: Module, voice: boolean) {
     const request = ++localOpenRequest.current
+    if (overlayRef.current !== 'chat') setTemporary(false)
     setChatModule(module)
     setVoiceOpen(voice)
     setChatStartupError('')
@@ -317,8 +324,25 @@ function AppContent() {
     open('urgent')
   }
   const back = moduleRoutes[last]
+  async function transitionProfile(event:MouseEvent<HTMLDivElement>){
+    if (!enabled || !document.startViewTransition || event.defaultPrevented || event.button!==0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !(event.target instanceof Element)) return
+    const anchor=event.target.closest<HTMLAnchorElement>('a[href]')
+    if(!anchor||anchor.target&&anchor.target!=='_self'||anchor.hasAttribute('download'))return
+    const url=new URL(anchor.href)
+    if(url.origin!==location.origin||!((active&&url.pathname==='/profile')||
+       (pathname==='/profile'&&['/','/ayumann'].includes(url.pathname))))return
+    event.preventDefault()
+    // Load the account route before the browser captures either transition frame.
+    if(url.pathname==='/profile'&&!anonymousLocal)await import('../features/profile/ProfilePage').catch(()=>{})
+    if(location.pathname!==pathname)return
+    document.documentElement.classList.add('profile-route-transition')
+    const transition=document.startViewTransition(()=>flushSync(()=>navigate(url.pathname+url.search+url.hash)))
+    void transition.finished.catch(()=>{}).finally(()=>document.documentElement.classList.remove('profile-route-transition'))
+  }
 
-  return <div className="site-shell min-h-svh" data-motion-off={!enabled}>
+
+  return <div className="site-shell min-h-svh" data-motion-off={!enabled} onClickCapture={event=>void transitionProfile(event)}>
     <CleanTooltipLayer/><a className="skip-link" href="#main">Skip to content</a>
     <MotionConfig reducedMotion={!enabled?'always':'user'}><Header active={active} last={last} page={pathname}
       onHistory={() => open('history')}
@@ -355,8 +379,8 @@ function AppContent() {
     </Suspense>
     {onboarding&&localProfile&&<LocalOnboarding profile={localProfile} close={()=>setOnboarding(false)} save={p=>{acceptLocal(p);setOnboarding(false)}}/>}
     {overlay === 'auth' && (anonymousLocal?<LocalSignIn close={dismiss} accept={acceptLocal}/>:<AuthDialog expired={locked} onClose={dismiss} onAuthenticated={acceptIdentity} onUrgent={urgent} />)}
-    {overlay === 'chat' && (signedIn || anonymousLocal) && <ChatDialog instantWorkspace={anonymousLocal} startupError={chatStartupError} onRetryStartup={()=>void openLocal(chatModule,voiceOpen)} onSaveTakeaway={localProfile&&adult(localProfile)?(text,sourceIds)=>{const p=profileRef.current;if(!p)return;const saved=saveLocalProfile({...p,tannSummaries:[...p.tannSummaries,{id:crypto.randomUUID(),text,savedAt:new Date().toISOString(),sourceIds}]});setLocalProfile(saved);profileRef.current=saved}:undefined} key={chatModule} module={chatModule} greetingName={localProfile?.name} localTemporary={localProfile?temporary||!localProfile.historyConsent:undefined} onLocalTemporary={localProfile?.historyConsent?changeTemporary:undefined}
-      threads={anonymousLocal ? { tann: tannLocal, mann: mannLocal } : { [chatModule]: accountConversation }} onThread={startChat}
+    {overlay === 'chat' && (signedIn || anonymousLocal) && <ChatDialog instantWorkspace={anonymousLocal} startupError={chatStartupError} onRetryStartup={()=>void openLocal(chatModule,voiceOpen)} onSaveTakeaway={localProfile&&adult(localProfile)?(text,sourceIds)=>{const p=profileRef.current;if(!p)return;const saved=saveLocalProfile({...p,tannSummaries:[...p.tannSummaries,{id:crypto.randomUUID(),text,savedAt:new Date().toISOString(),sourceIds}]});setLocalProfile(saved);profileRef.current=saved}:undefined} key={chatModule} module={chatModule} greetingName={localProfile?.name} localTemporary={anonymousLocal?temporary:undefined} localHistoryEnabled={Boolean(adult(localProfile)&&localProfile?.historyConsent)} onLocalTemporary={anonymousLocal?changeTemporary:undefined}
+      threads={anonymousLocal ? { tann: tannLocal, mann: mannLocal } : { [chatModule]: accountConversation }}
       profiles={anonymousLocal && local ? [local.profile] : profiles}
       local={anonymousLocal ? local ?? undefined : undefined} voiceOpen={voiceOpen} onVoice={() => setVoiceOpen(value => !value)} persona={persona}
       replyLanguage={language} onReplyLanguage={setLanguage}

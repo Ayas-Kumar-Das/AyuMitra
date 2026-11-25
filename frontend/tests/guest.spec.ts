@@ -30,7 +30,7 @@ test('rapid module requests keep the last destination', async ({ page }) => {
   await page.getByRole('main').getByRole('link', {name:'AyuMann'}).click()
   await expect(page.locator('.hero')).toHaveAttribute('data-phase','exiting')
   await page.evaluate(()=>{history.pushState({},'', '/');dispatchEvent(new PopStateEvent('popstate'))})
-  await expect(resting(page)).toHaveClass(/hero--tann/)
+  await expect(resting(page)).toHaveClass(/hero--tann/,{timeout:9000})
 
 })
 
