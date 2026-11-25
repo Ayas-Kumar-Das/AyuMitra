@@ -322,18 +322,16 @@ function AppContent() {
     open('urgent')
   }
   const back = moduleRoutes[last]
-  async function transitionUtility(event:MouseEvent<HTMLDivElement>){
+  async function transitionProfile(event:MouseEvent<HTMLDivElement>){
     if (!enabled || !document.startViewTransition || event.defaultPrevented || event.button!==0 ||
         event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !(event.target instanceof Element)) return
     const anchor=event.target.closest<HTMLAnchorElement>('a[href]')
     if(!anchor||anchor.target&&anchor.target!=='_self'||anchor.hasAttribute('download'))return
     const url=new URL(anchor.href)
-    const transitionPages=['/profile','/medicines']
-    if(url.origin!==location.origin||!((active&&transitionPages.includes(url.pathname))||
-       (transitionPages.includes(pathname)&&['/','/ayumann'].includes(url.pathname))))return
+    if(url.origin!==location.origin||!((active&&url.pathname==='/profile')||
+       (pathname==='/profile'&&['/','/ayumann'].includes(url.pathname))))return
     event.preventDefault()
     // Load the account route before the browser captures either transition frame.
-    if(url.pathname==='/medicines')await import('../features/MedicinesPage').catch(()=>{})
     if(url.pathname==='/profile'&&!anonymousLocal)await import('../features/profile/ProfilePage').catch(()=>{})
     if(location.pathname!==pathname)return
     document.documentElement.classList.add('profile-route-transition')
@@ -342,7 +340,7 @@ function AppContent() {
   }
 
 
-  return <div className="site-shell min-h-svh" data-motion-off={!enabled} onClickCapture={event=>void transitionUtility(event)}>
+  return <div className="site-shell min-h-svh" data-motion-off={!enabled} onClickCapture={event=>void transitionProfile(event)}>
     <CleanTooltipLayer/><a className="skip-link" href="#main">Skip to content</a>
     <MotionConfig reducedMotion={!enabled?'always':'user'}><Header active={active} last={last} page={pathname}
       onHistory={() => open('history')}

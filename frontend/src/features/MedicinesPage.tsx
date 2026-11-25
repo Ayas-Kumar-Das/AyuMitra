@@ -7,8 +7,7 @@ import {AnimatePresence,motion,useReducedMotion} from 'motion/react'
 import {errorText,publicApi,type Medicine} from '../services/api'
 import {usePopoverDismiss} from '../hooks/usePopoverDismiss'
 import {MedicineGuideCards,compactStrengths} from './MedicineGuideCards'
-import {MedicineExplore} from './MedicineExplore'
-import {commonMedicineSuggestions} from './medicines/common-medicine-index'
+import {MedicineExplore,commonMedicineSuggestions} from './MedicineExplore'
 
 export default function MedicinesPage({back}:{back:string}){
  const [input,setInput]=useState(''),[query,setQuery]=useState(''),[attempt,setAttempt]=useState(0)
@@ -31,8 +30,8 @@ export default function MedicinesPage({back}:{back:string}){
  const submit=(event:FormEvent)=>{event.preventDefault();setSuggestions(false);if(results.length&&resolvedQuery===input.trim())select(results[0]);else choose(input.trim())}
  const clear=()=>{intent.current=null;setInput('');setQuery('');setGuide(null);setSuggestions(false);setError('')}
  const matches=resolvedQuery===input.trim()?results:[]
- const instant=input.trim()&&!matches.length&&!(state==='ready'&&resolvedQuery===input.trim())
-   ? commonMedicineSuggestions(input):[]
+ const instant=query===input.trim()&&input.trim()&&!matches.length&&!(state==='ready'&&resolvedQuery===query)
+   ? commonMedicineSuggestions(query):[]
  const dropdown=suggestions&&state!=='error'&&Boolean(matches.length||instant.length)
  return <main className="utility medicines-page medicine-guide-page" data-reading={Boolean(guide)} id="main" tabIndex={-1}>
   <Link to={back} className="back-link"><ArrowLeft size={16}/> Back</Link>

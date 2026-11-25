@@ -4,12 +4,12 @@
  */
 import {neon} from '@neondatabase/serverless';
 import {medicineSearchKey,ingredientSetKey} from './medicine-search-groups.js';
-export function createIndianMedicineCatalog({env=process.env,query,now=Date.now,timeoutMs=3000}={}){
+export function createIndianMedicineCatalog({env=process.env,query,now=Date.now}={}){
   const connection=env.AYU_LOCAL_MEDICINE_DATABASE_URL||env.DATABASE_URL||env.DATABASE_URL_UNPOOLED;
   if(!query&&connection){const sql=neon(connection);query=async(text,parameters)=>{
     // Allow a suspended Free Neon compute to resume; this never blocks HTTP
     // listen() and does not retry or upgrade a provider/account restriction.
-    const [rows]=await sql.transaction([sql.query(text,parameters)],{readOnly:true,fetchOptions:{signal:AbortSignal.timeout(timeoutMs)}});return rows;
+    const [rows]=await sql.transaction([sql.query(text,parameters)],{readOnly:true,fetchOptions:{signal:AbortSignal.timeout(12000)}});return rows;
   };}
   const cached=new Map(),brandCache=new Map();let dictionary,loading,until=0,status=query?'not_checked':'not_configured';
   return {

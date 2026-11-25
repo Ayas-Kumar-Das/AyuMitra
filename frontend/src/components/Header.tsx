@@ -61,7 +61,7 @@ export function Header({ active, last, page, onHistory, onAbout, onLanguage, onU
           {label: 'Medicines', href: '/medicines'},
           {label: 'About'},
           {label: 'Contact Us', href: supportCompose},
-          {label: '', ariaLabel: 'Profile', staticHover: true, href: '/profile', icon: <CircleUserRound size={22} animateOnHover animation="wave" />},
+          {label: '', ariaLabel: 'Profile', staticHover: true, href: '/profile', icon: <CircleUserRound size={21} animateOnHover animation="wave" />},
         ]}
         onItemClick={item => { if (!item.href) onAbout() }}
       />

@@ -13,7 +13,7 @@ export interface LocalStatus {
   enabled: boolean; preview?:boolean; authRequired: boolean; persistent: boolean; profile: Profile
   llm: { tann: boolean; mann: boolean; provider: string; remote: boolean; model?: string; hostedProfileContext?:boolean }
   rag: { ready: boolean; count: number; passages: number; vectors: number; documentVectors: number; method: string }
-  voice: { hostedDictation?:boolean; live?: Partial<Record<Module,boolean>>; enabled: boolean; stt: boolean; localStt: boolean; model: string; edge: boolean; browserPlayback: boolean; localTts?: boolean }
+  voice: { live?: Partial<Record<Module,boolean>>; enabled: boolean; stt: boolean; localStt: boolean; model: string; edge: boolean; browserPlayback: boolean; localTts?: boolean }
 }
 
 async function call(path: string, options: RequestInit = {}) {
