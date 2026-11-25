@@ -2,7 +2,7 @@
  * actual model responses while keeping replies, cookies and session IDs private.
  * Run from another network too when a local TLS failure prevents HTTP access.
  */
-const origin=new URL(process.env.AYU_SMOKE_ORIGIN||'https://ayumitra-nine.vercel.app');
+const origin=new URL(process.env.AYU_SMOKE_ORIGIN||'https://ayumitra-care.vercel.app');
 if(origin.protocol!=='https:'||origin.username||origin.password)throw new Error('Use an HTTPS preview origin without credentials.');
 const base=origin.origin;
 let failures=0;

@@ -1,19 +1,34 @@
-/** Issues scoped local Live credentials and serves approved clinical tools. */
-import { randomUUID } from 'node:crypto';
+/** Issues scoped Live credentials and serves approved clinical tools. */
+import { createHash, randomUUID } from 'node:crypto';
+import { createPreviewSigner } from '../preview/signed-preview-state.js';
 import { GoogleGenAI } from '@google/genai';
 import { inspectSafety, safetyReply } from '../conversations/safety-checks.js';
 import { createMedicineGuides } from '../medicines/medicine-guides.js';
 
 const tools = ['search_clinical_knowledge', 'lookup_medicine_info'];
+export const publicVoiceOrigin = 'https://ayumitra-care.vercel.app';
 const modelDefault = 'gemini-2.5-flash-native-audio-preview-12-2025';
 const shared = 'You are Ayu, an AI assistant. Speak naturally and briefly in the user’s language. Never diagnose, prescribe, give doses, or help with self-harm, violence, or coercion. For immediate danger in India give 112 and Tele-MANAS 14416 or 1800-891-4416.';
 
-export function createVoiceLive({ env=process.env, retrieve, mint, medicineLookup, now=Date.now }={}) {
+export function createVoiceLive({ env=process.env, retrieve, mint, medicineLookup, publicPreview=false, now=Date.now }={}) {
   const sessions = new Map();
+  const buckets = new Map();
+  let signer;
+  const enabled = publicPreview ? env.AYU_PREVIEW_DEMO==='true' && env.VERCEL==='1' : env.AYU_DEV_GEMINI_LIVE==='true';
+  function allow(address, type, max) {
+    const hour=Math.floor(now()/3600000);
+    const key=type+':'+address;
+    const entry=buckets.get(key);
+    if(entry?.hour===hour && entry.count>=max)return false;
+    if(buckets.size>=1000)for(const [id,value] of buckets)if(value.hour!==hour)buckets.delete(id);
+    if(buckets.size>=2000&&!entry)return false;
+    buckets.set(key,{hour,count:entry?.hour===hour?entry.count+1:1});
+    return true;
+  }
   let medicines;
   let minting = false;
   const keyFor = module => (env['GEMINI_API_KEY_'+module.toUpperCase()]?.trim() || env.GEMINI_API_KEY?.trim());
-  const available = module => env.AYU_DEV_GEMINI_LIVE==='true' && env.GEMINI_FREE_TIER_CONFIRMED==='true' && Boolean(keyFor(module));
+  const available = module => enabled && env.GEMINI_FREE_TIER_CONFIRMED==='true' && Boolean(keyFor(module));
   const issueToken = mint ?? ((apiKey, config) => {
     const ai = new GoogleGenAI({ apiKey, httpOptions: { apiVersion: 'v1alpha', timeout: 12000 } });
     return ai.authTokens.create({config});
@@ -23,27 +38,40 @@ export function createVoiceLive({ env=process.env, retrieve, mint, medicineLooku
     const send = (status,data) => response.writeHead(status,{'Cache-Control':'no-store','Content-Type':'application/json'}).end(JSON.stringify(data));
     const error = (status,message) => send(status,{error:{message}});
     const host=request.headers.host??'';
+    const local=/^(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(host) && request.headers.origin==='http://'+host;
+    const production='https://'+host===publicVoiceOrigin && request.headers.origin===publicVoiceOrigin;
     if(request.method!=='POST' || request.headers['x-ayu-development']!=='1' ||
-      !/^(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(host) ||
-      request.headers.origin!=='http://'+host) return error(403,'Local browser requests only.');
+      request.headers['sec-fetch-site']==='cross-site' || !(publicPreview?production:local)) return error(403,'Use the same-origin AyuMitra browser.');
+    const address=createHash('sha256').update(String(publicPreview ? request.headers['x-vercel-forwarded-for'] ?? 'unknown' : request.socket?.remoteAddress ?? 'loopback')).digest('hex');
     try {
       let raw='';
-      for await(const chunk of request) {
+      if(request.body!==undefined)raw=typeof request.body==='string' ? request.body : Buffer.isBuffer(request.body) ? request.body.toString() : JSON.stringify(request.body);
+      else for await(const chunk of request) {
         raw+=chunk;
         if(Buffer.byteLength(raw)>8192)return error(413,'Request is too large.');
       }
+      if(Buffer.byteLength(raw)>8192)return error(413,'Request is too large.');
       let data;
       try { data=JSON.parse(raw); } catch { return error(400,'Invalid JSON.'); }
       if(!data || typeof data!=='object')return error(400,'Invalid request.');
+      if(publicPreview)signer??=createPreviewSigner(env.AYU_PREVIEW_SESSION_SECRET,now);
+      const capability=()=>{
+        if(!publicPreview)return sessions.get(data.session);
+        try {
+          const claims=signer.verify('live-voice',data.session);
+          return claims.address===address ? claims : undefined;
+        }catch{return undefined;}
+      };
       for(const [id,session] of sessions)if(session.expires<=now())sessions.delete(id);
       if(request.url==='/api/voice/live-token') {
         const {module,resume}=data;
         if(!['tann','mann'].includes(module)||data.consent!==true)return error(400,'Voice consent and an assistant are required.');
-        if(!available(module))return error(503,'Gemini Live is unavailable in this local configuration.');
-        const existing=sessions.get(data.session);
+        if(!available(module))return error(503,'Gemini Live is unavailable in this configuration.');
+        const existing=capability();
         if(data.session && existing?.module!==module)return error(403,'Invalid voice session.');
-        if(minting || (existing ? existing.mints>=3 : sessions.size>=8))return error(429,'Voice session limit reached.');
+        if((!publicPreview && minting) || (existing ? existing.mints>=3 : !publicPreview && sessions.size>=8))return error(429,'Voice session limit reached.');
         if(resume!==undefined && (!existing || typeof resume!=='string' || resume.length>2048))return error(400,'Invalid reconnect handle.');
+        if(!allow(address,'token',10))return error(429,'Hourly voice token limit reached.');
         const model=env.GEMINI_LIVE_MODEL?.trim()||modelDefault;
         const tann=module==='tann';
         const config={
@@ -61,8 +89,10 @@ export function createVoiceLive({ env=process.env, retrieve, mint, medicineLooku
           const token=await issueToken(keyFor(module),{uses:1,expireTime:new Date(now()+30*60000).toISOString(),
             newSessionExpireTime:new Date(now()+60000).toISOString(),liveConnectConstraints:{model,config}});
           if(!token.name)return error(502,'Google did not issue a Live credential.');
-          const session=data.session||randomUUID();
-          sessions.set(session,{module,expires:now()+30*60000,mints:(existing?.mints??0)+1,calls:existing?.calls??0});
+          const exp=now()+30*60000;
+          const mints=(existing?.mints??0)+1;
+          const session=publicPreview ? signer.sign('live-voice',{module,address,exp,mints,id:randomUUID()}) : data.session||randomUUID();
+          if(!publicPreview)sessions.set(session,{module,expires:exp,mints,calls:existing?.calls??0});
           const {responseModalities,speechConfig,systemInstruction,...sessionConfig}=config;
           const setup={model:'models/'+model,generationConfig:{responseModalities,speechConfig},
             systemInstruction:{parts:[{text:systemInstruction}]},...sessionConfig};
@@ -70,13 +100,13 @@ export function createVoiceLive({ env=process.env, retrieve, mint, medicineLooku
         } finally { minting=false; }
       }
 
-      const session=sessions.get(data.session);
+      const session=capability();
       if(!session)return error(403,'Voice session expired.');
       if(request.url==='/api/voice/live-end'){
         sessions.delete(data.session);
         return send(200,{ended:true});
       }
-      if(++session.calls>240)return error(429,'Voice session request limit reached.');
+      if(publicPreview ? !allow(address,'action',600) : ++session.calls>240)return error(429,'Voice session request limit reached.');
       if(request.url==='/api/voice/live-safety'){
         if(typeof data.text!=='string'||data.text.length>4000)return error(400,'Invalid transcript.');
         const safety=inspectSafety(data.text,undefined,session.safety);

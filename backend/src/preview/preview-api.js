@@ -1,4 +1,5 @@
-/** Public, explicitly enabled text-only demo API for serverless hosting.
+import {createVoiceLive,publicVoiceOrigin} from '../routes/voice-live.js';
+/** Public, explicitly enabled demo API for serverless hosting.
  * Signed sessions and history receipts survive cold starts. No account, SQLite,
  * raw recording, transcript or health-profile database writes are performed.
  */
@@ -88,6 +89,8 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
     return {status:getNotes().count?'ready':'unavailable',sources:approvedSources(module,text)};
   }
 
+  const voiceLive=createVoiceLive({env,now,publicPreview:true,retrieve:async text=>(await retrieve('tann',text,{externalConsent:false})).sources});
+
   async function handle(request,response){
     response.setHeader('Content-Type','application/json; charset=utf-8');response.setHeader('Cache-Control','no-store');response.setHeader('X-Content-Type-Options','nosniff');
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
@@ -98,6 +101,7 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
       if(env.AYU_PREVIEW_DEMO!=='true')throw new ApiError(404,'not_found','Preview demo is disabled.');
       const origin=previewRequestOrigin(request,env);
       const url=new URL(request.url,origin);limit(request);
+      if(url.pathname.startsWith('/api/voice/live-'))return await voiceLive.handle(request,response);
       if(url.pathname==='/health'&&request.method==='GET')return send({status:'ok',mode:'preview',persistent:false});
       if(url.pathname==='/api/v1/emergency-guidance'&&request.method==='GET')return send({text:safetyReply({level:'immediate'},url.searchParams.get('language')??'en')});
       if(url.pathname==='/api/medicines/search'&&request.method==='GET'){
@@ -116,7 +120,7 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
         const rag=getClinical().enabled?await getClinical().stats():{ready:Boolean(getNotes().count),count:getNotes().count,passages:getNotes().count,vectors:0,documentVectors:0,method:'Reviewed reference notes · preview lexical search'};
         return send({enabled:true,preview:true,authRequired:false,persistent:false,profile,
           llm:{provider:'gemini',remote:true,hostedProfileContext:hosted,tann:ready&&Boolean(env.GEMINI_API_KEY_TANN||env.GEMINI_API_KEY),mann:ready&&Boolean(env.GEMINI_API_KEY_MANN||env.GEMINI_API_KEY)},
-          rag,voice:{enabled:false,stt:false,edge:false,browserPlayback:false}});
+          rag,voice:{live:{tann:voiceLive.available('tann')&&origin===publicVoiceOrigin,mann:voiceLive.available('mann')&&origin===publicVoiceOrigin},enabled:false,stt:false,edge:false,browserPlayback:false}});
       }
       if(url.pathname===scope+'/sessions'&&request.method==='POST'){
         const parsed=z.object({module:z.enum(['tann','mann'])}).strict().safeParse(await readJson(request));

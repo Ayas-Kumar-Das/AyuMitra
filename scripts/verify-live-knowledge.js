@@ -1,7 +1,7 @@
 /** Verifies live Neon-backed citations using public, synthetic educational turns.
  * Prints only status, source titles/pages and scores; never replies or session credentials.
  */
-const origin=new URL(process.env.AYU_SMOKE_ORIGIN||'https://ayumitra-nine.vercel.app');
+const origin=new URL(process.env.AYU_SMOKE_ORIGIN||'https://ayumitra-care.vercel.app');
 if(origin.protocol!=='https:'||origin.username||origin.password)throw new Error('Use a credential-free HTTPS origin.');
 const base=origin.origin;let cookie='',failed=false;
 const active=[];

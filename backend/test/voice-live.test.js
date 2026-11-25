@@ -58,3 +58,26 @@ test('Live tools require a scoped Tann session and return clinical citations sep
   const safety=await post(api,'safety',{session:mann,text:'I want to hurt her'});
   assert.match(safety.body.message,/112/);
 });
+
+test('public Live accepts the production origin and verifies tools across Vercel instances',async()=>{
+  const production='https://ayumitra-care.vercel.app';
+  const options={env:{...env,VERCEL:'1',AYU_PREVIEW_DEMO:'true',AYU_PREVIEW_SESSION_SECRET:'fixture-secret-used-only-in-local-tests'},
+    publicPreview:true,mint:async()=>({name:'auth_tokens/fixture'}),retrieve:async()=>[]};
+  const api=createVoiceLive(options);
+  const browser=(handler,route,body,origin=production)=>{
+    const req={method:'POST',url:'/api/voice/live-'+route,body,headers:{host:'ayumitra-care.vercel.app',origin,
+      'x-ayu-development':'1','x-vercel-forwarded-for':'192.0.2.5'}};
+    let status;
+    let data;
+    return handler.handle(req,{writeHead(code){status=code;return this},end(raw){data=JSON.parse(raw)}}).then(()=>({status,data}));
+  };
+  const input={module:'tann',consent:true};
+  assert.equal((await browser(api,'token',input,'https://other.vercel.app')).status,403);
+  const minted=await browser(api,'token',input);
+  assert.equal(minted.status,200);
+  const tool={session:minted.data.session,name:'search_clinical_knowledge',query:'dengue'};
+  assert.equal((await browser(createVoiceLive(options),'tool',tool)).status,200);
+  assert.equal((await browser(api,'tool',{...tool,session:tool.session+'tampered'})).status,403);
+  for(let count=1;count<10;count++)assert.equal((await browser(api,'token',input)).status,200);
+  assert.equal((await browser(api,'token',input)).status,429);
+});

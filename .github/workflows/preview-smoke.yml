@@ -5,7 +5,7 @@ on:
       origin:
         description: HTTPS production or deployment-specific Vercel origin
         type: string
-        default: https://ayumitra-nine.vercel.app
+        default: https://ayumitra-care.vercel.app
       chat:
         description: Send one synthetic greeting to each assistant
         type: boolean
