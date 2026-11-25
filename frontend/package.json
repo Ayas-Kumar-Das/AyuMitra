@@ -15,6 +15,7 @@
   "dependencies": {
     "@animate-ui/react": "^2.4.6",
     "@fontsource/instrument-serif": "^5.3.0",
+    "@google/genai": "^3.6.1",
     "@neon/auth": "^0.8.2",
     "@tailwindcss/vite": "^4.3.5",
     "class-variance-authority": "^0.7.1",

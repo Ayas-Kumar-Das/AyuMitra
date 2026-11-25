@@ -1,20 +1,15 @@
 /** Owns microphone capture, ephemeral Live WebSockets and queued PCM playback. */
+import type {LiveConnectConfig,LiveServerMessage,Session} from '@google/genai'
 import workletUrl from './pcm-capture-worklet.js?url'
 import type { Citation, Module } from '../../services/api'
 import { stopBrowserTts } from '../../services/browserSpeech'
 
 export type LiveTranscript = { input:string; output:string; citations:Citation[]; safety?:string }
-type LiveMessage = {
-  setupComplete?: object
-  goAway?: object
-  sessionResumptionUpdate?: {resumable?:boolean; newHandle?:string}
-  toolCall?: {functionCalls?:{id:string;name:string;args?:{query?:string}}[]}
-  toolCallCancellation?: {ids?:string[]}
-  serverContent?: {inputTranscription?:{text?:string};outputTranscription?:{text?:string}
-    modelTurn?:{parts?:{inlineData?:{data:string;mimeType?:string}}[]};interrupted?:boolean;turnComplete?:boolean}
+type Token = {token:string;session:string;model:string;config:LiveConnectConfig}
+function safeReason(value:string|undefined,fallback:string){
+  return value&&!/https?:|access_token|auth_tokens|api.key|AIza/iu.test(value)
+    ? value.replace(/[\p{Cc}]/gu,' ').slice(0,140) : fallback
 }
-type Token = {token:string; session:string; setup:object}
-const endpoint = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained'
 const empty = ():LiveTranscript=>({input:'',output:'',citations:[]})
 
 export function createGeminiLive(options:{module:Module;gender:'male'|'female';language?:string;consent:true;
@@ -26,9 +21,9 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
   let fallback:ScriptProcessorNode|undefined,captureTimer:number|undefined
   let micSource:MediaStreamAudioSourceNode|undefined, silentOutput:GainNode|undefined
   let audio:AudioContext|undefined,stream:MediaStream|undefined,node:AudioWorkletNode|undefined
-  let socket:WebSocket|undefined, id:string|undefined, resume:string|undefined, ready=false, muted=false, finishing=false
+  let liveSession:Session|undefined,connection=0, id:string|undefined, resume:string|undefined, ready=false, muted=false, finishing=false
   let retries=0, nextStartTime=0, turn=empty(), epoch=0, safetyTimer:number|undefined, connectionTimer:number|undefined
-  const send=(data:object)=>{ if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data)) }
+
   async function post<T>(path:string,data:object):Promise<T>{
     const response=await fetch('/api/voice/live-'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Ayu-Development':'1'},body:JSON.stringify(data),signal:path==='safety'?AbortSignal.any([abort.signal,AbortSignal.timeout(3000)]):abort.signal,cache:'no-store',redirect:'error'})
     const payload=await response.json()
@@ -69,7 +64,9 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
     clearTimeout(captureTimer)
     if(fallback)fallback.onaudioprocess=null
     fallback?.disconnect()
-    socket?.close()
+    connection++
+    liveSession?.close()
+    liveSession=undefined
     micSource?.disconnect()
     node?.disconnect()
     silentOutput?.disconnect()
@@ -94,30 +91,30 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
     const credential=await post<Token>('token',{module:options.module,gender:options.gender,consent:options.consent,session:id,resume})
     if(abort.signal.aborted)return
     id=credential.session
-    const ws=new WebSocket(endpoint+'?access_token='+encodeURIComponent(credential.token))
-    socket=ws
-    ws.binaryType='arraybuffer'
+    const attempt=++connection
+    const current=()=>attempt===connection&&!abort.signal.aborted&&!finishing
+    const {GoogleGenAI}=await import('@google/genai')
+    if(!current())return
+    if(!credential.token.startsWith('auth_tokens/'))throw new Error('Invalid Gemini Live credential.')
+    const ai=new GoogleGenAI({apiKey:credential.token,httpOptions:{apiVersion:'v1alpha'}})
     let disconnectReason=''
-    connectionTimer=window.setTimeout(()=>{disconnectReason='Gemini setup timed out';ws.close()},15000)
-    ws.onerror=()=>{disconnectReason||='Gemini WebSocket transport error'}
-    ws.onopen=()=>send({setup:credential.setup})
     const cancelled=new Set<string>()
-    ws.onmessage=event=>{
-      if(ws!==socket||abort.signal.aborted||finishing)return
-      let message:LiveMessage
-      try { message=JSON.parse(typeof event.data==='string'?event.data:new TextDecoder().decode(event.data)) } catch {return}
+    const onmessage=(message:LiveServerMessage)=>{
+      if(!current())return
       if(message.setupComplete){clearTimeout(connectionTimer);stopBrowserTts();ready=true;options.onState(muted?'Muted':'Listening')}
       if(message.sessionResumptionUpdate?.resumable&&message.sessionResumptionUpdate.newHandle)resume=message.sessionResumptionUpdate.newHandle
-      if(message.goAway){ws.close();return}
+      if(message.goAway){liveSession?.close();return}
       for(const callId of message.toolCallCancellation?.ids??[])cancelled.add(callId)
       for(const call of message.toolCall?.functionCalls??[]){
+        if(!call.id||!call.name)continue
+        const {id:callId,name}=call
         const toolEpoch=epoch
-        void post<{toolResponse:object;citations:Citation[]}>('tool',{session:id,name:call.name,query:call.args?.query})
+        void post<{toolResponse:Record<string,unknown>;citations:Citation[]}>('tool',{session:id,name,query:call.args?.query})
           .catch(()=>({toolResponse:{error:'Reference unavailable'},citations:[]}))
           .then(result=>{
-            if(abort.signal.aborted||ws!==socket||epoch!==toolEpoch||cancelled.has(call.id))return
+            if(!current()||epoch!==toolEpoch||cancelled.has(callId))return
             turn.citations=[...new Map([...turn.citations,...result.citations].map(source=>[source.id,source])).values()].slice(0,4)
-            send({toolResponse:{functionResponses:[{id:call.id,name:call.name,response:result.toolResponse}]}})
+            liveSession?.sendToolResponse({functionResponses:[{id:callId,name,response:result.toolResponse}]})
           })
       }
       const content=message.serverContent
@@ -151,21 +148,38 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
         settling.add(check)
       }
     }
-    ws.onclose=event=>{
+    const onclose=(event:CloseEvent)=>{
+      if(!current())return
       clearTimeout(connectionTimer)
-      if(ws!==socket||abort.signal.aborted||finishing)return
+      connection++
+      liveSession=undefined
       ready=false
       flush()
       turn=empty()
       epoch++
+      options.onInputLevel?.(0)
       options.onProgress(turn)
-      const reason=event.reason && !/https?:|access_token|auth_tokens|api.key|AIza/iu.test(event.reason)
-        ? event.reason.replace(/[\p{Cc}]/gu,' ').slice(0,140)
-        : disconnectReason || 'Gemini WebSocket closed'
-      const issue=reason+' ('+event.code+')'
+      const issue=safeReason(event.reason,disconnectReason||'Gemini WebSocket closed')+' ('+event.code+')'
       if(retries++>=2){close();options.onState(issue+'. Start a new call to try again.');return}
       options.onState('Reconnecting… '+issue)
       void connect().catch(fail)
+    }
+    connectionTimer=window.setTimeout(()=>{
+      if(current())fail(new Error('Gemini Live setup timed out.'))
+    },15000)
+    try{
+      const connected=await ai.live.connect({model:credential.model,config:credential.config,callbacks:{
+        onmessage,onclose,
+        onerror:event=>{
+          if(!current())return
+          disconnectReason=safeReason(event.message,'Gemini WebSocket transport error')
+          options.onState(disconnectReason)
+        },
+      }})
+      if(!current()){connected.close();return}
+      liveSession=connected
+    }catch(error){
+      if(current())fail(new Error(safeReason(error instanceof Error?error.message:undefined,disconnectReason||'Gemini Live connection failed.')))
     }
   }
   function fail(error:unknown){
@@ -194,15 +208,21 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
         silentOutput.gain.value=0
         silentOutput.connect(audio.destination)
         const context=audio,source=micSource,output=silentOutput
+        let smoothedLevel=0,lastMeter=0
         function streamPcm(frame:ArrayBuffer){
-          if(!ready||muted||!socket||socket.bufferedAmount>64000)return
+          if(!ready||muted||!liveSession)return
           const bytes=new Uint8Array(frame)
           const view=new DataView(frame)
           let energy=0
           for(let i=0;i<view.byteLength;i+=2)energy+=(view.getInt16(i,true)/32768)**2
-          options.onInputLevel?.(Math.min(1,Math.sqrt(energy/(view.byteLength/2))*8))
+          const level=Math.min(1,Math.sqrt(energy/(view.byteLength/2))*8)
+          smoothedLevel=level===0&&smoothedLevel<0.005?0:smoothedLevel*0.65+level*0.35
+          if(context.currentTime-lastMeter>=0.048){
+            lastMeter=context.currentTime
+            options.onInputLevel?.(smoothedLevel)
+          }
           const base64Pcm=btoa(String.fromCharCode(...bytes))
-          send({realtimeInput:{mediaChunks:[{mimeType:'audio/pcm;rate=16000',data:base64Pcm}]}})
+          liveSession.sendRealtimeInput({audio:{mimeType:'audio/pcm;rate=16000',data:base64Pcm}})
         }
         function startFallback(){
           if(fallback||abort.signal.aborted)return
@@ -251,7 +271,10 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
     mute(value:boolean){
       muted=value
       stream?.getAudioTracks().forEach(track=>{track.enabled=!value})
-      if(value&&ready)send({realtimeInput:{audioStreamEnd:true}})
+      if(value){
+        options.onInputLevel?.(0)
+        if(ready)liveSession?.sendRealtimeInput({audioStreamEnd:true})
+      }
       options.onState(value?'Muted':ready?'Listening':'Connecting…')
     },
     async finish(){

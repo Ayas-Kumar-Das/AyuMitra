@@ -103,7 +103,7 @@ export function createVoiceLive({ env=process.env, retrieve, mint, medicineLooku
           const mints=(existing?.mints??0)+1;
           const session=publicPreview ? signer.sign('live-voice',{module,address,exp,mints,id:randomUUID()}) : data.session||randomUUID();
           if(!publicPreview)sessions.set(session,{module,expires:exp,mints,calls:existing?.calls??0});
-          return send(200,{token:token.name,session,setup});
+          return send(200,{token:token.name,session,model:lockedModel,config});
         } finally { minting=false; }
       }
 
