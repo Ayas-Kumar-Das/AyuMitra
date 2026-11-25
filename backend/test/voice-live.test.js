@@ -30,6 +30,9 @@ test('Live issues single-use credentials with persona keys, tool constraints and
     assert.equal(config.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName,voice);
     assert.deepEqual(config.responseModalities,['AUDIO']);
     assert.equal(Boolean(config.tools),module==='tann');
+    const {responseModalities,speechConfig,...sessionConfig}=config;
+    assert.deepEqual(response.body.setup,{model:minted.at(-1).config.liveConnectConstraints.model,
+      generationConfig:{responseModalities,speechConfig},...sessionConfig});
     assert.doesNotMatch(JSON.stringify(config),/never forward/);
   }
   const fallback=createVoiceLive({env:{...env,GEMINI_API_KEY_MANN:''},mint});

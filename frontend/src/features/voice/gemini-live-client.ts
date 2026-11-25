@@ -15,7 +15,6 @@ type LiveMessage = {
 }
 type Token = {token:string; session:string; setup:object}
 const endpoint = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained'
-const hasSpeech = (text:string) => /[\p{L}\p{N}][\s\S]*[\p{L}\p{N}]/u.test(text)
 const empty = ():LiveTranscript=>({input:'',output:'',citations:[]})
 
 export function createGeminiLive(options:{module:Module;gender:'male'|'female';language?:string;consent:true;
@@ -25,7 +24,6 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
   const playing = new Set<AudioBufferSourceNode>()
   let outputMeter:AnalyserNode|undefined,meterTimer:number|undefined
   let micSource:MediaStreamAudioSourceNode|undefined, silentOutput:GainNode|undefined
-  let pendingAudio:string[]=[]
   let audio:AudioContext|undefined,stream:MediaStream|undefined,node:AudioWorkletNode|undefined
   let socket:WebSocket|undefined, id:string|undefined, resume:string|undefined, ready=false, muted=false, finishing=false
   let retries=0, nextStartTime=0, turn=empty(), epoch=0, safetyTimer:number|undefined, connectionTimer:number|undefined
@@ -120,7 +118,7 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
       }
       const content=message.serverContent
       if(!content)return
-      if(content.interrupted){flush();clearTimeout(safetyTimer);pendingAudio=[];turn=empty();epoch++;options.onState(muted?'Muted':'Listening')}
+      if(content.interrupted){flush();clearTimeout(safetyTimer);turn=empty();epoch++;options.onState(muted?'Muted':'Listening')}
       if(content.inputTranscription?.text){
         turn.input+=content.inputTranscription.text
         clearTimeout(safetyTimer)
@@ -130,25 +128,21 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
       if(content.outputTranscription?.text)turn.output+=content.outputTranscription.text
       for(const part of content.modelTurn?.parts??[]){
         const pcm=part.inlineData
-        if(pcm?.mimeType?.startsWith('audio/pcm')&&pcm.data&&pendingAudio.length<256)pendingAudio.push(pcm.data)
+        if(pcm?.mimeType?.startsWith('audio/pcm')&&pcm.data){
+          options.onState('Speaking')
+          play(pcm.data)
+        }
       }
-      const understood=hasSpeech(turn.input)
-      if(understood && pendingAudio.length){
-        options.onState('Speaking')
-        for(const pcm of pendingAudio)play(pcm)
-        pendingAudio=[]
-      }
-      if(understood)options.onProgress({...turn})
+      options.onProgress({...turn})
       if(content.turnComplete){
         clearTimeout(safetyTimer)
         const completed=turn
         const completedEpoch=epoch
-        pendingAudio=[]
         turn=empty()
         options.onProgress(turn)
-        if(!understood)return
+        if(!completed.input.trim()&&!completed.output.trim())return
         const check=screen(completed.input,completedEpoch).then(blocked=>{
-          if(!blocked&&!abort.signal.aborted&&(completed.input.trim()||completed.output.trim()))options.onTurn(completed)
+          if(!blocked&&!abort.signal.aborted)options.onTurn(completed)
         }).finally(()=>settling.delete(check))
         settling.add(check)
       }
@@ -158,7 +152,6 @@ export function createGeminiLive(options:{module:Module;gender:'male'|'female';l
       if(ws!==socket||abort.signal.aborted||finishing)return
       ready=false
       flush()
-      pendingAudio=[]
       turn=empty()
       epoch++
       options.onProgress(turn)
