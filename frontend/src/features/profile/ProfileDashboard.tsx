@@ -23,7 +23,7 @@ export function ProfileDashboard({profile,back,onSave,onDelete,onSignOut}:{profi
  return <main id="main" tabIndex={-1} className="profile-workspace profile-tab-workspace">
    <header><Link to={back}>← Back</Link><h1>Your health, in one place</h1><button onClick={sample}>Fill Sample Test Profile</button></header>
    <div className="profile-tab-card">
-     <div role="tablist" aria-label="Profile sections" className="profile-tabs">
+     <div role="tablist" aria-label="Profile sections" className="profile-tabs" data-active-tab={tab}>
        {tabs.map((label,index)=><button key={label} type="button" role="tab" id={'profile-tab-'+index} aria-selected={index===tab} aria-controls={'profile-panel-'+index} tabIndex={index===tab?0:-1} onClick={()=>setTab(index)}
          onKeyDown={event=>{const next=event.key==='ArrowRight'?(index+1)%tabs.length:event.key==='ArrowLeft'?(index+tabs.length-1)%tabs.length:event.key==='Home'?0:event.key==='End'?tabs.length-1:null;if(next===null)return;event.preventDefault();setTab(next);document.getElementById('profile-tab-'+next)?.focus()}}>{label}</button>)}
      </div>

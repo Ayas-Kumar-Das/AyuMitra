@@ -46,7 +46,7 @@ let cancelPending:(()=>void)|undefined
 export function stopBrowserTts(){const pending=cancelPending;cancelPending=undefined;pending?.();if(isBrowserTtsSupported())window.speechSynthesis.cancel()}
 /** Speaks cleaned text and settles even when cancel() emits no browser event.
  * Playback events, not estimated durations, drive the voice stage's lifecycle. */
-export function speakWithBrowserTts(text:string,{lang='en',persona='feminine',onStart}:{lang?:string;persona?:'feminine'|'masculine';onStart?:()=>void}={}):Promise<'ended'|'cancelled'>{
+export function speakWithBrowserTts(text:string,{lang='en',persona='feminine',onStart,onLevel}:{lang?:string;persona?:'feminine'|'masculine';onStart?:()=>void;onLevel?:(level:number)=>void}={}):Promise<'ended'|'cancelled'>{
   stopBrowserTts()
   if(!isBrowserTtsSupported())return Promise.reject(new Error('Speech playback is unavailable in this browser. Your reply is available as text.'))
   const clean=browserSpeechText(text);if(!clean)return Promise.resolve('ended')
@@ -58,10 +58,11 @@ export function speakWithBrowserTts(text:string,{lang='en',persona='feminine',on
     // Web Speech has no standard gender field; installed voice names are best-effort hints.
     const hint=persona==='masculine'?/ravi|madhur|david|mark|\bmale\b/i:/heera|swara|zira|hazel|female|samantha/i
     const voice=candidates.find(item=>hint.test(item.name))??candidates[0];if(voice)utterance.voice=voice
-    let settled=false
-    const finish=(result:'ended'|'cancelled',error?:Error)=>{if(settled)return;settled=true;if(cancelPending===cancel)cancelPending=undefined;utterance.onstart=null;utterance.onend=null;utterance.onerror=null;if(error)reject(error);else resolve(result)}
+    let settled=false,cadenceTimer:number|undefined
+    const cadence=()=>{onLevel?.(.75);window.clearTimeout(cadenceTimer);cadenceTimer=window.setTimeout(()=>onLevel?.(0),150)}
+    const finish=(result:'ended'|'cancelled',error?:Error)=>{if(settled)return;settled=true;window.clearTimeout(cadenceTimer);onLevel?.(0);utterance.onboundary=null;if(cancelPending===cancel)cancelPending=undefined;utterance.onstart=null;utterance.onend=null;utterance.onerror=null;if(error)reject(error);else resolve(result)}
     const cancel=()=>finish('cancelled');cancelPending=cancel
-    utterance.onstart=()=>onStart?.();utterance.onend=()=>finish('ended')
+    utterance.onstart=()=>{onStart?.();cadence()};utterance.onboundary=cadence;utterance.onend=()=>finish('ended')
     utterance.onerror=event=>event.error==='canceled'||event.error==='interrupted'?finish('cancelled'):finish('cancelled',new Error('This browser voice could not play the reply. You can read it in chat.'))
     try{window.speechSynthesis.speak(utterance)}catch{finish('cancelled',new Error('Speech playback could not start. Your reply is available as text.'))}
   })

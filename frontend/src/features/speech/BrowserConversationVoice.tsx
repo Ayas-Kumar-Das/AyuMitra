@@ -3,7 +3,7 @@
  */
 import {lazy,Suspense,useEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
-import {Mic,Pause,Play,Square} from '../../components/animate-ui/icons/AnimatedIcons'
+import {Pause,Play,Square} from '../../components/animate-ui/icons/AnimatedIcons'
 import type {Persona,Reply} from '../../services/api'
 import {createBrowserDictation,speakWithBrowserTts,stopBrowserTts} from '../../services/browserSpeech'
 const VoiceOrb=lazy(()=>import('./VoiceOrb').then(module=>({default:module.VoiceOrb})))
@@ -13,6 +13,26 @@ export function BrowserConversationVoice({persona,language='en',consent,turn,pen
   // restarting the microphone after an interruption, module change or unmount.
   const controller=useRef(createBrowserDictation()),alive=useRef(false),epoch=useRef(0),last=useRef(turn?.id),mutedRef=useRef(false)
   const latest=useRef({onTranscript,language,consent});latest.current={onTranscript,language,consent}
+  const [inputLevel,setInputLevel]=useState(0),[outputLevel,setOutputLevel]=useState(0)
+  useEffect(()=>{
+    if(phase!=='Listening'||!consent||!navigator.mediaDevices?.getUserMedia||!window.AudioContext)return
+    let disposed=false,stream:MediaStream|undefined,context:AudioContext|undefined,timer:number|undefined
+    void navigator.mediaDevices.getUserMedia({audio:true}).then(async media=>{
+      if(disposed){media.getTracks().forEach(track=>track.stop());return}
+      stream=media
+      context=new AudioContext()
+      const analyser=context.createAnalyser()
+      context.createMediaStreamSource(media).connect(analyser)
+      const samples=new Float32Array(analyser.fftSize)
+      await context.resume()
+      if(disposed)return
+      timer=window.setInterval(()=>{
+        analyser.getFloatTimeDomainData(samples)
+        setInputLevel(Math.min(1,Math.sqrt(samples.reduce((sum,sample)=>sum+sample*sample,0)/samples.length)*8))
+      },50)
+    }).catch(()=>{})
+    return()=>{disposed=true;window.clearInterval(timer);stream?.getTracks().forEach(track=>track.stop());void context?.close().catch(()=>{});setInputLevel(0)}
+  },[phase,consent])
   const reconnectTimer=useRef<number|undefined>(undefined)
   const cancel=()=>{window.clearTimeout(reconnectTimer.current);epoch.current++;controller.current.dispose();stopBrowserTts()}
   function listen(retries = 0, retryNotice = ''){
@@ -36,7 +56,7 @@ export function BrowserConversationVoice({persona,language='en',consent,turn,pen
     if(!turn||turn.id===last.current)return;last.current=turn.id;cancel()
     if(mutedRef.current||!consent){setPhase('Ready');return}
     const version=epoch.current;setPhase('Preparing playback')
-    void speakWithBrowserTts(turn.reply.text,{lang:turn.reply.language==='auto'?language:turn.reply.language,persona,onStart:()=>{if(alive.current&&version===epoch.current)setPhase('Speaking')}}).then(result=>{
+    void speakWithBrowserTts(turn.reply.text,{lang:turn.reply.language==='auto'?language:turn.reply.language,persona,onLevel:setOutputLevel,onStart:()=>{if(alive.current&&version===epoch.current)setPhase('Speaking')}}).then(result=>{
       if(result==='ended'&&alive.current&&version===epoch.current&&!mutedRef.current)listen()
     }).catch(failure=>{if(alive.current&&version===epoch.current){setError((failure as Error).message);setPhase('Ready')}})
   },[turn?.id])
@@ -47,11 +67,14 @@ export function BrowserConversationVoice({persona,language='en',consent,turn,pen
     mutedRef.current=false;setMuted(false);listen()
   }
   const state=error?'error':phase==='Thinking'?'thinking':phase==='Speaking'?'speaking':phase==='Listening'?'listening':'idle'
-  const content=<div className="voice-stage" aria-label="Voice conversation"><Suspense fallback={<div className="voice-bars-orb"/>}><VoiceOrb state={state} volume={phase==='Speaking'?.45:phase==='Listening'?.2:0}/></Suspense><p role="status" className="voice-stage-caption">{error||(phase==='Thinking'?'Thinking…':phase==='Speaking'?'Speaking…':phase==='Listening'?'Listening…':muted?'Microphone paused':phase)}</p></div>
-  return <>{stage?createPortal(content,stage):content}<section className="voice-call-controls" aria-label="Voice controls">
-    <button type="button" className="icon-button speech-round" disabled={pending||!consent} aria-label={phase==='Speaking'?'Pause playback':phase==='Paused'?'Resume playback':phase==='Listening'?'Mute microphone':'Start recording'} onClick={pause}>{phase==='Speaking'?<Pause size={19}/>:phase==='Paused'?<Play size={19}/>:<Mic size={19}/>}</button>
-    {(phase==='Speaking'||phase==='Paused')&&<button type="button" className="icon-button speech-round" aria-label="Interrupt reply and listen" onClick={()=>listen()}><Mic size={19}/></button>}
-    {error&&consent&&!pending&&<button type="button" className="secondary" onClick={()=>listen()}>Retry microphone</button>}
-    <button type="button" className="icon-button speech-round" aria-label="End voice call" onClick={()=>{cancel();onDone?.()}}><Square size={18}/></button>
-  </section></>
+  const pausing=phase==='Listening'||phase==='Speaking'
+  const content=<div className="voice-stage" aria-label="Voice conversation">
+    <Suspense fallback={<div className="voice-bars-orb"/>}><VoiceOrb state={state} volume={phase==='Speaking'?outputLevel:phase==='Listening'?inputLevel:0}/></Suspense>
+    <p role="status" className="voice-stage-caption">{error||(phase==='Thinking'?'Thinking…':phase==='Speaking'?'Speaking…':phase==='Listening'?'Listening…':muted?'Microphone paused':phase)}</p>
+    <section className="voice-call-controls" aria-label="Voice controls">
+      <button type="button" className="icon-button speech-round" disabled={pending||!consent} aria-label={phase==='Speaking'?'Pause playback':phase==='Paused'?'Resume playback':phase==='Listening'?'Pause microphone':'Resume microphone'} onClick={pause}>{pausing?<Pause size={19}/>:<Play size={19}/>}</button>
+      <button type="button" className="icon-button speech-round" aria-label="End voice call" onClick={()=>{cancel();onDone?.()}}><Square size={18}/></button>
+    </section>
+  </div>
+  return stage?createPortal(content,stage):content
 }

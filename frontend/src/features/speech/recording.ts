@@ -65,8 +65,18 @@ export async function startRecording(signal: AbortSignal, onLimit: () => void, o
     signal.throwIfAborted()
     timer = window.setTimeout(onLimit, maxRecordingSeconds * 1000)
     return {
-      pause: () => { paused = true },
-      resume: () => { paused = false; quietSamples=0 },
+      pause: () => {
+        paused = true
+        window.clearTimeout(timer)
+        stream?.getAudioTracks().forEach(track => { track.enabled = false })
+      },
+      resume: () => {
+        if (!paused) return
+        paused = false
+        quietSamples = 0
+        stream?.getAudioTracks().forEach(track => { track.enabled = true })
+        timer = window.setTimeout(onLimit, (limit - length) / context.sampleRate * 1000)
+      },
       stop: () => {
         try { return encodeWav(chunks, length, context.sampleRate) }
         finally { cleanup() }

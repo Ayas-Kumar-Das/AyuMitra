@@ -50,7 +50,7 @@ Use VS Code search to find a filename here. Paths start at the project root. Sha
 | File | What it does | Used by |
 |---|---|---|
 | [`frontend/src/features/speech/ConversationVoice.tsx`](../frontend/src/features/speech/ConversationVoice.tsx) | Connects recording and playback to the chat draft and reply. | Shared |
-| [`frontend/src/features/speech/VoiceOrb.tsx`](../frontend/src/features/speech/VoiceOrb.tsx) | Local animation-frame SVG bars for microphone, thinking and playback cadence, with reduced-motion support. | Shared |
+| [`frontend/src/features/speech/VoiceOrb.tsx`](../frontend/src/features/speech/VoiceOrb.tsx) | Passive orb-ui bars using the microphone level, conversation state and playback signal. | Shared |
 | [`frontend/src/features/speech/VoiceStageBoundary.tsx`](../frontend/src/features/speech/VoiceStageBoundary.tsx) | Contains voice rendering/module failures and offers recovery without losing the conversation. | Shared |
 | [`frontend/CHAT_AUDIT_FIXES.md`](../frontend/CHAT_AUDIT_FIXES.md) | Current audit fixes, browser evidence, frame sample, retrieval verification and practical limits. | Shared |
 | [`frontend/tests/chat-polish.spec.ts`](../frontend/tests/chat-polish.spec.ts) | Tests morphing actions, tab-only thread restoration, split dictation/voice controls and stage state changes with synthetic data. | Shared |

@@ -102,3 +102,20 @@
   .profile-tab-card { padding-block: 16px; }
   .profile-tab-card .bmi-card { margin-block: 6px 0; }
 }
+.profile-tabs { position: relative; isolation: isolate; }
+.profile-tabs::before {
+  content: ''; position: absolute; inset: 4px auto 4px 4px; width: calc((100% - 16px) / 3);
+  border-radius: 10px; background: #fffdf9; box-shadow: 0 1px 4px #02456d14;
+  z-index: -1; transition: transform 250ms ease-out;
+}
+.profile-tabs[data-active-tab="1"]::before { transform: translateX(calc(100% + 4px)); }
+.profile-tabs[data-active-tab="2"]::before { transform: translateX(calc(200% + 8px)); }
+.profile-tabs button[aria-selected=true] { background: transparent; box-shadow: none; }
+.profile-tab-card [role=tabpanel]:not([hidden]) { animation: profile-panel-in 250ms ease-out both; }
+@keyframes profile-panel-in { from { opacity: 0; translate: 0 5px; } }
+[data-motion-off=true] .profile-tabs::before { transition: none; }
+[data-motion-off=true] .profile-tab-card [role=tabpanel] { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .profile-tabs::before { transition: none; }
+  .profile-tab-card [role=tabpanel] { animation: none; }
+}

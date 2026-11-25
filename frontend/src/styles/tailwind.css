@@ -464,3 +464,7 @@ html.profile-route-transition::view-transition-new(root) { animation: profile-ro
 }
 [data-motion-off=true] .chat-workspace :is(.thread-label > span,.new-chat span,.thread-list,.sidebar-footnote,.chat-history-rail) { transition: none; }
 [data-motion-off=true] .chat-workspace .thread-row:hover .thread-label > span { transform: none; }
+.clean-tooltip[data-side=right] { transform: translateY(-50%); }
+.chat-workspace .chat-voice-feed { padding: 0; }
+.voice-stage { padding-inline: 24px; gap: clamp(8px, 3vh, 24px); }
+.voice-stage .voice-bars-orb { width: min(224px, 48vw, 30dvh); }

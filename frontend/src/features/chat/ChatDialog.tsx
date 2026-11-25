@@ -1,3 +1,6 @@
+import { Cardio, Mirage } from 'ldrs/react'
+import 'ldrs/react/Cardio.css'
+import 'ldrs/react/Mirage.css'
 import {GeminiLiveCall} from '../voice/GeminiLiveCall'
 import {readLocalChats,readLocalThreadTitles,renameLocalThread} from '../profile/local-profile-store'
 import {readChatAttachment,type ChatAttachment} from './chat-attachments'
@@ -264,11 +267,11 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
   return <Modal hideHeading={Boolean(session)} title={modules[actualModule]}
     subtitle={subtitle}
     headerStart={session ? <>
-      <AnimateIcon asChild animateOnHover><button className="icon-button" aria-label="Toggle chat history" aria-expanded={sidebar} aria-controls="chat-sidebar"
+      <AnimateIcon asChild animateOnHover><button className="icon-button" data-tooltip-disabled aria-label="Toggle chat history" aria-expanded={sidebar} aria-controls="chat-sidebar"
         onClick={() => {setEditingTitle(null);setSidebar(!sidebar)}}><PanelLeft size={20} animateOnHover /></button></AnimateIcon>
       <div className="header-title">{titleBlock}</div>
     </> : undefined}
-    headerEnd={(onLocalTemporary||session)?<AnimateIcon asChild animateOnHover animation="path"><button type="button" role="checkbox" className="temporary-indicator" aria-label="Temporary Chat" aria-checked={isTemporaryChat} disabled={Boolean(pending)||expired||!session} onClick={()=>{setEditingTitle(null);if(onLocalTemporary)onLocalTemporary(!isTemporaryChat);else if(session)void start(actualModule,session.profileId,isTemporaryChat?'normal':'temporary',true)}}><MessageCircleDashed size={18} animateOnHover animation="path"/><span>Temporary Chat</span></button></AnimateIcon>:undefined}
+    headerEnd={(onLocalTemporary||session)?<AnimateIcon asChild animateOnHover animation="path"><button type="button" role="checkbox" className="temporary-indicator" data-tooltip-disabled aria-label="Temporary Chat" aria-checked={isTemporaryChat} disabled={Boolean(pending)||expired||!session} onClick={()=>{setEditingTitle(null);if(onLocalTemporary)onLocalTemporary(!isTemporaryChat);else if(session)void start(actualModule,session.profileId,isTemporaryChat?'normal':'temporary',true)}}><MessageCircleDashed size={18} animateOnHover animation="path"/><span>Temporary Chat</span></button></AnimateIcon>:undefined}
     kind={'chat-transition'+(closing?' chat-closing':'')+((session||instantWorkspace)?' chat-dialog overflow-hidden chat-workspace'+(session&&sidebar?' sidebar-open':''):'')} onClose={close}>
     {!session && instantWorkspace ? <div className="chat-startup">
       <p role={startupError||problem?'alert':'status'}>{startupError||problem?.message||(voiceOpen?'Connecting voice chat…':'Connecting chat…')}</p>
@@ -298,9 +301,9 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
       }}>
       <aside id="chat-sidebar" className="chat-sidebar" aria-label="Chat history">
         <div className="sidebar-content">
-          <button className="secondary new-chat" aria-label="New Chat" disabled={!!pending} onClick={()=>{setEditingTitle(null);setDictating(false);if(voiceActive)onVoice?.();void start(actualModule,session.profileId,session.mode,true)}}><Plus size={17}/><span aria-hidden="true">New Chat</span></button>
+          <button className="secondary new-chat" aria-label="New Chat" data-tooltip-disabled={sidebar||undefined} data-tooltip-side="right" disabled={!!pending} onClick={()=>{setEditingTitle(null);setDictating(false);if(voiceActive)onVoice?.();void start(actualModule,session.profileId,session.mode,true)}}><Plus size={17}/><span aria-hidden="true">New Chat</span></button>
           <div className="chat-history-rail" inert={sidebar} aria-hidden={sidebar}>
-            <button type="button" className="icon-button" aria-label="Chat History" onClick={()=>setSidebar(true)}><History size={19}/></button>
+            <button type="button" className="icon-button" aria-label="Chat History" data-tooltip-side="right" onClick={()=>setSidebar(true)}><History size={19}/></button>
           </div>
           <section className="thread-list" inert={!sidebar} aria-hidden={!sidebar}>
             <h3>Chat History</h3>
@@ -376,7 +379,9 @@ export function ChatDialog({ instantWorkspace=false,startupError,onRetryStartup,
         </div>)}
         {pending === 'send' && <div className="user-message justify-self-end pending-message">{submitted}</div>}
         {pending === 'send' && !partial && <div className="ayu-message thinking-message inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl w-fit" role="status">
-          {actualModule === 'tann' ? 'Thinking' : 'Hmmmm'}<span className="thinking-dots inline-flex items-center gap-1.5" aria-hidden="true"><i /><i /><i /></span>
+          Thinking{!noMotion&&<span className="inline-flex items-center" aria-hidden="true">{actualModule==='tann'
+            ? <Cardio size="36" stroke="3.5" speed="2" color="#02456d"/>
+            : <Mirage size="48" speed="2.5" color="#02456d"/>}</span>}
         </div>}
         {partial && <div className="ayu-message" aria-live="off">
           {!pending && <strong>Incomplete reply</strong>}

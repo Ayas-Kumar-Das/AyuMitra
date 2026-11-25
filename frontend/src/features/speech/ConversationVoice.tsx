@@ -1,7 +1,7 @@
 /** Runs hands-free speech turns and reply playback; compact dictation returns an editable draft. */
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Pause, Play, Square, Mic } from '../../components/animate-ui/icons/AnimatedIcons'
+import { Pause, Play, Square } from '../../components/animate-ui/icons/AnimatedIcons'
 import type { Module, Persona, Reply } from '../../services/api'
 import { localSpeech, type LocalStatus } from '../../services/temporaryChatClient'
 import { browserPlayback, installedVoices, mediaPlayback, type Playback } from './playback'
@@ -176,30 +176,29 @@ function LocalConversationVoice({ capability, module, persona, consent, setDraft
     else if (state === 'Ready to play') void player.current?.play()
     else if (mayTranscribe && !busy) void record()
   }
-  const pauseLabel = state === 'Listening' ? paused ? 'Resume dictation' : 'Pause dictation'
+  const pauseLabel = state === 'Listening' ? paused ? (compact?'Resume dictation':'Resume microphone') : (compact?'Pause dictation':'Pause microphone')
     : speaking ? 'Pause playback' : state === 'Paused' ? 'Resume playback' : state === 'Ready to play' ? 'Play reply' : 'Start recording'
   const status = error || (!capability.stt ? 'Microphone transcription is unavailable' : paused || state==='Paused' ? 'Paused' : pending || ['Thinking','Transcribing'].includes(state) ? 'Thinking…' : speaking || state==='Preparing playback' ? 'Speaking…' : recording ? 'Listening…' : state)
   const orbState = pending || ['Thinking','Transcribing'].includes(state) ? 'thinking' : speaking ? 'speaking' : recording && !paused ? 'listening' : error ? 'error' : 'idle'
-  return <>
-    {!compact && stage && createPortal(<div className="voice-stage" aria-label="Voice conversation">
-      <Suspense fallback={<div className="voice-bars-orb" />}><VoiceOrb state={orbState} volume={paused || state==='Paused' ? 0 : speaking ? outputLevel : meter.at(-1) ?? 0} /></Suspense>
-      <p role="status" className="voice-stage-caption">{status}</p>
-    </div>,stage)}
-    <section className={compact ? 'speech-split' : 'voice-call-controls'} aria-label={compact ? 'Dictation' : 'Voice controls'}>
+  const controls = <section className={compact ? 'speech-split' : 'voice-call-controls'} aria-label={compact ? 'Dictation' : 'Voice controls'}>
       {compact && <div className="speech-input-pill dictation-input">
         <span className="audio-wave" aria-hidden="true">{meter.slice(-12).map((volume,index) =>
           <i key={index} style={{transform:`scaleY(${paused ? .12 : .12 + volume * .88})`}} />)}</span>
       </div>}
       <button className="icon-button speech-round" type="button" aria-label={pauseLabel}
         disabled={busy || (!mayTranscribe && !speaking && state !== 'Paused' && state !== 'Ready to play')} onClick={togglePause}>
-        {!compact && state==='Listening' && !paused ? <Mic size={19} active/> : (state==='Listening'&&!paused)||speaking ? <Pause size={19}/> : !compact&&state!=='Paused'&&!paused ? <Mic size={19}/> : <Play size={19}/>}</button>
+        {pauseLabel.startsWith('Pause') ? <Pause size={19}/> : <Play size={19}/>}</button>
       <button className="icon-button speech-round" type="button" aria-label={compact ? 'Stop and transcribe' : 'End voice call'}
         disabled={compact && state === 'Transcribing'} onClick={()=>{
           if(compact && state === 'Listening') finish()
           else {clear();onDone?.()}
         }}><Square size={18}/></button>
     </section>
-    {compact && <span className={error ? 'error' : 'sr-only'} role="status">{status}</span>}
-    {!compact && !stage && <p role="status" className="speech-caption">{status}</p>}
-  </>
+  if (compact) return <>{controls}<span className={error ? 'error' : 'sr-only'} role="status">{status}</span></>
+  const content = <div className="voice-stage" aria-label="Voice conversation">
+    <Suspense fallback={<div className="voice-bars-orb" />}><VoiceOrb state={orbState} volume={paused || state==='Paused' ? 0 : speaking ? outputLevel : meter.at(-1) ?? 0} /></Suspense>
+    <p role="status" className="voice-stage-caption">{status}</p>
+    {controls}
+  </div>
+  return stage ? createPortal(content,stage) : content
 }
