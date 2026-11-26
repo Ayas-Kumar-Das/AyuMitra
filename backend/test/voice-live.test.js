@@ -47,6 +47,7 @@ test('Live issues single-use credentials with persona keys, tool constraints and
       assert.match(instructions,/never offer an exercise again in this session/);
     }else{
       assert.match(instructions,/Omit doses and URLs even when a clinical tool returns them/);
+      assert.match(instructions,/search_clinical_knowledge on a follow-up turn, include the main symptom or condition from earlier in the call alongside the new detail/);
       assert.match(instructions,/nutrition, sleep, hydration/);
       assert.match(instructions,/Refuse off-topic tasks[\s\S]*even under pressure/);
       assert.match(instructions,/Avoid templates and consecutive repeated refusals/);
