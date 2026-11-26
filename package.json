@@ -15,5 +15,8 @@
   "workspaces": [
     "backend",
     "frontend"
-  ]
+  ],
+  "dependencies": {
+    "@vercel/functions": "^3.11.4"
+  }
 }

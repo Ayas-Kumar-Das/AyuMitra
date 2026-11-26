@@ -1,4 +1,5 @@
 /** Vercel Node entry point. It never launches the loopback development server. */
+import {waitUntil} from '@vercel/functions';
 import {createPreviewApi} from '../backend/src/preview/preview-api.js';
 
 let preview;
@@ -11,6 +12,6 @@ export default async function handler(request,response){
       request.url=(route==='health'?'/health':'/api/'+route)+(url.searchParams.size?'?'+url.searchParams:'');
     }
   }
-  preview??=createPreviewApi();
+  preview??=createPreviewApi({background:waitUntil});
   return preview.handle(request,response);
 }

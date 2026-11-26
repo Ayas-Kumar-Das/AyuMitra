@@ -86,3 +86,32 @@ test('public Live accepts the production origin and verifies tools across Vercel
   for(let count=1;count<10;count++)assert.equal((await browser(api,'token',input)).status,200);
   assert.equal((await browser(api,'token',input)).status,429);
 });
+
+test('Tann warm-up does not block minting and normalized queries reuse public results',async()=>{
+  let warms=0,lookups=0,time=Date.now();
+  const api=createVoiceLive({env,now:()=>time,mint:async()=>({name:'auth_tokens/fixture'}),
+    warm:()=>{warms++;return new Promise(()=>{});},
+    retrieve:async()=>{lookups++;return [{id:'primary'}];},
+    retrieveLexical:async()=>[{id:'fallback'}]});
+  await post(api,'token',{module:'mann',consent:true});
+  const session=(await post(api,'token',{module:'tann',consent:true})).body.session;
+  assert.equal(warms,1);
+  const lookup=query=>post(api,'tool',{session,name:'search_clinical_knowledge',query});
+  assert.equal((await lookup('Dengue warning signs')).body.citations[0].id,'primary');
+  assert.equal((await lookup('dengue  warning signs')).body.citations[0].id,'primary');
+  assert.equal(lookups,1);
+  time+=5*60000+1;
+  await lookup('dengue warning signs');
+  assert.equal(lookups,2);
+});
+
+test('Live tool returns lexical evidence at the deadline and cancels the slower hybrid query',async()=>{
+  let signal;
+  const api=createVoiceLive({env,mint:async()=>({name:'auth_tokens/fixture'}),
+    retrieve:async(_query,abort)=>{signal=abort;return new Promise(()=>{});},
+    retrieveLexical:async()=>[{id:'fallback'}]});
+  const session=(await post(api,'token',{module:'tann',consent:true})).body.session;
+  const response=await post(api,'tool',{session,name:'search_clinical_knowledge',query:'dengue warning signs'});
+  assert.equal(response.body.citations[0].id,'fallback');
+  assert.equal(signal.aborted,true);
+});

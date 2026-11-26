@@ -50,6 +50,7 @@ export function createNeonKnowledgeSearch({env=process.env,sql,embeddings=create
         dimension,vectorModel:rows[0]?.embedding_model,method:this.method};}
       catch{return {ready:false,source:'neon',count:0,passages:0,vectors:0,dimension,method:this.method,error:'knowledge_unavailable'};}
     },
+    async warm(){if(enabled&&!closed)await run('SELECT 1',[],AbortSignal.timeout(4000));},
     search(){return [];},
     async searchAsync(module,question,options={}){
       if(!enabled||closed||module!=='tann'||typeof question!=='string'||!question.trim()||question.length>2000||options.signal?.aborted)return [];
@@ -58,7 +59,7 @@ export function createNeonKnowledgeSearch({env=process.env,sql,embeddings=create
         if(!allowed.length)return [];
         const model=allowed[0].embedding_model,queryConcepts=conceptsOf(question),terms=tokenize(question);
         let vector;
-        if(options.externalConsent===true&&embeddings.enabled&&classifyHostedInput(module,question).allowed&&now()>=quotaUntil){
+        if(!options.lexicalOnly&&options.externalConsent===true&&embeddings.enabled&&classifyHostedInput(module,question).allowed&&now()>=quotaUntil){
           const hash=digest(model+'|'+question),cached=cache.get(hash);
           try{
             if(cached&&cached.expires>now()){cache.delete(hash);cache.set(hash,cached);vector=cached.values;embeddingStatus='cache_hit';}
@@ -76,7 +77,8 @@ export function createNeonKnowledgeSearch({env=process.env,sql,embeddings=create
         }else embeddingStatus='lexical_only';
         if(closed||options.signal?.aborted)return [];
         const expansion=[...queryConcepts].filter(value=>!['definition','duration','children'].includes(value)).join(' OR ');
-        const rows=await run(`WITH query AS (SELECT plainto_tsquery('english',$1) AS words,websearch_to_tsquery('english',$2) AS concepts),
+        const wordQuery=options.lexicalOnly?'websearch_to_tsquery':'plainto_tsquery';
+        const rows=await run(`WITH query AS (SELECT ${wordQuery}('english',$1) AS words,websearch_to_tsquery('english',$2) AS concepts),
           ranked AS (SELECT p.passage_id,p.document_slug,p.source_file_name,p.document_title,p.section_heading,p.page_number,
             p.passage_text,p.passage_hash,p.clean_text_hash,p.source_kind,p.source_rights_note,p.review_required,
             CASE WHEN $3::real[] IS NULL THEN 0 ELSE public.ayumitra_vector_cosine(p.embedding_vector,$3::real[]) END AS similarity,

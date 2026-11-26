@@ -37,7 +37,7 @@ async function readJson(request){
   try{return JSON.parse(text);}catch{throw new ApiError(400,'invalid_json','The preview request is invalid.');}
 }
 
-export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,medicines,clinicalRetrieval}={}){
+export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,medicines,clinicalRetrieval,background}={}){
   let signer,notes,provider,medicineSearch,clinical;
   const buckets=new Map();let active=0;
   const getSigner=()=>signer??=createPreviewSigner(env.AYU_PREVIEW_SESSION_SECRET,now);
@@ -89,7 +89,11 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
     return {status:getNotes().count?'ready':'unavailable',sources:approvedSources(module,text)};
   }
 
-  const voiceLive=createVoiceLive({env,now,publicPreview:true,retrieve:async text=>(await retrieve('tann',text,{externalConsent:false})).sources});
+  const voiceLive=createVoiceLive({env,now,publicPreview:true,background,
+    warm:()=>getClinical().warm?.(),
+    retrieve:async (text,signal)=>(await retrieve('tann',text,{externalConsent:true,signal})).sources,
+    retrieveLexical:async (text,signal)=>(await retrieve('tann',text,{lexicalOnly:true,signal})).sources,
+  });
 
   async function handle(request,response){
     response.setHeader('Content-Type','application/json; charset=utf-8');response.setHeader('Cache-Control','no-store');response.setHeader('X-Content-Type-Options','nosniff');
