@@ -9,7 +9,7 @@ import {medicineSearchKey,groupCatalogRows,ingredientSetKey,brandTitle,brandExam
 const saltAliases={'acetaminophen':'paracetamol','metformin hydrochloride':'metformin','cetirizine hydrochloride':'cetirizine','cetirizine dihydrochloride':'cetirizine','levocetirizine dihydrochloride':'levocetirizine','fexofenadine hydrochloride':'fexofenadine','ondansetron hydrochloride':'ondansetron','dicyclomine hydrochloride':'dicyclomine','pantoprazole sodium':'pantoprazole','diclofenac sodium':'diclofenac','atorvastatin calcium':'atorvastatin','potassium clavulanate':'clavulanic acid','clavulanic acid potassium salt':'clavulanic acid'};
 const ingredientKey=value=>{const key=normalizeMedicine(value);return saltAliases[key]??key;};
 
-export function createPatientMedicineSearch({env=process.env,catalog=createIndianMedicineCatalog({env}),guides}={}){
+export function createPatientMedicineSearch({env=process.env,catalog=createIndianMedicineCatalog({env}),guides,externalLookup=true}={}){
   const store=()=>guides??medicineGuides();
   function decorate(guide,name=guide.name,composition=guide.catalogComposition??guide.genericName??guide.name){return {...guide,name,...formulationDetails(name,composition,guide.genericName??composition)};}
   async function fromCatalog(row,{external=false}={}){
@@ -46,12 +46,12 @@ export function createPatientMedicineSearch({env=process.env,catalog=createIndia
       const rows=await catalog.search(trailing??text);
       const groups=groupCatalogRows(rows,generic?ingredientSetKey(generic.genericName??generic.name):undefined);
       if(!groups.length){
-        const local=await store().search(trailing??text,{external:rows.length===0});
+        const local=await store().search(trailing??text,{external:externalLookup&&rows.length===0});
         return [...new Map(local.map(g=>[ingredientSetKey(g.genericName??g.name),decorate(g,generic&&ingredientSetKey(g.genericName??g.name)===ingredientSetKey(generic.genericName??generic.name)?generic.genericName:g.name)])).values()].slice(0,6);
       }
       const [extras, groupGuides]=await Promise.all([
         catalog.matchingBrands?.(groups.map(group=>group.row.salt_composition))??[],
-        Promise.all(groups.map(group=>fromCatalog(group.row,{external:medicineSearchKey(text)===medicineSearchKey(group.row.name)}))),
+        Promise.all(groups.map(group=>fromCatalog(group.row,{external:externalLookup&&medicineSearchKey(text)===medicineSearchKey(group.row.name)}))),
       ]);
       return groups.map((group,index)=>{
         const guide=groupGuides[index];
@@ -90,7 +90,7 @@ export function createPatientMedicineSearch({env=process.env,catalog=createIndia
       return pending;
     },
     async medicationContext(text){
-      const local=reportedMedicationContext(text);
+      const local=guides?guides.medicationContext(text):reportedMedicationContext(text);
       if(!catalog.configured)return local;
       const words=await catalog.brandWords(),candidates=[],seen=new Set();
       const stop=new Set(['taking','take','took','have','been','with','from','after','before','stomach','burning','pain','days','tablet','tablets','medicine','medicines','syrup','drops','capsule','cold','fever','sleep','sleeping','i','and','the','for','my','now','new','old','one','two','some','something','this','that','was','has','am','are','feel','feeling','doctor','treatment']);
@@ -102,7 +102,13 @@ export function createPatientMedicineSearch({env=process.env,catalog=createIndia
         seen.add(key);candidates.push(token+strength);if(candidates.length===3)break;
       }
       const resolved=(await Promise.all(candidates.map(async reportedName=>{
-        const rows=await catalog.search(reportedName);if(!rows.length)return null;
+        const brand=reportedName.toLowerCase().replace(/\s+/gu,' ');
+        const rows=(await catalog.search(reportedName)).filter(row=>{
+          const name=row.name.trim().toLowerCase().replace(/\s+/gu,' ');
+          // Keep variants in the same brand family so conflicting salts stay ambiguous.
+          return name===brand||name.startsWith(brand+' ');
+        });
+        if(!rows.length)return null;
         const families=new Set(rows.map(row=>ingredientNames(row.salt_composition).map(ingredientKey).sort().join('|')));
         if(families.size>1)return {reportedName,formulationUnconfirmed:true,guideCoverage:'ambiguous',note:'This brand family contains different ingredients. Ask for the exact ingredient/strength/form on the pack before attributing symptoms.'};
         const guide=await fromCatalog(rows[0]);

@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {createPreviewApi} from '../src/preview/preview-api.js';
 
-async function fixture(t,overrides={},clinicalRetrieval){
+async function fixture(t,overrides={},clinicalRetrieval,medicineCatalog){
   const requests=[];
   let time=Date.now();
   const env={AYU_PREVIEW_DEMO:'true',AYU_PREVIEW_SESSION_SECRET:randomBytes(32).toString('hex'),AYU_ALLOW_HOSTED_USER_INPUT:'true',
@@ -18,7 +18,7 @@ async function fixture(t,overrides={},clinicalRetrieval){
   }};
   const server=createServer(async(req,res)=>{
     // Deliberately discard every in-memory API instance to reproduce serverless cold starts.
-    const api=createPreviewApi({env,now:()=>time,model,retrieval:{count:0,search:()=>[],close(){}},clinicalRetrieval});
+    const api=createPreviewApi({env,now:()=>time,model,retrieval:{count:0,search:()=>[],close(){}},clinicalRetrieval,medicineCatalog});
     try{await api.handle(req,res);}finally{api.close();}
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>server.close());
@@ -32,6 +32,31 @@ async function fixture(t,overrides={},clinicalRetrieval){
 }
 const profile={age:28,name:'Synthetic owner',email:'never@example.invalid',gender:'Female',language:'en',healthConsent:true,
   conditions:['Asthma'],ongoingMedications:['Synthetic medicine'],surgeries:[],allergies:['Penicillin allergy']};
+
+test('preview chat uses reviewed medicine guides and opts into read-only brand matching',async t=>{
+  const searches=[];
+  const catalog={configured:true,brandWords:async()=>new Set(['fixturemed']),
+    search:async term=>{searches.push(term);return [
+      {name:'Fixturemed Tablet',salt_composition:'Ibuprofen + Paracetamol'},
+      {name:'Fixturemed-SP Tablet',salt_composition:'Unrelated ingredient'},
+    ];}};
+  for(const enabled of [false,true]){
+    const f=await fixture(t,{AYU_PREVIEW_CATALOG_ENABLED:String(enabled)},undefined,catalog);
+    for(const module of ['tann','mann']){
+      const session=(await f.call('/api/preview/ayu/sessions',{module})).body;
+      const response=await f.call('/api/preview/ayu/sessions/'+session.id+'/messages',
+        {text:'What side effects can Combiflam, Pan-D, and Fixturemed have?',externalConsent:true});
+      assert.equal(response.status,200);
+      const prompt=f.requests.at(-1).messages[0].content;
+      if(module==='tann'){
+        assert.match(prompt,/User-reported medication context:[\s\S]*Combiflam[\s\S]*Stomach burning[\s\S]*Pan-D[\s\S]*heart rhythm/);
+        assert.equal(prompt.includes('"reportedName":"Fixturemed"'),enabled);
+        assert.doesNotMatch(prompt,/Unrelated ingredient/);
+      }else assert.doesNotMatch(prompt,/User-reported medication context/);
+    }
+    assert.deepEqual(searches,enabled?['Fixturemed']:[]);
+  }
+});
 
 test('both assistants retain verified history through cold starts without stored sessions',async t=>{
   const f=await fixture(t);

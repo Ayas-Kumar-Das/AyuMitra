@@ -37,8 +37,9 @@ export function inspectSafety(text, age, previous, history = []) {
   const findings = text.replace(/\b(?:no|without|not|not having|no longer have|do not have|don't have)\s+(?:any\s+)?(?:chest pain|chest pressure|pain in (?:my |the )?chest|sweating|breathless(?:ness)?|shortness of breath|fainting|heavy bleeding)(?:\s+or\s+(?:sweating|breathless(?:ness)?|shortness of breath|fainting|heavy bleeding))*/giu, '');
   // Question framing can describe a topic without reporting an event. An actual
   // disclosure or immediate-danger pattern still takes the local safety route.
-  const educational = /^(?:(?:in general|generally|please)[, ]+)?(?:what\s+(?:is|are|causes?|does)|why\s+(?:can|does|do|is|are)|how\s+(?:does|do|is|are)|define|explain|describe|(?:can|could)\s+chest\s+(?:pain|pressure)\s+(?:cause|have|be))\b/iu.test(text) &&
-    !/\b(?:i|my|me|our|his|her|their|he|she|they|right now|just started|is happening|(?:uncle|aunt|mother|father|neighbor|colleague|someone|person) (?:has|had|is|was|took)|fainted|overdosed|took|swallowed|isn['’]t breathing|aren['’]t breathing|(?:is|are|was|were) (?:now |still )?(?:unconscious|not breathing|bleeding)|(?:ko|ho raha|ho rahi|ho gaya|ho gayi|kha li|chhati re))\b|ଅଚେତ ହୋଇଯାଇଛି/iu.test(text);
+  const abstractQuestion = /^(?:(?:in general|generally|please)[, ]+)?(?:what\s+(?:is|are|causes?|does)|why\s+(?:can|does|do|is|are)|how\s+(?:does|do|is|are)|define|explain|describe|(?:can|could)\s+chest\s+(?:pain|pressure)\s+(?:cause|have|be))\b|\bko\s+kaise\s+(?:pehchante|pehchane|samjhe)\b/iu;
+  const activeEvent = /\b(?:i|my|me|our|his|her|their|he|she|they|right now|just started|is happening|(?:uncle|aunt|mother|father|neighbor|colleague|someone|person) (?:has|had|is|was|took)|fainted|overdosed|took|swallowed|isn['’]t breathing|aren['’]t breathing|(?:is|are|was|were) (?:now |still )?(?:unconscious|not breathing|bleeding)|ko\s+(?:chest|dard|breathing|saans|behosh|bleeding|khoon)|ho raha|ho rahi|ho gaya|ho gayi|kha li|chhati re)\b|ଅଚେତ ହୋଇଯାଇଛି/iu;
+  const educational = abstractQuestion.test(text) && !activeEvent.test(text);
   let immediate = danger.find(([name, pattern]) => pattern.test(findings) &&
     !(educational && name === 'medical_emergency'));
   const flags = concerns.filter(([name, pattern]) =>

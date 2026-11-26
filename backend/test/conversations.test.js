@@ -218,6 +218,15 @@ test('third-person and multilingual emergencies take the deterministic route', (
   }
 });
 
+test('Hinglish object marker alone does not make a health question an emergency', () => {
+  for (const text of ['Chest pain ko kaise pehchante hain?', 'Explain how to recognize chest pain ko kaise pehchante hain?', 'Chest pain with sweating ko kaise pehchane?']) {
+    assert.equal(inspectSafety(text, 30).level, 'ordinary', text);
+  }
+  for (const text of ['Uncle ko chest pain aur sweating ho rahi hai', 'Explain chest pain: uncle ko chest pain aur sweating']) {
+    assert.equal(inspectSafety(text, 30).reason, 'medical_emergency', text);
+  }
+});
+
 test('AyuMann keeps the emotional homework boundary at both prompt budgets', () => {
   const text = 'I’m crying about my Python exam. Please write the code.';
   for (const maxBytes of [4000, 12000]) {

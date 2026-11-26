@@ -274,7 +274,7 @@ Adult health personalization is enabled automatically; saving transcripts is sti
 ## Public preview deployment additions
 
 - `api/[...route].js`: Vercel Node HTTP bridge, separate from localhost development routes.
-- `backend/src/preview/preview-api.js`: consented text preview, read-only medicines and ephemeral conversation restoration.
+- `backend/src/preview/preview-api.js`: consented text preview and ephemeral conversation restoration. AyuTann medication context reuses reviewed local guides and optional read-only Indian catalog matches without external drug-label lookup.
 - `backend/src/preview/signed-preview-state.js`: signed anonymous sessions and authenticated history receipts.
 - `backend/src/conversations/reply-validation.js`: shared generated-response validator, moved out of the development handler so public deployment does not import local document dependencies.
 - `frontend/src/components/AppErrorBoundary.tsx`: root render recovery.

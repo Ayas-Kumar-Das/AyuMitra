@@ -17,7 +17,8 @@ const distress=/\b(?:anxi\w*|panic\w*|overthink\w*|overwhelm\w*|stress\w*|cannot
 const asksForHelp=/\b(?:help me calm|how (?:can|do) i calm|grounding exercise|breathing exercise|can you (?:guide|help) me (?:calm|breathe))\b|शांत होने में मदद|ଶାନ୍ତ ହେବାକୁ ସାହାଯ୍ୟ/iu;
 const declines=/^(?:no|nope|nah|nahi|nahin|नहीं|ना|ନା|ନାହିଁ)(?=$|[\s,.!])/iu;
 const wantsTalk=/\b(?:just (?:want to|wanna) (?:talk|vent)|not (?:now|today)|rather not|no exercises?|don.t suggest exercises?|stop (?:suggesting|the exercise))\b|बस बात|କେବଳ କଥା/iu;
-const accepts=/^(?:yes|yeah|yep|sure|okay|ok|haan|han|हाँ|हां|ହଁ)(?=$|[\s,.!])/iu;
+const accepts=/^(?:yes|yeah|yep|sure|okay|ok|haan|han|theek hai|thik hai|chalo|batao|karo|let['’]?s try|tell me|guide me|हाँ|हां|ठीक है|चलो|बताओ|करो|ହଁ|ଠିକ୍ ଅଛି)(?=$|[\s,.!।])/iu;
+const clarifiesExercise=/^(?:(?:yes|sure|okay|ok|tell me)[, ]+)?(?:what (?:kind|type) of|what (?:is|does|would|will)|which|how (?:does|would|will)|kaisa|kaisi|kaun sa|कैसा|कौन सा|କେମିତି|କି ପ୍ରକାର)/iu;
 const mentionsOffer=/[?？]/u;
 const exercise=/\b(?:grounding|breathing|exercise|calming technique|wind.down|urge.surfing)\b|साँस|सांस|अभ्यास|ଶ୍ୱାସ|ଅଭ୍ୟାସ/iu;
 
@@ -28,6 +29,7 @@ export function matchMannCopingGuide(text){
 export const mannVoiceExercises = guides.map(([name,,steps])=>name+': '+steps.join(' ')).join(' ');
 
 export function mannCopingTurn(text,history,state,priorGuide,priorStep=0){
+  text=text.trim();
   if(state==='closed')return {state:'closed',action:'listen'};
   if(wantsTalk.test(text)||(state==='offered'&&declines.test(text))||(state==='guiding'&&declines.test(text)))return {state:'closed',action:'back_off'};
   const userHistory=history.filter(turn=>turn.role==='user').map(turn=>{
@@ -36,6 +38,7 @@ export function mannCopingTurn(text,history,state,priorGuide,priorStep=0){
   const context=userHistory.slice(-3).join(' ')+' '+text;
   const guide=priorGuide ? guides.find(([id])=>id===priorGuide) : null;
   if(state==='offered'){
+    if(clarifiesExercise.test(text)&&(exercise.test(text)||/\bit (?:work|involve)\b/iu.test(text)))return {state:'offered',action:'clarify'};
     if(accepts.test(text))return {state:'guiding',action:'guide',step:0,guide:guide?{id:guide[0],steps:guide[2]}:matchMannCopingGuide(context)};
     return {state:'closed',action:'back_off'};
   }

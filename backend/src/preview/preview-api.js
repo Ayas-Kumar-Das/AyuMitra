@@ -37,8 +37,8 @@ async function readJson(request){
   try{return JSON.parse(text);}catch{throw new ApiError(400,'invalid_json','The preview request is invalid.');}
 }
 
-export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,medicines,clinicalRetrieval,background}={}){
-  let signer,notes,provider,medicineSearch,clinical;
+export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,medicines,medicineCatalog,clinicalRetrieval,background}={}){
+  let signer,notes,provider,medicineSearch,medicineGuides,clinical;
   const buckets=new Map();let active=0;
   const getSigner=()=>signer??=createPreviewSigner(env.AYU_PREVIEW_SESSION_SECRET,now);
   const getNotes=()=>notes??=retrieval??createRetrieval();
@@ -69,15 +69,14 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
     if(receipt.session!==session.id||receipt.sub!==session.sub||receipt.hash!==getSigner().historyHash(history))throw new ApiError(400,'invalid_history','The previous turns could not be verified. Open a new chat.');
     return {turns:history,coping:receipt.coping};
   }
-  async function searchMedicine(text){
-    if(medicines)return medicines.search(text);
+  function getMedicineSearch(){
     if(!medicineSearch){
       // Public guides use only memory/read-only local cache. Catalog SQL is opt-in and read-only.
-      const guides=createMedicineGuides({readOnly:true,env:{},sql:null,simplify:async()=>null});
-      const catalog=createIndianMedicineCatalog({env:env.AYU_PREVIEW_CATALOG_ENABLED==='true'?env:{}});
-      medicineSearch=createPatientMedicineSearch({env:{},guides,catalog});
+      medicineGuides=createMedicineGuides({readOnly:true,env:{},sql:null,simplify:async()=>null});
+      const catalog=env.AYU_PREVIEW_CATALOG_ENABLED==='true' ? medicineCatalog??createIndianMedicineCatalog({env}) : createIndianMedicineCatalog({env:{}});
+      medicineSearch=createPatientMedicineSearch({env:{},guides:medicineGuides,catalog,externalLookup:false});
     }
-    return medicineSearch.search(text);
+    return medicineSearch;
   }
   function approvedSources(module,text){return getNotes().search(module,text).filter(source=>source.permissions?.hostedGeneration==='google-synthetic'&&
     source.permissions.textSha256===createHash('sha256').update(source.excerpt).digest('hex'));}
@@ -111,7 +110,7 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
       if(url.pathname==='/api/medicines/search'&&request.method==='GET'){
         const values=url.searchParams.getAll('q'),text=values[0]?.trim();
         if(values.length!==1||!text||text.length>100||/[\p{Cc}\uFFFD]/u.test(text))throw new ApiError(400,'invalid_search','Enter one medicine name of 1 to 100 characters.');
-        return send({results:await searchMedicine(text),source:'Patient medicine guides · official references'});
+        return send({results:await (medicines??getMedicineSearch()).search(text),source:'Patient medicine guides · official references'});
       }
       if(!url.pathname.startsWith(scope+'/'))throw new ApiError(404,'not_found','Route not found.');
       // Accept the existing development-client marker for preview smoke checks too.
@@ -155,7 +154,8 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
       if(!body.externalConsent)throw new ApiError(403,'consent_required','Allow external processing before sending a preview question.');
       if(active>=2)throw new ApiError(429,'model_busy','Another preview response is processing. Try again shortly.');
       active++;acquired=true;
-      service=createConversations({validateReply,ttl:Math.max(1,session.exp-now()),now,store:{profile:async()=>profile},medicationLookup:async()=>[],
+      service=createConversations({validateReply,ttl:Math.max(1,session.exp-now()),now,store:{profile:async()=>profile},
+        medicationLookup:text=>getMedicineSearch().medicationContext(text),
         prepareTurn:(module,text,prior)=>requireHostedInput(module,text,{educationalContext:prior.length>0}),
         retrieve,
         generate:request=>getModel().generate({...request,previewProfilePermission:hosted,signal:controller.signal})});
@@ -177,5 +177,5 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
       clearTimeout(timer);response.removeListener('close',onClose);if(acquired)active--;if(service)service.clear(account);
     }
   }
-  return {handle,close(){notes?.close();clinical?.close();}};
+  return {handle,close(){notes?.close();clinical?.close();medicineGuides?.close();}};
 }

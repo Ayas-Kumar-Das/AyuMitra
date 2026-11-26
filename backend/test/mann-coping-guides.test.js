@@ -32,3 +32,15 @@ test('local coping exercises match themes and only start after consent',()=>{
  for(const answer of ['no','Yes, but not now','I just want to talk','Something else'])assert.equal(mannCopingTurn(answer,history,'offered').state,'closed');
  assert.equal(mannCopingTurn('help me calm down',history,'closed').action,'listen');
 });
+
+test('an exercise clarification keeps the offer open until explicit multilingual consent',()=>{
+ const offer=mannCopingTurn('What kind of exercise?',[],'offered','grounding');
+ assert.deepEqual(offer,{state:'offered',action:'clarify'});
+ assert.equal(mannCopingTurn('Okay, what would it involve?',[],offer.state,'grounding').action,'clarify');
+ for(const text of ['theek hai','thik hai','chalo','batao','karo','let’s try','tell me','guide me','ठीक है।','ହଁ କୁହ','ଠିକ୍ ଅଛି']){
+  const turn=mannCopingTurn(text,[],offer.state,'grounding');
+  assert.equal(turn.action,'guide',text);
+  assert.equal(turn.guide.id,'grounding');
+  assert.equal(turn.step,0);
+ }
+});
