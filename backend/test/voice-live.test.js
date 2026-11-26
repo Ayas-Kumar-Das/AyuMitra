@@ -114,4 +114,6 @@ test('Live tool returns lexical evidence at the deadline and cancels the slower 
   const response=await post(api,'tool',{session,name:'search_clinical_knowledge',query:'dengue warning signs'});
   assert.equal(response.body.citations[0].id,'fallback');
   assert.equal(signal.aborted,true);
+  const cached=await post(api,'tool',{session,name:'search_clinical_knowledge',query:'dengue warning signs'});
+  assert.equal(cached.body.citations[0].id,'fallback');
 });

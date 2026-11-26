@@ -50,16 +50,14 @@ export function createVoiceLive({ env=process.env, retrieve, retrieveLexical, wa
     let timer, fallback=[];
     const run=lookup=>Promise.resolve().then(()=>lookup(query,controller.signal)).catch(()=>[]);
     const lexical=retrieveLexical ? run(retrieveLexical).then(sources=>(fallback=sources)) : Promise.resolve([]);
-    const primary=run(retrieve).then(sources=>{
-      if(!sources.length)return lexical;
-      if(!controller.signal.aborted){
+    const primary=run(retrieve).then(sources=>sources.length?sources:lexical);
+    try{
+      const sources=await Promise.race([primary,new Promise(resolve=>{timer=setTimeout(()=>resolve(fallback),2000);})]);
+      if(sources.length){
         toolCache.set(key,{sources,expires:now()+5*60000});
         if(toolCache.size>100)toolCache.delete(toolCache.keys().next().value);
       }
       return sources;
-    });
-    try{
-      return await Promise.race([primary,new Promise(resolve=>{timer=setTimeout(()=>resolve(fallback),2000);})]);
     }finally{
       clearTimeout(timer);
       controller.abort();
