@@ -38,8 +38,9 @@ export function createIndianMedicineCatalog({env=process.env,query,now=Date.now}
         const lookup=query(`SELECT c.brand, m.salt_composition FROM unnest($1::text[]) AS c(brand)
           CROSS JOIN LATERAL (
             SELECT salt_composition FROM public.indian_medicines
-            WHERE lower(name)=c.brand OR lower(name) LIKE c.brand || ' %'
-            AND substring(lower(name) FROM length(c.brand)+2) ~ '^(?:[0-9]|(?:tablet|capsule|syrup|suspension|drops|cream|gel)(?:[[:space:]]|$))'
+            WHERE lower(name)>=c.brand AND lower(name)<c.brand || '!'
+            AND (lower(name)=c.brand OR lower(name) LIKE c.brand || ' %'
+            AND substring(lower(name) FROM length(c.brand)+2) ~ '^(?:[0-9]|(?:tablet|capsule|syrup|suspension|drops|cream|gel)(?:[[:space:]]|$))')
             ORDER BY (lower(name)=c.brand) DESC,length(name) LIMIT 12
           ) m`,[missing],deadline);
         const rows=await new Promise(resolve=>{
