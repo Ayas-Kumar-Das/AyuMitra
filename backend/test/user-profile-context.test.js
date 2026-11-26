@@ -79,9 +79,11 @@ test('adult hosted measurements and family context are bounded and anonymous by 
 });
 
 test('opening personal triage defers citations; later turns and factual lookups keep evidence',async()=>{
- const make=()=>createConversations({store:{profile:async()=>({kind:'self',details:{age:28}})},medicationLookup:async()=>[],retrieve:async()=>({status:'ready',sources:[{id:'guide',title:'Synthetic guide',excerpt:'Synthetic reference.'}]}),generate:async()=>({text:'A fever can accompany common infections. Have you noticed a cough? [ref:guide]',status:'complete'})});
+ const queries=[];
+ const make=()=>createConversations({store:{profile:async()=>({kind:'self',details:{age:28}})},medicationLookup:async()=>[],retrieve:async(_module,query)=>{queries.push(query);return {status:'ready',sources:[{id:'guide',title:'Synthetic guide',excerpt:'Synthetic reference.'}]};},generate:async()=>({text:'A fever can accompany common infections. Have you noticed a cough? [ref:guide]',status:'complete'})});
  const service=make();const session=await service.start('test',{module:'tann',mode:'temporary',profileId:'local'});
  const first=await service.send('test',session.id,{text:'My mother has a mild cough and fever.'},{},{});assert.equal(first.evidence,undefined);assert.doesNotMatch(first.text,/ref:/);
- const next=await service.send('test',session.id,{text:'Yes, a cough.'},{},{});assert.deepEqual(next.evidence.citedIds,['guide']);
+ const next=await service.send('test',session.id,{text:'Yes, for 3 days and mild fever.'},{},{});assert.deepEqual(next.evidence.citedIds,['guide']);
+ assert.equal(queries.at(-1),'My mother has a mild cough and fever. Yes, for 3 days and mild fever.');
  const factual=make();const other=await factual.start('test',{module:'tann',mode:'temporary',profileId:'local'});const answer=await factual.send('test',other.id,{text:'What is a fever?'},{},{});assert.deepEqual(answer.evidence.citedIds,['guide']);
 });

@@ -1,5 +1,12 @@
 /** Shared clinical concepts and specialist scope rules for SQLite and Neon retrieval. */
 const concepts = {
+  hypertension: ['high blood pressure','bp','hypertension','रक्तचाप','ଉଚ୍ଚ ରକ୍ତଚାପ'],
+  gastritis: ['acidity','acid reflux','gerd','heartburn','gastritis','pet mein jalan','gas','एसिडिटी','ଗ୍ୟାସ୍'],
+  respiratory: ['cough','breathlessness','shortness of breath','wheezing','asthma','pneumonia','khansi','saans','खांसी','କାଶ'],
+  headache: ['headache','migraine','sar dard','sir dard','सिरदर्द','ମୁଣ୍ଡବିନ୍ଧା'],
+  thyroid: ['thyroid','hypothyroidism','hyperthyroidism','tsh'],
+  jaundice: ['jaundice','yellow eyes','piliya','पीलिया','କାମଳ'],
+  dehydration: ['dehydration','ors','oral rehydration','electral','pani ki kami'],
   sinus: ['sinus','sinusitis','sinus pressure','eyebrow headache','pain above my eyebrow'],
   urination: ['urination','urinary','dysuria','peshab','moot','susu','burning urination','peeing','polyuria','frequent urination','पेशाब','पेशाब में जलन','ପରିସ୍ରା','ପରିସ୍ରା ଜଳା'],
   dysuria: ['dysuria','burning urination','peshab mein jalan','peshab me jalan','ପରିସ୍ରାରେ ଜଳା'],
@@ -49,6 +56,23 @@ function conceptsOf(text) {
   const canonical = ' ' + text.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}\p{M}]+/gu,' ') + ' ';
   return new Set(Object.entries(concepts).filter(([,aliases]) => aliases.some(alias =>
     canonical.includes(' ' + alias.replace(/-/g,' ') + ' '))).map(([concept]) => concept));
+}
+// These aliases help retrieve evidence, not establish formulation or interchangeability.
+const queryAliases = [
+  [/(?:dolo|crocin|calpol)/,'paracetamol'], [/pan[- ]d/,'pantoprazole domperidone'],
+  [/(?:pan[- ]40|pantocid)(?![- ]d\b)/,'pantoprazole'],
+  [/combiflam/,'ibuprofen paracetamol'], [/augmentin/,'amoxicillin clavulanic acid'],
+  [/(?:azithral|azee)/,'azithromycin'], [/glycomet/,'metformin'], [/telma/,'telmisartan'],
+  [/amlong/,'amlodipine'], [/thyronorm/,'levothyroxine'],
+  [/hba1c/,'glycated hemoglobin diabetes blood sugar'], [/cbc/,'complete blood count anemia'],
+];
+export function expandClinicalQuery(question) {
+  const normalized=question.normalize('NFKC').replace(/[‐‑‒–—]/gu,'-');
+  const additions=new Set(conceptsOf(normalized));
+  for(const [alias,salts] of queryAliases){
+    if(new RegExp('(?<![\\p{L}\\p{N}\\p{M}])(?:'+alias.source+')(?![\\p{L}\\p{N}\\p{M}])','iu').test(normalized))additions.add(salts);
+  }
+  return additions.size ? question+' '+[...additions].join(' ') : question;
 }
 const intent = (module,text) => module === 'tann' ||
   /\b(?:symptoms?|disorder|condition|clinician|professional|evidence|guideline|what is|what are|describe|recommendation|self.care|definition|psychological treatment)\b|लक्षण|विकार|ଲକ୍ଷଣ/iu.test(text);

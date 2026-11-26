@@ -158,15 +158,24 @@ export function createConversations({ store, generate, retrieve, validateReply, 
           }).join(' ');
           context.medications=await medicationLookup(previous+' '+text);
         }
-        const openingTriage=session.module==='tann'&&session.history.length===0&&/\b(?:i|my|me|mother|father|wife|husband|child|son|daughter)\b/i.test(text)&&/\b(?:pain|fever|cough|dizzy|dizziness|nausea|rash|vomit|burning|tired|headache|hurts|symptoms?)\b/i.test(text)&&!/^\s*(?:what (?:is|are|does)|define|explain|guideline|according to)/i.test(text);
-        let evidence = await retrieve?.(session.module, text, {externalConsent:options.externalConsent,signal:options.signal});
+        const personalSymptoms=message=>/\b(?:i|my|me|mother|father|wife|husband|child|son|daughter)\b/i.test(message)&&/\b(?:pain|fever|cough|dizzy|dizziness|nausea|rash|vomit|burning|tired|headache|hurts|symptoms?)\b/i.test(message)&&!/^\s*(?:what (?:is|are|does)|define|explain|guideline|according to)/i.test(message);
+        const openingTriage=session.module==='tann'&&session.history.length===0&&personalSymptoms(text);
+        const changesTopic = /\b(?:different topic|change the subject|new topic|switch (?:topics?|subjects?))\b/i.test(text);
+        let retrievalText=text;
+        // Signed preview history and local sessions both preserve the prior user/question pair.
+        if(session.module==='tann'&&session.history.length>=2&&!session.sources?.length&&!changesTopic&&
+          text.length<=160&&session.history.at(-1).content.trim().endsWith('?')&&
+          /^(?:yes|yeah|yep|no|nope|haan|han|nahi|for|since|about)\b|^(?:हाँ|नहीं|ହଁ|ନା)|\b\d+\s*(?:hours?|days?|weeks?|months?)\b/iu.test(text)){
+          const prior=JSON.parse(session.history.at(-2).content).message;
+          if(typeof prior==='string'&&personalSymptoms(prior))retrievalText=prior+' '+text;
+        }
+        let evidence = await retrieve?.(session.module, retrievalText, {externalConsent:options.externalConsent,signal:options.signal});
         // An explicit reference can carry new details without repeating the subject.
         // Retry local lookup with the previous successful, permitted user turn only.
         // Failed drafts and local safety disclosures never supply this query context.
         const refersToExample = /\b(?:(?:that|this|the) (?:educational )?(?:example|scenario|combination|explanation|topic)|(?:it|that|those|these)[.!?]*$)/i.test(text);
-        const changesTopic = /\b(?:different topic|change the subject|new topic|switch (?:topics?|subjects?))\b/i.test(text);
         if (prepareTurn && evidence?.status === 'ready' && !evidence.sources.length &&
-            refersToExample && !changesTopic && session.history.length >= 2) {
+            retrievalText===text && refersToExample && !changesTopic && session.history.length >= 2) {
           const prior = JSON.parse(session.history.at(-2).content);
           if (typeof prior.message === 'string') {
             evidence = await retrieve(session.module, prior.message + '\nFollow-up: ' + text, {externalConsent:options.externalConsent,signal:options.signal});
@@ -213,7 +222,7 @@ export function createConversations({ store, generate, retrieve, validateReply, 
           ...(prepared ? { educational: ['education','synthetic'].includes(prepared.category) } : {}) }) },
           { role: 'assistant', content: reply });
         session.history = session.history.slice(-12);
-        session.sources = sources;
+        session.sources = openingTriage ? [] : sources;
         session.localSafetyTopic = undefined;
         session.safetyState = undefined;
         session.model = result.model;

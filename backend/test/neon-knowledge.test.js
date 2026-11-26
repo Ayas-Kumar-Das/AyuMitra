@@ -5,6 +5,7 @@ import {PGlite} from '@electric-sql/pglite';
 import {syncClinicalKnowledge} from '../src/knowledge/neon-knowledge-sync.js';
 import {createNeonKnowledgeSearch,clinicalDocumentMatches} from '../src/knowledge/neon-knowledge-search.js';
 import {readableSourceFile} from '../src/knowledge/knowledge-sync-records.js';
+import {expandClinicalQuery,conceptsOf} from '../src/knowledge/clinical-search-rules.js';
 import {digest,dimension,vectorBlob} from '../src/knowledge/knowledge-db.js';
 
 const env={AYU_PREVIEW_DEMO:'true',AYU_PREVIEW_RAG_ENABLED:'true'};
@@ -63,4 +64,37 @@ test('query embedding timeout retains useful PostgreSQL lexical retrieval',async
  const reader=createNeonKnowledgeSearch({env,sql,embeddings:{enabled:true,query:async()=>{const error=new Error('synthetic timeout');error.name='TimeoutError';throw error}}});
  const rows=await reader.searchAsync('tann','insulin resistance',{externalConsent:true});
  assert.ok(rows.some(row=>row.document==='diabetes'));assert.equal(reader.embeddingStatus,'unavailable');reader.close();
+});
+
+
+test('clinical query expansion retains vernacular and expands exact brands and abbreviations',()=>{
+ const original='Pan-D, DOLO 650, HbA1c, CBC aur pet mein jalan';
+ const expanded=expandClinicalQuery(original);
+ assert.ok(expanded.startsWith(original+' '));
+ for(const term of ['pantoprazole domperidone','paracetamol','glycated hemoglobin diabetes blood sugar','complete blood count anemia','gastritis'])assert.ok(expanded.includes(term));
+ assert.equal(expandClinicalQuery('adolor and pantocid-d'), 'adolor and pantocid-d');
+ assert.ok(conceptsOf('ଉଚ୍ଚ ରକ୍ତଚାପ and खांसी').has('hypertension'));
+ assert.ok(conceptsOf('ଉଚ୍ଚ ରକ୍ତଚାପ and खांसी').has('respiratory'));
+});
+
+test('Neon attaches only verified sequential PDF context and keeps the original citation ID',async t=>{
+ const db=new PGlite();t.after(()=>db.close());
+ const sql=sqlFor(db),records=fixtures(),first=records.passages[0];
+ first.passage_id='dengue-p1-1';
+ const text='Dengue warning continuation. Seek prompt clinical assessment when concerning signs are present.';
+ records.passages.push({...first,passage_id:'dengue-p2-2',page_number:2,passage_text:text,
+   clean_text_hash:digest(text),passage_hash:digest(text),embedding_model:'gemini-embedding-z'});
+ await syncClinicalKnowledge(sql,records);
+ const reader=createNeonKnowledgeSearch({env,sql,embeddings:{enabled:true,query:async()=>vectorBlob(unit(0))}});
+ const find=()=>reader.searchAsync('tann','dengue warning signs',{externalConsent:true});
+ const [source,...others]=await find();
+ assert.equal(source.id,first.passage_id);
+ assert.equal(source.page,1);
+ assert.ok(source.excerpt.startsWith(first.passage_text));
+ assert.match(source.excerpt,/Adjacent context \(page 2\)/);
+ assert.ok(source.excerpt.endsWith(text));
+ assert.equal(others.length,0,'Near-identical passages should not fill the shortlist');
+ await sql`UPDATE public.ayumitra_clinical_passages SET passage_text='tampered' WHERE passage_id='dengue-p2-2'`;
+ assert.equal((await find())[0].excerpt,first.passage_text);
+ reader.close();
 });
