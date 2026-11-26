@@ -63,11 +63,11 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
   }
   function historyFor(body,session,maxStaleMs=0){
     const history=body.recentHistory;
-    if(!history.length)return [];
+    if(!history.length&&!body.historyReceipt)return {turns:history};
     if(history.length%2||history.some((turn,i)=>turn.role!==(i%2?'assistant':'user')))throw new ApiError(400,'invalid_history','Recent history must contain complete user and assistant pairs.');
     const receipt=getSigner().verify('history',body.historyReceipt,{maxStaleMs});
     if(receipt.session!==session.id||receipt.sub!==session.sub||receipt.hash!==getSigner().historyHash(history))throw new ApiError(400,'invalid_history','The previous turns could not be verified. Open a new chat.');
-    return history;
+    return {turns:history,coping:receipt.coping};
   }
   async function searchMedicine(text){
     if(medicines)return medicines.search(text);
@@ -139,9 +139,9 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
         if(!data.success)throw new ApiError(400,'invalid_history','The recovery proof is invalid.');
         const old=getSigner().verify('session',data.data.sessionToken,{maxStaleMs:2*60*60_000});
         if(!['tann','mann'].includes(old.module)||!z.string().uuid().safeParse(old.sub).success)throw new ApiError(401,'preview_session','Invalid session proof.');
-        const history=historyFor(data.data,old,2*60*60_000);
+        const {turns:history,coping}=historyFor(data.data,old,2*60*60_000);
         const claims={id:randomUUID(),sub:visitor.sub,module:old.module,exp:now()+ttl};
-        return send({session:{id:getSigner().sign('session',claims),module:claims.module,mode:'temporary',profileId:visitor.sub,expiresAt:new Date(claims.exp).toISOString()},recentHistory:history,historyReceipt:getSigner().sign('history',{session:claims.id,sub:claims.sub,exp:claims.exp,hash:getSigner().historyHash(history)})});
+        return send({session:{id:getSigner().sign('session',claims),module:claims.module,mode:'temporary',profileId:visitor.sub,expiresAt:new Date(claims.exp).toISOString()},recentHistory:history,historyReceipt:getSigner().sign('history',{session:claims.id,sub:claims.sub,exp:claims.exp,hash:getSigner().historyHash(history),coping})});
       }
       const match=/^\/api\/preview\/ayu\/sessions\/([\w.-]{1,2048})\/(messages|end)$/.exec(url.pathname);
       if(!match||request.method!=='POST')throw new ApiError(404,'not_found','Preview route not found.');
@@ -150,7 +150,7 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
       if(match[2]==='end')return send({status:'ended'});
       const parsed=messageSchema.safeParse(await readJson(request));
       if(!parsed.success)throw new ApiError(400,'invalid_message','Use a short message and up to six bounded recent turns.');
-      const body=parsed.data,history=historyFor(body,session);
+      const body=parsed.data,{turns:history,coping}=historyFor(body,session);
       const attachments=validateAttachments(body.attachments,session.module,body.externalConsent);
       if(!body.externalConsent)throw new ApiError(403,'consent_required','Allow external processing before sending a preview question.');
       if(active>=2)throw new ApiError(429,'model_busy','Another preview response is processing. Try again shortly.');
@@ -160,12 +160,12 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
         retrieve,
         generate:request=>getModel().generate({...request,previewProfilePermission:hosted,signal:controller.signal})});
       account=visitor.sub;internal=await service.start(account,{module:session.module,mode:'temporary',profileId:visitor.sub});
-      service.restorePreviewHistory(account,internal.id,history);
+      service.restorePreviewHistory(account,internal.id,history,coping);
       const reply=await service.send(account,internal.id,{text:body.text},{language:body.language??'auto'},
         {signal:controller.signal,attachments,externalConsent:true,userProfileContext:session.module==='tann'?body.userProfileContext:undefined,allowHostedProfileContext:hosted,minorMode:body.minorMode,turnId:body.turnId,
           onDelta:request.headers.accept==='application/x-ndjson'?delta=>{if(!response.headersSent)response.setHeader('Content-Type','application/x-ndjson; charset=utf-8');response.write(JSON.stringify({delta})+'\n');}:undefined});
       const recentHistory=reply.status==='safety_response'?[]:[...history,{role:'user',text:body.text},{role:'assistant',text:reply.text.slice(0,2000)}].slice(-6);
-      const historyReceipt=getSigner().sign('history',{session:session.id,sub:visitor.sub,exp:session.exp,hash:getSigner().historyHash(recentHistory)});
+      const historyReceipt=getSigner().sign('history',{session:session.id,sub:visitor.sub,exp:session.exp,hash:getSigner().historyHash(recentHistory),coping:service.copingState(account,internal.id)});
       const result={...reply,recentHistory,historyReceipt};
       if(request.headers.accept==='application/x-ndjson'){if(!response.headersSent)response.setHeader('Content-Type','application/x-ndjson; charset=utf-8');response.end(JSON.stringify({reply:result})+'\n');}else send(result);
     }catch(error){

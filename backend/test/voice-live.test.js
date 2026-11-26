@@ -32,6 +32,13 @@ test('Live issues single-use credentials with persona keys, tool constraints and
     assert.deepEqual(config.thinkingConfig,{thinkingBudget:0});
     assert.deepEqual(config.realtimeInputConfig,{automaticActivityDetection:{silenceDurationMs:750}});
     assert.equal(Boolean(config.tools),module==='tann');
+    if(module==='mann'){
+      const instructions=config.systemInstruction.parts[0].text;
+      assert.match(instructions,/tum, tumhara/);
+      assert.match(instructions,/never use tu, tera/);
+      assert.match(instructions,/Ask permission before giving any steps/);
+      assert.match(instructions,/never offer an exercise again in this session/);
+    }
     assert.equal(Boolean(config.enableAffectiveDialog),module==='mann');
     assert.equal(response.body.model,minted.at(-1).config.liveConnectConstraints.model);
     assert.deepEqual(response.body.config,config);

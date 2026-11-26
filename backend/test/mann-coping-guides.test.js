@@ -1,0 +1,34 @@
+/** Covers shared AyuMann language rules and local coping consent transitions. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildMessages,languageFor,relevantMemory} from '../src/conversations/model-messages.js';
+import {mannCopingTurn,matchMannCopingGuide} from '../src/knowledge/mann-coping-guides.js';
+
+test('Mann prompts preserve respectful language, consent, and quiet memory',()=>{
+ const system=buildMessages({module:'mann',language:'od',history:[],text:'ନମସ୍କାର',context:{},maxBytes:12000})[0].content;
+ assert.match(system,/tum, tumhara/);
+ assert.match(system,/never use tu, tera/);
+ assert.match(system,/ତୁମେ/);
+ assert.match(system,/Ask permission before giving any steps/);
+ assert.match(system,/Never mention them during greetings or unrelated topics/);
+ for(const text of ['বাংলা','தமிழ்','తెలుగు','ગુજરાતી','ಕನ್ನಡ','മലയാളം','ਪੰਜਾਬੀ'])assert.equal(languageFor(text,'auto'),'auto');
+ assert.equal(languageFor('mora katha heuchi','auto'),'od-Latn');
+ assert.deepEqual(relevantMemory([
+  {module:'tann',kind:'summary',content:'private Tann'},
+  ...['boss','exams','home','older'].map(content=>({module:'mann',kind:'summary',content})),
+ ],'Hi','mann').map(row=>row.content),['boss','exams','home']);
+});
+
+test('local coping exercises match themes and only start after consent',()=>{
+ assert.equal(matchMannCopingGuide('exam pressure').id,'pressure-reset');
+ assert.equal(matchMannCopingGuide('overthinking all night').id,'brain-dump');
+ assert.equal(matchMannCopingGuide('ghabrahat').id,'paced-breathing');
+ assert.equal(mannCopingTurn('I feel anxious',[]).action,'listen');
+ const history=[{role:'user',content:JSON.stringify({message:'I feel anxious'})}];
+ assert.equal(mannCopingTurn('still anxious',history).action,'offer');
+ assert.equal(mannCopingTurn('help me calm down',[]).action,'offer');
+ assert.equal(mannCopingTurn('yes',history,'offered','grounding').step,0);
+ assert.equal(mannCopingTurn('next',history,'guiding','grounding',0).step,1);
+ for(const answer of ['no','Yes, but not now','I just want to talk','Something else'])assert.equal(mannCopingTurn(answer,history,'offered').state,'closed');
+ assert.equal(mannCopingTurn('help me calm down',history,'closed').action,'listen');
+});
