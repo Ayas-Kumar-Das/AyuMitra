@@ -1,3 +1,8 @@
+/*
+ * Runs a voice call for either assistant using the browser's speech recognition and playback.
+ * It sends recognized text through normal chat and reads the resulting reply aloud.
+ */
+
 import {VoiceGenderButton} from '../voice/VoiceGenderButton'
 /** Browser-only voice turn-taking. It owns recognition/playback cleanup and never
  * calls local recording or synthesis endpoints. The existing local adapter is separate.

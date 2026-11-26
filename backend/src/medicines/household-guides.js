@@ -1,3 +1,9 @@
+/*
+ * Stores bundled plain-language summaries for familiar medicines, including uses, side effects
+ * and precautions. Medicine Search and AyuTann use these guides when a matching product or
+ * ingredient is found.
+ */
+
 /** Offline educational summaries, not prescribing instructions or a popularity ranking.
  * Exact aliases identify familiar products; variants and strengths are not interchangeable.
  * NHS references support ingredient education, not verification of Indian packaging.

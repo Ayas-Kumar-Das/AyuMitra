@@ -1,3 +1,9 @@
+/*
+ * Filters optional profile details for a chat turn, removing identifying or disallowed fields.
+ * The conversation manager uses it to give eligible AyuTann turns limited health context while
+ * keeping that context out of AyuMann.
+ */
+
 /** Validates local test profile context and enforces assistant-specific consent boundaries. */
 import { z } from 'zod';
 const tags=z.array(z.string().trim().min(1).max(80)).max(10).default([]);

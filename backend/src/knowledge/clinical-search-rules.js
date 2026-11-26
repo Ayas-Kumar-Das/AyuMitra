@@ -1,3 +1,9 @@
+/*
+ * Recognizes common symptom words, medicine brands and clinical topics in AyuTann questions.
+ * The guideline search uses these rules to find relevant evidence and avoid unrelated
+ * specialist documents.
+ */
+
 /** Shared clinical concepts and specialist scope rules for SQLite and Neon retrieval. */
 const concepts = {
   hypertension: ['high blood pressure','bp','hypertension','रक्तचाप','ଉଚ୍ଚ ରକ୍ତଚାପ'],

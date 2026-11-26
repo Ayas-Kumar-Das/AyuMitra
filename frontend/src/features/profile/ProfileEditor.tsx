@@ -1,3 +1,8 @@
+/*
+ * Provides editable profile fields and privacy settings for the signed-in profile screens. The
+ * app uses those choices to control what AyuTann or AyuMann can use in chat.
+ */
+
 /** Validates and saves profile details and onboarding preferences supplied by the user. */
 
 import { useRef, useState, type FormEvent } from 'react'

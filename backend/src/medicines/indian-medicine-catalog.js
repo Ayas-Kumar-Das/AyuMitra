@@ -1,3 +1,9 @@
+/*
+ * Looks up Indian brand names and their active ingredients in the existing medicine catalog.
+ * Medicine Search and AyuTann use those read-only results to connect brand names with suitable
+ * guides.
+ */
+
 /** Reads the existing Indian brand/salt catalog without changing Neon data.
  * Search terms are parameterized. A public brand-word dictionary lets chat find
  * medicine mentions locally instead of sending symptom messages to PostgreSQL.

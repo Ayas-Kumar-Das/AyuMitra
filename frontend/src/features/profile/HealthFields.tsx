@@ -1,3 +1,9 @@
+/*
+ * Provides reusable form fields for measurements, medicines, conditions, surgeries and
+ * allergies. The profile screens use these fields for information an eligible AyuTann chat may
+ * use with permission.
+ */
+
 /** Accessible searchable tags and measurement controls shared by self and family editors. */
 import {useEffect,useState} from 'react'
 import {publicApi} from '../../services/api'

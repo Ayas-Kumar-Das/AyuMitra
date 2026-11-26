@@ -1,3 +1,9 @@
+/*
+ * Checks short microphone recordings and chooses a transcription provider for AyuTann or
+ * AyuMann. Local and preview chat routes use it to turn an uploaded recording into an editable
+ * draft.
+ */
+
 /** Routes short, validated dictation clips between configured speech providers. */
 import {ApiError} from '../routes/api-error.js';
 import {createGroqStt,groqSttConfigured,sttLanguages} from './groq-stt.js';

@@ -1,3 +1,9 @@
+/*
+ * Rewrites eligible multilingual AyuTann search queries into short English medical search
+ * terms. The online guideline search uses those extra terms alongside the original question,
+ * when the model settings permit it.
+ */
+
 /** Extracts public clinical cues and rewrites multilingual search keywords under a short budget. */
 import {createHash} from 'node:crypto';
 import {classifyHostedInput} from '../ai/hosted-input-policy.js';

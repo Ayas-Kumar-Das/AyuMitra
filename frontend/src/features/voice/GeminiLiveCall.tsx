@@ -1,3 +1,8 @@
+/*
+ * Shows the Gemini Live call screen for AyuTann and AyuMann, including microphone controls and
+ * call state. It connects the Live client to the chat dialog and hands back completed turns.
+ */
+
 /** Starts Gemini Live on open and releases its transcript when the call ends. */
 import {Mic,MicOff,Square} from 'lucide-react'
 import {lazy,Suspense,useEffect,useRef,useState} from 'react'

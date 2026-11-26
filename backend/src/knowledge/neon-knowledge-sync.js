@@ -1,3 +1,8 @@
+/*
+ * Loads the clinical database setup and writes approved AyuTann document and passage records
+ * to Neon. The knowledge upload command calls it, separately from serving live chat.
+ */
+
 /** Additive, resumable clinical-library import. Only the two named knowledge
  * tables are written; 200-row batches avoid large request bodies and duplicates.
  */

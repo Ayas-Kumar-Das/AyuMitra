@@ -1,3 +1,6 @@
+# Uses Windows to read text from an image on the local machine. The reference preparation
+# workflow uses the result when a source for AyuTann has no selectable text.
+
 # Reads a local image with Windows' offline OCR engine and writes UTF-8 JSON.
 param([Parameter(Mandatory=$true)][string]$ImagePath,[Parameter(Mandatory=$true)][string]$OutputPath)
 Add-Type -AssemblyName System.Runtime.WindowsRuntime

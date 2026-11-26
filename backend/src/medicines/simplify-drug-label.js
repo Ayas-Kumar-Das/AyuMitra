@@ -1,3 +1,9 @@
+/*
+ * Can turn public drug-label wording into a shorter, easier-to-read summary when model access
+ * is enabled. The medicine guide service calls it for unfamiliar products and keeps those
+ * results separate from reviewed AyuTann chat facts.
+ */
+
 /** Simplifies only public drug-label sections through the existing gated Tann
  * gateway. Exact supporting spans, bounded output and retained original warnings
  * prevent an unavailable or malformed model response from replacing the fallback.

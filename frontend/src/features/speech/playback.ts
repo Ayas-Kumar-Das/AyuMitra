@@ -1,3 +1,8 @@
+/*
+ * Plays recorded audio or a browser-generated voice, with pause and stop controls. Voice tools
+ * for AyuTann and AyuMann use it to speak replies or play test samples.
+ */
+
 /** Provides a common set of playback controls for browser voices and returned audio.
  * The conversation and speech test controls use it to show playback state.
  */

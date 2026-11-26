@@ -1,3 +1,8 @@
+/*
+ * Stores a shared voice preference in the browser for AyuTann and AyuMann. The voice controls
+ * and AyuMann avatar read the same preference and update when it changes.
+ */
+
 /** Shares the voice gender and mannequin preference across routes and browser tabs. */
 import {useSyncExternalStore} from 'react'
 

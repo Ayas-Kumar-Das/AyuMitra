@@ -1,3 +1,8 @@
+/*
+ * Shows the signed-in profile, family profiles, preferences and privacy controls. It works
+ * with the account service so users can manage settings that apply to AyuTann and AyuMann.
+ */
+
 /** Shows account, family, privacy and appearance settings. Opens the editors
  * and approved memory controls for the profiles available to this account.
  */

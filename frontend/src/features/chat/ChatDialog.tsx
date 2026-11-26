@@ -1,3 +1,9 @@
+/*
+ * Shows the conversation, message box, attachments and voice controls for AyuTann and AyuMann.
+ * It uses the conversation hook to send text and hands microphone actions to the appropriate
+ * speech component.
+ */
+
 import { Cardio, Mirage } from 'ldrs/react'
 import 'ldrs/react/Cardio.css'
 import 'ldrs/react/Mirage.css'

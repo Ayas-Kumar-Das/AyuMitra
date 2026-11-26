@@ -1,3 +1,9 @@
+/*
+ * Handles public preview requests for AyuTann and AyuMann, including text chat and dictation.
+ * It checks requests before handing them to the conversation or speech services, and restores
+ * approved recent turns across server restarts.
+ */
+
 import {createVoiceLive,publicVoiceOrigin} from '../routes/voice-live.js';
 import {createDictation,transcribeRequest} from '../speech/dictation.js';
 /** Public, explicitly enabled demo API for serverless hosting.
@@ -44,7 +50,7 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
   const getSigner=()=>signer??=createPreviewSigner(env.AYU_PREVIEW_SESSION_SECRET,now);
   const getNotes=()=>notes??=retrieval??createRetrieval();
   const getClinical=()=>clinical??=clinicalRetrieval??createNeonKnowledgeSearch({env,now});
-  // The preview request has a 45s overall abort inside the 60s function ceiling.
+  // Cancel a request after 45 seconds so it can still return an error before Vercel stops it at 60 seconds.
   const getModel=()=>provider??=model??createDevelopmentModel({...env,AYU_DEV_LLM_PROVIDER:'gemini',AYU_MODEL_TIMEOUT_MS:'12000',AYU_MODEL_RETRIES:'0'});
   function limit(request){
     const address=env.VERCEL==='1'?request.headers['x-vercel-forwarded-for']??request.socket?.remoteAddress:request.socket?.remoteAddress;
@@ -142,7 +148,7 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
         const claims={id:randomUUID(),sub:visitor.sub,module:parsed.data.module,exp:now()+ttl};
         return send({id:getSigner().sign('session',claims),module:claims.module,mode:'temporary',profileId:visitor.sub,expiresAt:new Date(claims.exp).toISOString()});
       }
-      // Recovery requires the old signed capability and its exact signed history.
+      // Reopening a chat requires its previous session token and the exact history signed by the server.
       // It transfers no database records and never accepts invented client history.
       if(url.pathname===scope+'/sessions/recover'&&request.method==='POST'){
         const data=z.object({sessionToken:z.string().max(2048),recentHistory:recentSchema.default([]),historyReceipt:z.string().max(2048).optional()}).strict().safeParse(await readJson(request));

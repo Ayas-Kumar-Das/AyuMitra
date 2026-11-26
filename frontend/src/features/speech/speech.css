@@ -1,3 +1,8 @@
+/*
+ * Styles the speech test panel and voice controls used by AyuTann and AyuMann. These rules
+ * work with the site's shared theme to lay out the recorder and playback controls.
+ */
+
 /* Standalone speech-panel scrolling; shares the application Tailwind theme. */
 @reference '../../styles/tailwind.css';
 /* Speech test dialog layout. */

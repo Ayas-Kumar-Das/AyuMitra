@@ -1,3 +1,8 @@
+/*
+ * Sends requests from the standalone speech test panel to the local backend. Developers use it
+ * to exercise the recording and playback services shared by both assistants.
+ */
+
 /** Sends authorized requests from the standalone speech panel and reads service errors. */
 
 export async function speechRequest(path: string, token: string, signal: AbortSignal,

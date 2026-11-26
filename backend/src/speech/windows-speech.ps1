@@ -1,3 +1,7 @@
+# Runs the installed Windows speech recognizer on a local recording and returns the words it
+# recognized. The development speech adapter for either assistant starts it when Windows
+# recognition is selected.
+
 # Uses an installed Windows speech recognizer to transcribe a local test clip.
 
 $ErrorActionPreference = 'Stop'

@@ -1,3 +1,8 @@
+/*
+ * Keeps track of the current session, message draft and replies for both assistants. The chat
+ * dialog uses it to send, stop and restore conversations, including completed voice turns.
+ */
+
 import type {ChatAttachment} from './chat-attachments'
 /** Keeps track of the current chat session, draft, and reply as the user switches
  * between text and voice. Cancels work when the user stops or ends a chat.
@@ -15,7 +20,7 @@ type ConversationClient = Pick<AyuClient, 'startSession' | 'endSession'> & {
     update?: (text: string) => void, externalConsent?: boolean, language?: LocalReplyLanguage, turnId?: string,attachments?:ChatAttachment[]) => Promise<Reply>
 }
 export function useConversation(api: ConversationClient, temporaryOnly = false) {
-  // Threads live only in this mounted app. Privacy invalidation clears every snapshot.
+  // This hook keeps open threads in memory. A privacy reset clears all of these copies.
   const [history, setHistory] = useState<SavedThread[]>([])
   const [createdAt,setCreatedAt] = useState(0)
   const creationClock=useRef(0)
@@ -135,7 +140,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
           try {
             return await requestReply()
           } catch (error) {
-            // Only replay a request when its turn ID can prevent duplicate delivery.
+            // Retry only when the same turn ID lets the server recognize the original request.
             if (!recoverVoice || !turnId || retries >= 2 || !(error instanceof ApiError) ||
                 !['connection', 'stream_interrupted', 'provider_timeout', 'provider_overloaded'].includes(error.code)) throw error
             await new Promise(resolve => window.setTimeout(resolve, 250 * 2 ** retries++))

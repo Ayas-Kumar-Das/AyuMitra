@@ -1,3 +1,9 @@
+/*
+ * Uses Google Gemini to turn AyuTann questions and guideline passages into lists of numbers
+ * that can be compared for meaning. The search and indexing tools call it when the provider is
+ * configured.
+ */
+
 /** Uses native fetch for authenticated model discovery and synchronous embedding
  * batches. No SDK, Python, raw provider-body logging or billing changes are used.
  */

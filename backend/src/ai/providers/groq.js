@@ -1,3 +1,8 @@
+/*
+ * Turns the shared prompt and chat messages into requests for Groq text models. The model
+ * gateway can use it for either assistant when a Groq text provider is configured.
+ */
+
 /** Formats Groq requests for basic text and development chat and reads completed responses. */
 
 import { readAISetting, requestProvider } from '../provider-request.js';

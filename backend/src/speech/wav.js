@@ -1,3 +1,9 @@
+/*
+ * Checks that a recording uses the expected WAV audio format and is within the allowed length.
+ * The transcription routes for both assistants use the cleaned recording before calling a
+ * speech provider.
+ */
+
 /** Checks WAV audio format and duration and extracts the audio required by speech providers. */
 
 import { ApiError } from '../routes/api-error.js';

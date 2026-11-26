@@ -1,3 +1,8 @@
+/*
+ * Shows the medicine search box, suggestions and patient guide cards. It calls the medicine
+ * search route and gives users a way to look up products they may discuss with AyuTann.
+ */
+
 /** Patient-first brand/generic search with a curated explore state and gradual
  * transitions. Only an explicit suggestion, Enter or topic choice selects a guide. */
 import {useEffect,useRef,useState,type FormEvent} from 'react'

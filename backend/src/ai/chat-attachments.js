@@ -1,3 +1,8 @@
+/*
+ * Checks that a file attached to a chat has an allowed type and size. The chat routes use
+ * these checks to decide which attachments AyuTann and AyuMann can receive.
+ */
+
 /** Bounded transient attachments; nothing here writes files, objects or database rows. */
 import {z} from 'zod';
 import {ApiError} from '../routes/api-error.js';

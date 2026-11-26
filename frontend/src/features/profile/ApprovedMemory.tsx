@@ -1,3 +1,8 @@
+/*
+ * Shows the conversation memories that a signed-in user can review and manage. The profile
+ * page uses it for saved items associated with either assistant.
+ */
+
 /** Lists approved memories for a chosen profile and handles individual or bulk removal. */
 
 import { useEffect, useState } from 'react'

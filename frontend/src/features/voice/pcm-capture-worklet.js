@@ -1,3 +1,9 @@
+/*
+ * Collects microphone samples for the Gemini Live connection without playing input through the
+ * speakers. The Live client takes those samples and sends them to the selected assistant's
+ * session.
+ */
+
 /** Resamples mono microphone frames to little-endian 16 kHz PCM using area averaging. */
 class PcmCapture extends AudioWorkletProcessor {
   remaining = sampleRate / 16000;

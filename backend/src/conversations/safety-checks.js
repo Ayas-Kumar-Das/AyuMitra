@@ -1,3 +1,9 @@
+/*
+ * Looks for immediate danger and other safety concerns in messages for either assistant. The
+ * conversation manager uses its built-in replies when a situation needs a direct safety
+ * response rather than model generation.
+ */
+
 /** Checks conversation text for supported safety patterns and prepares direct replies
  * that can run without a model.
  */

@@ -1,3 +1,8 @@
+/*
+ * Measures microphone loudness for voice interfaces that need a live level indicator. A voice
+ * component can turn the meter on while active and release it when finished.
+ */
+
 /** Samples local microphone amplitude for meters and releases the stream when disabled. */
 import {useEffect,useState} from 'react'
 

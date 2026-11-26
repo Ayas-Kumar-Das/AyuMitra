@@ -1,3 +1,8 @@
+/*
+ * Connects local chat to the installed Windows speech recognizer. The development dictation
+ * route can use it for either assistant when the local Windows option is configured.
+ */
+
 /** Sends development audio to the Windows speech worker and returns its transcription result. */
 
 import { spawn } from 'node:child_process';

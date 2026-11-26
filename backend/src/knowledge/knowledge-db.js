@@ -1,3 +1,9 @@
+/*
+ * Defines how the local knowledge database stores documents, passages and their search
+ * representations. The indexing tools and local search use it for AyuTann clinical evidence
+ * and eligible AyuMann notes.
+ */
+
 /** Opens the local knowledge index and defines how passages and search vectors are stored.
  * It is separate from the account and profile database.
  */

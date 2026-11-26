@@ -1,3 +1,9 @@
+/*
+ * Reads eligible AyuTann clinical passages from the local database and prepares human-readable
+ * document and passage records. The upload command uses these records to copy approved
+ * clinical references to the online database.
+ */
+
 /** Reads the canonical SQLite library and exports only hosted-approved, embedded
  * AyuTann passages. Public titles and real source filenames become Console labels.
  * Raw datasets, SQLite IDs, source hashes and original source rights are preserved.

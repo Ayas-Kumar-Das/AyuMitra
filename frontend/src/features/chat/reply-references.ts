@@ -1,3 +1,8 @@
+/*
+ * Cleans reference markers out of reply text and builds safe links to cited pages. The shared
+ * chat uses it to display replies, and AyuTann uses it to show clinical references.
+ */
+
 /** Selects references actually cited in a reply and removes internal IDs from
  * answer text before display, copying or voice playback. No source text is changed.
  */

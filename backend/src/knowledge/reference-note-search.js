@@ -1,3 +1,8 @@
+/*
+ * Searches the bundled short reference notes for both assistants. Chat routes can use it when
+ * the larger knowledge library is unavailable or a narrower collection is appropriate.
+ */
+
 /** Builds a small in-memory search index from approved reference notes when the persistent index is absent. */
 
 import { readFileSync } from 'node:fs';

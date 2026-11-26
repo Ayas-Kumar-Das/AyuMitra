@@ -1,3 +1,9 @@
+/*
+ * Provides the local profile entry and setup screens for the browser-based experience. The app
+ * uses them to set up shared preferences and health details that eligible AyuTann chats can
+ * use with permission.
+ */
+
 /** Local simulated sign-in, editable onboarding and device-only privacy controls. No account API is called. */
 import {Tags,healthFields} from './HealthFields'
 import {useState} from 'react'

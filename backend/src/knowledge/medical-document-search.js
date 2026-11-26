@@ -1,3 +1,9 @@
+/*
+ * Searches the local knowledge database for passages that match a chat question. It ranks
+ * AyuTann clinical evidence and can return eligible AyuMann notes where the caller allows
+ * them.
+ */
+
 /** Finds eligible passages in the existing SQLite index for development conversations.
  * Combines search terms and concept matches with cached vectors when enabled.
  */

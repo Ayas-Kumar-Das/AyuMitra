@@ -2,6 +2,8 @@
 
 Use VS Code search to find a filename here. Paths start at the project root. Shared files serve both assistants or the project as a whole.
 
+For a live demo, see the [teacher and judge walkthrough](JUDGE_WALKTHROUGH.md) for spoken answers and the main functions to show.
+
 ## Frontend screens and shared controls
 
 | File | What it does | Used by |

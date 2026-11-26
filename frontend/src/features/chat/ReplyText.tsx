@@ -1,3 +1,8 @@
+/*
+ * Displays assistant replies as readable chat text for AyuTann and AyuMann. The chat dialog
+ * uses it for complete replies and for text as it arrives.
+ */
+
 /** Reveals completed responses in words, while urgent guidance and streamed text stay immediately readable. */
 import { useEffect, useState } from 'react'
 import { useReducedMotion } from 'motion/react'

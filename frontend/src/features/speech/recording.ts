@@ -1,3 +1,8 @@
+/*
+ * Captures a short microphone recording and packages it as a WAV file. Dictation and testing
+ * tools for both assistants use it to get audio for transcription.
+ */
+
 /** Records microphone audio after a user action and converts it to WAV for transcription.
  * Stops capture and releases microphone tracks when recording ends.
  */

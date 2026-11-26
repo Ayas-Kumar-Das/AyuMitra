@@ -1,3 +1,8 @@
+/*
+ * Shows the clinical references attached to an AyuTann reply. The chat dialog uses it to
+ * display source excerpts and links where the user can read more.
+ */
+
 /** Shows only cited AyuTann references in a keyboard-accessible disclosure.
  * The answer and voice payload stay separate from the reference excerpts.
  */

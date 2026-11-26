@@ -1,3 +1,8 @@
+/*
+ * Connects the landing pages, chats, Medicines page and profile screens into one website. It
+ * opens AyuTann or AyuMann and chooses the chat connection that matches the current mode.
+ */
+
 import {setPreferredGender,usePreferredGender} from '../features/voice/preferred-gender'
 /** Connects the AyuTann and AyuMann landing scenes to navigation, chat, voice,
  * profiles and development test panels.

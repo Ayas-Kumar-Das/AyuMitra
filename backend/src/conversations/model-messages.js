@@ -1,3 +1,9 @@
+/*
+ * Builds what the model reads for AyuTann and AyuMann, including each assistant's role,
+ * language rules and permitted context. The conversation manager calls it before asking the
+ * model to answer.
+ */
+
 import {assistantScope} from './assistant-scope.js';
 import {mannCopingRules,mannLanguageRules} from '../knowledge/mann-coping-guides.js';
 /** Builds model messages for AyuTann and AyuMann from their separate instructions,

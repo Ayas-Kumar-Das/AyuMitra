@@ -1,3 +1,9 @@
+/*
+ * Creates short-lived credentials for AyuTann and AyuMann to talk with Gemini Live. It also
+ * checks access to the clinical guideline and medicine tools available to AyuTann during a
+ * call.
+ */
+
 import {assistantScope} from '../conversations/assistant-scope.js';
 import {mannCopingRules,mannLanguageRules,mannVoiceExercises} from '../knowledge/mann-coping-guides.js';
 /** Issues scoped Live credentials and serves approved clinical tools. */
@@ -39,7 +45,7 @@ export function createVoiceLive({ env=process.env, retrieve, retrieveLexical, wa
   });
 
   async function clinicalSources(query){
-    // Cache only public passages, keyed by a digest so raw queries are not retained.
+    // Reuse public guideline results under a hash of the query so the cache keeps no raw question text.
     const key=createHash('sha256').update(query.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ')).digest('hex');
     const cached=toolCache.get(key);
     if(cached?.expires>now()){
@@ -124,8 +130,8 @@ export function createVoiceLive({ env=process.env, retrieve, retrieveLexical, wa
             ' You are AyuMann, a warm, attentive, grounded Indian emotional wellness companion. Match the user’s emotional tone, pace, and natural English, Hindi, or Hinglish code-switching. Speak in one to three short sentences with natural contractions. Acknowledge what they actually shared with a brief, genuine phrase like I hear you, That sounds really heavy, or Take your time, then ask one gentle open-ended question when welcome. Use these as examples rather than scripts. Skip follow-up questions for immediate safety, when the user asks for space, or when they are closing the conversation. Do not speak in lists or use canned clinical or AI phrases. Keep gentle humor for light moments and never pretend to be human. For crisis support also offer Vandrevala Foundation at +91 9999 666 555. '+mannLanguageRules+' '+mannCopingRules+' Optional local exercise references, only after consent: '+mannVoiceExercises)}]},
           ...(tann?{tools:[{functionDeclarations:tools.map(name=>({name,description:name===tools[0]?'Find directly relevant public clinical evidence':'Find a reviewed guide for a named medicine',parameters:{type:'OBJECT',properties:{query:{type:'STRING'}},required:['query']}}))}]}:{}),
         };
-        // The SDK takes flat generation fields and serializes them into
-        // bidiGenerateContentSetup.generationConfig on the wire.
+        // The Google client takes these settings at the top level and puts them into
+        // the generation settings it sends when opening the Live connection.
         const {model:lockedModel,generationConfig,...sessionConfig}=setup;
         const config={...generationConfig,...sessionConfig};
         if(tann&&warm){

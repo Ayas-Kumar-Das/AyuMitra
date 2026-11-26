@@ -1,3 +1,9 @@
+/*
+ * Checks which guideline passages and reviewed notes can be sent to an outside model. AyuTann
+ * clinical search and AyuMann note selection use these checks before including evidence in
+ * replies.
+ */
+
 /** Checks exact note permissions or canonical, provenance-verified AyuTann PDF evidence.
  * Embedding approval remains separate; empty or garbled review pages stay local.
  */

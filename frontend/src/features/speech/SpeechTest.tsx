@@ -1,3 +1,8 @@
+/*
+ * Shows the local tool for testing microphone capture, transcription and playback. Developers
+ * can use it to check the speech pieces shared by both assistants before opening a chat.
+ */
+
 /** Tests microphone, transcription and playback independently of a conversation. */
 
 import { useEffect, useRef, useState } from 'react'

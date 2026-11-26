@@ -1,3 +1,8 @@
+/*
+ * Produces spoken audio with installed local voices when configured. Local voice chat for
+ * either assistant can use it for Hindi or Odia playback.
+ */
+
 /** Reads Hindi or Odia aloud through an explicitly installed local eSpeak NG module. */
 import { existsSync } from 'node:fs';
 import { isAbsolute } from 'node:path';

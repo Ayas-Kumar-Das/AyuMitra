@@ -1,3 +1,8 @@
+/*
+ * Shows the main landing scene and the controls that open AyuTann or AyuMann chat and voice.
+ * It passes those actions back to App, which opens the selected assistant.
+ */
+
 import GlassSurface from '../components/GlassSurface.jsx'
 import tannButton from '../assets/ayutann-button.png'
 import mannButton from '../assets/ayumann-button.png'

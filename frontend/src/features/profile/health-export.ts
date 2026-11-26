@@ -1,3 +1,8 @@
+/*
+ * Builds downloadable copies of a browser-local profile and health summary. The profile
+ * dashboard uses it for export, independently of either assistant's chat requests.
+ */
+
 /** Builds a user-reported FHIR R4 collection and paginated client-side PDF; no provider receives exports. */
 import {calculateBmi,type LocalProfile} from './local-profile-store'
 export function buildFhirSummary(profile:LocalProfile){

@@ -1,3 +1,9 @@
+/*
+ * Runs each AyuTann or AyuMann turn, from checking the session and safety to finding relevant
+ * context and validating the reply. The chat routes use it to coordinate model calls,
+ * citations and short-term conversation history.
+ */
+
 import {mannCopingTurn,mannOfferedExercise} from '../knowledge/mann-coping-guides.js';
 /** Manages temporary turns for both assistants. Checks which profile can be used,
  * runs safety and optional retrieval, and keeps session history in memory.
@@ -60,8 +66,8 @@ export function createConversations({ store, generate, retrieve, validateReply, 
       sessions.set(session.id, session);
       return snapshot(session);
     },
-    // Called only after the preview boundary verifies the signed history receipt.
-    // No client-supplied role/system instructions bypass the regular input policy.
+    // Restore earlier preview turns only after checking the proof that the server issued them.
+    // Treat this history as chat content and keep applying the normal input checks.
     copingState: (account,id)=>get(account,id).coping,
     restorePreviewHistory(account,id,history,coping) {
       const session=get(account,id);
@@ -223,7 +229,7 @@ export function createConversations({ store, generate, retrieve, validateReply, 
         };
         let messages=assembleTurn();
         // Keep source order, dropping the lowest-ranked record when evidence alone
-        // exceeds the context budget. Reserve room for the transport's source wrapper.
+        // would make the model request too large. Leave room for the source labels and formatting.
         while(sources.length && Buffer.byteLength(JSON.stringify(messages)) > (prepareTurn ? maxBytes-512 : maxBytes)) {
           sources=sources.slice(0,-1);
           messages=assembleTurn();

@@ -1,3 +1,9 @@
+/*
+ * Matches medicine brands to active ingredients and joins them to patient-friendly guides. The
+ * Medicines page uses the grouped results, and AyuTann chat can use reviewed details for a
+ * medicine the user mentions.
+ */
+
 /** Bridges exact Indian catalog compositions to public patient education.
  * Unknown ingredients remain explicitly incomplete; an available brand mapping
  * is not evidence for invented uses, interactions or legal schedule status.

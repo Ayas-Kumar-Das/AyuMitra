@@ -1,3 +1,9 @@
+/*
+ * Opens the Gemini Live connection for AyuTann or AyuMann, sends microphone audio and plays
+ * incoming speech. The call screen uses it for live state, transcripts and AyuTann tool
+ * results.
+ */
+
 /** Owns microphone capture, ephemeral Live WebSockets and queued PCM playback. */
 import type {LiveConnectConfig,LiveServerMessage,Session} from '@google/genai'
 import workletUrl from './pcm-capture-worklet.js?url'

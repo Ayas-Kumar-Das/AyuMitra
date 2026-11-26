@@ -1,3 +1,9 @@
+/*
+ * Stores short exercises that AyuMann can offer and decides when the user has agreed to start
+ * one. AyuMann text chat uses the consent state, and its Live voice prompt uses the shared
+ * exercise guidance.
+ */
+
 /** Local wellness exercises for AyuMann. Safety replies always take precedence.
  * Grounding follows WHO's Doing What Matters; breathing uses the NHS gentle
  * approach. These are optional coping skills, not treatment or assessments.

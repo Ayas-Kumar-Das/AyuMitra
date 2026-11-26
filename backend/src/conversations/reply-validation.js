@@ -1,9 +1,15 @@
+/*
+ * Checks generated replies for problems such as unverified links, dosing instructions and
+ * repeated text. The conversation manager uses it for both assistants and can also check a
+ * reply against specific AyuTann guidance.
+ */
+
 /** Validates completed assistant text before it reaches local or public preview users. */
 import {ApiError} from '../routes/api-error.js';
 
-// Check reported citations against the passages supplied to this turn and apply the topic-specific evidence check.
+// Check the answer before displaying it. The conversation manager checks citation IDs separately.
 export function validateReply(text, sources = [], question, explicitLanguage) {
-  // Script marks are part of Hindi and Odia words. JavaScript's \b uses ASCII word boundaries.
+  // Count the marks in Hindi and Odia as part of each word when checking for repeats.
   if (/(?<![\p{L}\p{M}])([\p{L}][\p{L}\p{M}]{0,31})(?:\s+\1){7,}(?![\p{L}\p{M}])/iu.test(text)) {
     throw new ApiError(502, 'response_blocked', 'The model returned repetitive text. Retry or inspect the retrieved sources.');
   }

@@ -1,3 +1,8 @@
+/*
+ * Defines sample messages for testing the Google model connection without real user details.
+ * The backend can use these examples to exercise both AyuTann and AyuMann.
+ */
+
 /** Lists reviewed synthetic benchmarks and recognizes harmless conversational phrasing.
  * Hosted educational eligibility is decided separately by the local input policy.
  */

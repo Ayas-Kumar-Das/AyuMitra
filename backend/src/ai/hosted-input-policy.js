@@ -1,3 +1,9 @@
+/*
+ * Decides which parts of an AyuTann or AyuMann turn may go to an outside model service. The
+ * chat path uses it to enforce input rules and keep restricted profile information out of
+ * those requests.
+ */
+
 import { permittedUserProfile } from '../conversations/user-profile-context.js';
 /** Classifies development text locally before retrieval or hosted generation.
  * Preserves the existing personal-health demo policy while rejecting identifiers and unsafe requests.

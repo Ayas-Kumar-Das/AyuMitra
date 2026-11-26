@@ -1,3 +1,9 @@
+/*
+ * Shows the browser-local profile, family members, health details and export controls. The app
+ * opens it from Profile, and eligible AyuTann turns can use consented details from the
+ * profile.
+ */
+
 /** Desktop profile workspace with explicit browser-only saves; medical fields remain user reported and device-local. */
 import {useEffect,useRef,useState} from 'react'
 import {Link} from 'react-router-dom'

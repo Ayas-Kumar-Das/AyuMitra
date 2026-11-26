@@ -1,3 +1,8 @@
+/*
+ * Handles local speech testing and development voice requests for both assistants. It checks
+ * access and request limits before passing recordings or test phrases to speech adapters.
+ */
+
 /** Routes bounded audio and playback requests to speech adapters in development.
  * Checks authorization and request limits before calling a provider.
  */

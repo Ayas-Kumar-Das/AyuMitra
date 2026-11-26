@@ -1,3 +1,8 @@
+/*
+ * Reads an indexed source document from disk or an archive so an AyuTann citation can open the
+ * original file. The local document route calls it when the user follows a reference link.
+ */
+
 /** Reads one PDF or ZIP entry with Node filesystem/zlib APIs and bounded memory.
  * ZIP central-directory lookup avoids loading the entire clinical archive.
  * No extraction, Python process or writes occur. ZIP64/encrypted formats fail closed.

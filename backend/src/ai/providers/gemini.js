@@ -1,3 +1,8 @@
+/*
+ * Turns AyuTann and AyuMann messages into the format Google Gemini expects and reads its
+ * response. The model gateway uses this adapter for complete and streamed replies.
+ */
+
 /** Formats Gemini requests for basic text and development chat, including streamed replies. */
 
 import { readAISetting, requestProvider } from '../provider-request.js';

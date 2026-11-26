@@ -1,3 +1,8 @@
+/*
+ * Collects microphone samples in the browser without playing them back. The shared recorder
+ * uses those samples to build a WAV upload for either assistant.
+ */
+
 /** Passes microphone sample batches to the recorder running on the main browser thread. */
 
 class SpeechPcm extends AudioWorkletProcessor {

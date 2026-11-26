@@ -1,3 +1,9 @@
+/*
+ * Requests audio from the experimental Edge text-to-speech adapter when local permission is
+ * enabled. Development speech routes use it to read replies for either assistant or play a
+ * test phrase.
+ */
+
 /** Starts a Python worker that returns speech audio for the development adapter.
  * The adapter requires explicit permission before it launches the worker.
  */

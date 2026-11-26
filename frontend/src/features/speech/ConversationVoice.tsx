@@ -1,3 +1,9 @@
+/*
+ * Handles voice conversation and microphone dictation for AyuTann and AyuMann. It sends
+ * recordings through the chat speech route or uses browser voice, and compact dictation
+ * returns text to the draft.
+ */
+
 import {VoiceGenderButton} from '../voice/VoiceGenderButton'
 /** Runs hands-free speech turns and reply playback; compact dictation returns an editable draft. */
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'

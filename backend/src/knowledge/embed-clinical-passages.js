@@ -1,3 +1,9 @@
+/*
+ * Creates and saves numerical representations of eligible AyuTann guideline passages so
+ * searches can match meaning as well as words. The knowledge preparation command uses it to
+ * resume incomplete batches and respect provider limits.
+ */
+
 /** Checkpoints approved clinical document embeddings in SQLite, in batches of up
  * to 25. Explicit Free confirmation authorizes this offline preparation job.
  * Provider quota/access errors stop safely; completed batches survive a rerun.

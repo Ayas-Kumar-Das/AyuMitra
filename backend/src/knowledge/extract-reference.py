@@ -1,3 +1,6 @@
+# Reads selected pages from clinical references and extracts their text for AyuTann. The
+# knowledge preparation workflow uses the output to build searchable passages.
+
 """Extract reviewed page intervals without writing PDFs or scanning unrelated archives."""
 import hashlib
 import io

@@ -1,3 +1,9 @@
+/*
+ * Finds and caches medicine guides for Medicine Search and AyuTann. Chat can read reviewed
+ * summaries from the cache, while separately enabled searches can look up an unfamiliar
+ * medicine name in public label services.
+ */
+
 /** Patient-guide cache and exact brand resolver. Only medicine names go to public
  * label services; symptom messages, profiles and API credentials never do.
  * SQLite is the offline cache; an existing migrated PostgreSQL table is mirrored

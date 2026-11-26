@@ -1,3 +1,8 @@
+/*
+ * Adds familiar Indian brand names and ingredient summaries to the bundled medicine guides.
+ * Medicine Search and AyuTann use these entries to recognize medicines users know by brand.
+ */
+
 /** Additional Indian names linked to ingredient education. These summaries do
  * not certify a package, formulation or clinical suitability. Brand families
  * with differing ingredients explicitly require a label check.

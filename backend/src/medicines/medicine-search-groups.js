@@ -1,3 +1,9 @@
+/*
+ * Groups medicine search results by active ingredients and keeps track of differences in form
+ * and strength. Medicine Search uses that grouping to show distinct options without treating
+ * all brands as interchangeable.
+ */
+
 /** Search groups share ingredient sets across strengths. Individual catalog
  * formulations remain attached so grouping never implies interchangeability. */
 import {ingredientNames} from './medicine-formulation.js';

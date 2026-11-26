@@ -1,3 +1,9 @@
+/*
+ * Searches public clinical guidelines stored in Neon for AyuTann, using matching words and
+ * similarity in meaning. Preview text chat and clinical voice tools use the ranked passages
+ * and source details.
+ */
+
 /** Read-only serverless hybrid retrieval over the synced clinical tables.
  * Cosine is computed in Postgres; only a bounded text shortlist crosses the wire.
  * Query vectors use a bounded, hashed in-memory cache and never a patient table.
@@ -32,7 +38,7 @@ function jaccard(left,right){
   return shared/Math.max(1,left.size+right.size-shared);
 }
 
-// Imported PDF IDs end with the page and the document-wide passage ordinal.
+// The passage ID ends with its page number and its position in the whole document.
 function adjacentIds(source){
   const match=/^(.*)-p(\d+)-(\d+)$/u.exec(source.id);
   if(!match||Number(match[2])!==source.page)return [];
@@ -166,7 +172,7 @@ export function createNeonKnowledgeSearch({env=process.env,sql,embeddings=create
             storage:'neon',score,similarity:vector?Number(row.similarity):undefined});
           if(sources.length===4)break;
         }
-        // A single indexed batch fetches only the immediate neighbors of the top PDFs.
+        // In one database request, fetch only the passages next to the best matches.
         const primary=sources.filter(source=>source.bulk).slice(0,2);
         const ids=[...new Set(primary.flatMap(adjacentIds))];
         if(ids.length&&!options.signal?.aborted){

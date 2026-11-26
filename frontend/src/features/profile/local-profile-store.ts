@@ -1,3 +1,8 @@
+/*
+ * Saves the local profile and opted-in chat history in this browser. App reads both
+ * assistants' preferences here and prepares limited optional health context for AyuTann.
+ */
+
 /** Stores explicitly consented local test profiles and compact, device-only chat archives. */
 import type {Module} from '../../services/api'
 export type BmiCategory='Underweight'|'Normal'|'Overweight'|'Obesity Class I'|'Obesity Class II+'

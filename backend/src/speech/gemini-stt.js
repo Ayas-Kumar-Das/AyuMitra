@@ -1,3 +1,9 @@
+/*
+ * Sends a short audio recording to Google Gemini and asks for a transcript in its spoken
+ * language. The dictation router uses the matching assistant's credential and prefers this
+ * adapter for Odia.
+ */
+
 /** Transcribes short WAV clips with module-scoped Gemini credentials. Audio is sent inline and never stored. */
 import {ApiError} from '../routes/api-error.js';
 import {chatConfig, googlePriority} from '../ai/chat-gateway.js';

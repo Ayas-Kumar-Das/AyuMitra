@@ -1,3 +1,9 @@
+/*
+ * Chooses a model for AyuTann or AyuMann and decides when a failed request can be retried or
+ * sent to a backup model. Chat services call it so provider keys, limits and fallback rules
+ * stay on the server.
+ */
+
 /** Chooses an AI model for each assistant and enforces provider access settings.
  * The development Google chain checks the failure type and retry delay before switching models.
  */

@@ -1,3 +1,8 @@
+/*
+ * Catches display errors in the voice screen for either assistant. It gives the chat a way to
+ * leave voice mode if those controls cannot render.
+ */
+
 /** Contains voice rendering failures so the conversation and saved draft stay usable. */
 import { Component, type ReactNode } from 'react'
 

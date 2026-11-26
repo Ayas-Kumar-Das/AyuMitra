@@ -1,3 +1,8 @@
+/*
+ * Reads an allowed file from the browser and prepares it for chat. Both assistants share these
+ * local checks before the backend applies its own attachment rules.
+ */
+
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 /** Reads files only in this tab. Extracted content is sent with one turn, never persisted. */
 export interface ChatAttachment {id:string;name:string;kind:'text'|'image';text?:string;mimeType?:string;data?:string}

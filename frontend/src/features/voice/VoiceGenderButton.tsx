@@ -1,3 +1,8 @@
+/*
+ * Shows the control that switches the preferred voice for either assistant. It updates the
+ * shared browser setting used by voice sessions and the AyuMann avatar.
+ */
+
 /** Toggles the shared mannequin and voice preference from any call UI. */
 import {Mars,Venus} from 'lucide-react'
 import {setPreferredGender,usePreferredGender} from './preferred-gender'

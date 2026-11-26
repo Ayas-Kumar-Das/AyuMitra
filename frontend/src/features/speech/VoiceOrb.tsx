@@ -1,3 +1,8 @@
+/*
+ * Shows the animated voice indicator for AyuTann and AyuMann. Voice call components pass it
+ * the current activity and audio level.
+ */
+
 /** Maps the existing conversation and audio signals to the passive orb-ui bars theme. */
 import { Orb, type OrbState } from 'orb-ui'
 

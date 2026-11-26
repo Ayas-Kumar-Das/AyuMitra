@@ -1,3 +1,8 @@
+/*
+ * Uses Groq Whisper to turn a short recording into text for AyuTann or AyuMann. The dictation
+ * router uses the matching assistant's key when available, with a shared key as a fallback.
+ */
+
 /** Sends validated development audio to the configured Groq Whisper model
  * after the free-tier gate is satisfied.
  */

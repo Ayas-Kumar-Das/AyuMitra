@@ -1,3 +1,8 @@
+/*
+ * Reads a Google model reply a piece at a time and reports whether the reply finished. The
+ * Gemini adapter uses it to stream text for both assistants.
+ */
+
 /** Reads Google streaming events and passes text fragments to the conversation layer.
  * A stream must complete successfully before its reply can be treated as final.
  */

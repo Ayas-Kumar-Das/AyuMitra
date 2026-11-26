@@ -1,3 +1,9 @@
+/*
+ * Reads the active ingredients, strength and form from medicine labels. Medicine Search and
+ * AyuTann use these details to describe a product without mistaking its label strength for a
+ * recommended dose.
+ */
+
 /** Explains label strength without calculating doses or inferring interchangeability.
  * Status labels are educational handling advice, not a verified Indian schedule
  * classification: the legacy catalog has no legal schedule or route field.

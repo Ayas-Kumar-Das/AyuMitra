@@ -1,3 +1,8 @@
+/*
+ * Finds a source document behind an AyuTann citation in the local index. The development route
+ * uses the result to open the original document for the cited page.
+ */
+
 /** Resolves indexed PDF IDs against preserved manifests, then reads the exact
  * local bytes with a bounded Node reader. Never accepts a client file path or writes
  * extracted files; original PDF fingerprints are verified before serving.

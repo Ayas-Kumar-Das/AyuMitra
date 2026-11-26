@@ -1,3 +1,8 @@
+/*
+ * Cleans up spacing and layout noise in text extracted from clinical documents. The AyuTann
+ * search and indexing code use it to prepare readable guideline excerpts.
+ */
+
 /** Cleans clinical excerpts without discarding negations, units or line boundaries. */
 // Remove only standalone page-number/decorative lines, preserving medical words,
 // negations, units and line boundaries. Horizontal padding is not clinical data.
