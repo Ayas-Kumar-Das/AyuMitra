@@ -22,21 +22,48 @@ export function browserSpeechLanguage(language='en'){
  * and detaches callbacks so an old session cannot modify a new chat's draft. */
 export function createBrowserDictation(){
   let current:Recognition|null=null
+  let stopping=false
   const dispose=()=>{const previous=current;current=null;if(previous){previous.onresult=null;previous.onerror=null;previous.onend=null;try{previous.abort()}catch{/* Already stopped. */}}}
   return {
-    start({lang,onInterim,onFinal,onError,onEnd}:{lang?:string;onInterim?:(text:string)=>void;onFinal:(text:string)=>void;onError:(message:string,code?:string)=>void;onEnd?:()=>void}){
-      dispose();const Constructor=recognitionConstructor()
-      if(!Constructor){onError('Speech recognition is unavailable in this browser. You can type your message.');onEnd?.();return}
-      let recognition:Recognition
-      try{recognition=new Constructor()}catch{onError('The microphone could not start. Try again or type your message.');onEnd?.();return}
-      current=recognition
-      recognition.lang=browserSpeechLanguage(lang);recognition.interimResults=true;recognition.continuous=false
-      recognition.onresult=event=>{if(current!==recognition)return;let final='',interim='';for(let i=event.resultIndex;i<event.results.length;i++){const result=event.results[i];if(result.isFinal)final+=result[0].transcript;else interim+=result[0].transcript}if(final.trim())onFinal(final.trim());onInterim?.(interim.trim())}
-      recognition.onerror=event=>{if(current!==recognition||event.error==='aborted')return;onError(event.error==='not-allowed'||event.error==='service-not-allowed'?'Microphone permission was not granted. Allow it in your browser or type instead.':event.error==='no-speech'?'No speech was heard. Try the microphone again when you are ready.':event.error==='language-not-supported'?'This recognition language is unavailable in your browser. Try another language or type instead.':'Speech recognition could not connect. Try again or type your message.',event.error);dispose();onEnd?.()}
-      recognition.onend=()=>{if(current!==recognition)return;current=null;recognition.onresult=null;recognition.onerror=null;recognition.onend=null;onEnd?.()}
-      try{recognition.start()}catch{dispose();onError('The microphone could not start. Try again or type your message.');onEnd?.()}
+    start({lang,continuous=false,onInterim,onFinal,onError,onEnd}:{lang?:string;continuous?:boolean;onInterim?:(text:string)=>void;onFinal:(text:string)=>void;onError:(message:string,code?:string)=>void;onEnd?:()=>void}){
+      dispose();const RecognitionClass=recognitionConstructor()
+      if(!RecognitionClass){onError('Speech recognition is unavailable in this browser. You can type your message.');onEnd?.();return}
+      const Constructor=RecognitionClass
+      stopping=false
+      function begin(tag:string){
+        let recognition:Recognition
+        try{recognition=new Constructor()}catch{onError('The microphone could not start. Try again or type your message.');onEnd?.();return}
+        current=recognition
+        let retry=false
+        recognition.lang=tag;recognition.interimResults=true;recognition.continuous=continuous
+        recognition.onresult=event=>{
+          if(current!==recognition)return
+          const final:string[]=[],interim:string[]=[]
+          for(let i=event.resultIndex;i<event.results.length;i++){
+            const result=event.results[i]
+            ;(result.isFinal?final:interim).push(result[0].transcript.trim())
+          }
+          if(final.some(Boolean))onFinal(final.filter(Boolean).join(' '))
+          onInterim?.(interim.filter(Boolean).join(' '))
+        }
+        recognition.onerror=event=>{
+          if(current!==recognition||event.error==='aborted')return
+          if(continuous&&!stopping&&tag==='or-IN'&&event.error==='language-not-supported'){retry=true;return}
+          onError(event.error==='not-allowed'||event.error==='service-not-allowed'?'Microphone permission was not granted. Allow it in your browser or type instead.':event.error==='no-speech'?'No speech was heard. Try the microphone again when you are ready.':event.error==='language-not-supported'?'This recognition language is unavailable in your browser. Try another language or type instead.':'Speech recognition could not connect. Try again or type your message.',event.error)
+          dispose();onEnd?.()
+        }
+        recognition.onend=()=>{
+          if(current!==recognition)return
+          current=null;recognition.onresult=null;recognition.onerror=null;recognition.onend=null
+          // End the first recognizer before starting the fallback to avoid a mic lock.
+          if(retry&&!stopping)begin('en-IN')
+          else onEnd?.()
+        }
+        try{recognition.start()}catch{dispose();onError('The microphone could not start. Try again or type your message.');onEnd?.()}
+      }
+      begin(browserSpeechLanguage(lang))
     },
-    stop(){try{current?.stop()}catch{current?.onend?.();dispose()}},dispose,
+    stop(){stopping=true;try{current?.stop()}catch{current?.onend?.();dispose()}},dispose,
   }
 }
 export function browserSpeechText(text:string){

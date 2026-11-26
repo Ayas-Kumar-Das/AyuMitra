@@ -1,4 +1,5 @@
 import {createVoiceLive,publicVoiceOrigin} from '../routes/voice-live.js';
+import {createDictation,transcribeRequest} from '../speech/dictation.js';
 /** Public, explicitly enabled demo API for serverless hosting.
  * Signed sessions and history receipts survive cold starts. No account, SQLite,
  * raw recording, transcript or health-profile database writes are performed.
@@ -37,9 +38,9 @@ async function readJson(request){
   try{return JSON.parse(text);}catch{throw new ApiError(400,'invalid_json','The preview request is invalid.');}
 }
 
-export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,medicines,medicineCatalog,clinicalRetrieval,background}={}){
+export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,medicines,medicineCatalog,clinicalRetrieval,background,dictation=createDictation({env})}={}){
   let signer,notes,provider,medicineSearch,medicineGuides,clinical;
-  const buckets=new Map();let active=0;
+  const buckets=new Map();let active=0,activeDictation=0;
   const getSigner=()=>signer??=createPreviewSigner(env.AYU_PREVIEW_SESSION_SECRET,now);
   const getNotes=()=>notes??=retrieval??createRetrieval();
   const getClinical=()=>clinical??=clinicalRetrieval??createNeonKnowledgeSearch({env,now});
@@ -115,15 +116,25 @@ export function createPreviewApi({env=process.env,now=Date.now,model,retrieval,m
       if(!url.pathname.startsWith(scope+'/'))throw new ApiError(404,'not_found','Route not found.');
       // Accept the existing development-client marker for preview smoke checks too.
       if(request.headers['x-ayu-preview']!=='1'&&request.headers['x-ayu-development']!=='1')throw new ApiError(403,'preview_origin','Use the AyuMitra preview client.');
+      if(url.pathname===scope+'/speech/transcribe'&&request.method==='POST'){
+        if(request.headers['x-ayu-preview']!=='1')throw new ApiError(403,'preview_origin','Use the AyuMitra preview client.');
+        if(request.headers['x-ayu-speech-consent']!=='1')throw new ApiError(403,'consent_required','Allow external audio processing before using cloud dictation.');
+        if(activeDictation>=2)throw new ApiError(429,'speech_limit','Dictation is busy. Try again shortly.');
+        activeDictation++;
+        try{return send(await transcribeRequest(request,url,dictation.transcribe,controller.signal,{requireModule:true,rejectSilence:true}));}
+        finally{activeDictation--;}
+      }
       const visitor=identity(request,response);
       const profile={id:visitor.sub,kind:'self',details:{},authorization:null};
       const hosted=env.AYU_ALLOW_HOSTED_PROFILE_CONTEXT!=='false';
       if(url.pathname===scope+'/status'&&request.method==='GET'){
         const ready=env.AYU_DEV_GOOGLE_SYNTHETIC==='true'&&env.GEMINI_FREE_TIER_CONFIRMED==='true';
         const rag=getClinical().enabled?await getClinical().stats():{ready:Boolean(getNotes().count),count:getNotes().count,passages:getNotes().count,vectors:0,documentVectors:0,method:'Reviewed reference notes · preview lexical search'};
+        const sttByModule=Object.fromEntries(['tann','mann'].map(module=>[module,dictation.available(module)]));
         return send({enabled:true,preview:true,authRequired:false,persistent:false,profile,
           llm:{provider:'gemini',remote:true,hostedProfileContext:hosted,tann:ready&&Boolean(env.GEMINI_API_KEY_TANN||env.GEMINI_API_KEY),mann:ready&&Boolean(env.GEMINI_API_KEY_MANN||env.GEMINI_API_KEY)},
-          rag,voice:{live:{tann:voiceLive.available('tann')&&origin===publicVoiceOrigin,mann:voiceLive.available('mann')&&origin===publicVoiceOrigin},enabled:false,stt:false,edge:false,browserPlayback:false}});
+          rag,voice:{live:{tann:voiceLive.available('tann')&&origin===publicVoiceOrigin,mann:voiceLive.available('mann')&&origin===publicVoiceOrigin},
+            enabled:true,stt:sttByModule.tann||sttByModule.mann,sttByModule,localStt:false,edge:false,browserPlayback:true,model:'Cloud dictation'}});
       }
       if(url.pathname===scope+'/sessions'&&request.method==='POST'){
         const parsed=z.object({module:z.enum(['tann','mann'])}).strict().safeParse(await readJson(request));

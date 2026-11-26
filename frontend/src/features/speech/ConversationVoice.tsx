@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {Mic,MicOff} from 'lucide-react'
 import { Pause, Play, Square } from '../../components/animate-ui/icons/AnimatedIcons'
-import type { Module, Persona, Reply } from '../../services/api'
+import {ApiError, type Module, type Persona, type Reply} from '../../services/api'
 import { localSpeech, type LocalStatus } from '../../services/temporaryChatClient'
 import { browserPlayback, installedVoices, mediaPlayback, type Playback } from './playback'
 import { startRecording } from './recording'
@@ -15,12 +15,12 @@ type VoiceProps={
   capability: LocalStatus['voice']; module: Module; persona: Persona; consent: boolean; setDraft: (text: string) => void
   turn?: { id: number; reply: Reply }; pending: boolean
   compact?: boolean; onDone?: () => void; draft?: string; stage?: HTMLElement | null; onTranscript?: (text:string)=>Promise<boolean>
-  language?:string
+  language?:string; onBrowserFallback?:()=>void
 }
 export function ConversationVoice(props:VoiceProps){
   return props.capability.enabled?<LocalConversationVoice {...props}/>:<BrowserConversationVoice key={props.module} {...props}/>
 }
-function LocalConversationVoice({ capability, module, persona, consent, setDraft, turn, pending, compact = false, onDone, draft = '', stage, onTranscript }:VoiceProps) {
+function LocalConversationVoice({ capability, module, persona, consent, setDraft, turn, pending, compact = false, onDone, draft = '', stage, onTranscript, language, onBrowserFallback }:VoiceProps) {
   const mounted=useRef(true)
   const [outputLevel,setOutputLevel] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -30,7 +30,7 @@ function LocalConversationVoice({ capability, module, persona, consent, setDraft
   const engine = capability.edge ? 'edge' : 'browser'
   const [voices, setVoices] = useState(installedVoices)
   const rate = module === 'tann' ? 150 : 165
-  const language = 'auto'
+  const [offerBrowserFallback,setOfferBrowserFallback]=useState(false)
   const active = useRef<AbortController | null>(null)
   const player = useRef<Playback | null>(null)
   const recorder = useRef<Awaited<ReturnType<typeof startRecording>> | null>(null)
@@ -45,10 +45,12 @@ function LocalConversationVoice({ capability, module, persona, consent, setDraft
   useEffect(() => {
     mounted.current=true
     const refresh = () => setVoices(installedVoices())
-    window.speechSynthesis?.addEventListener('voiceschanged', refresh)
-    refresh()
+    if (!compact) {
+      window.speechSynthesis?.addEventListener?.('voiceschanged', refresh)
+      refresh()
+    }
     if (capability.stt && (capability.localStt || consent)) void record()
-    return () => { mounted.current=false; window.speechSynthesis?.removeEventListener('voiceschanged', refresh); clear() }
+    return () => { mounted.current=false; window.speechSynthesis?.removeEventListener?.('voiceschanged', refresh); clear() }
   }, [])
   useEffect(() => {
     if (!consent && (!capability.localStt || (engine === 'edge' && ['Playing','Preparing playback'].includes(state)))) {
@@ -63,19 +65,24 @@ function LocalConversationVoice({ capability, module, persona, consent, setDraft
     setState('Transcribing')
     setError('')
     try {
-      const hint = capability.localStt ? 'en' : language
-      const data = await (await localSpeech('transcribe?language=' + hint, audio, 'audio/wav', controller.signal)).json()
+      const hint = capability.localStt ? 'en' : language==='od'||language==='od-Latn' ? 'od' : language==='hi'||language==='hi-Latn' ? 'hi' : language==='en' ? 'en' : 'auto'
+      const query = new URLSearchParams({language:hint,module})
+      const data = await (await localSpeech('transcribe?' + query, audio, 'audio/wav', controller.signal, consent)).json()
       controller.signal.throwIfAborted()
       const text = data.text?.trim()
       if (!text) {
         if (!compact) { void record(); return }
         throw new Error('No speech was recognized. Try another short recording.')
       }
-      if (text.length > 2000) throw new Error('The transcript is too long for a chat turn. Record a shorter clip.')
-      if(compact){setDraft(text);setState('Review the transcript before sending.');onDone?.()}
+      const transcript=compact?[draft.trimEnd(),text].filter(Boolean).join(' '):text
+      if (transcript.length > 2000) throw new Error('The transcript is too long for a chat turn. Record a shorter clip.')
+      if(compact){setDraft(transcript);setState('Review the transcript before sending.');onDone?.()}
       else if(onTranscript){setDraft(text);setState('Thinking');const delivered=await onTranscript(text);if(!delivered && mounted.current){setState('Idle');setError('The turn could not be sent. Check the connection or processing permission.')}}
     } catch (failure) {
-      if (!controller.signal.aborted) { setError((failure as Error).message); setState('Idle') }
+      if (!controller.signal.aborted) {
+        setError((failure as Error).message); setState('Idle')
+        setOfferBrowserFallback(failure instanceof ApiError && (failure.status===0||failure.status===429||failure.status>=500))
+      }
     }
   }
   function finish() {
@@ -88,6 +95,7 @@ function LocalConversationVoice({ capability, module, persona, consent, setDraft
   async function record() {
     clear()
     setError('')
+    setOfferBrowserFallback(false)
     const controller = new AbortController()
     active.current = controller
     setPaused(false)
@@ -156,7 +164,7 @@ function LocalConversationVoice({ capability, module, persona, consent, setDraft
     }
   }
   useEffect(() => {
-    if (turn && turn.id !== lastPlayed.current) {
+    if (!compact && turn && turn.id !== lastPlayed.current) {
       lastPlayed.current = turn.id
       void speak(turn.reply)
     }
@@ -197,7 +205,8 @@ function LocalConversationVoice({ capability, module, persona, consent, setDraft
           else {clear();onDone?.()}
         }}><Square size={18}/></button>
     </section>
-  if (compact) return <>{controls}<span className={error ? 'error' : 'sr-only'} role="status">{status}</span></>
+  if (compact) return <>{controls}<span className={error ? 'error' : 'sr-only'} role="status">{status}</span>
+    {offerBrowserFallback&&onBrowserFallback&&<button type="button" onClick={onBrowserFallback}>Try browser dictation</button>}</>
   const content = <div className="voice-stage" aria-label="Voice conversation">
     <Suspense fallback={<div className="voice-bars-orb" />}><VoiceOrb state={orbState} volume={paused || state==='Paused' ? 0 : speaking ? outputLevel : meter.at(-1) ?? 0} /></Suspense>
     <p role="status" className="voice-stage-caption">{status}</p>

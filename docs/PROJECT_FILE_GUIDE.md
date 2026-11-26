@@ -336,6 +336,9 @@ The chat attachment choices use the official Animate UI image and file-text icon
 
 ## Local Gemini Live voice
 
+- `backend/src/speech/dictation.js` validates short WAV uploads for local chat and the public preview. It routes by assistant and language. `groq-stt.js` uses the module-specific Groq key or the shared fallback. `gemini-stt.js` uses the matching Gemini key and prioritizes Odia. Existing free-tier confirmation flags gate both providers.
+- `frontend/src/features/speech/ConversationVoice.tsx` records and submits dictation as an editable draft. `frontend/src/services/browserSpeech.ts` provides browser recognition when cloud dictation is unavailable. Compact dictation does not play replies.
+
 - `backend/src/routes/voice-live.js` mints single-use, persona-scoped tokens in the dedicated loopback server and authorizes public clinical tools with a temporary session capability.
 - `frontend/src/features/voice/gemini-live-client.ts` manages the browser WebSocket, audio queue, interruption, transcript events, and two reconnect attempts. The PCM worklet sends mono 16 kHz audio. `GeminiLiveCall.tsx` handles consent, mute, and hang-up.
 - Start with `AYU_DEV_GEMINI_LIVE=true` and `GEMINI_FREE_TIER_CONFIRMED=true` in the local conversation environment, then run `npm run dev:ayu`. Select an assistant, open voice, and explicitly agree before the microphone starts. `GEMINI_LIVE_MODEL` overrides the default preview model.

@@ -13,7 +13,7 @@ export interface LocalStatus {
   enabled: boolean; preview?:boolean; authRequired: boolean; persistent: boolean; profile: Profile
   llm: { tann: boolean; mann: boolean; provider: string; remote: boolean; model?: string; hostedProfileContext?:boolean }
   rag: { ready: boolean; count: number; passages: number; vectors: number; documentVectors: number; method: string }
-  voice: { live?: Partial<Record<Module,boolean>>; enabled: boolean; stt: boolean; localStt: boolean; model: string; edge: boolean; browserPlayback: boolean; localTts?: boolean }
+  voice: { live?: Partial<Record<Module,boolean>>; enabled: boolean; stt: boolean; sttByModule?: Record<Module,boolean>; localSttByModule?: Record<Module,boolean>; localStt: boolean; model: string; edge: boolean; browserPlayback: boolean; localTts?: boolean }
 }
 
 async function call(path: string, options: RequestInit = {}) {
@@ -40,8 +40,9 @@ export const knowledgeFixtures = (): Promise<Record<Module, string[]>> =>
 export const knowledgeSearch = (module: Module, text: string, signal: AbortSignal):
   Promise<{ sources: Sources; eligibleSources: Sources; eligible: boolean; method: string }> =>
   call('knowledge-search', { ...post({ module, text }), signal }).then(response => response.json())
-export const localSpeech = (route: string, body: BodyInit, type: string, signal: AbortSignal) =>
-  call('speech/' + route, { method: 'POST', body, signal, headers: { 'Content-Type': type, 'X-Ayu-Synthetic': 'true' } })
+export const localSpeech = (route: string, body: BodyInit, type: string, signal: AbortSignal, consent = false) =>
+  call('speech/' + route, { method: 'POST', body, signal, headers: { 'Content-Type': type,
+    ...(consent ? {'X-Ayu-Speech-Consent':'1'} : {'X-Ayu-Synthetic':'true'}) } })
 
 export function createLocalConversationClient(context:(module?:Module,text?:string,sessionId?:string)=>{userProfileContext?:unknown;minorMode?:boolean}=()=>({})) {
  const sessionModules=new Map<string,Module>()

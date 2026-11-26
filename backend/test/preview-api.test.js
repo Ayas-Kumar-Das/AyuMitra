@@ -60,7 +60,7 @@ test('preview chat uses reviewed medicine guides and opts into read-only brand m
 
 test('both assistants retain verified history through cold starts without stored sessions',async t=>{
   const f=await fixture(t);
-  const status=await f.call('/api/preview/ayu/status');assert.equal(status.status,200);assert.equal(status.body.voice.enabled,false);
+  const status=await f.call('/api/preview/ayu/status');assert.equal(status.status,200);assert.equal(status.body.voice.enabled,true);
   assert.equal((await f.call('/api/preview/ayu/status',undefined,{headers:{'X-Ayu-Preview':'0','X-Ayu-Development':'1'}})).status,200);
   for(const module of ['tann','mann']){
     const session=(await f.call('/api/preview/ayu/sessions',{module})).body;
@@ -117,7 +117,7 @@ test('public bridge returns patient guides and emergency/liveness without provid
   assert.equal((await f.call('/api/v1/emergency-guidance?language=en')).status,200);
   const result=await f.call('/api/medicines/search?q=para');assert.equal(result.status,200);assert.ok(result.body.results.length);
   const guide=result.body.results[0];assert.ok(guide.uses);assert.ok(guide.sideEffects);assert.ok(guide.precautions);assert.equal(guide.price,undefined);assert.equal(guide.manufacturer,undefined);
-  assert.equal((await f.call('/api/dev/ayu/status')).status,404);assert.equal((await f.call('/api/preview/ayu/speech/transcribe',{})).status,404);
+  assert.equal((await f.call('/api/dev/ayu/status')).status,404);assert.equal((await f.call('/api/preview/ayu/speech/transcribe',{})).status,403);
   assert.equal(f.requests.length,0);
 });
 

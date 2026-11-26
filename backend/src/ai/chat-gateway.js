@@ -68,12 +68,12 @@ async function fetchJson(fetcher, url, options, timeout, abort) {
   }
 }
 
-export async function discover(provider, { env = process.env, fetcher = fetch, module } = {}) {
+export async function discover(provider, { env = process.env, fetcher = fetch, module, signal } = {}) {
   const { url, headers } = providerAccess(provider, env, module);
   const models = [];
   let nextUrl = url;
   for (let page = 0; nextUrl && page < 5; page++) {
-    const result = await fetchJson(fetcher, nextUrl, { headers }, 10_000);
+    const result = await fetchJson(fetcher, nextUrl, { headers }, 10_000, signal);
     const rows = provider === 'gemini' ? result?.models : result?.data;
     if (!Array.isArray(rows)) throw new ApiError(502, 'provider_payload', 'The model list was invalid.');
     if (provider === 'gemini') {

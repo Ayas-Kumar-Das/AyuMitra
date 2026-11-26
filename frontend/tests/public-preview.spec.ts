@@ -6,6 +6,10 @@ test.beforeEach(async({page})=>{await page.addInitScript(()=>{Object.definePrope
 test('local and preview text-only chats share the supplied font and modal geometry',async({page},info)=>{
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.route('**/api/dev/ayu/status',route=>route.fulfill({json:{enabled:true,profile:{id:'local',kind:'self',details:{name:'Visitor'}},llm:{provider:'local',tann:true,mann:true,remote:false},voice:{enabled:false}}}))
+  await page.route('**/api/preview/ayu/status',async route=>{
+    const response=await route.fetch(),status=await response.json()
+    await route.fulfill({response,json:{...status,voice:{...status.voice,stt:false,sttByModule:{tann:false,mann:false}}}})
+  })
   await page.route('**/api/dev/ayu/sessions',route=>route.fulfill({json:{id:crypto.randomUUID(),module:'tann',profileId:'local',mode:'temporary',expiresAt:new Date(Date.now()+1200000).toISOString()}}))
   await page.route('**/api/dev/ayu/sessions/*/end',route=>route.fulfill({json:{status:'ended'}}))
   for(const viewport of [{width:1280,height:720},{width:390,height:844}]){
@@ -47,7 +51,7 @@ test('preview text chat works without account auth and sends bounded verified hi
       await expect(page.getByText(index?'Synthetic preview follow-up.':'Synthetic preview first turn.',{exact:true}).first()).toBeVisible()
     }
     await expect(page.getByRole('button',{name:'Dictation, coming soon'})).toHaveCount(0)
-    await expect(page.getByRole('button',{name:'Voice chat',exact:true})).toHaveCount(0)
+    await expect(page.getByRole('button',{name:'Voice chat',exact:true})).toBeVisible()
     await page.screenshot({path:info.outputPath(route==='/'?'preview-tann.png':'preview-mann.png')})
     if(route==='/ayumann'){
       await page.setViewportSize({width:390,height:844})

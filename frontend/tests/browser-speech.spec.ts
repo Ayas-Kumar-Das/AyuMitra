@@ -1,5 +1,6 @@
 /** Browser-speech lifecycle checks use deterministic API mocks, never real microphones or providers. */
 import {test,expect,type Page} from '@playwright/test'
+test.use({launchOptions:{args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']}})
 async function speechMock(page:Page){
  await page.addInitScript(()=>{
   const state:any={instances:[],utterances:[],cancelled:0,started:0,aborted:0,stopped:0,paused:0,resumed:0}
@@ -22,6 +23,12 @@ async function speechMock(page:Page){
  })
  await page.emulateMedia({reducedMotion:'reduce'})
 }
+async function mockUnavailableCloud(page:Page){
+ await page.route('**/api/preview/ayu/status',async route=>{
+  const response=await route.fetch(),status=await response.json()
+  await route.fulfill({response,json:{...status,voice:{...status.voice,stt:false,sttByModule:{tann:false,mann:false}}}})
+ })
+}
 async function openChat(page:Page,module='tann'){
  await page.goto('http://localhost:5178/'+(module==='mann'?'ayumann':''))
 
@@ -29,11 +36,12 @@ async function openChat(page:Page,module='tann'){
  await expect(page.getByRole('button',{name:'Dictate message',exact:true})).toBeVisible()
 }
 test('fallback dictation is explicit, editable, handles denial/no-speech and releases recognition',async({page})=>{
- await speechMock(page);await openChat(page)
+ await speechMock(page);await mockUnavailableCloud(page);await openChat(page)
  expect(await page.evaluate(()=>(window as any).__speech.started)).toBe(0)
  let messages=0;page.on('request',request=>{if(request.url().endsWith('/messages'))messages++})
  await page.getByPlaceholder('Write a message…').fill('Existing draft')
  await page.getByRole('button',{name:'Dictate message',exact:true}).click()
+ expect(await page.evaluate(()=>(window as any).__speech.instances.at(-1).continuous)).toBe(true)
  await page.evaluate(()=>(window as any).__speech.instances.at(-1).emit('interim speech',false))
  await expect(page.getByRole('region',{name:'Dictation'}).getByRole('button')).toHaveCount(2)
  await page.evaluate(()=>(window as any).__speech.instances.at(-1).emit('final speech'))
@@ -49,8 +57,51 @@ test('fallback dictation is explicit, editable, handles denial/no-speech and rel
  await page.getByRole('button',{name:'Close',exact:true}).click()
  expect(await page.evaluate(()=>(window as any).__speech.instances.some((x:any)=>x.active))).toBe(false)
 })
+test('continuous Odia dictation retries in English after unsupported language without acquiring another stream',async({page})=>{
+ await speechMock(page);await page.goto('http://localhost:5178/')
+ const result=await page.evaluate(async()=>{
+  const path='/src/services/browserSpeech.ts';const {createBrowserDictation}=await import(path)
+  const speech=(window as any).__speech,capture=createBrowserDictation(),final:string[]=[],errors:string[]=[]
+  let ended=0
+  capture.start({lang:'od',continuous:true,onFinal:(text:string)=>final.push(text),onError:(message:string)=>errors.push(message),onEnd:()=>{ended++}})
+  const first=speech.instances.at(-1)
+  first.fail('language-not-supported')
+  first.active=false;first.onend()
+  const second=speech.instances.at(-1)
+  second.onresult({resultIndex:0,results:[Object.assign([{transcript:'synthetic'}],{isFinal:true})]})
+  capture.stop()
+  return {tags:speech.instances.map((item:any)=>item.lang),continuous:second.continuous,final,errors,ended,stopped:speech.stopped}
+ })
+ expect(result).toEqual({tags:['or-IN','en-IN'],continuous:true,final:['synthetic'],errors:[],ended:1,stopped:1})
+})
+test.describe('cloud dictation',()=>{
+ test('prefers a WAV recording to browser recognition and returns an editable draft',async({page})=>{
+  await speechMock(page)
+  let uploads=0
+  await page.route('**/api/preview/ayu/speech/transcribe?*',async route=>{
+   const request=route.request(),url=new URL(request.url())
+   expect(url.searchParams.get('module')).toBe('mann')
+   expect(url.searchParams.get('language')).toBe('auto')
+   expect(request.headers()['x-ayu-speech-consent']).toBe('1')
+   expect(request.headers()['content-type']).toBe('audio/wav')
+   expect(request.postDataBuffer()?.subarray(0,4).toString()).toBe('RIFF')
+   uploads++
+   await route.fulfill({json:{text:'Synthetic cloud transcript'}})
+  })
+  await openChat(page,'mann')
+  await page.getByPlaceholder('Write a message…').fill('Existing draft')
+  await page.getByRole('button',{name:'Dictate message',exact:true}).click()
+  await expect(page.getByRole('button',{name:'Pause dictation',exact:true})).toBeEnabled()
+  await page.waitForTimeout(600) // A valid WAV needs at least a quarter-second of captured samples.
+  await page.getByRole('button',{name:'Stop and transcribe',exact:true}).click()
+  await expect(page.getByPlaceholder('Write a message…')).toHaveValue('Existing draft Synthetic cloud transcript')
+  expect(uploads).toBe(1)
+  expect(await page.evaluate(()=>({started:(window as any).__speech.started,spoken:(window as any).__speech.utterances.length}))).toEqual({started:0,spoken:0})
+ })
+})
 test('browser call sends normal text, speaks, pauses/resumes, listens again and cancels on close',async({page},info)=>{
  await speechMock(page)
+ await mockUnavailableCloud(page)
  let sent:any,calls=0
  await page.route('**/api/preview/ayu/sessions/*/messages',async route=>{
   calls++;sent=route.request().postDataJSON();await new Promise(resolve=>setTimeout(resolve,150))
@@ -75,7 +126,7 @@ test('browser call sends normal text, speaks, pauses/resumes, listens again and 
  await expect(page.getByRole('status').filter({hasText:'Microphone paused'})).toBeVisible()
  await page.getByRole('button',{name:'Resume microphone',exact:true}).click()
  await page.evaluate(()=>(window as any).__speech.instances.at(-1).emit('Another synthetic greeting'))
- await expect(page.getByRole('region',{name:'Voice controls'}).getByRole('button')).toHaveCount(2)
+ await expect(page.getByRole('region',{name:'Voice controls'}).getByRole('button',{name:'End voice call'})).toBeVisible()
  await expect(page.getByRole('status').filter({hasText:'Speaking…'})).toBeVisible()
  await page.getByRole('button',{name:'End voice call',exact:true}).click()
  await expect(page.getByRole('log')).toContainText('Another synthetic greeting')
@@ -106,6 +157,7 @@ test('helpers map languages, select voice hints, strip references and settle can
 })
 test('voice ignores silence and reconnects interrupted streams with the same turn ID',async({page})=>{
  await speechMock(page)
+ await mockUnavailableCloud(page)
  const turnIds:string[]=[]
  await page.route('**/api/preview/ayu/sessions/*/messages',async route=>{
   turnIds.push(route.request().postDataJSON().turnId)

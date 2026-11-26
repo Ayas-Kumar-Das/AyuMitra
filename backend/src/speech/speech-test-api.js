@@ -5,27 +5,13 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { ApiError } from '../routes/api-error.js';
-import { createGroqStt, sttLanguages, whisperModels } from './groq-stt.js';
+import { createGroqStt, groqSttConfigured, whisperModels } from './groq-stt.js';
 import { createEdgeTts, edgeVoices } from './edge-tts.js';
-import { inspectWav, maxAudioBytes } from './wav.js';
+import { readSpeechBody, transcribeRequest } from './dictation.js';
 import { createLocalLanguageTts } from './local-language-tts.js';
 
 const loopback = new Set(['localhost', '127.0.0.1', '[::1]']);
 const digest = (value) => createHash('sha256').update(value).digest();
-
-async function readBody(request, limit) {
-  if (Number(request.headers['content-length']) > limit) {
-    throw new ApiError(413, 'body_limit', 'The speech request is too large.');
-  }
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
-    size += chunk.length;
-    if (size > limit) throw new ApiError(413, 'body_limit', 'The speech request is too large.');
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks, size);
-}
 
 export function createSpeechApi({ enabled = false, env = process.env, authorize, basePath = '/api/dev/speech', rejectSilence = false, stt = createGroqStt({ env }),
   tts = createEdgeTts({ env }), localTts = createLocalLanguageTts(env), now = Date.now } = {}) {
@@ -65,8 +51,7 @@ export function createSpeechApi({ enabled = false, env = process.env, authorize,
       const path = url.pathname;
       if (path === basePath + '/status' && request.method === 'GET') {
         const model = env.STT_MODEL || whisperModels[0];
-        const configured = (env.STT_PROVIDER || 'groq') === 'groq' && whisperModels.includes(model) &&
-          env.GROQ_FREE_TIER_CONFIRMED === 'true' && Boolean(env.GROQ_API_KEY);
+        const configured = [undefined, 'tann', 'mann'].some(module => groqSttConfigured(env, module));
         response.end(JSON.stringify({ stt: { configured, model },
           edge: { configured: env.TTS_PROVIDER === 'edge' && env.EDGE_TTS_PERMISSION_CONFIRMED === 'true' } }));
         return;
@@ -74,7 +59,7 @@ export function createSpeechApi({ enabled = false, env = process.env, authorize,
       if (request.method !== 'POST' || ![basePath + '/transcribe', basePath + '/synthesize'].includes(path)) {
         throw new ApiError(404, 'not_found', 'Speech endpoint not found.');
       }
-      if (request.headers['x-ayu-synthetic'] !== 'true') {
+      if (request.headers['x-ayu-synthetic'] !== 'true' && !(authorize && path.endsWith('/transcribe') && request.headers['x-ayu-speech-consent'] === '1')) {
         throw new ApiError(400, 'synthetic_required', 'Confirm this contains only synthetic test material.');
       }
       const stamp = now();
@@ -90,28 +75,12 @@ export function createSpeechApi({ enabled = false, env = process.env, authorize,
       daily++;
       const type = request.headers['content-type']?.split(';')[0].trim();
       if (path.endsWith('/transcribe')) {
-        const language = url.searchParams.get('language') || 'auto';
-        if (type !== 'audio/wav' || !sttLanguages.includes(language)) {
-          throw new ApiError(400, 'invalid_audio', 'Send audio/wav with language auto, en or hi.');
-        }
-        const { audio, durationSeconds } = inspectWav(await readBody(request, maxAudioBytes));
-        if (rejectSilence) {
-          let voicedSamples = 0;
-          for (let offset = 44; offset < audio.length; offset += 2) {
-            if (Math.abs(audio.readInt16LE(offset)) > 256) voicedSamples++;
-          }
-          if (voicedSamples < (audio.length - 44) / 400) {
-            throw new ApiError(400, 'no_audio_signal', 'No clear audio was captured. Try a new recording.');
-          }
-        }
-        const started = performance.now();
-        const result = await stt({ audio, language, signal: abort.signal });
-        response.end(JSON.stringify({ ...result, durationSeconds, latencyMs: Math.round(performance.now() - started) }));
+        response.end(JSON.stringify(await transcribeRequest(request, url, stt, abort.signal, { rejectSilence })));
         return;
       }
       if (type !== 'application/json') throw new ApiError(415, 'content_type', 'Send application/json.');
       let data;
-      const body = await readBody(request, 4096);
+      const body = await readSpeechBody(request, 4096);
       try { data = JSON.parse(body.toString('utf8')); } catch { /* handled by validation */ }
       const text = typeof data?.text === 'string' && data.text.trim();
       if (authorize && data?.engine === 'local') {

@@ -10,6 +10,7 @@ import { ApiError, found } from '../routes/api-error.js';
 import { createConversations } from '../conversations/conversation-manager.js';
 import { createSpeechApi } from '../speech/speech-test-api.js';
 import { whisperModels } from '../speech/groq-stt.js';
+import { createDictation } from '../speech/dictation.js';
 import { createDevelopmentModel } from './development-model.js';
 import { createPersistentRetrieval } from '../knowledge/medical-document-search.js';
 import { permitsHostedEvidence } from '../knowledge/hosted-evidence-policy.js';
@@ -133,11 +134,13 @@ export function createLocalApi({ env = process.env, model = createDevelopmentMod
     return record?.expiry > now() ? { key, record } : null;
   }
   const voiceEnabled = env.AYU_DEV_ENABLE_VOICE === 'true';
-  const windowsStt = env.AYU_DEV_STT_PROVIDER === 'windows';
+  const windowsStt = env.AYU_DEV_STT_PROVIDER === 'windows' && process.platform === 'win32';
+  const dictation=createDictation({env});
+  const windowsTranscribe=windowsStt?createWindowsStt():null;
   const speech = createSpeechApi({
     enabled: voiceEnabled, env: { ...env, SPEECH_TEST_MODE: voiceEnabled ? 'true' : 'false' },
     basePath: scope + '/speech', authorize: request => Boolean(identity(request)), rejectSilence: true,
-    stt: stt ?? (windowsStt ? createWindowsStt() : undefined), tts,
+    stt: stt ?? (input=>windowsTranscribe&&!dictation.available(input.module)?windowsTranscribe(input):dictation.transcribe(input)), tts,
   });
 
   async function handle(request, response) {
@@ -167,12 +170,12 @@ export function createLocalApi({ env = process.env, model = createDevelopmentMod
           response.setHeader('Set-Cookie', cookie + '=' + key + '; Path=' + scope + '; HttpOnly; SameSite=Strict');
         }
         const sttModel = windowsStt ? 'Windows English desktop dictation' : env.STT_MODEL || whisperModels[0];
-        const sttReady = windowsStt ? process.platform === 'win32' : env.GROQ_FREE_TIER_CONFIRMED === 'true' &&
-          !!env.GROQ_API_KEY && (!env.STT_PROVIDER || env.STT_PROVIDER === 'groq') && whisperModels.includes(sttModel);
+        const sttByModule=Object.fromEntries(['tann','mann'].map(module=>[module,voiceEnabled&&(windowsStt||dictation.available(module))]));
+        const localSttByModule=Object.fromEntries(['tann','mann'].map(module=>[module,voiceEnabled&&windowsStt&&!dictation.available(module)]));
         return send({ enabled: true, authRequired: false, persistent: false, profile: visitor.record.profile,
           llm: {...await model.status(), hostedProfileContext:hostedProfiles}, rag: { ready: !!retrieval.count, count: retrieval.count, passages: retrieval.passages ?? retrieval.count,
             vectors: retrieval.vectors ?? 0, documentVectors: retrieval.documentVectors ?? 0, method: retrieval.method ?? 'three-note fallback' },
-          voice: { live: Object.fromEntries(['tann','mann'].map(module=>[module, env.AYU_DEV_GEMINI_LIVE==='true' && env.GEMINI_FREE_TIER_CONFIRMED==='true' && Boolean(env['GEMINI_API_KEY_'+module.toUpperCase()] || env.GEMINI_API_KEY)])), enabled: voiceEnabled, stt: voiceEnabled && sttReady, localStt: windowsStt, model: sttModel,
+          voice: { live: Object.fromEntries(['tann','mann'].map(module=>[module, env.AYU_DEV_GEMINI_LIVE==='true' && env.GEMINI_FREE_TIER_CONFIRMED==='true' && Boolean(env['GEMINI_API_KEY_'+module.toUpperCase()] || env.GEMINI_API_KEY)])), enabled: voiceEnabled, stt: sttByModule.tann||sttByModule.mann, sttByModule, localSttByModule, localStt: localSttByModule.tann||localSttByModule.mann, model: sttModel,
             localTts: voiceEnabled && localTtsConfigured(env),
             edge: voiceEnabled && env.TTS_PROVIDER === 'edge' && env.EDGE_TTS_PERMISSION_CONFIRMED === 'true',
             browserPlayback: voiceEnabled } });

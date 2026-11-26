@@ -7,6 +7,10 @@ import { createSpeechApi } from '../src/speech/speech-test-api.js';
 import { createGroqStt } from '../src/speech/groq-stt.js';
 import { createEdgeTts } from '../src/speech/edge-tts.js';
 import { inspectWav } from '../src/speech/wav.js';
+import {createGeminiStt} from '../src/speech/gemini-stt.js';
+import {createDictation} from '../src/speech/dictation.js';
+import {createPreviewApi} from '../src/preview/preview-api.js';
+import {ApiError} from '../src/routes/api-error.js';
 
 function wav(seconds = 1) {
   const data = Buffer.alloc(44 + 32000 * seconds);
@@ -120,6 +124,95 @@ test('Groq forwards only supported models and hints, maps quota, and blocks unco
   const stt = createGroqStt({ env, fetcher });
   assert.equal((await stt({ ...input, language: 'auto' })).model, env.STT_MODEL);
   await assert.rejects(stt({ ...input, language: 'hi' }), { status: 429, code: 'provider_quota' });
+});
+
+test('Groq model discovery and transcription both use the selected module key', async () => {
+  const env={GROQ_FREE_TIER_CONFIRMED:'true',GROQ_API_KEY_TANN:'tann-fixture',GROQ_API_KEY_MANN:'mann-fixture',GROQ_API_KEY:'shared-fixture'};
+  const seen=[];
+  const fetcher=async(url,{headers,body})=>{
+    seen.push(headers.Authorization);
+    if(url.endsWith('/models'))return Response.json({data:[{id:'whisper-large-v3'}]});
+    assert.equal(body.get('language'),null); // Odia degrades to Whisper auto detection.
+    return Response.json({text:'Fixture transcript'});
+  };
+  for(const settings of [env,{...env,GROQ_API_KEY_MANN:''}]){
+    const stt=createGroqStt({env:settings,fetcher});
+    for(const module of ['tann','mann'])await stt({module,language:'od',audio:wav()});
+  }
+  assert.deepEqual(seen,['tann','tann','mann','mann','tann','tann','shared','shared'].map(value=>'Bearer '+value+'-fixture'));
+});
+
+test('Gemini accepts bounded WAV only, with the module key and inline audio', async () => {
+  const audio=wav();
+  const env={GEMINI_FREE_TIER_CONFIRMED:'true',GEMINI_API_KEY_TANN:'tann-fixture',GEMINI_API_KEY_MANN:'mann-fixture'};
+  const seen=[];
+  const fetcher=async(url,options)=>{
+    assert.match(url,/gemini-3\.5-flash-lite:generateContent$/);
+    seen.push(options.headers['x-goog-api-key']);
+    const body=JSON.parse(options.body);
+    assert.match(body.systemInstruction.parts[0].text,/exact language and script/);
+    assert.deepEqual(body.contents[0].parts[0].inlineData,{mimeType:'audio/wav',data:audio.toString('base64')});
+    return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:'ନମସ୍କାର'}]}}]});
+  };
+  const stt=createGeminiStt({env,fetcher});
+  await assert.rejects(stt({audio:wav(16),module:'mann'}),{code:'invalid_audio'});
+  await assert.rejects(createGeminiStt({env:{...env,GEMINI_FREE_TIER_CONFIRMED:'false'},fetcher})({audio,module:'tann'}),{code:'stt_unavailable'});
+  for(const module of ['tann','mann'])assert.equal((await stt({audio,module})).text,'ନମସ୍କାର');
+  assert.deepEqual(seen,['tann-fixture','mann-fixture']);
+});
+
+test('dictation prefers Gemini for Odia and Groq otherwise, with gated fallback', async () => {
+  const env={GEMINI_FREE_TIER_CONFIRMED:'true',GROQ_FREE_TIER_CONFIRMED:'true',GEMINI_API_KEY_TANN:'gemini-fixture',GROQ_API_KEY_TANN:'groq-fixture'};
+  const calls=[];
+  let unavailable;
+  const adapter=provider=>async({module,language})=>{
+    calls.push([provider,module,language]);
+    if(unavailable===provider)throw new ApiError(429,'provider_quota','Fixture quota');
+    return {provider,text:'Fixture transcript'};
+  };
+  const adapters={groq:adapter('groq'),gemini:adapter('gemini')};
+  const {transcribe}=createDictation({env,...adapters});
+  const input={module:'tann',audio:wav()};
+  for(const [language,provider] of [['od','gemini'],['en','groq'],['hi','groq'],['auto','groq']]){
+    calls.length=0;
+    assert.equal((await transcribe({...input,language})).provider,provider);
+    assert.deepEqual(calls,[[provider,'tann',language]]);
+  }
+  unavailable='groq';
+  assert.equal((await transcribe({...input,language:'en'})).provider,'gemini');
+  unavailable='gemini';
+  assert.equal((await transcribe({...input,language:'od'})).provider,'groq');
+  unavailable=undefined;
+  assert.equal((await createDictation({env:{...env,GROQ_API_KEY_TANN:''},...adapters}).transcribe({...input,language:'auto'})).provider,'gemini');
+  await assert.rejects(transcribe({...input,module:'mann',language:'auto'}),{code:'stt_unavailable'});
+});
+
+test('preview dictation reports per-assistant readiness and validates bounded WAV uploads', async t=>{
+  const env={AYU_PREVIEW_DEMO:'true',AYU_PREVIEW_SESSION_SECRET:'1'.repeat(64),GEMINI_FREE_TIER_CONFIRMED:'true',GEMINI_API_KEY_TANN:'fixture'};
+  const calls=[];
+  const dictation=createDictation({env,gemini:async input=>{calls.push(input);return {text:'Fixture transcript',provider:'gemini'};}});
+  const api=createPreviewApi({env,dictation,retrieval:{count:0,close(){}}});
+  const server=createServer(api.handle);
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>{server.close();api.close();});
+  const root='http://127.0.0.1:'+server.address().port+'/api/preview/ayu/';
+  const headers={'X-Ayu-Preview':'1','X-Ayu-Speech-Consent':'1','Content-Type':'audio/wav'};
+  const {voice}=await (await fetch(root+'status',{headers})).json();
+  assert.deepEqual(voice.sttByModule,{tann:true,mann:false});
+  assert.equal(voice.enabled,true);assert.equal(voice.stt,true);assert.equal(voice.edge,false);assert.equal(voice.browserPlayback,true);
+  const audio=wav();audio.writeInt16LE(2000,44);for(let i=46;i<2000;i+=2)audio.writeInt16LE(2000,i);
+  const send=(body,params='language=od&module=tann',add={})=>fetch(root+'speech/transcribe?'+params,{method:'POST',headers:{...headers,...add},body});
+  assert.equal((await send(audio,undefined,{Origin:'https://example.invalid'})).status,403);
+  assert.equal((await send(audio,undefined,{'X-Ayu-Speech-Consent':''})).status,403);
+  assert.equal((await send(audio,'language=od')).status,400);
+  assert.equal((await send(wav(16))).status,400);
+  assert.equal((await send(wav())).status,400);
+  assert.equal((await send(Buffer.alloc(3_000_001))).status,413);
+  const result=await send(audio);
+  assert.equal(result.status,200);
+  assert.equal((await result.json()).text,'Fixture transcript');
+  assert.equal(calls.length,1);assert.equal(calls[0].module,'tann');assert.equal(calls[0].language,'od');
+  assert.deepEqual(calls[0].audio,audio);
 });
 
 test('Edge adapter gates permission, feeds text through stdin and handles missing audio', async () => {
