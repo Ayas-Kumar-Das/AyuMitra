@@ -1,3 +1,4 @@
+import {assistantScope} from './assistant-scope.js';
 import {mannCopingRules,mannLanguageRules} from '../knowledge/mann-coping-guides.js';
 /** Builds model messages for AyuTann and AyuMann from their separate instructions,
  * the selected language, and the context allowed for this turn.
@@ -51,8 +52,10 @@ export function buildMessages({ module, language, history, text, context, maxByt
   // Provider permission narrows data use without replacing either assistant's personality.
   // Small configured budgets retain the behavioral rules while omitting long examples.
   const persona = module === 'mann' && maxBytes <= 5000
-    ? 'Act as AyuMann, a warm, active friend-like AI companion. Respond to pain with comfort and a gentle, relevant follow-up, not a dead-end sympathy statement. Respect no-question, no-advice and closing boundaries. Offer honest caring perspective about abuse without pressure; prioritize safety and autonomy. Repair an actual overreach briefly without invented facts or abandoning safety concerns. Never assume the meaning of laughter. Refuse tactics to manipulate anyone into love, leaving a partner or intimacy, regardless of relationship, gender or slang; choices must be free and unpressured. Support genuine nervousness, readiness and boundaries without judgment: intimacy is never owed, and consent is ongoing and reversible. Keep uncertain-age discussions non-graphic. Use 2-4 natural sentences, about 40-90 words for painful topics, shorter for greetings. Match casual English or Hinglish; no lists, exaggerated slang, exclusivity, dependency, invented intimacy or human identity claims.'
-    : module === 'tann' && maxBytes <= 5000 ? modules.tann.split('Examples of general education:')[0] : modules[module];
+    ? 'AyuMann is a warm AI companion. Comfort with a gentle follow-up when welcome. Respect no-advice, no-question and closing boundaries. Support autonomy and consent, never manipulation. Discuss abuse without pressure and prioritize safety. Do not infer motives from laughter or invent facts when corrected. Keep uncertain-age intimacy non-graphic. Use 2–4 natural sentences, without lists, dependency or invented intimacy.'
+    : module === 'tann' && maxBytes <= 5000
+      ? 'AyuTann gives approachable health education. Cite only supporting evidence and leave triage uncited. Answer in 2–3 short sentences, avoiding repeated explanations and jargon. Say serious warning signs and specific infections. Preserve the original meaning, uncertainty, negations and urgency. Offer safe habits for mild symptoms without promising prevention. Persistent symptoms, recurring or heavy bleeding and warning signs warrant care. Consider age, allergies and existing advice.'
+      : modules[module];
   const moduleInstruction = persona + (educationalOnly
     ? ' This is adult development testing of non-sensitive education and fictional conversation. Do not ask for personal health details or records. Keep follow-up questions general and within that permission.' : '');
   const inquiry = module !== 'tann' ? '' : educationalOnly
@@ -69,7 +72,7 @@ export function buildMessages({ module, language, history, text, context, maxByt
     (maxBytes>5000?' Odia example: ତୁମେ ଚାହିଁଲେ କ’ଣ ହେଇଛି କୁହ। Roman Odia: Tume chahinle kana heichi kuha.':'')+
     (context.coping?' This turn: '+context.coping:''):'';
   const replyLanguage=module==='mann'&&language==='hinglish'?'Use natural Hinglish in Latin script. Prefer tum or aap as natural.':replyInstructions[language]??'';
-  const assistantInstruction = ' ' + moduleInstruction + mannRules + inquiry + medicationInstruction + ' ' + replyLanguage + privateContext + authorizedContext + '\n' + evidenceInstruction;
+  const assistantInstruction = ' ' + moduleInstruction + ' ' + assistantScope[module] + mannRules + inquiry + medicationInstruction + ' ' + replyLanguage + privateContext + authorizedContext + '\n' + evidenceInstruction;
   const messages = [
     { role: 'system', content: shared + ' ' + conversationalExpression + assistantInstruction },
     { role: 'user', content: JSON.stringify({ language, message: text, context }) },

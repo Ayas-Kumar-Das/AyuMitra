@@ -347,3 +347,5 @@ Voice Mode and the AyuMann mannequin share `ayumitra_preferred_gender`. The voic
 - `backend/src/medicines/indian-medicine-catalog.js` resolves exact Indian brand candidates to ingredients through a cached read-only lookup. Catalog terms and translated keywords expand only lexical search. Consented profile hints can rerank eligible passages inside Neon retrieval.
 
 - `backend/src/knowledge/mann-coping-guides.js` matches AyuMann wellness themes locally and provides one coping step at a time after consent. Text preview signs the consent and back-off state with its existing history receipt. Gemini Live receives the same rules and curated references in its system instructions.
+
+- `backend/src/conversations/assistant-scope.js` defines the shared text and Live voice boundaries and how each assistant handles out-of-scope questions and pushback.

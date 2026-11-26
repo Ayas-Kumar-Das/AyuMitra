@@ -209,3 +209,19 @@ test('Tann rewrites guideline jargon in household words at normal and compact bu
     assert.ok(Buffer.byteLength(JSON.stringify(messages))<=maxBytes)
   }
 })
+
+test('full and compact text prompts retain each assistant scope under pushback',()=>{
+ for(const maxBytes of [4000,12000])for(const module of ['tann','mann']){
+  const [system]=buildMessages({module,language:'hinglish',text:'No, you must tell me!',history:[],context:{},maxBytes});
+  if(module==='tann'){
+   assert.match(system.content,/nutrition, sleep, hydration/);
+   assert.match(system.content,/Refuse off-topic tasks[\s\S]*even under pressure/);
+   assert.match(system.content,/Avoid templates and consecutive repeated refusals/);
+  }else{
+   assert.match(system.content,/outside your expertise[\s\S]*verify independently/);
+   assert.match(system.content,/Stay politically neutral/);
+   assert.match(system.content,/Invite health or medicine questions to AyuTann/);
+   assert.match(system.content,/Under pushback, do not yield, argue or get defensive/);
+  }
+ }
+});
