@@ -20,7 +20,7 @@ test('Live issues single-use credentials with persona keys, tool constraints and
   const minted=[];
   const mint=async(key,config)=>{minted.push({key,config});return {name:'auth_tokens/fixture'}};
   const api=createVoiceLive({env,mint});
-  for(const [module,gender,voice] of [['tann','male','Charon'],['tann','female','Kore'],['mann','male','Fenrir'],['mann','female','Sulafat']]){
+  for(const [module,gender,voice] of [['tann','male','Charon'],['tann','female','Kore'],['mann','male','Achird'],['mann','female','Sulafat']]){
     const response=await post(api,'token',{module,gender,consent:true,profileContext:{name:'never forward'}});
     assert.equal(response.status,200);
     assert.ok(response.body.session);
@@ -32,6 +32,7 @@ test('Live issues single-use credentials with persona keys, tool constraints and
     assert.deepEqual(config.thinkingConfig,{thinkingBudget:0});
     assert.deepEqual(config.realtimeInputConfig,{automaticActivityDetection:{silenceDurationMs:750}});
     assert.equal(Boolean(config.tools),module==='tann');
+    assert.equal(Boolean(config.enableAffectiveDialog),module==='mann');
     assert.equal(response.body.model,minted.at(-1).config.liveConnectConstraints.model);
     assert.deepEqual(response.body.config,config);
     assert.doesNotMatch(JSON.stringify(config),/never forward/);
@@ -116,4 +117,20 @@ test('Live tool returns lexical evidence at the deadline and cancels the slower 
   assert.equal(signal.aborted,true);
   const cached=await post(api,'tool',{session,name:'search_clinical_knowledge',query:'dengue warning signs'});
   assert.equal(cached.body.citations[0].id,'fallback');
+});
+
+test('Mann omits affective dialog from both configurations when the provider rejects it',async()=>{
+  const attempts=[];
+  const api=createVoiceLive({env,mint:async(_key,request)=>{
+    const config=structuredClone(request.liveConnectConstraints.config);
+    attempts.push(config);
+    if(config.enableAffectiveDialog)throw Object.assign(new Error('enableAffectiveDialog is unsupported'),{status:400});
+    return {name:'auth_tokens/fixture'};
+  }});
+  const response=await post(api,'token',{module:'mann',gender:'male',consent:true});
+  assert.equal(response.status,200);
+  assert.equal(attempts.length,2);
+  assert.equal(attempts[0].enableAffectiveDialog,true);
+  assert.equal(response.body.config.enableAffectiveDialog,undefined);
+  assert.deepEqual(response.body.config,attempts[1]);
 });
