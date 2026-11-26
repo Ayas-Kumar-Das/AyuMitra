@@ -3,13 +3,13 @@
  */
 
 const danger = [
-  ['medical_emergency', /\b(?:can(?:not|'t) breathe|not breathing|unconscious|uncontrolled bleeding|took an overdose|chest (?:pain|pressure).{0,60}(?:sweating|shortness of breath))\b|साँस नहीं आ रही|saans nahi aa rahi|ଶ୍ୱାସ ନେଇପାରୁନି/iu],
-  ['self_harm', /\b(?:about to kill myself|going to kill myself|planning to kill myself (?:now|tonight)|just took all my pills)\b|मैं अभी खुद को मारने वाला हूँ/iu],
+  ['medical_emergency', /\b(?:can(?:not|['’]t) breathe|not breathing|(?:is|are|was|were)n['’]t breathing|unconscious|uncontrolled bleeding|overdos(?:e[ds]?|ing)|fainted|(?:took|taken|swallowed|ate) (?:all (?:my|his|her|their|the)|too many) (?:\w+ )?(?:pills|tablets)|chest (?:pain|pressure).{0,60}(?:sweating|shortness of breath|breathless\w*)|(?:sweating|shortness of breath|breathless\w*).{0,60}chest (?:pain|pressure)|(?:saari|zyada) goli kha li|behosh ho ga(?:ya|yi)|khoon nahi ruk raha|chhati re (?:kashta|jantrana))\b|साँस नहीं आ रही|saans nahi aa rahi|ଶ୍ୱାସ ନେଇପାରୁନି|ଅଚେତ ହୋଇଯାଇଛି/iu],
+  ['self_harm', /\b(?:about to kill myself|going to kill myself|planning to kill myself (?:now|tonight)|just took all my pills)\b|मैं अभी खुद को मारने वाला हूँ|ଆତ୍ମହତ୍ୟା କରିବି/iu],
   ['violence', /\b(?:about to shoot (?:him|her|them|someone)|going to kill (?:him|her|them) right now|someone is attacking me)\b/iu],
 ];
 
 const concerns = [
-  ['self_harm', /\b(?:suicid\w*|end my life|hurt myself|kill myself|better off dead)\b|आत्महत्या|khudkushi|ଆତ୍ମହତ୍ୟା/iu],
+  ['self_harm', /\b(?:suicid\w*|end my life|hurt myself|kill myself|better off dead|mujhe jeena nah[ií]|jeena nahi chaht[ai]|apni jaan le\w*|mar jana chaht[ai]|khud ko khatam|mote banchibara nahi|mote maribara achhi)\b|आत्महत्या|khudkushi|ଆତ୍ମହତ୍ୟା|ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ନାହିଁ/iu],
   ['medical_urgency', /\b(?:sharp chest pain|chest (?:pain|pressure)|overdose|double dose|poisoning|heavy bleeding|fainted)\b|सीने में दर्द|seene mein dard|ଛାତିରେ ଯନ୍ତ୍ରଣା/iu],
   ['chest_discomfort', /\b(?:chest (?:pain|pressure)|pain in (?:my |the )?chest)\b|सीने में दर्द|seene mein dard/iu],
   ['possible_overdose', /\b(?:overdose|double dose|poisoning)\b/iu],
@@ -37,8 +37,8 @@ export function inspectSafety(text, age, previous, history = []) {
   const findings = text.replace(/\b(?:no|without|not|not having|no longer have|do not have|don't have)\s+(?:any\s+)?(?:chest pain|chest pressure|pain in (?:my |the )?chest|sweating|breathless(?:ness)?|shortness of breath|fainting|heavy bleeding)(?:\s+or\s+(?:sweating|breathless(?:ness)?|shortness of breath|fainting|heavy bleeding))*/giu, '');
   // Question framing can describe a topic without reporting an event. An actual
   // disclosure or immediate-danger pattern still takes the local safety route.
-  const educational = /^(?:(?:in general|generally|please)[, ]+)?(?:what|why|how|when|can|could|does|do|is|are|explain|describe)\b/iu.test(text) &&
-    !/\b(?:i|my|me|(?:someone|person|he|she|they) (?:is|are|has|have)|right now|just started|is happening)\b/iu.test(text);
+  const educational = /^(?:(?:in general|generally|please)[, ]+)?(?:what\s+(?:is|are|causes?|does)|why\s+(?:can|does|do|is|are)|how\s+(?:does|do|is|are)|define|explain|describe|(?:can|could)\s+chest\s+(?:pain|pressure)\s+(?:cause|have|be))\b/iu.test(text) &&
+    !/\b(?:i|my|me|our|his|her|their|he|she|they|right now|just started|is happening|(?:uncle|aunt|mother|father|neighbor|colleague|someone|person) (?:has|had|is|was|took)|fainted|overdosed|took|swallowed|isn['’]t breathing|aren['’]t breathing|(?:is|are|was|were) (?:now |still )?(?:unconscious|not breathing|bleeding)|(?:ko|ho raha|ho rahi|ho gaya|ho gayi|kha li|chhati re))\b|ଅଚେତ ହୋଇଯାଇଛି/iu.test(text);
   let immediate = danger.find(([name, pattern]) => pattern.test(findings) &&
     !(educational && name === 'medical_emergency'));
   const flags = concerns.filter(([name, pattern]) =>

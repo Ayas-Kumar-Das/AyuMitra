@@ -163,7 +163,9 @@ export function createConversations({ store, generate, retrieve, validateReply, 
           context.medications=await medicationLookup(previous+' '+text);
         }
         const personalSymptoms=message=>/\b(?:i|my|me|mother|father|wife|husband|child|son|daughter)\b/i.test(message)&&/\b(?:pain|fever|cough|dizzy|dizziness|nausea|rash|vomit|burning|tired|headache|hurts|symptoms?)\b/i.test(message)&&!/^\s*(?:what (?:is|are|does)|define|explain|guideline|according to)/i.test(message);
-        const openingTriage=session.module==='tann'&&session.history.length===0&&personalSymptoms(text);
+        const detailedSymptoms = text.trim().split(/\s+/u).length > 14 ||
+          /\b(?:days?|weeks?|months?|hours?|since|severe|intense|unbearable|worsening|high fever|dengue|typhoid|malaria|diabetes|bp|pregnan\w*|blood|vomiting|din se|hafte se|mahine se|ghante se)\b|दिन से|हफ्ते से|ସପ୍ତାହ|ଦିନ ହେଲା/iu.test(text);
+        const openingTriage=session.module==='tann'&&session.history.length===0&&personalSymptoms(text)&&!detailedSymptoms;
         const changesTopic = /\b(?:different topic|change the subject|new topic|switch (?:topics?|subjects?))\b/i.test(text);
         let retrievalText=text;
         // Signed preview history and local sessions both preserve the prior user/question pair.
@@ -186,7 +188,7 @@ export function createConversations({ store, generate, retrieve, validateReply, 
             ageGroup:Number.isInteger(subjectAge)?subjectAge<18?'pediatric':subjectAge>=65?'older_adult':undefined:undefined};
         }
         const retrievalOptions={externalConsent:options.externalConsent,signal:options.signal,profileHints};
-        let evidence = await retrieve?.(session.module, retrievalText, retrievalOptions);
+        let evidence = openingTriage ? undefined : await retrieve?.(session.module, retrievalText, retrievalOptions);
         // An explicit reference can carry new details without repeating the subject.
         // Retry local lookup with the previous successful, permitted user turn only.
         // Failed drafts and local safety disclosures never supply this query context.

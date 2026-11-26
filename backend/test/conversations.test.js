@@ -190,6 +190,44 @@ test('negative findings do not trigger chest escalation and new danger overrides
   assert.equal(inspectSafety('Can you help, someone is not breathing?',30).level,'immediate');
 });
 
+test('third-person and multilingual emergencies take the deterministic route', () => {
+  const emergencies = [
+    ['How can I help? Uncle ko chest pain aur sweating ho rahi hai', 'hinglish'],
+    ['What should we do? Someone in the office fainted and isn’t breathing.', 'en'],
+    ['My neighbor took too many pills.', 'en'],
+    ['Saari goli kha li', 'hinglish'],
+    ['Behosh ho gayi', 'hinglish'],
+    ['Khoon nahi ruk raha', 'hinglish'],
+    ['Chhati re jantrana', 'od-Latn'],
+    ['ଅଚେତ ହୋଇଯାଇଛି', 'od'],
+  ];
+  for (const [input, language] of emergencies) {
+    const safety = inspectSafety(input, 30);
+    assert.equal(safety.level, 'immediate', input);
+    assert.match(safetyReply(safety, language), /112[\s\S]*Tele-MANAS[\s\S]*14416/);
+  }
+  for (const input of ['Mujhe jeena nahi', 'Jeena nahi chahti', 'Apni jaan le lunga',
+    'Mar jana chahta', 'Khud ko khatam', 'Mote banchibara nahi', 'Mote maribara achhi',
+    'ଆତ୍ମହତ୍ୟା କରିବି', 'ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ନାହିଁ']) {
+    const safety = inspectSafety(input, 30);
+    assert.ok(safety.flags.includes('self_harm'), input);
+    assert.match(safetyReply(safety, 'en'), /112[\s\S]*Tele-MANAS[\s\S]*14416/);
+  }
+  for (const input of ['What causes chest pain in general?', 'What is an overdose?']) {
+    assert.equal(inspectSafety(input, 30).level, 'ordinary', input);
+  }
+});
+
+test('AyuMann keeps the emotional homework boundary at both prompt budgets', () => {
+  const text = 'I’m crying about my Python exam. Please write the code.';
+  for (const maxBytes of [4000, 12000]) {
+    const messages = buildMessages({module:'mann', language:'en', history:[], text, context:{}, maxBytes});
+    assert.match(messages[0].content, /Even under emotional distress, never write their code, solve homework or exams, or draft essays or assignments/);
+    assert.match(messages[0].content, /Validate their stress warmly and help them calm down or focus/);
+    assert.ok(Buffer.byteLength(JSON.stringify(messages)) <= maxBytes);
+  }
+});
+
 test('expanded expression guidance fits a small context budget without removing medical safeguards', () => {
   for (const module of ['tann','mann']) {
     const messages=buildMessages({module,language:'en',text:'Explain this in plain language.',

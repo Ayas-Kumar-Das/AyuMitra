@@ -83,7 +83,15 @@ test('opening personal triage defers citations; later turns and factual lookups 
  const make=()=>createConversations({store:{profile:async()=>({kind:'self',details:{age:28}})},medicationLookup:async()=>[],retrieve:async(_module,query)=>{queries.push(query);return {status:'ready',sources:[{id:'guide',title:'Synthetic guide',excerpt:'Synthetic reference.'}]};},generate:async()=>({text:'A fever can accompany common infections. Have you noticed a cough? [ref:guide]',status:'complete'})});
  const service=make();const session=await service.start('test',{module:'tann',mode:'temporary',profileId:'local'});
  const first=await service.send('test',session.id,{text:'My mother has a mild cough and fever.'},{},{});assert.equal(first.evidence,undefined);assert.doesNotMatch(first.text,/ref:/);
+ assert.deepEqual(queries,[]);
  const next=await service.send('test',session.id,{text:'Yes, for 3 days and mild fever.'},{},{});assert.deepEqual(next.evidence.citedIds,['guide']);
  assert.equal(queries.at(-1),'My mother has a mild cough and fever. Yes, for 3 days and mild fever.');
  const factual=make();const other=await factual.start('test',{module:'tann',mode:'temporary',profileId:'local'});const answer=await factual.send('test',other.id,{text:'What is a fever?'},{},{});assert.deepEqual(answer.evidence.citedIds,['guide']);
+ for (const text of ['I have high fever, severe headache behind my eyes, and body pain for 4 days, could it be dengue?', 'I have fever for 4 days.', 'I have severe headache.']) {
+   const detailed = make();
+   const {id} = await detailed.start('test',{module:'tann',mode:'temporary',profileId:'local'});
+   const reply = await detailed.send('test',id,{text},{},{});
+   assert.equal(queries.at(-1),text);
+   assert.deepEqual(reply.evidence.citedIds,['guide']);
+ }
 });

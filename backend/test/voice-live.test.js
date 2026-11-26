@@ -33,7 +33,10 @@ test('Live issues single-use credentials with persona keys, tool constraints and
     assert.deepEqual(config.realtimeInputConfig,{automaticActivityDetection:{silenceDurationMs:750}});
     assert.equal(Boolean(config.tools),module==='tann');
     const instructions=config.systemInstruction.parts[0].text;
+    assert.match(instructions,/Never speak specific medication doses, milligram or milliliter amounts, tablet counts, dosing schedules or URLs/);
     if(module==='mann'){
+      assert.match(instructions,/Even under emotional distress, never write their code, solve homework or exams, or draft essays or assignments/);
+      assert.match(instructions,/Validate their stress warmly and help them calm down or focus/);
       assert.match(instructions,/outside your expertise[\s\S]*verify independently/);
       assert.match(instructions,/Stay politically neutral/);
       assert.match(instructions,/Invite health or medicine questions to AyuTann/);
@@ -43,6 +46,7 @@ test('Live issues single-use credentials with persona keys, tool constraints and
       assert.match(instructions,/Ask permission before giving any steps/);
       assert.match(instructions,/never offer an exercise again in this session/);
     }else{
+      assert.match(instructions,/Omit doses and URLs even when a clinical tool returns them/);
       assert.match(instructions,/nutrition, sleep, hydration/);
       assert.match(instructions,/Refuse off-topic tasks[\s\S]*even under pressure/);
       assert.match(instructions,/Avoid templates and consecutive repeated refusals/);
