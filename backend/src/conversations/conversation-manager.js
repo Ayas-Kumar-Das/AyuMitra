@@ -168,18 +168,21 @@ export function createConversations({ store, generate, retrieve, validateReply, 
           }).join(' ');
           context.medications=await medicationLookup(previous+' '+text);
         }
-        const personalSymptoms=message=>/\b(?:i|my|me|mother|father|wife|husband|child|son|daughter)\b/i.test(message)&&/\b(?:pain|fever|cough|dizzy|dizziness|nausea|rash|vomit|burning|tired|headache|hurts|symptoms?)\b/i.test(message)&&!/^\s*(?:what (?:is|are|does)|define|explain|guideline|according to)/i.test(message);
+        const symptomPattern=/\b(?:pain|fever|cough|dizziness|dizzy|nausea|rash|vomit\w*|burning|tired\w*|headache|hurts?|symptoms?)\b/i;
+        const personalSymptoms=message=>/\b(?:i|my|me|mother|father|wife|husband|child|son|daughter)\b/i.test(message)&&symptomPattern.test(message)&&!/^\s*(?:what (?:is|are|does)|define|explain|guideline|according to)/i.test(message);
         const detailedSymptoms = text.trim().split(/\s+/u).length > 14 ||
           /\b(?:days?|weeks?|months?|hours?|since|severe|intense|unbearable|worsening|high fever|dengue|typhoid|malaria|diabetes|bp|pregnan\w*|blood|vomiting|din se|hafte se|mahine se|ghante se)\b|दिन से|हफ्ते से|ସପ୍ତାହ|ଦିନ ହେଲା/iu.test(text);
         const openingTriage=session.module==='tann'&&session.history.length===0&&personalSymptoms(text)&&!detailedSymptoms;
         const changesTopic = /\b(?:different topic|change the subject|new topic|switch (?:topics?|subjects?))\b/i.test(text);
         let retrievalText=text;
-        // Signed preview history and local sessions both preserve the prior user/question pair.
-        if(session.module==='tann'&&session.history.length>=2&&!session.sources?.length&&!changesTopic&&
-          text.length<=160&&session.history.at(-1).content.trim().endsWith('?')&&
-          /^(?:yes|yeah|yep|no|nope|haan|han|nahi|for|since|about)\b|^(?:हाँ|नहीं|ହଁ|ନା)|\b\d+\s*(?:hours?|days?|weeks?|months?)\b/iu.test(text)){
+        // Carry the prior symptom into short answers when the user hasn't restated it.
+        if(session.module==='tann'&&session.history.length>=2&&!changesTopic&&
+          text.length<=180&&/[?？]\s*$/u.test(session.history.at(-1).content)){
           const prior=JSON.parse(session.history.at(-2).content).message;
-          if(typeof prior==='string'&&personalSymptoms(prior))retrievalText=prior+' '+text;
+          if(typeof prior==='string'&&prior.trim()){
+            const symptom=prior.match(symptomPattern)?.[0];
+            if(!symptom||!new RegExp('\\b'+symptom+'\\b','iu').test(text))retrievalText=prior+' '+text;
+          }
         }
         let profileHints;
         if(session.module==='tann'){

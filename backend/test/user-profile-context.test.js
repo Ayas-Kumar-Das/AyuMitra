@@ -95,3 +95,18 @@ test('opening personal triage defers citations; later turns and factual lookups 
    assert.deepEqual(reply.evidence.citedIds,['guide']);
  }
 });
+
+test('short triage answers carry the previous symptom even after a cited reply',async()=>{
+ const queries=[];
+ const service=createConversations({store:{profile:async()=>({kind:'self',details:{age:28}})},medicationLookup:async()=>[],
+   retrieve:async(_module,query)=>{queries.push(query);return {status:'ready',sources:[{id:'guide',title:'Fixture',excerpt:'Fixture'}]};},
+   generate:async()=>({text:'Fever can accompany an infection. What is your temperature? [ref:guide]',status:'complete'})});
+ const opening='I have had a fever for 2 days.';
+ for(const [text,carry] of [['102 F, started yesterday',true],['The fever reached 102 F',false],['New topic: tell me about hydration',false],['A '.repeat(91).trim(),false]]){
+   const {id}=await service.start('test',{module:'tann',mode:'temporary',profileId:'local'});
+   const first=await service.send('test',id,{text:opening},{},{});
+   assert.deepEqual(first.evidence.citedIds,['guide']);
+   await service.send('test',id,{text},{},{});
+   assert.equal(queries.at(-1),carry?opening+' '+text:text);
+ }
+});

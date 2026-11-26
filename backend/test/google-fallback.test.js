@@ -68,6 +68,30 @@ test('model quota followed by outage falls back in order and the next turn stays
   assert.equal(router.diagnostics()[0].fallbackReason, 'provider_quota');
 });
 
+test('AyuTann keeps inline citations on Gemma after structured Gemini attempts', async () => {
+  const attempts=[];
+  const model=createDevelopmentModel({...env,AYU_DEV_GOOGLE_SYNTHETIC:'true'},async(url,options)=>{
+    if(!options.method)return Response.json({models:googlePriority.map(id=>({name:'models/'+id,supportedGenerationMethods:['generateContent']}))});
+    const id=/models\/([^:]+):/.exec(url)[1];
+    const {systemInstruction,generationConfig}=JSON.parse(options.body);
+    const instruction=systemInstruction.parts[0].text;
+    attempts.push(id);
+    assert.match(instruction,/Include supporting IDs in \[ref:ID\] format/);
+    if(id.startsWith('gemini-')){
+      assert.match(instruction,/Do not put citation markers inside answer/);
+      assert.equal(generationConfig.responseMimeType,'application/json');
+      return unavailable();
+    }
+    assert.doesNotMatch(instruction,/Do not put citation markers inside answer/);
+    assert.equal(generationConfig.responseJsonSchema,undefined);
+    return events(text('The guideline describes warning signs. [ref:fixture]','STOP'));
+  });
+  const result=await model.generate({module:'tann',messages,evidenceIds:['fixture']});
+  assert.deepEqual(attempts,googlePriority);
+  assert.equal(result.model,'gemma-4-31b-it');
+  assert.match(result.text,/\[ref:fixture\]/);
+});
+
 test('catalog skips missing and unsupported candidates and returns a clear exhaustion error', async () => {
   const { calls, router } = fixture(unavailable, [
     { name: 'models/' + googlePriority[0], supportedGenerationMethods: ['countTokens'] }, googlePriority[2],

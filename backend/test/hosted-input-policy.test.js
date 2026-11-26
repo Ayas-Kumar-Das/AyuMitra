@@ -22,6 +22,20 @@ test('chest safety never mentions unrelated poisoning and general causation stay
   assert.match(safetyReply(inspectSafety('I took an overdose.',30),'en'),/emergency/i);
 });
 
+test('ordinary report and medicine wording passes while identifiers stay private', () => {
+  for(const message of ['Can I take Pan-D with my medication?', 'Explain my report', 'What does my test measure?',
+    'Explain my diagnosis in everyday terms.', 'What does the wording on my prescription mean?', 'The platelet count is 150000.']){
+    assert.equal(classifyHostedInput('tann',message).allowed,true,message);
+  }
+  for(const message of ['Use example@example.invalid', 'The file is at https://example.invalid/report',
+    'My name is Jane', 'I am called Jane', 'MRN Z123', 'Passport AB123', 'My Aadhaar is 1111 2222 3333',
+    'Patient ID fixture-private', 'My number is 123456', 'ID#123456', 'No. 123456',
+    'PIN: 123456', 'Code 123456', 'Mobile 123456', 'UHID 123456', 'Call 555-010-1234']){
+    assert.equal(classifyHostedInput('tann',message).category,'private_data',message);
+  }
+  assert.equal(classifyHostedInput('tann','How much medication should I take?').allowed,false);
+});
+
 test('educational cases use intent rather than reproductive-health vocabulary or exact prompts', () => {
   for (const question of [screenshotQuestion, 'Why does discharge increase around ovulation?',
     'What causes white vaginal discharge?', 'Explain how cervical mucus changes during the menstrual cycle.',

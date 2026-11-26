@@ -86,7 +86,6 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
             citations: { type:'array', minItems:0, items:{ type:'string', enum:evidenceIds }, description:'Exact IDs of the supplied records supporting the answer.' },
           }, required:['answer','citations'], additionalProperties:false,
         } : undefined;
-        if (structured) prepared[0].content += '\nFor Gemini structured output, put the explanation in answer and all supporting record IDs in citations. Do not put citation markers inside answer. Both fields are required.';
         const result = await google.generate({ module, messages: prepared, attachments, signal, preferredModel, responseSchema, onDelta: module === 'mann' ? onDelta : undefined });
         if (!structured || !result.model.startsWith('gemini-')) return result;
         let data;

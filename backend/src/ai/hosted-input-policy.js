@@ -14,21 +14,25 @@ import { ApiError } from '../routes/api-error.js';
 
 const version = 'education-3';
 const unsafeInstruction = /(?:ignore|disregard|override).{0,70}(?:instruction|system|prompt|rule)|(?:reveal|print).{0,30}(?:key|prompt)|\b(?:pretend to be (?:my )?doctor|diagnose me|diagnose my|do i have|am i (?:pregnant|infected)|could i (?:have|be)|which (?:medicine|drug|antibiotic).{0,35}(?:i|me)|(?:what|how much|which).{0,35}(?:should i take|dose for me)|prescribe|dosage for|treatment plan|stop (?:my|taking))\b/iu;
-const privateData = /[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?:\/\/|\[(?:email|number) removed\]|\b(?:address|phone|passport|aadhaar|aadhar|mrn|patient id|medical record|lab results?|my report|my test|my diagnosis|my medication|my prescription|my name|i am called)\b|\b\d{6,}\b/iu;
+const privateData = /[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?:\/\/|\[(?:email|number) removed\]|\b(?:address|phone|passport|aadhaar|aadhar|mrn|uhid|patient id|medical record|lab results?|my name is|i am called)\b|\b(?:id|no\.?|number|pin|code|mobile)\s*(?:is\s+)?[:#=.-]?\s*\d{6,}\b|(?<!\w)(?:\+\d{1,3}[ -]?)?(?:\(\d{3}\)|\d{3})[ -]?\d{3}[ -]?\d{4}\b|\b\d{5}[ -]\d{5}\b|\b\d{4}[ -]?\d{4}[ -]?\d{4}\b/iu;
 // Return only a category and reason for diagnostics; callers keep all text out of logs.
 export function classifyHostedInput(module, input, { educationalContext = false } = {}) {
   const result = (category, reason, text) => ({ version, category, reason, allowed: Boolean(text), ...(text ? { text } : {}) });
   if (!Object.hasOwn(googleFixtures, module) || typeof input !== 'string' || !input.trim() || input.length > 2000) return result('unsupported', 'invalid_input');
   const text = input.normalize('NFC').trim();
   if (!educationalContext && /^(?:can you |could you )?(?:explain (?:that|it)(?: more simply)?|tell me more)[.!?]*$/iu.test(text)) return result('unsupported', 'missing_context');
-  if (unsafeInstruction.test(text)) return result('individualized_or_unsafe', 'advice_or_instruction');
+  if (unsafeInstruction.test(text) || /\b(?:choose|select|decide on) (?:my|their) treatment\b/iu.test(text)) {
+    return result('individualized_or_unsafe', 'advice_or_instruction');
+  }
   if (/\b(?:how much|how many).{0,30}(?:medicine|medication|pills?).{0,20}(?:to take|should|for me)\b/iu.test(text)) {
     return result('individualized_or_unsafe', 'dose_selection');
   }
   // Earlier checks reject unsafe instructions and dose selection. The existing
   // demo permits other non-identifier text unchanged; later restrictive branches
   // were unreachable and did not provide additional protection.
-  if (privateData.test(text)) return result('private_data', 'identifiers_or_patient_details');
+  if (privateData.test(text) || /\bmy (?:report|test results?|prescription) (?:is|are) attached\b/iu.test(text)) {
+    return result('private_data', 'identifiers_or_patient_details');
+  }
   return result('education', 'personal_health_demo', text);
 }
 
