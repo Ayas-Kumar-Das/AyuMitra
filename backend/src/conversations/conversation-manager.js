@@ -169,7 +169,20 @@ export function createConversations({ store, generate, retrieve, validateReply, 
           const prior=JSON.parse(session.history.at(-2).content).message;
           if(typeof prior==='string'&&personalSymptoms(prior))retrievalText=prior+' '+text;
         }
-        let evidence = await retrieve?.(session.module, retrievalText, {externalConsent:options.externalConsent,signal:options.signal});
+        let profileHints;
+        if(session.module==='tann'){
+          const subject=authorizedProfile?.activeSubject??authorizedProfile??(!isMinor?context.profile:undefined);
+          const name=options.userProfileContext?.name||profile.details.name;
+          const tags=values=>Array.isArray(values)?values.filter(value=>typeof value==='string'&&value.length<=80&&
+            !/[@]|\d{5,}|https?:|(?:my name|aadhaar|address|phone|patient id)/iu.test(value)&&
+            !(typeof name==='string'&&name.trim()&&value.toLowerCase().includes(name.trim().toLowerCase()))).slice(0,10):[];
+          const subjectAge=authorizedProfile?.activeSubject ? subject?.age : subject?.age??age;
+          profileHints={conditions:tags(subject?.conditions),allergies:tags(subject?.allergies),
+            medications:tags(subject?.ongoingMedications??subject?.medications),
+            ageGroup:Number.isInteger(subjectAge)?subjectAge<18?'pediatric':subjectAge>=65?'older_adult':undefined:undefined};
+        }
+        const retrievalOptions={externalConsent:options.externalConsent,signal:options.signal,profileHints};
+        let evidence = await retrieve?.(session.module, retrievalText, retrievalOptions);
         // An explicit reference can carry new details without repeating the subject.
         // Retry local lookup with the previous successful, permitted user turn only.
         // Failed drafts and local safety disclosures never supply this query context.
@@ -178,7 +191,7 @@ export function createConversations({ store, generate, retrieve, validateReply, 
             retrievalText===text && refersToExample && !changesTopic && session.history.length >= 2) {
           const prior = JSON.parse(session.history.at(-2).content);
           if (typeof prior.message === 'string') {
-            evidence = await retrieve(session.module, prior.message + '\nFollow-up: ' + text, {externalConsent:options.externalConsent,signal:options.signal});
+            evidence = await retrieve(session.module, prior.message + '\nFollow-up: ' + text, retrievalOptions);
           }
         }
         // Reuse evidence only when the turn explicitly refers back and fresh search found nothing.

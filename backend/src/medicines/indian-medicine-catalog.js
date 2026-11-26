@@ -3,15 +3,16 @@
  * medicine mentions locally instead of sending symptom messages to PostgreSQL.
  */
 import {neon} from '@neondatabase/serverless';
+import {ingredientNames} from './medicine-formulation.js';
 import {medicineSearchKey,ingredientSetKey} from './medicine-search-groups.js';
 export function createIndianMedicineCatalog({env=process.env,query,now=Date.now}={}){
   const connection=env.AYU_LOCAL_MEDICINE_DATABASE_URL||env.DATABASE_URL||env.DATABASE_URL_UNPOOLED;
-  if(!query&&connection){const sql=neon(connection);query=async(text,parameters)=>{
+  if(!query&&connection){const sql=neon(connection);query=async(text,parameters,signal)=>{
     // Allow a suspended Free Neon compute to resume; this never blocks HTTP
     // listen() and does not retry or upgrade a provider/account restriction.
-    const [rows]=await sql.transaction([sql.query(text,parameters)],{readOnly:true,fetchOptions:{signal:AbortSignal.timeout(12000)}});return rows;
+    const [rows]=await sql.transaction([sql.query(text,parameters)],{readOnly:true,fetchOptions:{signal:signal??AbortSignal.timeout(12000)}});return rows;
   };}
-  const cached=new Map(),brandCache=new Map();let dictionary,loading,until=0,status=query?'not_checked':'not_configured';
+  const cached=new Map(),brandCache=new Map(),saltCache=new Map();let dictionary,loading,until=0,status=query?'not_checked':'not_configured';
   return {
     configured:Boolean(query),get status(){return status;},
     async search(term){
@@ -27,6 +28,41 @@ export function createIndianMedicineCatalog({env=process.env,query,now=Date.now}
         const clean=[...new Map(rows.filter(row=>typeof row.name==='string'&&typeof row.salt_composition==='string').map(row=>[row.name+'|'+row.salt_composition,{name:row.name,salt_composition:row.salt_composition}])).values()];
         status='ready';cached.set(key,{rows:clean,until:now()+300000});if(cached.size>128)cached.delete(cached.keys().next().value);return clean;
       }catch{status='unavailable';return [];}
+    },
+    async exactSalts(candidates,{signal}={}){
+      if(!query||signal?.aborted)return [];
+      const keys=[...new Set(candidates.map(value=>value.toLowerCase()).filter(value=>/^[a-z][a-z0-9-]{1,39}(?: [a-z0-9-]{1,24})?$/u.test(value)))].slice(0,32);
+      const missing=keys.filter(key=>!(saltCache.get(key)?.until>now()));
+      if(missing.length){
+        const deadline=AbortSignal.any([AbortSignal.timeout(800),...(signal?[signal]:[])]);
+        const lookup=query(`SELECT c.brand, m.salt_composition FROM unnest($1::text[]) AS c(brand)
+          CROSS JOIN LATERAL (
+            SELECT salt_composition FROM public.indian_medicines
+            WHERE lower(name)=c.brand OR lower(name) LIKE c.brand || ' %'
+            AND substring(lower(name) FROM length(c.brand)+2) ~ '^(?:[0-9]|(?:tablet|capsule|syrup|suspension|drops|cream|gel)(?:[[:space:]]|$))'
+            ORDER BY (lower(name)=c.brand) DESC,length(name) LIMIT 12
+          ) m`,[missing],deadline);
+        const rows=await new Promise(resolve=>{
+          const abort=()=>resolve(null);
+          deadline.addEventListener('abort',abort,{once:true});
+          if(deadline.aborted)abort();
+          Promise.resolve(lookup).then(resolve,()=>resolve(null)).finally(()=>deadline.removeEventListener('abort',abort));
+        });
+        if(rows&&!deadline.aborted){
+          for(const key of missing){
+            const compositions=new Map();
+            for(const row of rows.filter(row=>row.brand===key)){
+              const salts=ingredientNames(row.salt_composition??'').filter(value=>/^[\p{L}][\p{L}\p{M} -]{1,65}$/u.test(value));
+              if(salts.length)compositions.set(salts.map(salt=>salt.toLowerCase()).sort().join('|'),salts);
+            }
+            // A brand family with conflicting formulations is not an exact match.
+            saltCache.set(key,{salts:compositions.size===1?[...compositions.values()][0]:[],until:now()+300000});
+            if(saltCache.size>512)saltCache.delete(saltCache.keys().next().value);
+          }
+        }
+      }
+      const matched=keys.filter(key=>saltCache.get(key)?.until>now()&&saltCache.get(key).salts.length);
+      return [...new Set(matched.filter(key=>!matched.some(other=>other.startsWith(key+' '))).flatMap(key=>saltCache.get(key).salts))];
     },
     async matchingBrands(compositions){
       if(!query||!compositions.length)return [];

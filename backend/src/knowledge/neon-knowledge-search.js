@@ -3,6 +3,8 @@
  * Query vectors use a bounded, hashed in-memory cache and never a patient table.
  */
 import {neon} from '@neondatabase/serverless';
+import {createIndianMedicineCatalog} from '../medicines/indian-medicine-catalog.js';
+import {createClinicalQueryRewriter} from './clinical-query-rewrite.js';
 import {createGeminiEmbeddings} from './gemini-embeddings.js';
 import {digest,dimension} from './knowledge-db.js';
 import {conceptsOf,tokenize,specialistScopes,genericTerms,supportsCoreTopic,expandClinicalQuery } from './clinical-search-rules.js';
@@ -39,7 +41,30 @@ function adjacentIds(source){
     .filter(([page,sequence])=>page>0&&sequence>0).map(([page,sequence])=>prefix+'-p'+page+'-'+sequence);
 }
 
-export function createNeonKnowledgeSearch({env=process.env,sql,embeddings=createGeminiEmbeddings({env}),now=Date.now}={}){
+function brandCandidates(question){
+  const words=question.normalize('NFKC').toLowerCase().match(/(?<![\p{L}\p{N}\p{M}])[a-z][a-z0-9-]{1,35}(?![\p{L}\p{N}\p{M}])/gu)??[];
+  const names=new Set(tokenize(question));
+  return words.flatMap((word,index)=>{
+    if(!names.has(word.replace(/-.*/u,''))||genericTerms.has(word)||word.length<3)return [];
+    const next=words[index+1];
+    return next&&!genericTerms.has(next)?[word+' '+next,word]:[word];
+  }).slice(0,32);
+}
+
+function profileBoost(row,hints){
+  if(!hints)return 0;
+  const normalized=value=>' '+String(value??'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu,' ').trim()+' ';
+  const passage=normalized([row.document_title,row.section_heading,row.passage_text].join(' '));
+  const matches=values=>Array.isArray(values)&&values.slice(0,10).some(value=>
+    typeof value==='string'&&value.trim().length>=3&&value.length<=80&&passage.includes(normalized(value)));
+  if(matches(hints.allergies)||matches(hints.medications))return 0.08;
+  if(matches(hints.conditions))return 0.06;
+  if(hints.ageGroup==='pediatric'&&/\b(?:paediatric|pediatric|children|infant)\b/u.test(passage))return 0.05;
+  if(hints.ageGroup==='older_adult'&&/\b(?:older adults?|elderly|geriatric)\b/u.test(passage))return 0.05;
+  return 0;
+}
+
+export function createNeonKnowledgeSearch({env=process.env,sql,embeddings=createGeminiEmbeddings({env}),now=Date.now,catalog=createIndianMedicineCatalog({env,now}),rewrite=createClinicalQueryRewriter({env,now})}={}){
   const connection=env.DATABASE_URL||env.AYU_LOCAL_MEDICINE_DATABASE_URL;
   const enabled=env.AYU_PREVIEW_DEMO==='true'&&env.AYU_PREVIEW_RAG_ENABLED==='true'&&Boolean(sql||connection);
   const database=sql||(enabled?neon(connection):null),cache=new Map(),inflight=new Map();
@@ -70,10 +95,13 @@ export function createNeonKnowledgeSearch({env=process.env,sql,embeddings=create
     async searchAsync(module,question,options={}){
       if(!enabled||closed||module!=='tann'||typeof question!=='string'||!question.trim()||question.length>2000||options.signal?.aborted)return [];
       try{
+        const words=Promise.all([
+          catalog.exactSalts(brandCandidates(question),{signal:options.signal}).catch(()=>[]),
+          rewrite(question,options).catch(()=>[]),
+        ]);
         const docs=await documents(),allowed=docs.filter(document=>clinicalDocumentMatches(document,question));
         if(!allowed.length)return [];
-        const expanded=expandClinicalQuery(question);
-        const model=allowed[0].embedding_model,queryConcepts=conceptsOf(expanded),terms=tokenize(expanded);
+        const model=allowed[0].embedding_model;
         let vector;
         if(!options.lexicalOnly&&options.externalConsent===true&&embeddings.enabled&&classifyHostedInput(module,question).allowed&&now()>=quotaUntil){
           const hash=digest(model+'|'+question),cached=cache.get(hash);
@@ -92,6 +120,10 @@ export function createNeonKnowledgeSearch({env=process.env,sql,embeddings=create
           }catch(error){embeddingStatus=error.status===429?'rate_limited':'unavailable';if(error.status===429)quotaUntil=now()+Math.max(60,Number(error.retryAfter)||0)*1000;}
         }else embeddingStatus='lexical_only';
         if(closed||options.signal?.aborted)return [];
+        const [salts,keywords]=await words;
+        if(options.signal?.aborted)return [];
+        const expanded=[expandClinicalQuery(question),...salts,...keywords].join(' ');
+        const queryConcepts=conceptsOf(expanded),terms=tokenize(expanded);
         const expansion=[...new Set([...queryConcepts].filter(value=>!['definition','duration','children'].includes(value))
           .concat(tokenize(expanded.slice(question.length))))].join(' OR ');
         const wordQuery=options.lexicalOnly?'websearch_to_tsquery':'plainto_tsquery';
@@ -108,6 +140,7 @@ export function createNeonKnowledgeSearch({env=process.env,sql,embeddings=create
           SELECT *,CASE WHEN $3::real[] IS NULL THEN lexical ELSE 0.75*greatest(0,similarity)+0.25*least(1,lexical*12) END AS score
           FROM ranked WHERE similarity>=0.56 OR lexical>0 ORDER BY score DESC,passage_id LIMIT 48`,[question,expansion,vector||null,allowed.map(row=>row.document_slug),model],options.signal);
         const lookup=new Map(allowed.map(document=>[document.document_slug,document])),seen=new Set(),sources=[],selectedTokens=[];
+        const candidates=[];
         for(const row of rows){
           const document=lookup.get(row.document_slug);
           if(!document||!publicDocument(document,row.source_kind)||digest(row.passage_text)!==row.clean_text_hash||seen.has(row.clean_text_hash))continue;
@@ -117,6 +150,11 @@ export function createNeonKnowledgeSearch({env=process.env,sql,embeddings=create
           const labels=conceptsOf(row.document_title+' '+row.passage_text),topic=[...queryConcepts].some(value=>labels.has(value)&&!['definition','duration','antibiotics','prevention','education','children','menstruation'].includes(value));
           const corroborated=topic||overlap.length>0;
           if(overlap.length<2 && !(topic&&overlap.length>0) && !(corroborated&&Number(row.similarity)>=0.56))continue;
+          candidates.push({row,document,score:Number(row.score)+profileBoost(row,options.profileHints)});
+        }
+        candidates.sort((a,b)=>b.score-a.score);
+        for(const {row,document,score} of candidates){
+          if(seen.has(row.clean_text_hash))continue;
           const passageTokens=new Set(tokenize(row.passage_text));
           if(selectedTokens.some(tokens=>jaccard(tokens,passageTokens)>0.80))continue;
           selectedTokens.push(passageTokens);
@@ -125,7 +163,7 @@ export function createNeonKnowledgeSearch({env=process.env,sql,embeddings=create
             publisher:document.publisher_organization,url:document.source_url,sourceHash:document.source_file_hash,hash:row.passage_hash,
             section:row.section_heading,page:row.page_number,excerpt:row.passage_text,rights:row.source_rights_note,
             kind:row.source_kind,bulk:row.source_kind==='pdf_excerpt',hosted:true,reviewRequired:row.review_required,
-            storage:'neon',score:Number(row.score),similarity:vector?Number(row.similarity):undefined});
+            storage:'neon',score,similarity:vector?Number(row.similarity):undefined});
           if(sources.length===4)break;
         }
         // A single indexed batch fetches only the immediate neighbors of the top PDFs.

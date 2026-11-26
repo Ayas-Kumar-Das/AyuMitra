@@ -98,3 +98,76 @@ test('Neon attaches only verified sequential PDF context and keeps the original 
  assert.equal((await find())[0].excerpt,first.passage_text);
  reader.close();
 });
+
+test('catalog resolves exact Indian variants in a bounded parameterized lookup and caches misses',async()=>{
+ const {createIndianMedicineCatalog}=await import('../src/medicines/indian-medicine-catalog.js');
+ let calls=0;
+ const catalog=createIndianMedicineCatalog({env:{},query:async(text,[brands],signal)=>{
+   calls++;
+   assert.match(text,/unnest\(\$1::text\[\]\)/);
+   assert.deepEqual(brands,['montair lc','montair','shelcal','unknown']);
+   assert.ok(signal instanceof AbortSignal);
+   return [
+     {brand:'montair',salt_composition:'Montelukast (10mg)'},
+     {brand:'montair lc',salt_composition:'Levocetirizine (5mg) + Montelukast (10mg)'},
+     {brand:'shelcal',salt_composition:'Calcium Carbonate (500mg) + Cholecalciferol (250 IU)'},
+   ];
+ }});
+ const query=['Montair LC','montair','shelcal','unknown'];
+ const salts=await catalog.exactSalts(query);
+ assert.deepEqual(salts,['Levocetirizine','Montelukast','Calcium Carbonate','Cholecalciferol']);
+ assert.deepEqual(await catalog.exactSalts(query),salts);
+ assert.equal(calls,1);
+});
+
+test('catalog SQL finds dose-suffixed brands without widening to a different variant',async t=>{
+ const {createIndianMedicineCatalog}=await import('../src/medicines/indian-medicine-catalog.js');
+ const db=new PGlite();t.after(()=>db.close());const sql=sqlFor(db);
+ await db.exec("CREATE TABLE indian_medicines (name text, salt_composition text); INSERT INTO indian_medicines VALUES ('Montair LC 5mg Tablet','Montelukast (10mg) + Levocetirizine (5mg)'),('Zifi 200 Tablet','Cefixime (200mg)'),('Zifi-O Tablet','Cefixime (200mg) + Ofloxacin (200mg)');");
+ const catalog=createIndianMedicineCatalog({env:{},query:sql.query});
+ assert.deepEqual((await catalog.exactSalts(['montair lc','zifi'])).sort(),['Cefixime','Levocetirizine','Montelukast']);
+});
+
+test('Hindi, Odia, Hinglish and Odinglish rewrite only clinical cues and skip English',async()=>{
+ const {createClinicalQueryRewriter}=await import('../src/knowledge/clinical-query-rewrite.js');
+ let calls=0;
+ const terms=['fever','headache','body temperature','head pain'];
+ const rewrite=createClinicalQueryRewriter({env:{GEMINI_API_KEY_TANN:'fixture',GEMINI_FREE_TIER_CONFIRMED:'true'},fetcher:async(_url,init)=>{
+   calls++;
+   const cue=JSON.parse(init.body).contents[0].parts[0].text;
+   assert.doesNotMatch(cue,/PrivateName|mujhe|heuchi/iu);
+   return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(terms)}]}}]});
+ }});
+ const flags={externalConsent:true};
+ assert.deepEqual(await rewrite('Headache and fever',flags),[]);
+ for(const input of ['बुखार और सिर दर्द','ମୁଣ୍ଡ ବିନ୍ଧା ଏବଂ ଜ୍ୱର','PrivateName mujhe bukhar hai','mora mundabindha heuchi'])assert.deepEqual(await rewrite(input,flags),terms);
+ assert.deepEqual(await rewrite('mora mundabindha heuchi',flags),terms);
+ assert.deepEqual(await rewrite('mujhe bukhar hai'),[]);
+ assert.deepEqual(await rewrite('mujhe bukhar hai secret@example.com',flags),[]);
+ assert.equal(calls,4);
+});
+
+test('Neon uses catalog salts and profile hints without changing the embedding query or scope',async t=>{
+ const db=new PGlite();t.after(()=>db.close());const sql=sqlFor(db);
+ const records=fixtures();
+ const text='Synthetic cefixime medication reference covering hypertension precautions.';
+ Object.assign(records.passages[201],{passage_text:text,clean_text_hash:digest(text),passage_hash:digest(text),embedding_vector:unit(0)});
+ await syncClinicalKnowledge(sql,records);
+ const original='Zifi medication';
+ let embeddingInput;
+ const reader=createNeonKnowledgeSearch({env,sql,catalog:{exactSalts:async names=>{
+   assert.ok(names.includes('zifi'));
+   return ['Cefixime'];
+ }},rewrite:async()=>[],embeddings:{enabled:true,query:async(_model,question)=>{
+   embeddingInput=question;return vectorBlob(unit(0));
+ }}});
+ const search=hints=>reader.searchAsync('tann',original,{externalConsent:true,profileHints:hints});
+ const plain=(await search())[0];
+ const boosted=(await search({conditions:['Hypertension'],allergies:['cefixime']}))[0];
+ assert.equal(embeddingInput,original);
+ assert.equal(plain.id,'diabetes-201');
+ assert.equal(boosted.id,plain.id);
+ assert.ok(Math.abs(boosted.score-plain.score-0.08)<1e-8);
+ assert.equal((await search({conditions:['abortion']})).some(source=>source.document==='abortion'),false);
+ reader.close();
+});

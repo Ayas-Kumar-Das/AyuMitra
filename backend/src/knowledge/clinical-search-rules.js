@@ -2,18 +2,18 @@
 const concepts = {
   hypertension: ['high blood pressure','bp','hypertension','रक्तचाप','ଉଚ୍ଚ ରକ୍ତଚାପ'],
   gastritis: ['acidity','acid reflux','gerd','heartburn','gastritis','pet mein jalan','gas','एसिडिटी','ଗ୍ୟାସ୍'],
-  respiratory: ['cough','breathlessness','shortness of breath','wheezing','asthma','pneumonia','khansi','saans','खांसी','କାଶ'],
-  headache: ['headache','migraine','sar dard','sir dard','सिरदर्द','ମୁଣ୍ଡବିନ୍ଧା'],
+  respiratory: ['cough','breathlessness','shortness of breath','wheezing','asthma','pneumonia','khansi','saans','खांसी','खाँसी','କାଶ','কাশি','இருமல்','దగ్గు'],
+  headache: ['headache','migraine','sar dard','sir dard','सिरदर्द','सिर दर्द','ମୁଣ୍ଡବିନ୍ଧା','ମୁଣ୍ଡ ବିନ୍ଧା','mundabindha','মাথাব্যথা','தலைவலி','తలనొప్పి'],
   thyroid: ['thyroid','hypothyroidism','hyperthyroidism','tsh'],
   jaundice: ['jaundice','yellow eyes','piliya','पीलिया','କାମଳ'],
   dehydration: ['dehydration','ors','oral rehydration','electral','pani ki kami'],
   sinus: ['sinus','sinusitis','sinus pressure','eyebrow headache','pain above my eyebrow'],
-  urination: ['urination','urinary','dysuria','peshab','moot','susu','burning urination','peeing','polyuria','frequent urination','पेशाब','पेशाब में जलन','ପରିସ୍ରା','ପରିସ୍ରା ଜଳା'],
+  urination: ['urination','urinary','dysuria','peshab','moot','susu','burning urination','peeing','polyuria','frequent urination','पेशाब','पेशाब में जलन','ପରିସ୍ରା','ପରିସ୍ରା ଜଳା','parisra'],
   dysuria: ['dysuria','burning urination','peshab mein jalan','peshab me jalan','ପରିସ୍ରାରେ ଜଳା'],
   thirst: ['thirsty','thirst','polydipsia','pyaas','pyas','ପିଆସ','प्यास'],
   anemia: ['anemia','anaemia','weakness','dizziness','kamzori','kamjori','chakkar','khoon ki kami','खून की कमी','कमजोरी','चक्कर','ରକ୍ତହୀନତା','ଦୁର୍ବଳତା'],
-  fever: ['fever','bukhar','dengue','typhoid','बुखार','ଡେଙ୍ଗୁ','ଜ୍ୱର'],
-  diarrhea: ['diarrhea','diarrhoea','diarrheal','diarrhoeal','loose motion','dast','दस्त','ଡାଇରିଆ','ଝାଡ଼ା'],
+  fever: ['fever','bukhar','dengue','typhoid','बुखार','ଡେଙ୍ଗୁ','ଜ୍ୱର','ଜର','jara','জ্বর','காய்ச்சல்','జ్వరం'],
+  diarrhea: ['diarrhea','diarrhoea','diarrheal','diarrhoeal','loose motion','dast','दस्त','ଡାଇରିଆ','ଝାଡ଼ା','jhadapada'],
   menstruation: ['menstruation','menstrual','periods','mahavari','spotting','pcos','माहवारी','मासिक','ମାସିକ','ଋତୁସ୍ରାବ'],
   diabetes: ['diabetes','blood sugar','blood glucose','hyperglycaemia','hyperglycemia','मधुमेह','sugar ki bimari','ମଧୁମେହ'],
   insulin: ['insulin resistance','responding to insulin','insulin sensitivity','इंसुलिन प्रतिरोध'],
@@ -73,6 +73,12 @@ export function expandClinicalQuery(question) {
     if(new RegExp('(?<![\\p{L}\\p{N}\\p{M}])(?:'+alias.source+')(?![\\p{L}\\p{N}\\p{M}])','iu').test(normalized))additions.add(salts);
   }
   return additions.size ? question+' '+[...additions].join(' ') : question;
+}
+export function clinicalQueryCues(question){
+  const clean=' '+question.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ')+' ';
+  const extra=['nausea','vomiting','ulti','उल्टी','ବାନ୍ତି','rash','itching','pain','दर्द','betha','ବେଥା','chest pain','burning','jalan','जलन','abdominal pain','diabetes'];
+  const aliases=[...Object.entries(concepts).filter(([name])=>!['definition','duration','education','children','prevention'].includes(name)).flatMap(([,terms])=>terms),...extra];
+  return [...new Set(aliases.filter(term=>clean.includes(' '+term+' ')))].slice(0,16);
 }
 const intent = (module,text) => module === 'tann' ||
   /\b(?:symptoms?|disorder|condition|clinician|professional|evidence|guideline|what is|what are|describe|recommendation|self.care|definition|psychological treatment)\b|लक्षण|विकार|ଲକ୍ଷଣ/iu.test(text);

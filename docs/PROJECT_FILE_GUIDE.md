@@ -342,3 +342,6 @@ The chat attachment choices use the official Animate UI image and file-text icon
 - Use synthetic scenarios only. Audio goes directly to Google. Transcript safety checks run after receipt and can interrupt playback with local guidance. Profile context is deliberately omitted from the provider setup. Completed transcripts follow the existing browser history consent and Temporary Chat policy.
 
 Voice Mode and the AyuMann mannequin share `ayumitra_preferred_gender`. The voice controls live in `frontend/src/features/voice/VoiceGenderButton.tsx` and share state through `preferred-gender.ts`. Changing Gemini voices starts a fresh connection with the same assistant key and keeps the browser transcript.
+
+- `backend/src/knowledge/clinical-query-rewrite.js` builds a bounded English keyword list for multilingual retrieval. It sends only allowlisted clinical cues to Gemini with external consent and the existing Free-tier gate. Unrecognized cues and unavailable providers fall back to normal retrieval.
+- `backend/src/medicines/indian-medicine-catalog.js` resolves exact Indian brand candidates to ingredients through a cached read-only lookup. Catalog terms and translated keywords expand only lexical search. Consented profile hints can rerank eligible passages inside Neon retrieval.
