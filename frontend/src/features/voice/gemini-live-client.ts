@@ -43,8 +43,17 @@ export function createGeminiLive(options: {
   onTurn: (turn: LiveTranscript) => void;
 }) {
   const abort = new AbortController();
-  const gate = createVoiceSilenceGate(2400);
-  let onset: Uint8Array | undefined;
+  const micWarmupMs = 250;
+  const gate = createVoiceSilenceGate(2400, {
+    minimumRms: 0.013,
+    ambientMultiplier: 2.2,
+    confirmFrames: 1,
+    calibrationMs: micWarmupMs,
+  });
+  const preRoll: Uint8Array[] = [];
+  const maxPreRollBytes = 16000 * 2 * 0.3;
+  let preRollBytes = 0;
+  let warmupRemaining = micWarmupMs;
   let sentAudio = false;
   let awaitingReply = false;
   let suppressPlayback = false;
@@ -73,7 +82,7 @@ export function createGeminiLive(options: {
   function endAudioTurn() {
     const shouldSignal = sentAudio && ready;
     sentAudio = false;
-    onset = undefined;
+    preRoll.length = preRollBytes = 0;
     gate.resetTurn();
     if (shouldSignal) {
       awaitingReply = true;
@@ -176,6 +185,7 @@ export function createGeminiLive(options: {
       module: options.module,
       gender: options.gender,
       consent: options.consent,
+      language: options.language ?? 'auto',
       session: id,
       resume,
     });
@@ -378,6 +388,7 @@ export function createGeminiLive(options: {
           (notice) => {
             endAudioTurn();
             gate.reset();
+            warmupRemaining = micWarmupMs;
             playback?.refresh();
             options.onDeviceNotice?.(notice);
           },
@@ -404,11 +415,16 @@ export function createGeminiLive(options: {
           for (let i = 0; i < view.byteLength; i += 2)
             energy += (view.getInt16(i, true) / 32768) ** 2;
           const rms = Math.sqrt(energy / (view.byteLength / 2));
-          const speech = gate.sample(rms, view.byteLength / 32);
+          const durationMs = view.byteLength / 32;
+          const speech = gate.sample(rms, durationMs);
+          if (warmupRemaining > 0) {
+            warmupRemaining -= durationMs;
+            return;
+          }
           if (!ready || !liveSession) {
             gate.resetTurn();
             sentAudio = false;
-            onset = undefined;
+            preRoll.length = preRollBytes = 0;
             return;
           }
           const level = speech.pass ? Math.min(1, rms * 8) : 0;
@@ -432,8 +448,18 @@ export function createGeminiLive(options: {
               flush();
               options.onState('Listening');
             }
-            // Keep the first frame once a second frame confirms speech.
-            for (const chunk of onset ? [onset, bytes] : [bytes]) {
+            // Send the quiet lead-in once, before the first detected consonant.
+            const packets = [bytes];
+            if (preRollBytes) {
+              const leadIn = new Uint8Array(preRollBytes);
+              let offset = 0;
+              for (const chunk of preRoll) {
+                leadIn.set(chunk, offset);
+                offset += chunk.length;
+              }
+              packets.unshift(leadIn);
+            }
+            for (const chunk of packets) {
               liveSession.sendRealtimeInput({
                 audio: {
                   mimeType: 'audio/pcm;rate=16000',
@@ -441,9 +467,14 @@ export function createGeminiLive(options: {
                 },
               });
             }
+            preRoll.length = preRollBytes = 0;
             sentAudio = true;
+          } else if (!sentAudio) {
+            preRoll.push(bytes.slice());
+            preRollBytes += bytes.length;
+            while (preRollBytes > maxPreRollBytes)
+              preRollBytes -= preRoll.shift()!.length;
           }
-          onset = speech.onset ? bytes.slice() : undefined;
         }
         function startFallback() {
           if (fallback || abort.signal.aborted) return;

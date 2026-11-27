@@ -35,6 +35,11 @@ test('Live issues single-use credentials with persona keys, tool constraints and
     }});
     assert.equal(Boolean(config.tools),module==='tann');
     const instructions=config.systemInstruction.parts[0].text;
+    assert.match(instructions,/Re-detect the user’s spoken language and code-switching mix fresh on every turn/);
+    assert.match(instructions,/reply strictly in natural Indian English/);
+    assert.match(instructions,/switch to Hinglish, Hindi or Odia mid-call, match the new language and mix on that exact turn/);
+    assert.match(instructions,/yup, yep, nope, nah/);
+    assert.match(instructions,/burnout, overthinking, spiraling, lowkey/);
     assert.match(instructions,/Never speak specific medication doses, milligram or milliliter amounts, tablet counts, dosing schedules or URLs/);
     if(module==='mann'){
       assert.match(instructions,/Even under emotional distress, never write their code, solve homework or exams, or draft essays or assignments/);
@@ -61,7 +66,10 @@ test('Live issues single-use credentials with persona keys, tool constraints and
     assert.equal((await post(api,'end',{session:response.body.session})).status,200);
   }
   const fallback=createVoiceLive({env:{...env,GEMINI_API_KEY_MANN:''},mint});
-  assert.equal((await post(fallback,'token',{module:'mann',consent:true})).status,200);
+  const locked=await post(fallback,'token',{module:'mann',consent:true,language:'od'});
+  assert.equal(locked.status,200);
+  assert.match(locked.body.config.systemInstruction.parts[0].text,/explicitly locked replies to Odia/);
+  assert.doesNotMatch(locked.body.config.systemInstruction.parts[0].text,/Re-detect the user’s spoken language/);
   assert.equal(minted.at(-1).key,'fixture-fallback');
   assert.equal((await post(api,'token',{module:'tann'},'http://example.test')).status,403);
   assert.equal((await post(api,'token',{module:'tann'})).status,400);

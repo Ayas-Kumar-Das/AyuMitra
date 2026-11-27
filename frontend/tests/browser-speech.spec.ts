@@ -166,6 +166,7 @@ test.describe('cloud dictation',()=>{
    }`,
   }))
   let sockets=0,frames=0,ends=0
+  const packetBytes:number[]=[]
   let serverMessage:(message:object)=>void=()=>{}
   await page.routeWebSocket(/generativelanguage\.googleapis\.com/,socket=>{
    sockets++
@@ -173,13 +174,19 @@ test.describe('cloud dictation',()=>{
    socket.onMessage(message=>{
     const value=JSON.parse(message.toString())
     if(value.setup)socket.send(JSON.stringify({setupComplete:{}}))
-    if(value.realtimeInput?.audio||value.realtimeInput?.mediaChunks)frames++
+    if(value.realtimeInput?.audio){
+      frames++
+      packetBytes.push(Buffer.from(value.realtimeInput.audio.data,'base64').length)
+    }
     if(value.realtimeInput?.audioStreamEnd)ends++
    })
   })
-  await page.route('**/api/voice/live-token',route=>route.fulfill({json:{
+  await page.route('**/api/voice/live-token',route=>{
+   expect(route.request().postDataJSON().language).toBe('auto')
+   return route.fulfill({json:{
    token:'auth_tokens/device-fixture',session:'fixture',model:'models/gemini-fixture',config:{responseModalities:['AUDIO']},
-  }}))
+   }})
+  })
   await page.route('**/api/voice/live-end',route=>route.fulfill({json:{ended:true}}))
   await page.goto('http://localhost:5178/')
   await page.evaluate(async()=>{
@@ -193,7 +200,7 @@ test.describe('cloud dictation',()=>{
      let handler:((event:{data:ArrayBuffer})=>void)|null=null
      Object.defineProperty(this.port,'onmessage',{get:()=>handler,set:value=>{handler=value}})
      emit=rms=>handler?.({data:new Int16Array(320).fill(Math.round(rms*32768)).buffer})
-     this.port.addEventListener('message',()=>emit(0))
+     this.port.addEventListener('message',()=>emit(0),{once:true})
      this.port.start()
     }
    }
@@ -225,23 +232,24 @@ test.describe('cloud dictation',()=>{
   expect(await page.evaluate(()=>Reflect.get(window,'liveUsesDirectOutput'))).toBe(true)
   await page.evaluate(()=>{
    const emit=Reflect.get(window,'emitFrames')
-   emit(0.012,20);emit(0.08,1);emit(0.012,10);emit(0.08,2);emit(0.012,65)
+   emit(0.5,1);emit(0.012,35);emit(0.08,1);emit(0.012,65)
   })
   await expect.poll(()=>({frames,ends})).toEqual({frames:2,ends:0})
+  expect(packetBytes).toEqual([9600,640])
   await page.evaluate(()=>Reflect.get(window,'emitFrames')(0.012,120))
   await expect.poll(()=>ends).toBe(1)
   const state=()=>page.evaluate(()=>(window as any).states.at(-1))
   await expect.poll(state).toBe('Thinking')
-  await page.evaluate(()=>Reflect.get(window,'emitFrames')(0.08,2))
+  await page.evaluate(()=>Reflect.get(window,'emitFrames')(0.08,1))
   await expect.poll(()=>frames).toBe(4)
   await expect.poll(state).toBe('Listening')
-  await page.evaluate(()=>Reflect.get(window,'emitFrames')(0.012,120))
+  await page.evaluate(()=>Reflect.get(window,'emitFrames')(0.012,135))
   await expect.poll(()=>ends).toBe(2)
   serverMessage({serverContent:{modelTurn:{parts:[{inlineData:{
    mimeType:'audio/pcm;rate=24000',data:Buffer.alloc(48000*3).toString('base64'),
   }}]}}})
   await expect.poll(state).toBe('Speaking')
-  await page.evaluate(()=>Reflect.get(window,'emitFrames')(0.08,2))
+  await page.evaluate(()=>Reflect.get(window,'emitFrames')(0.08,1))
   await expect.poll(()=>frames).toBe(6)
   await expect.poll(state).toBe('Listening')
   serverMessage({serverContent:{interrupted:true}})
@@ -250,7 +258,7 @@ test.describe('cloud dictation',()=>{
   await expect.poll(()=>page.evaluate(()=>(window as any).notices)).toContain('Switched microphone')
   await page.evaluate(()=>{
    const emit=Reflect.get(window,'emitFrames')
-   emit(0.012,20);emit(0.08,2)
+   emit(0.012,20);emit(0.08,1)
   })
   await expect.poll(()=>frames).toBe(8)
   expect(sockets).toBe(1)

@@ -135,6 +135,7 @@ export function ChatDialog({
   onVoice,
   persona,
   replyLanguage,
+  liveReplyLanguage = 'auto',
   onReplyLanguage,
   externalConsent = false,
 }: {
@@ -161,6 +162,7 @@ export function ChatDialog({
   onVoice?: () => void;
   persona?: Persona;
   replyLanguage?: Language;
+  liveReplyLanguage?: Language;
   onReplyLanguage?: (language: Language) => void;
   externalConsent?: boolean;
 }) {
@@ -966,7 +968,7 @@ export function ChatDialog({
                       <GeminiLiveCall
                         key={session.id}
                         module={actualModule}
-                        language={replyLanguage}
+                        language={liveReplyLanguage}
                         onTurn={(turn, incomplete) =>
                           conversation.appendVoiceTurn(turn.input, {
                             text: turn.output,
@@ -975,7 +977,7 @@ export function ChatDialog({
                               : incomplete
                                 ? 'truncated'
                                 : 'complete',
-                            language: replyLanguage ?? 'en',
+                            language: liveReplyLanguage,
                             citations: turn.safety ? [] : turn.citations,
                           })
                         }

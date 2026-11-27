@@ -134,6 +134,11 @@ function AppContent() {
   const [last, setLast] = useState<Module>(active ?? 'tann');
   const persona: Persona = usePreferredGender() === 'female' ? 'feminine' : 'masculine';
   const [language, setLanguage] = useStored<Language>('ayu-language', 'auto', languages);
+  const [liveLanguage, setLiveLanguage] = useStored<Language>(
+    'ayu-live-language-lock',
+    'auto',
+    languages,
+  );
   const [motion, setMotion] = useStored<MotionPreference>('ayu-motion', 'system', [
     'system',
     'off',
@@ -572,6 +577,7 @@ function AppContent() {
     setPreferredGender(value === 'feminine' ? 'female' : 'male');
   }
   async function updateLanguage(value: Language) {
+    setLiveLanguage(value);
     if (
       anonymousLocal &&
       localProfile &&
@@ -917,6 +923,7 @@ function AppContent() {
           }}
           persona={persona}
           replyLanguage={language}
+          liveReplyLanguage={liveLanguage}
           onReplyLanguage={setLanguage}
           externalConsent={externalConsent}
           settings={settings}

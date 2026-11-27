@@ -1,5 +1,13 @@
 // Learns ambient sound before confirming speech and reports each end-of-speech once.
-export function createVoiceSilenceGate(endAfterMs: number) {
+export function createVoiceSilenceGate(
+  endAfterMs: number,
+  {
+    minimumRms = 0.015,
+    ambientMultiplier = 2.5,
+    confirmFrames = 2,
+    calibrationMs = 400,
+  } = {},
+) {
   const calibration: { rms: number; durationMs: number }[] = [];
   let calibratedMs = 0;
   let ambientRms = 0;
@@ -14,10 +22,10 @@ export function createVoiceSilenceGate(endAfterMs: number) {
 
   return {
     sample(rms: number, durationMs: number) {
-      if (calibratedMs < 400) {
+      if (calibratedMs < calibrationMs) {
         calibration.push({ rms, durationMs });
         calibratedMs += durationMs;
-        if (calibratedMs >= 400) {
+        if (calibratedMs >= calibrationMs) {
           // Use the quieter quarter so a brief sound doesn't raise the threshold.
           let remaining = calibratedMs / 4;
           for (const frame of calibration.sort((a, b) => a.rms - b.rms)) {
@@ -32,9 +40,9 @@ export function createVoiceSilenceGate(endAfterMs: number) {
         return { pass: false, onset: false, ended: false };
       }
 
-      const above = rms > Math.max(0.015, ambientRms * 2.5);
-      consecutive = above ? Math.min(2, consecutive + 1) : 0;
-      if (consecutive === 2) {
+      const above = rms > Math.max(minimumRms, ambientRms * ambientMultiplier);
+      consecutive = above ? Math.min(confirmFrames, consecutive + 1) : 0;
+      if (consecutive === confirmFrames) {
         wasSpeaking = true;
         silenceMs = 0;
         return { pass: true, onset: false, ended: false };
