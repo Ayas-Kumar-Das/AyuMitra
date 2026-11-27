@@ -86,6 +86,10 @@ test('Live tools require a scoped Tann session and return clinical citations sep
   assert.equal(meds.body.toolResponse.medicine.name,'Otrivin');
   const safety=await post(api,'safety',{session:mann,text:'I want to hurt her'});
   assert.match(safety.body.message,/112/);
+  const replacement=await post(api,'token',{module:'tann',consent:true});
+  assert.equal(replacement.status,200);
+  assert.equal((await post(api,'tool',{session:tann,...tool})).status,403);
+  assert.equal((await post(api,'tool',{session:replacement.body.session,...tool})).status,200);
 });
 
 test('public Live accepts the production origin and verifies tools across Vercel instances',async()=>{
@@ -109,8 +113,10 @@ test('public Live accepts the production origin and verifies tools across Vercel
   assert.equal((await browser(api,'tool',{...tool,session:tool.session+'tampered'})).status,403);
   const second=await browser(api,'token',input);
   assert.equal(second.status,200);
-  assert.equal((await browser(api,'token',input)).status,429);
+  const third=await browser(api,'token',input);
+  assert.equal(third.status,200);
   assert.equal((await browser(api,'end',{session:second.data.session})).status,200);
+  assert.equal((await browser(api,'end',{session:third.data.session})).status,200);
   for(let count=0;count<11;count++){
     const next=await browser(api,'token',input);
     assert.equal(next.status,200);

@@ -13,33 +13,16 @@ export function createLiveAudioOutput(context: AudioContext, source: AudioNode) 
   const element = document.createElement('audio');
   element.hidden = true;
   element.autoplay = true;
+  // Keep the media routing anchor alive without playing a second, delayed copy.
+  element.muted = true;
   element.setAttribute('playsinline', '');
   element.srcObject = destination.stream;
   document.body.append(element);
   source.connect(destination);
+  source.connect(context.destination);
   let closed = false;
-  let direct = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let playbackAttempt = 0;
-
-  async function play() {
-    const attempt = ++playbackAttempt;
-    try {
-      await element.play();
-      if (!closed && direct && attempt === playbackAttempt) {
-        source.disconnect(context.destination);
-        source.connect(destination);
-        direct = false;
-      }
-    } catch {
-      // If autoplay is blocked, keep the already unlocked Web Audio path audible.
-      if (!closed && !direct && attempt === playbackAttempt) {
-        source.disconnect(destination);
-        source.connect(context.destination);
-        direct = true;
-      }
-    }
-  }
+  const play = () => element.play().catch(() => {});
   async function resume() {
     if (closed) return;
     void play();

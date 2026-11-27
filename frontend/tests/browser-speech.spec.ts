@@ -191,6 +191,12 @@ test.describe('cloud dictation',()=>{
    const {createGeminiLive}=await import(path)
    const audioPath='/src/services/audio-devices.ts'
    const {primeLiveAudio}=await import(audioPath)
+   const connect=AnalyserNode.prototype.connect
+   Reflect.set(window,'liveUsesDirectOutput',false)
+   AnalyserNode.prototype.connect=function (...args:any[]){
+    if(args[0]===this.context.destination)Reflect.set(window,'liveUsesDirectOutput',true)
+    return Reflect.apply(connect,this,args)
+   }
    primeLiveAudio('tann')
    const notices:string[]=[],states:string[]=[]
    const live=createGeminiLive({module:'tann',gender:'male',consent:true,onState:(state:string)=>states.push(state),onProgress:()=>{},onTurn:()=>{},onDeviceNotice:(notice:string)=>notices.push(notice)})
@@ -200,6 +206,7 @@ test.describe('cloud dictation',()=>{
   })
   await expect.poll(()=>page.evaluate(()=>(window as any).states)).toContain('Listening')
   await expect(page.locator('audio[hidden][autoplay][playsinline]')).toHaveCount(1)
+  expect(await page.evaluate(()=>Reflect.get(window,'liveUsesDirectOutput'))).toBe(true)
   await expect.poll(()=>frames).toBeGreaterThan(0)
   await page.evaluate(()=>(window as any).unplugLive())
   await expect.poll(()=>page.evaluate(()=>(window as any).trackStates())).toEqual(['ended','live'])
@@ -224,11 +231,12 @@ test('the voice gate learns steady noise and preserves a short speech tail',asyn
   const voice=gate.sample(0.08,20)
   const tail=gate.sample(0.002,20)
   for(let frame=0;frame<8;frame++)gate.sample(0.002,20)
-  return {noise,voice,tail,quiet:gate.sample(0.002,20)}
+  const lowGain=createVoiceSilenceGate(0.005)
+  return {noise,voice,tail,quiet:gate.sample(0.002,20),soft:lowGain.sample(0.0055,20)}
  })
  expect(result).toEqual({
   noise:{speech:false,pass:false},voice:{speech:true,pass:true},
-  tail:{speech:false,pass:true},quiet:{speech:false,pass:false},
+  tail:{speech:false,pass:true},quiet:{speech:false,pass:false},soft:{speech:true,pass:true},
  })
 })
 

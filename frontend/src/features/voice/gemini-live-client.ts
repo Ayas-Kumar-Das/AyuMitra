@@ -334,7 +334,7 @@ export function createGeminiLive(options: {
         audio = liveAudio.context;
         outputMeter = liveAudio.meter;
         playback = liveAudio.output;
-        const gate = createVoiceSilenceGate();
+        const gate = createVoiceSilenceGate(0.005);
         const samples = new Float32Array(outputMeter.fftSize);
         meterTimer = window.setInterval(() => {
           outputMeter?.getFloatTimeDomainData(samples);

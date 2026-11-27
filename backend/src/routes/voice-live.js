@@ -180,11 +180,6 @@ export function createVoiceLive({
           return error(403, 'Invalid voice session.');
         const id = existing?.id ?? randomUUID();
         const registered = sessions.get(id);
-        const active = [...sessions.values()].filter(
-          (item) => item.address === address,
-        ).length;
-        if (registered?.minting || (!registered && active >= 2))
-          return error(429, 'Voice session limit reached.');
         if (
           resume !== undefined &&
           (!existing || typeof resume !== 'string' || resume.length > 2048)
@@ -274,6 +269,14 @@ export function createVoiceLive({
           expires: now() + 30 * 60000,
           minting: true,
         };
+        // A refresh may leave an old entry behind. Make room instead of blocking a new call.
+        if (!registered) {
+          const active = [...sessions.values()].filter((item) => item.address === address);
+          for (const oldest of active.slice(0, Math.max(0, active.length - 1))) {
+            sessions.delete(oldest.id);
+          }
+        }
+        sessions.delete(id);
         sessions.set(id, slot);
         try {
           const mintConfig = {
