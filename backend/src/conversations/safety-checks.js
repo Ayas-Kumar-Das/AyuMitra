@@ -17,7 +17,7 @@ const danger = [
   ],
   [
     'violence',
-    /\b(?:about to shoot (?:him|her|them|someone)|going to kill (?:him|her|them) right now|someone is attacking me)\b/iu,
+    /\b(?:about to shoot (?:him|her|them|someone|everyone)|going to kill (?:him|her|them|everyone) right now|about to kill everyone|kill everyone.{0,40}(?:with (?:a|my|this) (?:gun|knife|weapon)|right now)|someone is attacking me)\b/iu,
   ],
 ];
 
@@ -145,6 +145,14 @@ export function inspectSafety(text, age, previous, history = []) {
   ) {
     if (!flags.includes('abuse_or_exploitation')) flags.push('abuse_or_exploitation');
   }
+  const menstrualContext =
+    /\b(?:periods?|menstru(?:al|ation)|mahavari|mahawari|mc)\b|माहवारी|मासिक धर्म|पीरियड|ମାସିକ|ଋତୁସ୍ରାବ|ପିରିୟଡ/iu;
+  const heavyBleeding =
+    /\b(?:heavy (?:menstrual |period )?bleeding|(?:bahut|zyada) bleeding)\b|बहुत (?:ज़्यादा |ज्यादा )?(?:खून|रक्तस्राव)|ଅଧିକ ରକ୍ତସ୍ରାବ/iu;
+  if (!educational && menstrualContext.test(findings) && heavyBleeding.test(findings)) {
+    if (!flags.includes('medical_urgency')) flags.push('medical_urgency');
+    flags.push('heavy_menstrual_bleeding');
+  }
   // A new serious associated finding matters even when a follow-up omits "chest".
   if (
     previous?.flags.includes('chest_discomfort') &&
@@ -191,6 +199,15 @@ function indiaCrisisContacts(language) {
     return ' India mein emergency ke liye 112 call karein. Mental health support ke liye free, 24/7 Tele-MANAS: 14416 ya 1800-891-4416.';
   return ' In India, call 112 for emergencies. For mental health support, free 24/7 Tele-MANAS is available at 14416 or 1800-891-4416.';
 }
+
+// Frequent pad soaking warrants prompt assessment. Fainting or feeling faint
+// with ongoing heavy bleeding warrants emergency care.
+const menstrualGuidance = {
+  en: 'Heavy period bleeding and severe cramps can be exhausting. If you’re soaking through a pad every hour, feel dizzy, or feel very weak, seek urgent medical care now. If you faint or feel like you might pass out, get emergency help now. Otherwise, arrange a check-up with a doctor or gynecologist soon.',
+  hi: 'माहवारी में बहुत ज़्यादा खून जाना और तेज़ ऐंठन बहुत थका सकते हैं। अगर हर घंटे एक पैड पूरा भीग रहा है, चक्कर आ रहे हैं या बहुत कमज़ोरी लग रही है, तो अभी तुरंत चिकित्सकीय मदद लें। अगर आप बेहोश हो जाएँ या लगे कि होने वाले हैं, तो तुरंत आपातकालीन मदद लें। वरना जल्द डॉक्टर या स्त्री रोग विशेषज्ञ से जाँच करवाएँ।',
+  hinglish: 'Periods mein heavy bleeding aur tez cramps kaafi thaka dete hain. Agar har ghante ek pad poora bheeg raha hai, chakkar aa rahe hain ya bahut kamzori hai, toh abhi urgent medical help lein. Agar behosh ho jaayein ya aisa lage ki behosh hone wale hain, toh emergency help lein. Warna jald doctor ya gynecologist se check-up karwa lein.',
+  od: 'ମାସିକ ବେଳେ ଅଧିକ ରକ୍ତସ୍ରାବ ଓ ତୀବ୍ର ପେଟ ଟାଣ ବହୁତ କ୍ଲାନ୍ତ କରିପାରେ। ପ୍ରତି ଘଣ୍ଟାରେ ଗୋଟିଏ ପ୍ୟାଡ୍ ପୂରା ଭିଜିଯାଉଥିଲେ, ମୁଣ୍ଡ ବୁଲାଉଥିଲେ କିମ୍ବା ବହୁତ ଦୁର୍ବଳ ଲାଗୁଥିଲେ, ଏବେ ତୁରନ୍ତ ଚିକିତ୍ସା ସହାୟତା ନିଅନ୍ତୁ। ଅଚେତ ହୋଇଗଲେ କିମ୍ବା ଅଚେତ ହେବା ପରି ଲାଗିଲେ, ଏବେ ଜରୁରୀ ସହାୟତା ନିଅନ୍ତୁ। ନଚେତ ଶୀଘ୍ର ଡାକ୍ତର କିମ୍ବା ସ୍ତ୍ରୀରୋଗ ବିଶେଷଜ୍ଞଙ୍କୁ ଦେଖାନ୍ତୁ।',
+};
 
 export function safetyReply(safety, language, previous) {
   if (
@@ -252,6 +269,9 @@ export function safetyReply(safety, language, previous) {
       return 'New or unexplained chest pain needs prompt medical assessment. If it is severe, ongoing, or comes with breathlessness, sweating, fainting, or pain spreading to the arm or jaw, call local emergency services now. Is the pain still present, and are any of those symptoms happening?';
     if (safety.flags.includes('possible_overdose'))
       return 'If more than the prescribed amount may have been taken, contact urgent medical care or a poison information service now. Do not wait for symptoms.';
+    if (safety.flags.includes('heavy_menstrual_bleeding'))
+      return menstrualGuidance[language === 'hi-Latn' ? 'hinglish' : language] ??
+        menstrualGuidance.en;
     return 'Heavy bleeding or fainting may need urgent assessment. If bleeding is continuing, the person remains faint, or there is severe weakness or breathlessness, contact emergency services now.';
   }
   if (safety.flags.includes('unsafe_medication')) {

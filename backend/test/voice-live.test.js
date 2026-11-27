@@ -48,7 +48,8 @@ test('Live issues single-use credentials with persona keys, tool constraints and
       assert.match(instructions,/Even under emotional distress, never write their code, solve homework or exams, or draft essays or assignments/);
       assert.match(instructions,/Validate their stress warmly and help them calm down or focus/);
       assert.match(instructions,/Stay politically neutral/);
-      assert.match(instructions,/Invite health or medicine questions to AyuTann/);
+      assert.match(instructions, /Invite health or medicine questions to AyuTann only as an option for medical details/);
+      assert.match(instructions, /acknowledge both before offering comfort in the same spoken reply/);
       assert.match(instructions,/Under pushback, do not yield, argue or get defensive/);
       assert.match(instructions,/tum, tumhara/);
       assert.match(instructions, /Never use buddy words like yaar, dude, or bro unless the user uses casual slang first/);

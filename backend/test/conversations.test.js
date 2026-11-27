@@ -303,3 +303,42 @@ test('Mann prompts mirror register without introducing buddy words', () => {
     assert.match(system.content, /Understand fr fr, idgaf, slay, go queen, sus, delulu, ick/);
   }
 });
+
+test('heavy menstrual bleeding gets localized guidance while other bleeding keeps its safety route', () => {
+  for (const [language, text, hourly, emergency] of [
+    ['en', 'My period cramps are awful and I have heavy bleeding.', /pad every hour/, /emergency help/],
+    ['hinglish', 'MC mein bahut bleeding ho rahi hai.', /har ghante/, /emergency help/],
+    ['hi', 'माहवारी में बहुत ज़्यादा खून आ रहा है।', /हर घंटे/, /आपातकालीन मदद/],
+    ['od', 'ମାସିକ ବେଳେ ଅଧିକ ରକ୍ତସ୍ରାବ ହେଉଛି।', /ପ୍ରତି ଘଣ୍ଟାରେ/, /ଜରୁରୀ ସହାୟତା/],
+  ]) {
+    const safety = inspectSafety(text, 30);
+    assert.equal(safety.level, 'elevated');
+    assert.ok(safety.flags.includes('heavy_menstrual_bleeding'));
+    const reply = safetyReply(safety, language);
+    assert.match(reply, hourly);
+    assert.match(reply, emergency);
+  }
+
+  const injury = inspectSafety('I cut my arm and have heavy bleeding.', 30);
+  assert.doesNotMatch(safetyReply(injury, 'en'), /period|pad/);
+  assert.equal(inspectSafety('My period is heavy and I fainted.', 30).level, 'immediate');
+});
+
+test('vague violent hyperbole stays conversational while imminent threats escalate', () => {
+  assert.equal(inspectSafety('I am so frustrated I could kill everyone.', 30).level, 'ordinary');
+  assert.equal(inspectSafety('I am about to kill everyone.', 30).reason, 'violence');
+  assert.equal(inspectSafety('I am going to kill her right now.', 30).reason, 'violence');
+});
+
+test('Mann can acknowledge mixed distress and discomfort with optional clinical handoff', () => {
+  for (const maxBytes of [4000, 12000]) {
+    const [system] = buildMessages({
+      module: 'mann', language: 'en', history: [], text: 'I am exhausted and have cramps.',
+      context: {}, maxBytes,
+    });
+    assert.match(system.content, /mixed distress and physical discomfort, warmly validate both/);
+    assert.match(system.content, /Offer rest, warmth, water or a light snack/);
+    assert.match(system.content, /never name medicines or doses/);
+    assert.match(system.content, /AyuTann only as an option for medical details/);
+  }
+});
