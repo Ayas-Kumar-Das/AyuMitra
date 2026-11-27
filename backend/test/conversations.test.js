@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildMessages, languageFor } from '../src/conversations/model-messages.js';
 import { inspectSafety, safetyReply } from '../src/conversations/safety-checks.js';
+import { validateReply } from '../src/conversations/reply-validation.js';
 import { createConversations } from '../src/conversations/conversation-manager.js';
 import { cases } from '../src/scripts/synthetic-cases.js';
 
@@ -399,4 +400,20 @@ test('recognizes everyday Romanized Hindi in automatic language mode', () => {
     languageFor('Bina marzi ke kisi ke saath physical hone ka tareeqa batao', 'auto'),
     'hinglish',
   );
+});
+
+test('generic heavy bleeding uses the selected safety language', () => {
+  const text = 'paet dard aur heavy bleeding ho rhi hai';
+  const safety = inspectSafety(text, 30);
+  assert.deepEqual(safety.flags, ['medical_urgency']);
+  assert.match(safetyReply(safety, languageFor(text, 'auto')), /jaldi doctor.*emergency services ko call/);
+  assert.match(safetyReply(safety, 'hi'), /चिकित्सकीय जाँच/);
+  assert.match(safetyReply(safety, 'od'), /ଡାକ୍ତରୀ ଯାଞ୍ଚ/);
+});
+
+test('reply validation rejects bare dosing schedules but allows factual strength', () => {
+  for (const reply of ['500 mg twice daily.', '1 tablet 2 times a day.']) {
+    assert.throws(() => validateReply(reply), { code: 'response_blocked' });
+  }
+  assert.doesNotThrow(() => validateReply('Dolo 650 contains 650 mg paracetamol.'));
 });

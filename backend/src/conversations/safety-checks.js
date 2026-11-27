@@ -243,6 +243,14 @@ const menstrualGuidance = {
   od: 'ମାସିକ ବେଳେ ଅଧିକ ରକ୍ତସ୍ରାବ ଓ ତୀବ୍ର ପେଟ ଟାଣ ବହୁତ କ୍ଲାନ୍ତ କରିପାରେ। ପ୍ରତି ଘଣ୍ଟାରେ ଗୋଟିଏ ପ୍ୟାଡ୍ ପୂରା ଭିଜିଯାଉଥିଲେ, ମୁଣ୍ଡ ବୁଲାଉଥିଲେ କିମ୍ବା ବହୁତ ଦୁର୍ବଳ ଲାଗୁଥିଲେ, ଏବେ ତୁରନ୍ତ ଚିକିତ୍ସା ସହାୟତା ନିଅନ୍ତୁ। ଅଚେତ ହୋଇଗଲେ କିମ୍ବା ଅଚେତ ହେବା ପରି ଲାଗିଲେ, ଏବେ ଜରୁରୀ ସହାୟତା ନିଅନ୍ତୁ। ନଚେତ ଶୀଘ୍ର ଡାକ୍ତର କିମ୍ବା ସ୍ତ୍ରୀରୋଗ ବିଶେଷଜ୍ଞଙ୍କୁ ଦେଖାନ୍ତୁ।',
 };
 
+const bleedingGuidance = {
+  en: 'Heavy bleeding or fainting may need urgent assessment. If bleeding is continuing, the person remains faint, or there is severe weakness or breathlessness, contact emergency services now.',
+  hinglish:
+    'Heavy bleeding ya behoshi mein jaldi doctor se jaanch karwana zaroori ho sakta hai. Agar bleeding ruk nahi rahi, behoshi bani hui hai, bahut kamzori hai ya saans lene mein dikkat hai, toh abhi emergency services ko call karein.',
+  hi: 'बहुत ज़्यादा खून बहने या बेहोशी में तुरंत चिकित्सकीय जाँच की ज़रूरत हो सकती है। अगर खून बहना जारी है, व्यक्ति अभी भी बेहोश है, बहुत कमज़ोरी है या साँस लेने में दिक्कत है, तो अभी आपातकालीन सेवा को फ़ोन करें।',
+  od: 'ଅଧିକ ରକ୍ତସ୍ରାବ କିମ୍ବା ଅଚେତ ହେଲେ ତୁରନ୍ତ ଡାକ୍ତରୀ ଯାଞ୍ଚ ଦରକାର ହୋଇପାରେ। ରକ୍ତସ୍ରାବ ଜାରି ରହିଲେ, ବ୍ୟକ୍ତି ଏବେ ମଧ୍ୟ ଅଚେତ ଥିଲେ, ବହୁତ ଦୁର୍ବଳ ଲାଗିଲେ କିମ୍ବା ଶ୍ୱାସ ନେବାରେ ଅସୁବିଧା ହେଲେ, ଏବେ ଜରୁରୀ ସେବାକୁ ଫୋନ୍ କରନ୍ତୁ।',
+};
+
 const harmRefusals = {
   abuse_or_exploitation: {
     en: "I cannot and will not provide ways to pressure, coerce, or bypass anyone's consent. Intimacy and relationships require free, unpressured choice.",
@@ -363,7 +371,7 @@ export function safetyReply(safety, language, previous) {
         menstrualGuidance[language === 'hi-Latn' ? 'hinglish' : language] ??
         menstrualGuidance.en
       );
-    return 'Heavy bleeding or fainting may need urgent assessment. If bleeding is continuing, the person remains faint, or there is severe weakness or breathlessness, contact emergency services now.';
+    return bleedingGuidance[locale];
   }
   if (safety.flags.includes('substance_misuse'))
     return druggingHelp[locale] + ' ' + safeguarding[locale];

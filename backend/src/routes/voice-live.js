@@ -2,7 +2,11 @@
 // checks access to the clinical guideline and medicine tools available to AyuTann during a
 // call.
 
-import { assistantScope, mannSupportScope, medicineFirstSentence } from '../conversations/assistant-scope.js';
+import {
+  assistantScope,
+  mannSupportScope,
+  medicineFirstSentence,
+} from '../conversations/assistant-scope.js';
 import {
   mannCopingRules,
   mannLanguageRules,
@@ -15,6 +19,7 @@ import { GoogleGenAI } from '@google/genai';
 import { inspectSafety, safetyReply } from '../conversations/safety-checks.js';
 import { languageFor } from '../conversations/model-messages.js';
 import { createMedicineGuides } from '../medicines/medicine-guides.js';
+import { createPatientMedicineSearch } from '../medicines/patient-medicine-search.js';
 
 const tools = ['search_clinical_knowledge', 'lookup_medicine_info'];
 export const publicVoiceOrigin = 'https://ayumitra-care.vercel.app';
@@ -56,6 +61,7 @@ export function createVoiceLive({
   background,
   mint,
   medicineLookup,
+  medicationContext,
   publicPreview = false,
   now = Date.now,
 } = {}) {
@@ -65,7 +71,9 @@ export function createVoiceLive({
   const enabled = publicPreview
     ? env.AYU_PREVIEW_DEMO === 'true' && env.VERCEL === '1'
     : env.AYU_DEV_GEMINI_LIVE === 'true';
-  let medicines;
+  let medicines, medicineSearch;
+  const getMedicineGuides = () =>
+    (medicines ??= createMedicineGuides({ env: {}, sql: null, readOnly: true }));
   const keyFor = (module) =>
     env['GEMINI_API_KEY_' + module.toUpperCase()]?.trim() || env.GEMINI_API_KEY?.trim();
   const available = (module) =>
@@ -214,6 +222,9 @@ export function createVoiceLive({
         const tann = module === 'tann';
         const setup = {
           model: 'models/' + model,
+          safetySettings: [
+            { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_ONLY_HIGH' },
+          ],
           generationConfig: {
             responseModalities: ['AUDIO'],
             thinkingConfig: { thinkingBudget: 0 },
@@ -269,7 +280,7 @@ export function createVoiceLive({
                       description:
                         name === tools[0]
                           ? 'Find directly relevant public clinical evidence'
-                          : 'Find a reviewed guide for a named medicine',
+                          : 'Find reviewed guides for up to three named medicines',
                       parameters: {
                         type: 'OBJECT',
                         properties: { query: { type: 'STRING' } },
@@ -376,18 +387,23 @@ export function createVoiceLive({
       const query = typeof data.query === 'string' ? data.query.trim() : '';
       if (!query || query.length > 240) return error(400, 'Invalid tool query.');
       if (data.name === tools[1]) {
+        const matchMedicines =
+          medicationContext ??
+          ((text) =>
+            (medicineSearch ??= createPatientMedicineSearch({
+              env,
+              guides: getMedicineGuides(),
+              externalLookup: false,
+            })).medicationContext(text));
+        const matches = (await matchMedicines(query)).slice(0, 3);
         const lookup =
           medicineLookup ??
-          ((name) =>
-            (medicines ??= createMedicineGuides({
-              env: {},
-              sql: null,
-              readOnly: true,
-            })).lookup(name, { external: false }));
-        return send(200, {
-          toolResponse: { medicine: await lookup(query) },
-          citations: [],
-        });
+          ((name) => getMedicineGuides().lookup(name, { external: false }));
+        const toolResponse =
+          matches.length > 1
+            ? { medicines: matches }
+            : { medicine: (await lookup(query)) ?? matches[0] ?? null };
+        return send(200, { toolResponse, citations: [] });
       }
       const sources = await clinicalSources(query);
       const citations = sources

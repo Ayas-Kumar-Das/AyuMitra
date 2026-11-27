@@ -242,6 +242,7 @@ export function createPreviewApi({
     publicPreview: true,
     background,
     warm: () => getClinical().warm?.(),
+    medicationContext: (text) => getMedicineSearch().medicationContext(text),
     retrieve: async (text, signal) =>
       (await retrieve('tann', text, { externalConsent: true, signal })).sources,
     retrieveLexical: async (text, signal) =>

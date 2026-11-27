@@ -29,6 +29,9 @@ test('Live issues single-use credentials with persona keys, tool constraints and
     assert.equal(uses,1);
     assert.equal(config.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName,voice);
     assert.deepEqual(config.responseModalities,['AUDIO']);
+    assert.deepEqual(config.safetySettings, [
+      {category:'HARM_CATEGORY_SEXUALLY_EXPLICIT',threshold:'BLOCK_ONLY_HIGH'},
+    ]);
     assert.deepEqual(config.thinkingConfig,{thinkingBudget:0});
     assert.deepEqual(config.realtimeInputConfig,{activityHandling:'START_OF_ACTIVITY_INTERRUPTS',automaticActivityDetection:{
       startOfSpeechSensitivity:'START_SENSITIVITY_UNSPECIFIED',endOfSpeechSensitivity:'END_SENSITIVITY_LOW',silenceDurationMs:1600,
@@ -186,4 +189,18 @@ test('Mann omits affective dialog from both configurations when the provider rej
   assert.equal(attempts[0].enableAffectiveDialog,true);
   assert.equal(response.body.config.enableAffectiveDialog,undefined);
   assert.deepEqual(response.body.config,attempts[1]);
+});
+
+test('Live medicine tool resolves multiple reviewed brands from one query', async () => {
+  const api = createVoiceLive({env, mint: async () => ({name:'auth_tokens/fixture'})});
+  const {body:{session}} = await post(api,'token',{module:'tann',consent:true});
+  const response = await post(api,'tool',{
+    session, name:'lookup_medicine_info', query:'Pan-D, Dolo 650, and Combiflam',
+  });
+  assert.equal(response.status,200);
+  assert.deepEqual(
+    response.body.toolResponse.medicines.map(row => row.reportedName).sort(),
+    ['Combiflam','Dolo 650','Pan-D'],
+  );
+  assert.deepEqual(response.body.citations,[]);
 });
