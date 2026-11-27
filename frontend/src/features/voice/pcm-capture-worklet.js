@@ -1,8 +1,6 @@
-/*
- * Collects microphone samples for the Gemini Live connection without playing input through the
- * speakers. The Live client takes those samples and sends them to the selected assistant's
- * session.
- */
+// Collects microphone samples for the Gemini Live connection without playing input through the
+// speakers. The Live client takes those samples and sends them to the selected assistant's
+// session.
 
 /** Resamples mono microphone frames to little-endian 16 kHz PCM using area averaging. */
 class PcmCapture extends AudioWorkletProcessor {
@@ -20,8 +18,12 @@ class PcmCapture extends AudioWorkletProcessor {
         this.remaining -= used;
         width -= used;
         if (this.remaining < 1e-8) {
-          const sample = Math.max(-1, Math.min(1, this.sum * 16000 / sampleRate));
-          this.output.setInt16(this.index++ * 2, sample < 0 ? sample * 32768 : sample * 32767, true);
+          const sample = Math.max(-1, Math.min(1, (this.sum * 16000) / sampleRate));
+          this.output.setInt16(
+            this.index++ * 2,
+            sample < 0 ? sample * 32768 : sample * 32767,
+            true,
+          );
           this.sum = 0;
           this.remaining = sampleRate / 16000;
         }

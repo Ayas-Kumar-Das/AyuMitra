@@ -1,61 +1,102 @@
-/*
- * Checks short microphone recordings and chooses a transcription provider for AyuTann or
- * AyuMann. Local and preview chat routes use it to turn an uploaded recording into an editable
- * draft.
- */
+// Checks short microphone recordings and chooses a transcription provider for AyuTann or
+// AyuMann. Local and preview chat routes use it to turn an uploaded recording into an editable
+// draft.
 
 /** Routes short, validated dictation clips between configured speech providers. */
-import {ApiError} from '../routes/api-error.js';
-import {createGroqStt,groqSttConfigured,sttLanguages} from './groq-stt.js';
-import {createGeminiStt,geminiSttConfigured} from './gemini-stt.js';
-import {inspectWav,maxAudioBytes} from './wav.js';
+import { ApiError } from '../routes/api-error.js';
+import { createGroqStt, groqSttConfigured, sttLanguages } from './groq-stt.js';
+import { createGeminiStt, geminiSttConfigured } from './gemini-stt.js';
+import { inspectWav, maxAudioBytes } from './wav.js';
 
-export function createDictation({env,groq=createGroqStt({env}),gemini=createGeminiStt({env})}) {
-  const available=module=>groqSttConfigured(env,module)||geminiSttConfigured(env,module);
-  return {available,async transcribe(input){
-    const groqReady=groqSttConfigured(env,input.module);
-    const geminiReady=geminiSttConfigured(env,input.module);
-    if (!groqReady&&!geminiReady) throw new ApiError(503,'stt_unavailable','Cloud dictation is unavailable.');
-    const preferGemini=geminiReady&&(input.language==='od'||!groqReady);
-    try {
-      return await (preferGemini?gemini:groq)(input);
-    } catch(error) {
-      input.signal?.throwIfAborted();
-      if (preferGemini&&groqReady&&input.language==='od'&&[429,502,503,504].includes(error.status)) return groq(input);
-      if (!preferGemini&&geminiReady&&[429,503].includes(error.status)) return gemini(input);
-      throw error;
-    }
-  }};
+export function createDictation({
+  env,
+  groq = createGroqStt({ env }),
+  gemini = createGeminiStt({ env }),
+}) {
+  const available = (module) =>
+    groqSttConfigured(env, module) || geminiSttConfigured(env, module);
+  return {
+    available,
+    async transcribe(input) {
+      const groqReady = groqSttConfigured(env, input.module);
+      const geminiReady = geminiSttConfigured(env, input.module);
+      if (!groqReady && !geminiReady)
+        throw new ApiError(503, 'stt_unavailable', 'Cloud dictation is unavailable.');
+      const preferGemini = geminiReady && (input.language === 'od' || !groqReady);
+      try {
+        return await (preferGemini ? gemini : groq)(input);
+      } catch (error) {
+        input.signal?.throwIfAborted();
+        if (
+          preferGemini &&
+          groqReady &&
+          input.language === 'od' &&
+          [429, 502, 503, 504].includes(error.status)
+        )
+          return groq(input);
+        if (!preferGemini && geminiReady && [429, 503].includes(error.status))
+          return gemini(input);
+        throw error;
+      }
+    },
+  };
 }
 
-export async function transcribeRequest(request,url,stt,signal,{rejectSilence=false,requireModule=false}={}){
-  const language=url.searchParams.get('language')??'auto';
-  const module=url.searchParams.get('module')??undefined;
-  if (request.headers['content-type']?.split(';')[0].trim()!=='audio/wav'||!sttLanguages.includes(language)||
-      ((requireModule||module!==undefined)&&!['tann','mann'].includes(module))) {
-    throw new ApiError(400,'invalid_audio','Send audio/wav with language auto, en, hi or od and a valid assistant.');
+// Validate the recording before sending audio to a speech provider.
+export async function transcribeRequest(
+  request,
+  url,
+  stt,
+  signal,
+  { rejectSilence = false, requireModule = false } = {},
+) {
+  const language = url.searchParams.get('language') ?? 'auto';
+  const module = url.searchParams.get('module') ?? undefined;
+  if (
+    request.headers['content-type']?.split(';')[0].trim() !== 'audio/wav' ||
+    !sttLanguages.includes(language) ||
+    ((requireModule || module !== undefined) && !['tann', 'mann'].includes(module))
+  ) {
+    throw new ApiError(
+      400,
+      'invalid_audio',
+      'Send audio/wav with language auto, en, hi or od and a valid assistant.',
+    );
   }
-  const {audio,durationSeconds}=inspectWav(await readSpeechBody(request,maxAudioBytes));
-  if(rejectSilence){
-    let voicedSamples=0;
-    for(let offset=44;offset<audio.length;offset+=2) if(Math.abs(audio.readInt16LE(offset))>256) voicedSamples++;
-    if(voicedSamples<(audio.length-44)/400) throw new ApiError(400,'no_audio_signal','No clear audio was captured. Try a new recording.');
+  const { audio, durationSeconds } = inspectWav(
+    await readSpeechBody(request, maxAudioBytes),
+  );
+  if (rejectSilence) {
+    let voicedSamples = 0;
+    for (let offset = 44; offset < audio.length; offset += 2)
+      if (Math.abs(audio.readInt16LE(offset)) > 256) voicedSamples++;
+    if (voicedSamples < (audio.length - 44) / 400)
+      throw new ApiError(
+        400,
+        'no_audio_signal',
+        'No clear audio was captured. Try a new recording.',
+      );
   }
   signal?.throwIfAborted();
-  const started=performance.now();
-  const result=await stt({audio,language,module,signal});
-  return {...result,durationSeconds,latencyMs:Math.round(performance.now()-started)};
+  const started = performance.now();
+  const result = await stt({ audio, language, module, signal });
+  return {
+    ...result,
+    durationSeconds,
+    latencyMs: Math.round(performance.now() - started),
+  };
 }
 
-export async function readSpeechBody(request,limit){
-  const tooLarge=()=>new ApiError(413,'body_limit','The speech request is too large.');
-  if(Number(request.headers['content-length'])>limit)throw tooLarge();
-  const chunks=[];
-  let size=0;
-  for await(const chunk of request.iterator({destroyOnReturn:false})){
-    size+=chunk.length;
-    if(size>limit)throw tooLarge();
+export async function readSpeechBody(request, limit) {
+  const tooLarge = () =>
+    new ApiError(413, 'body_limit', 'The speech request is too large.');
+  if (Number(request.headers['content-length']) > limit) throw tooLarge();
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    size += chunk.length;
+    if (size > limit) throw tooLarge();
     chunks.push(chunk);
   }
-  return Buffer.concat(chunks,size);
+  return Buffer.concat(chunks, size);
 }

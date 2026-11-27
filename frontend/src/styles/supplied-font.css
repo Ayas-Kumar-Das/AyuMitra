@@ -1,3 +1,5 @@
+/* Loads the supplied heading font for the shared site theme. */
+
 @font-face {
   font-family: 'The Seasons';
   src: url('../assets/fonts/the-seasons-regular.woff2') format('woff2');
@@ -5,4 +7,6 @@
   font-weight: 400;
   font-display: swap;
 }
-:root { --display: 'The Seasons', 'Instrument Serif', Georgia, serif; }
+:root {
+  --display: 'The Seasons', 'Instrument Serif', Georgia, serif;
+}

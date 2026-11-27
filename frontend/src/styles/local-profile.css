@@ -1,121 +1,889 @@
 /* Local profile controls extend the existing warm-paper forms without changing the landing layout. */
-.local-profile-page{max-width:64rem;margin-inline:auto;padding-bottom:4rem}
-.local-profile-page>section{padding-block:1.6rem;border-bottom:1px solid var(--line,#d9d3c7)}
-.local-profile-page h2{font-size:1.65rem;margin-block:0 1rem}
-.local-profile-page h3{font-size:1.2rem;margin-block:1.5rem .6rem}
-.local-profile-page p{max-width:68ch;line-height:1.6}
-.local-profile-dialog{max-width:38rem;background:#fffdf9ed;backdrop-filter:blur(18px)}
-.local-profile-form{padding:1.25rem 1.5rem 1.5rem;display:grid;gap:1.1rem;overflow-y:auto}
-.local-profile-form form{display:grid;gap:1rem}
-.local-profile-form label:not(.switch-line){display:grid;gap:.4rem}
-.local-profile-form input:not([type=checkbox]),.local-profile-form select{width:100%;min-height:44px;padding:.6rem .8rem;border:1px solid #b6b8b4;border-radius:8px;background:#fffdf9;color:#17252d}
-.local-profile-form p{margin:0;line-height:1.6;color:#42535d}
-.local-profile-form fieldset{border:0;padding:0;min-width:0}
-.local-profile-form legend{margin-bottom:.5rem}
-.local-profile-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-top:.5rem}
-.local-profile-page button,.local-profile-form button{min-height:44px;border-radius:8px;padding:.6rem .9rem;border:1px solid #c0c4be;background:#fffdf9;color:#173c4c;text-align:left;cursor:pointer}
-.local-profile-form button.primary,.local-profile-page button.primary{background:#02456d;color:#fffdf9;border-color:#02456d}
-.local-profile-form button:hover,.local-profile-page button:hover{filter:brightness(.96)}
-.local-profile-form :focus-visible,.local-profile-page :focus-visible{outline:2px solid #02456d;outline-offset:3px}
-.local-profile-form :disabled{opacity:.6;cursor:not-allowed}
-.local-tags{display:flex;flex-wrap:wrap;gap:.4rem;margin-block:.4rem}
-.local-tags button{font-size:.85rem;padding:.35rem .55rem;min-height:36px}
-.local-tag-input{display:flex;gap:.5rem}
-.local-chat-archive{max-width:68ch;padding-block:.7rem;white-space:pre-wrap;overflow-wrap:anywhere}
-.local-temporary{font-size:.75rem;white-space:nowrap;align-self:center;gap:.35rem}
-@media(max-width:600px){.local-profile-form{padding:1rem}.local-temporary{font-size:.65rem;white-space:normal;max-width:6rem}.local-profile-page{padding-inline:1.25rem}}
-.hero-personal-greeting{position:absolute;left:0;bottom:calc(100% + .7rem);max-width:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem;font-weight:400}
-/* Profile workspace: content panels may scroll independently; the desktop page stays within the viewport. */
-.profile-workspace{max-width:1280px;margin:auto;padding:88px 24px 24px;color:#17252d}.profile-workspace h1{font-family:var(--display);font-size:40px;margin:8px 0}.profile-workspace h2{font-size:20px;margin:0 0 12px}.profile-workspace p{font-size:13px;line-height:1.6}.profile-columns{display:grid;grid-template-columns:5fr 7fr;gap:24px;min-height:0;flex:1}.profile-column{display:flex;flex-direction:column;gap:20px;min-height:0;overflow:auto;padding:2px}.profile-column section{padding:20px;border-radius:14px;background:#fffdf9b3}.profile-workspace label,.family-editor label{display:grid;gap:6px;font-size:13px}.measurement-grid,.health-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.profile-workspace input,.profile-workspace select,.profile-workspace textarea,.family-editor input,.family-editor select,.family-editor textarea{width:100%;min-height:40px;padding:8px 10px;border:1px solid #02456d30;border-radius:8px;background:#fffdf9;color:#17252d}.profile-workspace button,.family-editor button{border:1px solid #02456d30;border-radius:999px;min-height:36px;padding:6px 12px;background:#fffdf9;color:#02456d}.profile-workspace button.primary,.family-editor button.primary{background:#02456d;color:#fffdf9}.bmi-card{padding:14px;background:#02456d08;border-radius:12px;margin-top:14px}.bmi-card strong{font-size:28px}.bmi-card strong span{font-size:13px}.bmi-card small{font-size:11px}.bmi-range{display:flex;gap:4px;margin:10px 0}.bmi-range span{height:7px;background:#02456d24;flex:1;border-radius:99px}.bmi-range [data-active=true]{background:#02456d}.family-list>div,.profile-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.family-list>div{margin-bottom:8px}.family-list span{flex:1}.profile-actions{padding:4px}.profile-actions small{width:100%}.tag-search{display:flex;position:relative;gap:6px}.tag-search input{min-width:0}.tag-search ul{position:absolute;top:100%;left:0;right:0;max-height:180px;overflow:auto;z-index:6;background:#fffdf9;border:1px solid #02456d40;border-radius:10px;padding:6px;list-style:none;box-shadow:0 10px 24px #17252d18}.tag-search li{padding:8px;cursor:pointer;font-size:13px}.tag-search li[aria-selected=true]{background:#02456d10}.health-tag-field{border:0;min-width:0;padding:0}.health-tag-field legend{font-size:13px;margin-bottom:8px}.health-tag-field small{font-size:11px}.family-profile-sheet{width:min(1024px,calc(100vw - 24px));max-width:1024px}.family-editor{display:grid;gap:16px;padding:20px;overflow-y:auto}.family-editor .health-field-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.takeaway-list{max-height:180px;overflow:auto}.legal-links{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.save-takeaway{font-size:11px;border:0;border-radius:99px;background:#02456d0d;padding:5px 10px;color:#02456d}
-@media(min-width:1024px){.profile-workspace{height:100dvh;display:flex;flex-direction:column;overflow:hidden}.profile-workspace>header{flex:none;margin-bottom:18px}.family-editor{max-height:calc(90dvh - 90px)}}
-@media(max-width:800px){.profile-columns{grid-template-columns:1fr}.profile-workspace{padding:80px 16px 24px}.profile-column{overflow:visible}.family-editor .health-field-grid{grid-template-columns:1fr 1fr}.hero-footer .legal-links{gap:10px}}
-@media(max-width:500px){.measurement-grid,.health-field-grid,.family-editor .health-field-grid{grid-template-columns:1fr}.profile-workspace h1{font-size:32px}}
-@media(min-width:1024px) and (max-height:850px){
-.profile-workspace{padding-top:76px;padding-bottom:16px}.profile-workspace h1{font-size:32px;line-height:1.2;margin:4px 0}.profile-workspace>header{margin-bottom:12px}.profile-workspace>header p{margin:4px 0}.profile-column{gap:12px}.profile-column section{padding:12px}.profile-column h2{font-size:18px;margin-bottom:8px}.profile-column p{margin:4px 0}.profile-column:first-child .measurement-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.profile-workspace input,.profile-workspace select{min-height:32px;padding:5px 7px}.profile-workspace label{font-size:12px;gap:4px}.bmi-card{margin-top:8px;padding:8px}.bmi-card strong{font-size:22px}.bmi-card small{font-size:10px}.bmi-range{margin:6px 0}.profile-workspace .local-tags{gap:4px;margin:4px 0;flex-wrap:nowrap;overflow-x:auto}.profile-workspace .local-tags button{font-size:11px;min-height:26px;padding:3px 7px;white-space:nowrap;flex:none}.profile-workspace .health-field-grid{gap:8px}.profile-workspace .health-tag-field legend{margin-bottom:4px;font-size:12px}.profile-workspace .health-tag-field small:empty{display:none}.profile-workspace textarea{min-height:50px;padding:6px}.profile-actions button{min-height:30px;font-size:12px;padding:5px 10px}.profile-actions{gap:6px}.takeaway-list{max-height:64px}.profile-workspace .family-list>div{font-size:12px}.profile-workspace .family-list button{min-height:28px;font-size:12px;padding:3px 8px}
+.local-profile-page {
+  max-width: 64rem;
+  margin-inline: auto;
+  padding-bottom: 4rem;
 }
-.profile-actions>.switch-line{display:flex;align-items:center;gap:8px;width:100%;font-size:12px}.profile-actions input[type=checkbox]{width:16px;min-height:16px}
-@media(min-width:1024px) and (max-height:850px){.profile-column:first-child section:first-child>.measurement-grid:first-of-type{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:1024px){.family-editor{max-height:calc(100dvh - 120px);gap:10px;padding:16px}.family-editor>.measurement-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.family-editor input,.family-editor select{min-height:32px;padding:5px 8px}.family-editor label,.family-editor legend{font-size:12px}.family-editor .bmi-card{padding:8px;margin-top:0}.family-editor .bmi-card strong{font-size:22px}.family-editor .bmi-card p{margin:4px 0}.family-editor .bmi-card small{font-size:10px}.family-editor .local-tags{flex-wrap:nowrap;overflow-x:auto;margin:4px 0}.family-editor .local-tags button{white-space:nowrap;flex:none;min-height:26px;padding:3px 7px;font-size:11px}.family-editor .health-tag-field small:empty{display:none}.family-editor textarea{min-height:48px;padding:6px}}
+.local-profile-page > section {
+  padding-block: 1.6rem;
+  border-bottom: 1px solid var(--line, #d9d3c7);
+}
+.local-profile-page h2 {
+  font-size: 1.65rem;
+  margin-block: 0 1rem;
+}
+.local-profile-page h3 {
+  font-size: 1.2rem;
+  margin-block: 1.5rem 0.6rem;
+}
+.local-profile-page p {
+  max-width: 68ch;
+  line-height: 1.6;
+}
+.local-profile-dialog {
+  max-width: 38rem;
+  background: #fffdf9ed;
+  backdrop-filter: blur(18px);
+}
+.local-profile-form {
+  padding: 1.25rem 1.5rem 1.5rem;
+  display: grid;
+  gap: 1.1rem;
+  overflow-y: auto;
+}
+.local-profile-form form {
+  display: grid;
+  gap: 1rem;
+}
+.local-profile-form label:not(.switch-line) {
+  display: grid;
+  gap: 0.4rem;
+}
+.local-profile-form input:not([type='checkbox']),
+.local-profile-form select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #b6b8b4;
+  border-radius: 8px;
+  background: #fffdf9;
+  color: #17252d;
+}
+.local-profile-form p {
+  margin: 0;
+  line-height: 1.6;
+  color: #42535d;
+}
+.local-profile-form fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.local-profile-form legend {
+  margin-bottom: 0.5rem;
+}
+.local-profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 0.5rem;
+}
+.local-profile-page button,
+.local-profile-form button {
+  min-height: 44px;
+  border-radius: 8px;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #c0c4be;
+  background: #fffdf9;
+  color: #173c4c;
+  text-align: left;
+  cursor: pointer;
+}
+.local-profile-form button.primary,
+.local-profile-page button.primary {
+  background: #02456d;
+  color: #fffdf9;
+  border-color: #02456d;
+}
+.local-profile-form button:hover,
+.local-profile-page button:hover {
+  filter: brightness(0.96);
+}
+.local-profile-form :focus-visible,
+.local-profile-page :focus-visible {
+  outline: 2px solid #02456d;
+  outline-offset: 3px;
+}
+.local-profile-form :disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.local-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block: 0.4rem;
+}
+.local-tags button {
+  font-size: 0.85rem;
+  padding: 0.35rem 0.55rem;
+  min-height: 36px;
+}
+.local-tag-input {
+  display: flex;
+  gap: 0.5rem;
+}
+.local-chat-archive {
+  max-width: 68ch;
+  padding-block: 0.7rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.local-temporary {
+  font-size: 0.75rem;
+  white-space: nowrap;
+  align-self: center;
+  gap: 0.35rem;
+}
+@media (max-width: 600px) {
+  .local-profile-form {
+    padding: 1rem;
+  }
+  .local-temporary {
+    font-size: 0.65rem;
+    white-space: normal;
+    max-width: 6rem;
+  }
+  .local-profile-page {
+    padding-inline: 1.25rem;
+  }
+}
+.hero-personal-greeting {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.7rem);
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+/* Profile workspace: content panels may scroll independently; the desktop page stays within the viewport. */
+.profile-workspace {
+  max-width: 1280px;
+  margin: auto;
+  padding: 88px 24px 24px;
+  color: #17252d;
+}
+.profile-workspace h1 {
+  font-family: var(--display);
+  font-size: 40px;
+  margin: 8px 0;
+}
+.profile-workspace h2 {
+  font-size: 20px;
+  margin: 0 0 12px;
+}
+.profile-workspace p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.profile-columns {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 24px;
+  min-height: 0;
+  flex: 1;
+}
+.profile-column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  overflow: auto;
+  padding: 2px;
+}
+.profile-column section {
+  padding: 20px;
+  border-radius: 14px;
+  background: #fffdf9b3;
+}
+.profile-workspace label,
+.family-editor label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.measurement-grid,
+.health-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.profile-workspace input,
+.profile-workspace select,
+.profile-workspace textarea,
+.family-editor input,
+.family-editor select,
+.family-editor textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #02456d30;
+  border-radius: 8px;
+  background: #fffdf9;
+  color: #17252d;
+}
+.profile-workspace button,
+.family-editor button {
+  border: 1px solid #02456d30;
+  border-radius: 999px;
+  min-height: 36px;
+  padding: 6px 12px;
+  background: #fffdf9;
+  color: #02456d;
+}
+.profile-workspace button.primary,
+.family-editor button.primary {
+  background: #02456d;
+  color: #fffdf9;
+}
+.bmi-card {
+  padding: 14px;
+  background: #02456d08;
+  border-radius: 12px;
+  margin-top: 14px;
+}
+.bmi-card strong {
+  font-size: 28px;
+}
+.bmi-card strong span {
+  font-size: 13px;
+}
+.bmi-card small {
+  font-size: 11px;
+}
+.bmi-range {
+  display: flex;
+  gap: 4px;
+  margin: 10px 0;
+}
+.bmi-range span {
+  height: 7px;
+  background: #02456d24;
+  flex: 1;
+  border-radius: 99px;
+}
+.bmi-range [data-active='true'] {
+  background: #02456d;
+}
+.family-list > div,
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.family-list > div {
+  margin-bottom: 8px;
+}
+.family-list span {
+  flex: 1;
+}
+.profile-actions {
+  padding: 4px;
+}
+.profile-actions small {
+  width: 100%;
+}
+.tag-search {
+  display: flex;
+  position: relative;
+  gap: 6px;
+}
+.tag-search input {
+  min-width: 0;
+}
+.tag-search ul {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 180px;
+  overflow: auto;
+  z-index: 6;
+  background: #fffdf9;
+  border: 1px solid #02456d40;
+  border-radius: 10px;
+  padding: 6px;
+  list-style: none;
+  box-shadow: 0 10px 24px #17252d18;
+}
+.tag-search li {
+  padding: 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.tag-search li[aria-selected='true'] {
+  background: #02456d10;
+}
+.health-tag-field {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+}
+.health-tag-field legend {
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.health-tag-field small {
+  font-size: 11px;
+}
+.family-profile-sheet {
+  width: min(1024px, calc(100vw - 24px));
+  max-width: 1024px;
+}
+.family-editor {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  overflow-y: auto;
+}
+.family-editor .health-field-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.takeaway-list {
+  max-height: 180px;
+  overflow: auto;
+}
+.legal-links {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.save-takeaway {
+  font-size: 11px;
+  border: 0;
+  border-radius: 99px;
+  background: #02456d0d;
+  padding: 5px 10px;
+  color: #02456d;
+}
+@media (min-width: 1024px) {
+  .profile-workspace {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .profile-workspace > header {
+    flex: none;
+    margin-bottom: 18px;
+  }
+  .family-editor {
+    max-height: calc(90dvh - 90px);
+  }
+}
+@media (max-width: 800px) {
+  .profile-columns {
+    grid-template-columns: 1fr;
+  }
+  .profile-workspace {
+    padding: 80px 16px 24px;
+  }
+  .profile-column {
+    overflow: visible;
+  }
+  .family-editor .health-field-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .hero-footer .legal-links {
+    gap: 10px;
+  }
+}
+@media (max-width: 500px) {
+  .measurement-grid,
+  .health-field-grid,
+  .family-editor .health-field-grid {
+    grid-template-columns: 1fr;
+  }
+  .profile-workspace h1 {
+    font-size: 32px;
+  }
+}
+@media (min-width: 1024px) and (max-height: 850px) {
+  .profile-workspace {
+    padding-top: 76px;
+    padding-bottom: 16px;
+  }
+  .profile-workspace h1 {
+    font-size: 32px;
+    line-height: 1.2;
+    margin: 4px 0;
+  }
+  .profile-workspace > header {
+    margin-bottom: 12px;
+  }
+  .profile-workspace > header p {
+    margin: 4px 0;
+  }
+  .profile-column {
+    gap: 12px;
+  }
+  .profile-column section {
+    padding: 12px;
+  }
+  .profile-column h2 {
+    font-size: 18px;
+    margin-bottom: 8px;
+  }
+  .profile-column p {
+    margin: 4px 0;
+  }
+  .profile-column:first-child .measurement-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .profile-workspace input,
+  .profile-workspace select {
+    min-height: 32px;
+    padding: 5px 7px;
+  }
+  .profile-workspace label {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .bmi-card {
+    margin-top: 8px;
+    padding: 8px;
+  }
+  .bmi-card strong {
+    font-size: 22px;
+  }
+  .bmi-card small {
+    font-size: 10px;
+  }
+  .bmi-range {
+    margin: 6px 0;
+  }
+  .profile-workspace .local-tags {
+    gap: 4px;
+    margin: 4px 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .profile-workspace .local-tags button {
+    font-size: 11px;
+    min-height: 26px;
+    padding: 3px 7px;
+    white-space: nowrap;
+    flex: none;
+  }
+  .profile-workspace .health-field-grid {
+    gap: 8px;
+  }
+  .profile-workspace .health-tag-field legend {
+    margin-bottom: 4px;
+    font-size: 12px;
+  }
+  .profile-workspace .health-tag-field small:empty {
+    display: none;
+  }
+  .profile-workspace textarea {
+    min-height: 50px;
+    padding: 6px;
+  }
+  .profile-actions button {
+    min-height: 30px;
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+  .profile-actions {
+    gap: 6px;
+  }
+  .takeaway-list {
+    max-height: 64px;
+  }
+  .profile-workspace .family-list > div {
+    font-size: 12px;
+  }
+  .profile-workspace .family-list button {
+    min-height: 28px;
+    font-size: 12px;
+    padding: 3px 8px;
+  }
+}
+.profile-actions > .switch-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font-size: 12px;
+}
+.profile-actions input[type='checkbox'] {
+  width: 16px;
+  min-height: 16px;
+}
+@media (min-width: 1024px) and (max-height: 850px) {
+  .profile-column:first-child section:first-child > .measurement-grid:first-of-type {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .family-editor {
+    max-height: calc(100dvh - 120px);
+    gap: 10px;
+    padding: 16px;
+  }
+  .family-editor > .measurement-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .family-editor input,
+  .family-editor select {
+    min-height: 32px;
+    padding: 5px 8px;
+  }
+  .family-editor label,
+  .family-editor legend {
+    font-size: 12px;
+  }
+  .family-editor .bmi-card {
+    padding: 8px;
+    margin-top: 0;
+  }
+  .family-editor .bmi-card strong {
+    font-size: 22px;
+  }
+  .family-editor .bmi-card p {
+    margin: 4px 0;
+  }
+  .family-editor .bmi-card small {
+    font-size: 10px;
+  }
+  .family-editor .local-tags {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 4px 0;
+  }
+  .family-editor .local-tags button {
+    white-space: nowrap;
+    flex: none;
+    min-height: 26px;
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+  .family-editor .health-tag-field small:empty {
+    display: none;
+  }
+  .family-editor textarea {
+    min-height: 48px;
+    padding: 6px;
+  }
+}
 
 /* Consent controls remain compact and visible beside the profile actions. */
-.profile-workspace .profile-actions .switch-line{display:flex;align-items:center;gap:8px;width:100%;min-height:28px}.profile-workspace .profile-actions .switch-line input{width:16px;min-height:16px;height:16px;flex:none}
+.profile-workspace .profile-actions .switch-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+}
+.profile-workspace .profile-actions .switch-line input {
+  width: 16px;
+  min-height: 16px;
+  height: 16px;
+  flex: none;
+}
 
-@media(min-width:1024px){.profile-workspace .profile-actions .switch-line{width:auto;flex:1 1 220px;font-size:11px;min-height:24px}.profile-workspace .profile-actions{gap:6px}}
+@media (min-width: 1024px) {
+  .profile-workspace .profile-actions .switch-line {
+    width: auto;
+    flex: 1 1 220px;
+    font-size: 11px;
+    min-height: 24px;
+  }
+  .profile-workspace .profile-actions {
+    gap: 6px;
+  }
+}
 
 /* Keep the heading descenders clear and all first-visit fields visible. */
-.profile-workspace>header h1{line-height:1.2}
-.profile-workspace>header p{margin-top:8px;margin-bottom:8px}
-.profile-workspace>header>button{margin-bottom:8px}
-.profile-health-fields{border:0;padding:0;margin:0;min-width:0}
-.profile-health-fields:disabled{opacity:.65}
-@media(min-width:1024px){.profile-workspace{min-height:100dvh}.profile-column{overflow-y:auto}.profile-actions{flex-shrink:0}}
+.profile-workspace > header h1 {
+  line-height: 1.2;
+}
+.profile-workspace > header p {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+.profile-workspace > header > button {
+  margin-bottom: 8px;
+}
+.profile-health-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.profile-health-fields:disabled {
+  opacity: 0.65;
+}
+@media (min-width: 1024px) {
+  .profile-workspace {
+    min-height: 100dvh;
+  }
+  .profile-column {
+    overflow-y: auto;
+  }
+  .profile-actions {
+    flex-shrink: 0;
+  }
+}
 
-@media(min-width:1024px){.profile-workspace>header{position:relative;padding-right:225px}.profile-workspace>header>button{position:absolute;right:0;bottom:0}}
-.profile-workspace.profile-tab-workspace { display: block; width: 100%; max-width: none; height: auto; min-height: 100dvh; overflow: visible; background: #f6f0e6; }
-.profile-tab-workspace > header, .profile-tab-card { max-width: 48rem; margin-inline: auto; }
-.profile-tab-workspace > header { margin-bottom: 16px; }
-.profile-tab-card { padding: clamp(16px, 4vw, 32px); background: #fffdf9; border: 1px solid #02456d1a; border-radius: 24px; box-shadow: 0 2px 8px #02456d0a; }
-.profile-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; padding: 4px; margin-bottom: 20px; background: #f6f0e6; border-radius: 14px; }
-.profile-tabs button { min-height: 44px; padding: 6px; border: 0; border-radius: 10px; background: transparent; }
-.profile-tabs button[aria-selected=true] { background: #fffdf9; color: #02456d; box-shadow: 0 1px 4px #02456d14; }
-.profile-tab-card [role=tabpanel] > section + section { margin-top: 20px; }
-.profile-tab-card h2 { margin: 0 0 10px; font-size: 1.05rem; font-weight: 600; }
-.profile-tab-footer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 16px; margin-top: 16px; border-top: 1px solid #02456d1a; }
-.profile-tab-footer p { margin: 0; font-size: 0.875rem; }
-.profile-export-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.profile-tab-card .takeaway-list { max-height: none; overflow: visible; }
-.profile-tab-card .profile-basics-grid { margin-bottom: 16px; }
-.profile-tab-card .height-measurement { position: relative; min-width: 0; padding: 0; border: 0; }
-.profile-tab-card .height-measurement legend { padding: 0; color: inherit; font-size: .875rem; }
-.profile-tab-card .height-inputs { display: flex; gap: 8px; margin-top: 4px; }
-.profile-tab-card .height-inputs label { flex: 1; min-width: 0; }
-.profile-tab-card .height-units { position: absolute; right: 0; top: -20px; display: flex; gap: 2px; }
-.profile-tab-card .height-units button { min-height: 28px; padding: 2px 8px; font-size: .75rem; }
-.profile-tab-card .height-units [aria-pressed=true] { background: #e3eef0; border-color: #02456d50; }
+@media (min-width: 1024px) {
+  .profile-workspace > header {
+    position: relative;
+    padding-right: 225px;
+  }
+  .profile-workspace > header > button {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+  }
+}
+.profile-workspace.profile-tab-workspace {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+  background: #f6f0e6;
+}
+.profile-tab-workspace > header,
+.profile-tab-card {
+  max-width: 48rem;
+  margin-inline: auto;
+}
+.profile-tab-workspace > header {
+  margin-bottom: 16px;
+}
+.profile-tab-card {
+  padding: clamp(16px, 4vw, 32px);
+  background: #fffdf9;
+  border: 1px solid #02456d1a;
+  border-radius: 24px;
+  box-shadow: 0 2px 8px #02456d0a;
+}
+.profile-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 20px;
+  background: #f6f0e6;
+  border-radius: 14px;
+}
+.profile-tabs button {
+  min-height: 44px;
+  padding: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+}
+.profile-tabs button[aria-selected='true'] {
+  background: #fffdf9;
+  color: #02456d;
+  box-shadow: 0 1px 4px #02456d14;
+}
+.profile-tab-card [role='tabpanel'] > section + section {
+  margin-top: 20px;
+}
+.profile-tab-card h2 {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.profile-tab-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid #02456d1a;
+}
+.profile-tab-footer p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+.profile-export-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.profile-tab-card .takeaway-list {
+  max-height: none;
+  overflow: visible;
+}
+.profile-tab-card .profile-basics-grid {
+  margin-bottom: 16px;
+}
+.profile-tab-card .height-measurement {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.profile-tab-card .height-measurement legend {
+  padding: 0;
+  color: inherit;
+  font-size: 0.875rem;
+}
+.profile-tab-card .height-inputs {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.profile-tab-card .height-inputs label {
+  flex: 1;
+  min-width: 0;
+}
+.profile-tab-card .height-units {
+  position: absolute;
+  right: 0;
+  top: -20px;
+  display: flex;
+  gap: 2px;
+}
+.profile-tab-card .height-units button {
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+}
+.profile-tab-card .height-units [aria-pressed='true'] {
+  background: #e3eef0;
+  border-color: #02456d50;
+}
 @media (min-width: 620px) {
-  .profile-tab-card .profile-basics-grid { grid-template-columns: 2fr 1fr 1.5fr; }
-  .profile-tab-card .height-measurement + label { align-self: end; }
+  .profile-tab-card .profile-basics-grid {
+    grid-template-columns: 2fr 1fr 1.5fr;
+  }
+  .profile-tab-card .height-measurement + label {
+    align-self: end;
+  }
 }
-.profile-workspace.profile-tab-workspace { padding-top: calc(var(--header, 64px) + 12px); padding-bottom: 16px; }
-.profile-workspace.profile-tab-workspace > header > a { display: inline-flex; gap: 6px; align-items: center; color: #02456d; font-size: .875rem; font-weight: 500; text-decoration: none; }
-.profile-tab-workspace > header > a:hover { opacity: .75; }
-.profile-tab-card { padding: clamp(16px, 3vw, 24px); }
-.profile-tabs { margin-bottom: 12px; }
-.profile-tab-card [role=tabpanel] > section + section { margin-top: 12px; }
-.profile-tab-card h2 { margin-bottom: 6px; }
-.profile-tab-footer { margin-top: 12px; padding-top: 12px; }
-.profile-tab-card .profile-basics-grid { margin-bottom: 12px; }
+.profile-workspace.profile-tab-workspace {
+  padding-top: calc(var(--header, 64px) + 12px);
+  padding-bottom: 16px;
+}
+.profile-workspace.profile-tab-workspace > header > a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: #02456d;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.profile-tab-workspace > header > a:hover {
+  opacity: 0.75;
+}
+.profile-tab-card {
+  padding: clamp(16px, 3vw, 24px);
+}
+.profile-tabs {
+  margin-bottom: 12px;
+}
+.profile-tab-card [role='tabpanel'] > section + section {
+  margin-top: 12px;
+}
+.profile-tab-card h2 {
+  margin-bottom: 6px;
+}
+.profile-tab-footer {
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.profile-tab-card .profile-basics-grid {
+  margin-bottom: 12px;
+}
 .profile-tab-card .profile-setting {
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 10px 14px; margin-bottom: 6px; background: #faf6ef;
-  border: 1px solid #02456d1a; border-radius: 12px; font-size: .875rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 14px;
+  margin-bottom: 6px;
+  background: #faf6ef;
+  border: 1px solid #02456d1a;
+  border-radius: 12px;
+  font-size: 0.875rem;
 }
-.profile-tab-card .profile-setting input { width: 16px; height: 16px; min-height: 16px; margin: 0; flex: none; accent-color: #02456d; }
+.profile-tab-card .profile-setting input {
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  margin: 0;
+  flex: none;
+  accent-color: #02456d;
+}
 @media (min-width: 760px) {
-  .profile-tab-card .profile-export-actions { justify-content: space-between; flex-wrap: nowrap; }
-  .profile-tab-card .profile-export-actions button { white-space: nowrap; font-size: .79rem; padding-inline: 10px; }
-  .profile-tab-card .bmi-card { padding-block: 6px; }
-  .profile-tab-card .bmi-card p { margin-block: 2px; }
+  .profile-tab-card .profile-export-actions {
+    justify-content: space-between;
+    flex-wrap: nowrap;
+  }
+  .profile-tab-card .profile-export-actions button {
+    white-space: nowrap;
+    font-size: 0.79rem;
+    padding-inline: 10px;
+  }
+  .profile-tab-card .bmi-card {
+    padding-block: 6px;
+  }
+  .profile-tab-card .bmi-card p {
+    margin-block: 2px;
+  }
 }
 @media (min-width: 760px) and (max-height: 780px) {
-  .profile-tab-workspace > header { margin-bottom: 10px; }
-  .profile-tab-card { padding-block: 16px; }
-  .profile-tab-card .bmi-card { margin-block: 6px 0; }
+  .profile-tab-workspace > header {
+    margin-bottom: 10px;
+  }
+  .profile-tab-card {
+    padding-block: 16px;
+  }
+  .profile-tab-card .bmi-card {
+    margin-block: 6px 0;
+  }
 }
-.profile-tabs { position: relative; isolation: isolate; }
+.profile-tabs {
+  position: relative;
+  isolation: isolate;
+}
 .profile-tabs::before {
-  content: ''; position: absolute; inset: 4px auto 4px 4px; width: calc((100% - 16px) / 3);
-  border-radius: 10px; background: #fffdf9; box-shadow: 0 1px 4px #02456d14;
-  z-index: -1; transition: transform 250ms ease-out;
+  content: '';
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 16px) / 3);
+  border-radius: 10px;
+  background: #fffdf9;
+  box-shadow: 0 1px 4px #02456d14;
+  z-index: -1;
+  transition: transform 250ms ease-out;
 }
-.profile-tabs[data-active-tab="1"]::before { transform: translateX(calc(100% + 4px)); }
-.profile-tabs[data-active-tab="2"]::before { transform: translateX(calc(200% + 8px)); }
-.profile-tabs button[aria-selected=true] { background: transparent; box-shadow: none; }
-.profile-tab-card [role=tabpanel]:not([hidden]) { animation: profile-panel-in 250ms ease-out both; }
-@keyframes profile-panel-in { from { opacity: 0; translate: 0 5px; } }
-[data-motion-off=true] .profile-tabs::before { transition: none; }
-[data-motion-off=true] .profile-tab-card [role=tabpanel] { animation: none; }
+.profile-tabs[data-active-tab='1']::before {
+  transform: translateX(calc(100% + 4px));
+}
+.profile-tabs[data-active-tab='2']::before {
+  transform: translateX(calc(200% + 8px));
+}
+.profile-tabs button[aria-selected='true'] {
+  background: transparent;
+  box-shadow: none;
+}
+.profile-tab-card [role='tabpanel']:not([hidden]) {
+  animation: profile-panel-in 250ms ease-out both;
+}
+@keyframes profile-panel-in {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+}
+[data-motion-off='true'] .profile-tabs::before {
+  transition: none;
+}
+[data-motion-off='true'] .profile-tab-card [role='tabpanel'] {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .profile-tabs::before { transition: none; }
-  .profile-tab-card [role=tabpanel] { animation: none; }
+  .profile-tabs::before {
+    transition: none;
+  }
+  .profile-tab-card [role='tabpanel'] {
+    animation: none;
+  }
 }

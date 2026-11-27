@@ -1,4 +1,4 @@
-/** Defines errors that the API can return with a public status and a readable message. */
+// Defines errors that the API can return with a public status and a readable message.
 
 export class ApiError extends Error {
   constructor(status, code, message) {

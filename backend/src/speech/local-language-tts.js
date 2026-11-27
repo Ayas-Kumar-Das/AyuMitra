@@ -1,7 +1,5 @@
-/*
- * Produces spoken audio with installed local voices when configured. Local voice chat for
- * either assistant can use it for Hindi or Odia playback.
- */
+// Produces spoken audio with installed local voices when configured. Local voice chat for
+// either assistant can use it for Hindi or Odia playback.
 
 /** Reads Hindi or Odia aloud through an explicitly installed local eSpeak NG module. */
 import { existsSync } from 'node:fs';
@@ -19,12 +17,26 @@ export function localTtsConfigured(env) {
 export function createLocalLanguageTts(env) {
   let engine;
   return async ({ text, locale, rate, signal }) => {
-    if (!localTtsConfigured(env)) throw new ApiError(503, 'local_voice_unavailable', 'The optional Hindi and Odia speech engine is not installed.');
-    if (!Object.hasOwn(localVoiceIds, locale)) throw new ApiError(400, 'invalid_voice', 'Choose Hindi or Odia for local synthesis.');
+    if (!localTtsConfigured(env))
+      throw new ApiError(
+        503,
+        'local_voice_unavailable',
+        'The optional Hindi and Odia speech engine is not installed.',
+      );
+    if (!Object.hasOwn(localVoiceIds, locale))
+      throw new ApiError(
+        400,
+        'invalid_voice',
+        'Choose Hindi or Odia for local synthesis.',
+      );
     try {
       signal.throwIfAborted();
-      engine ??= import(pathToFileURL(env.AYU_LOCAL_TTS_MODULE).href)
-        .then(async ({ createEspeak, encodeWav }) => ({ synth: await createEspeak(), encodeWav }));
+      engine ??= import(pathToFileURL(env.AYU_LOCAL_TTS_MODULE).href).then(
+        async ({ createEspeak, encodeWav }) => ({
+          synth: await createEspeak(),
+          encodeWav,
+        }),
+      );
       const { synth, encodeWav } = await engine;
       await synth.loadVoice(localVoiceIds[locale]);
       signal.throwIfAborted();
@@ -33,7 +45,11 @@ export function createLocalLanguageTts(env) {
     } catch (error) {
       if (signal.aborted) throw error;
       engine = undefined;
-      throw new ApiError(503, 'local_voice_unavailable', 'The local voice could not synthesize this reply.');
+      throw new ApiError(
+        503,
+        'local_voice_unavailable',
+        'The local voice could not synthesize this reply.',
+      );
     }
   };
 }

@@ -1,10 +1,14 @@
+/* Styles the shared glass effect and its fallback for browsers with limited filter support. */
+
 .glass-surface {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  transition: background-color 200ms ease-out, scale 200ms ease-out;
+  transition:
+    background-color 200ms ease-out,
+    scale 200ms ease-out;
 }
 
 .glass-surface__filter {
@@ -31,8 +35,8 @@
 
 .glass-surface {
   --glass-clear: rgb(255 255 255 / calc(var(--glass-frost, 0.14) + 0.08));
-  --glass-depth: inset 0 1.5px 1px rgb(255 255 255 / 0.95),
-    inset 0 -1.5px 2px rgb(2 69 109 / 0.10),
+  --glass-depth:
+    inset 0 1.5px 1px rgb(255 255 255 / 0.95), inset 0 -1.5px 2px rgb(2 69 109 / 0.1),
     0 8px 24px -4px rgb(2 69 109 / 0.08);
   background: var(--glass-clear);
   box-shadow: var(--glass-depth);
@@ -80,8 +84,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .glass-surface { transition: none; }
-  .glass-surface:has(:is(button:enabled, a):hover):not(.nav-glass) { scale: 1; }
+  .glass-surface {
+    transition: none;
+  }
+  .glass-surface:has(:is(button:enabled, a):hover):not(.nav-glass) {
+    scale: 1;
+  }
 }
 
 .glass-surface__sheen,

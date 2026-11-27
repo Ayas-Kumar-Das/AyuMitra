@@ -1,4 +1,4 @@
-/** Provides reusable CSV, JSON, archive and temporary-file helpers for dataset import tooling. */
+// Provides reusable CSV, JSON, archive and temporary-file helpers for dataset import tooling.
 
 import { createReadStream } from 'node:fs';
 import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
@@ -14,7 +14,10 @@ export async function* streamCsv(filePath, { requiredHeaders = [] } = {}) {
     bom: true,
     skip_empty_lines: true,
     columns(headers) {
-      if (headers.some((header) => !header.trim()) || new Set(headers).size !== headers.length) {
+      if (
+        headers.some((header) => !header.trim()) ||
+        new Set(headers).size !== headers.length
+      ) {
         throw new Error('CSV headers must be non-empty and unique.');
       }
       if (requiredHeaders.some((header) => !headers.includes(header))) {
@@ -46,7 +49,8 @@ export async function loadJson(filePath, { validate = () => true } = {}) {
 // where the file is written, and existing files are protected from overwrites.
 export async function extractZipFile(zipPath, entryName, outputPath) {
   const entry = new AdmZip(zipPath).getEntry(entryName);
-  if (!entry || entry.isDirectory) throw new Error('Requested file is missing from the ZIP.');
+  if (!entry || entry.isDirectory)
+    throw new Error('Requested file is missing from the ZIP.');
   await writeFile(outputPath, entry.getData(), { flag: 'wx' });
   return outputPath;
 }
@@ -70,7 +74,9 @@ export function logImport(event, { processed = 0, rejected = 0 } = {}) {
   if (!['started', 'completed', 'failed'].includes(event)) {
     throw new Error('Unknown import event.');
   }
-  if (![processed, rejected].every((count) => Number.isSafeInteger(count) && count >= 0)) {
+  if (
+    ![processed, rejected].every((count) => Number.isSafeInteger(count) && count >= 0)
+  ) {
     throw new Error('Import counts must be non-negative integers.');
   }
   console.log(JSON.stringify({ event, processed, rejected }));

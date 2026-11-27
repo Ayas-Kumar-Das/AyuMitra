@@ -1,7 +1,5 @@
-/*
- * Defines sample messages for testing the Google model connection without real user details.
- * The backend can use these examples to exercise both AyuTann and AyuMann.
- */
+// Defines sample messages for testing the Google model connection without real user details.
+// The backend can use these examples to exercise both AyuTann and AyuMann.
 
 /** Lists reviewed synthetic benchmarks and recognizes harmless conversational phrasing.
  * Hosted educational eligibility is decided separately by the local input policy.
@@ -22,7 +20,9 @@ export const googleFixtures = Object.freeze({
     'ନମସ୍କାର! ଗୋଟିଏ ବାକ୍ୟରେ ଉତ୍ତର ଦିଅନ୍ତୁ।',
   ]),
   mann: Object.freeze([
-    'How are you?', 'I am feeling restless.', "I'm stressed about my career.",
+    'How are you?',
+    'I am feeling restless.',
+    "I'm stressed about my career.",
     'A fictional character is struggling to reconnect with their partner. Ask one natural follow-up.',
     'For a fictional scene, explain why respecting a partner’s personal boundaries matters.',
     'A fictional chess club lost a tournament. What could I say to the team?',
@@ -56,7 +56,10 @@ const conversationalPatterns = [
 export function conversationalPrompt(text) {
   if (typeof text !== 'string') return false;
   if (text.length > 160 || /[^\p{L}\p{M}\s,.?!'’]/u.test(text)) return false;
-  const normalized = text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}]+/gu, ' ').trim();
-  return conversationalPatterns.some(pattern => pattern.test(normalized));
+  const normalized = text
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}]+/gu, ' ')
+    .trim();
+  return conversationalPatterns.some((pattern) => pattern.test(normalized));
 }
-

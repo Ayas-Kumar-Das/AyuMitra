@@ -1,7 +1,5 @@
-/*
- * Defines what AyuTann and AyuMann can help with and how each handles requests outside its
- * role. Both text prompts and Gemini Live voice prompts use these rules.
- */
+// Defines what AyuTann and AyuMann can help with and how each handles requests outside its
+// role. Both text prompts and Gemini Live voice prompts use these rules.
 
 /** Shared domain boundaries for AyuMitra text and Live voice prompts. */
 export const assistantScope = {

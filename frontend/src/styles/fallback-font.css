@@ -1,1 +1,5 @@
-:root { --display: 'Instrument Serif', Georgia, serif; }
+/* Defines the fallback heading font used when the supplied font is disabled. */
+
+:root {
+  --display: 'Instrument Serif', Georgia, serif;
+}

@@ -1,8 +1,6 @@
-/*
- * Makes server-side requests to model providers and turns failures into errors the app can
- * handle. The text adapters for both assistants use it to keep credentials and request details
- * on the server.
- */
+// Makes server-side requests to model providers and turns failures into errors the app can
+// handle. The text adapters for both assistants use it to keep credentials and request details
+// on the server.
 
 /** Reads server-side model settings and handles JSON requests for the basic text adapters. */
 

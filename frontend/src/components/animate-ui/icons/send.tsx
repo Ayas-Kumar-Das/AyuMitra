@@ -1,4 +1,4 @@
-/** Official Animate UI registry icon; uses the shared animation core. */
+// Official Animate UI registry icon; uses the shared animation core.
 'use client';
 
 import * as React from 'react';

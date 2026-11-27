@@ -1,4 +1,4 @@
-/** Official Animate UI registry icon; uses the shared animation core. */
+// Official Animate UI registry icon; uses the shared animation core.
 'use client';
 
 import * as React from 'react';
@@ -74,10 +74,4 @@ function Mic(props: MicProps) {
   return <IconWrapper icon={IconComponent} {...props} />;
 }
 
-export {
-  animations,
-  Mic,
-  Mic as MicIcon,
-  type MicProps,
-  type MicProps as MicIconProps,
-};
+export { animations, Mic, Mic as MicIcon, type MicProps, type MicProps as MicIconProps };

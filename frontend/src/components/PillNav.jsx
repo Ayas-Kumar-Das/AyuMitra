@@ -1,3 +1,5 @@
+// Renders the shared pill navigation and handles its hover and menu animations.
+
 'use client';
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -9,37 +11,41 @@ const THEMES = {
     '--pn-solid': '#26232e',
     '--pn-edge': 'rgba(255, 255, 255, 0.08)',
     '--pn-rim': 'rgba(255, 255, 255, 0.07)',
-    '--pn-shadow': '0 22px 44px -20px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.5)',
+    '--pn-shadow':
+      '0 22px 44px -20px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.5)',
     '--pn-text': 'rgba(244, 244, 245, 0.64)',
     '--pn-strong': '#f4f4f5',
     '--pn-pill': 'linear-gradient(180deg, #ffffff 0%, #ebebf0 100%)',
     '--pn-pill-ink': '#121016',
-    '--pn-pill-shadow': 'inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 16px -6px rgba(0, 0, 0, 0.6)',
+    '--pn-pill-shadow':
+      'inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 16px -6px rgba(0, 0, 0, 0.6)',
     '--pn-dot': '#f4f4f5',
     '--pn-ring': 'rgba(244, 244, 245, 0.55)',
     '--pn-row-hover': 'rgba(255, 255, 255, 0.06)',
     '--pn-tile': 'linear-gradient(180deg, #3a3644 0%, #27242f 100%)',
     '--pn-tile-rim':
-      'inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 10px -4px rgba(0, 0, 0, 0.7)'
+      'inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 10px -4px rgba(0, 0, 0, 0.7)',
   },
   light: {
     '--pn-surface': 'rgba(240, 240, 243, 0.8)',
     '--pn-solid': '#f0f0f3',
     '--pn-edge': 'rgba(24, 24, 27, 0.07)',
     '--pn-rim': 'rgba(255, 255, 255, 0.95)',
-    '--pn-shadow': '0 22px 44px -22px rgba(24, 24, 27, 0.3), 0 6px 16px -10px rgba(24, 24, 27, 0.16)',
+    '--pn-shadow':
+      '0 22px 44px -22px rgba(24, 24, 27, 0.3), 0 6px 16px -10px rgba(24, 24, 27, 0.16)',
     '--pn-text': 'rgba(24, 24, 27, 0.6)',
     '--pn-strong': '#18181b',
     '--pn-pill': 'linear-gradient(180deg, #2c2c31 0%, #18181b 100%)',
     '--pn-pill-ink': '#ffffff',
-    '--pn-pill-shadow': 'inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 14px -6px rgba(24, 24, 27, 0.45)',
+    '--pn-pill-shadow':
+      'inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 14px -6px rgba(24, 24, 27, 0.45)',
     '--pn-dot': '#18181b',
     '--pn-ring': 'rgba(24, 24, 27, 0.45)',
     '--pn-row-hover': 'rgba(24, 24, 27, 0.05)',
     '--pn-tile': 'linear-gradient(180deg, #ffffff 0%, #f6f6f8 100%)',
     '--pn-tile-rim':
-      'inset 0 0 0 1px rgba(24, 24, 27, 0.08), inset 0 1px 0 rgba(255, 255, 255, 1), 0 4px 10px -5px rgba(24, 24, 27, 0.25)'
-  }
+      'inset 0 0 0 1px rgba(24, 24, 27, 0.08), inset 0 1px 0 rgba(255, 255, 255, 1), 0 4px 10px -5px rgba(24, 24, 27, 0.25)',
+  },
 };
 
 const SIZES = {
@@ -50,7 +56,7 @@ const SIZES = {
     '--pn-x': '12px',
     '--pn-font': '13px',
     '--pn-gap': '6px',
-    '--pn-mark': '18px'
+    '--pn-mark': '18px',
   },
   md: {
     '--pn-h': '44px',
@@ -59,7 +65,7 @@ const SIZES = {
     '--pn-x': '16px',
     '--pn-font': '14px',
     '--pn-gap': '8px',
-    '--pn-mark': '22px'
+    '--pn-mark': '22px',
   },
   lg: {
     '--pn-h': '52px',
@@ -68,8 +74,8 @@ const SIZES = {
     '--pn-x': '20px',
     '--pn-font': '15px',
     '--pn-gap': '10px',
-    '--pn-mark': '26px'
-  }
+    '--pn-mark': '26px',
+  },
 };
 
 const ROOT = 'pill-nav';
@@ -105,14 +111,14 @@ const DEFAULT_ITEMS = [
   { label: 'Home', href: '#' },
   { label: 'Work', href: '#work' },
   { label: 'About', href: '#about' },
-  { label: 'Contact', href: '#contact' }
+  { label: 'Contact', href: '#contact' },
 ];
 
 const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-const contrastInk = color => {
+const contrastInk = (color) => {
   const hex = String(color || '')
     .trim()
     .replace('#', '');
@@ -121,10 +127,10 @@ const contrastInk = color => {
     hex.length === 3
       ? hex
           .split('')
-          .map(c => c + c)
+          .map((c) => c + c)
           .join('')
       : hex;
-  const channel = index => {
+  const channel = (index) => {
     const value = parseInt(full.slice(index, index + 2), 16) / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   };
@@ -132,7 +138,8 @@ const contrastInk = color => {
   return luminance > 0.36 ? '#121016' : '#ffffff';
 };
 
-const readVar = (element, name) => parseFloat(getComputedStyle(element).getPropertyValue(name)) || 0;
+const readVar = (element, name) =>
+  parseFloat(getComputedStyle(element).getPropertyValue(name)) || 0;
 
 const PillNav = ({
   logo = null,
@@ -161,7 +168,7 @@ const PillNav = ({
   onMenuToggle,
   ariaLabel = 'Main',
   className = '',
-  style
+  style,
 }) => {
   const panelId = useId();
   const rootRef = useRef(null);
@@ -187,7 +194,9 @@ const PillNav = ({
   const [panelShown, setPanelShown] = useState(false);
 
   const controlled = activeHref !== undefined;
-  const activeIndex = controlled ? items.findIndex(item => item.href === activeHref) : selected;
+  const activeIndex = controlled
+    ? items.findIndex((item) => item.href === activeHref)
+    : selected;
   const joined = layout === 'joined';
   const hasLogo = Boolean(logo);
   const fill = hoverEffect === 'fill';
@@ -198,7 +207,7 @@ const PillNav = ({
     indicator,
     activeIndex,
     bounce: clamp(bounce, 0, 1),
-    stretch: clamp(stretch, 0, 1)
+    stretch: clamp(stretch, 0, 1),
   };
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -228,8 +237,10 @@ const PillNav = ({
   if (highlightColor) {
     vars['--pn-pill'] = highlightColor;
     vars['--pn-dot'] = highlightColor;
-    vars['--pn-pill-shadow'] = 'inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 16px -6px rgba(0, 0, 0, 0.45)';
-    vars['--pn-pill-ink'] = highlightTextColor || contrastInk(highlightColor) || palette['--pn-pill-ink'];
+    vars['--pn-pill-shadow'] =
+      'inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 16px -6px rgba(0, 0, 0, 0.45)';
+    vars['--pn-pill-ink'] =
+      highlightTextColor || contrastInk(highlightColor) || palette['--pn-pill-ink'];
   } else if (highlightTextColor) {
     vars['--pn-pill-ink'] = highlightTextColor;
   }
@@ -237,7 +248,8 @@ const PillNav = ({
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return undefined;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduce =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const state = {
       x0: 0,
       x1: 0,
@@ -254,7 +266,7 @@ const PillNav = ({
       focus: false,
       sliding: false,
       pressing: false,
-      waiting: slideRef.current && !reduce
+      waiting: slideRef.current && !reduce,
     };
     slideRef.current = false;
     const rects = [];
@@ -271,7 +283,9 @@ const PillNav = ({
       slotRefs.current.forEach((slot, index) => {
         if (!slot) return;
         rects[index] = { left: slot.offsetLeft, width: slot.offsetWidth };
-        const reach = Math.ceil(2 * Math.sqrt((slot.offsetWidth / 2) ** 2 + slot.offsetHeight ** 2)) + 2;
+        const reach =
+          Math.ceil(2 * Math.sqrt((slot.offsetWidth / 2) ** 2 + slot.offsetHeight ** 2)) +
+          2;
         slot.style.setProperty('--pn-fill', `${reach}px`);
       });
     };
@@ -294,7 +308,7 @@ const PillNav = ({
       root.toggleAttribute('data-focus', state.focus && state.hover >= 0);
       root.toggleAttribute(
         'data-dot-lit',
-        s.hoverEffect === 'fill' && state.hover >= 0 && state.hover === s.activeIndex
+        s.hoverEffect === 'fill' && state.hover >= 0 && state.hover === s.activeIndex,
       );
     };
 
@@ -305,7 +319,9 @@ const PillNav = ({
       const width = Math.max(0, state.x1 - state.x0);
       const scale = state.press * state.pop;
       const target = rects[glideIndex()];
-      const squash = target ? 1 - clamp((width / Math.max(target.width, 1) - 1) * 0.3, 0, 0.14) : 1;
+      const squash = target
+        ? 1 - clamp((width / Math.max(target.width, 1) - 1) * 0.3, 0, 0.14)
+        : 1;
       if (glideEl) {
         glideEl.style.width = `${width}px`;
         glideEl.style.transform = `translate3d(${state.x0}px, 0, 0) scale(${scale}, ${scale * squash})`;
@@ -325,7 +341,7 @@ const PillNav = ({
       }
     };
 
-    const tick = now => {
+    const tick = (now) => {
       raf = 0;
       const s = settingsRef.current;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
@@ -388,12 +404,22 @@ const PillNav = ({
         state.press = pressTarget;
         state.pressVelocity = 0;
       } else {
-        state.pressVelocity += (-700 * (state.press - pressTarget) - 30 * state.pressVelocity) * dt;
+        state.pressVelocity +=
+          (-700 * (state.press - pressTarget) - 30 * state.pressVelocity) * dt;
         state.press += state.pressVelocity * dt;
       }
-      if (Math.abs(state.press - pressTarget) > 0.0005 || Math.abs(state.pressVelocity) > 0.01) busy = true;
+      if (
+        Math.abs(state.press - pressTarget) > 0.0005 ||
+        Math.abs(state.pressVelocity) > 0.01
+      )
+        busy = true;
 
-      const dotTarget = s.indicator === 'dot' && s.activeIndex >= 0 && !slotRefs.current[s.activeIndex]?.hasAttribute('data-static-hover') ? rects[s.activeIndex] : null;
+      const dotTarget =
+        s.indicator === 'dot' &&
+        s.activeIndex >= 0 &&
+        !slotRefs.current[s.activeIndex]?.hasAttribute('data-static-hover')
+          ? rects[s.activeIndex]
+          : null;
       if (dotTarget && !state.waiting) {
         const center = dotTarget.left + dotTarget.width / 2;
         if (state.dotAlpha < 0.02) {
@@ -409,12 +435,18 @@ const PillNav = ({
           const h = dt / steps;
           for (let i = 0; i < steps; i++) {
             state.dotVelocity +=
-              (-k * (state.dotX - center) - 2 * (1 - 0.5 * s.bounce) * Math.sqrt(k) * state.dotVelocity) * h;
+              (-k * (state.dotX - center) -
+                2 * (1 - 0.5 * s.bounce) * Math.sqrt(k) * state.dotVelocity) *
+              h;
             state.dotX += state.dotVelocity * h;
           }
         }
         state.dotAlpha += (1 - state.dotAlpha) * (reduce ? 1 : 1 - Math.exp(-dt / 0.1));
-        if (Math.abs(state.dotX - center) > 0.05 || Math.abs(state.dotVelocity) > 0.5 || state.dotAlpha < 0.999)
+        if (
+          Math.abs(state.dotX - center) > 0.05 ||
+          Math.abs(state.dotVelocity) > 0.5 ||
+          state.dotAlpha < 0.999
+        )
           busy = true;
       } else {
         state.dotAlpha += (0 - state.dotAlpha) * (reduce ? 1 : 1 - Math.exp(-dt / 0.1));
@@ -462,7 +494,7 @@ const PillNav = ({
         sync();
         wake();
       },
-      press: event => {
+      press: (event) => {
         if (event && event.button > 0) return;
         state.pressing = true;
         wake();
@@ -476,7 +508,7 @@ const PillNav = ({
         measure();
         sync();
         wake();
-      }
+      },
     };
     engineRef.current = engine;
 
@@ -536,7 +568,9 @@ const PillNav = ({
       if (!parent) return;
       const styles = getComputedStyle(parent);
       const available =
-        parent.clientWidth - (parseFloat(styles.paddingLeft) || 0) - (parseFloat(styles.paddingRight) || 0);
+        parent.clientWidth -
+        (parseFloat(styles.paddingLeft) || 0) -
+        (parseFloat(styles.paddingRight) || 0);
       const listWidth = measureListRef.current?.offsetWidth ?? 0;
       const height = readVar(root, '--pn-h');
       const pad = readVar(root, '--pn-pad');
@@ -567,20 +601,27 @@ const PillNav = ({
       element?.animate(
         [
           { opacity: 0, transform: 'scale(0.6)' },
-          { opacity: 1, transform: 'scale(1)' }
+          { opacity: 1, transform: 'scale(1)' },
         ],
-        { duration: 700, delay, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)', fill: 'backwards' }
+        {
+          duration: 700,
+          delay,
+          easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+          fill: 'backwards',
+        },
       );
-    const reveal = element => {
+    const reveal = (element) => {
       if (!element) return;
       const width = element.offsetWidth;
       const height = element.offsetHeight;
       element.animate(
         [
-          { clipPath: `inset(0px ${Math.max(0, width - height)}px 0px 0px round ${height / 2}px)` },
-          { clipPath: `inset(0px 0px 0px 0px round ${height / 2}px)` }
+          {
+            clipPath: `inset(0px ${Math.max(0, width - height)}px 0px 0px round ${height / 2}px)`,
+          },
+          { clipPath: `inset(0px 0px 0px 0px round ${height / 2}px)` },
         ],
-        { duration: 760, delay: 90, easing: EASE_OUT, fill: 'backwards' }
+        { duration: 760, delay: 90, easing: EASE_OUT, fill: 'backwards' },
       );
     };
     pop(logoRef.current, 0);
@@ -594,9 +635,9 @@ const PillNav = ({
       slot?.animate(
         [
           { opacity: 0, transform: 'translateX(-10px)' },
-          { opacity: 1, transform: 'translateX(0)' }
+          { opacity: 1, transform: 'translateX(0)' },
         ],
-        { duration: 560, delay: 200 + index * 50, easing: EASE_OUT, fill: 'backwards' }
+        { duration: 560, delay: 200 + index * 50, easing: EASE_OUT, fill: 'backwards' },
       );
     });
   }, [collapsed, joined]);
@@ -609,7 +650,8 @@ const PillNav = ({
     const panel = panelRef.current;
     const root = rootRef.current;
     if (!panel || !root) return undefined;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduce =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const width = panel.offsetWidth;
     const height = panel.offsetHeight;
     const header = joined ? root.offsetHeight : (toggleRef.current?.offsetHeight ?? 44);
@@ -621,16 +663,26 @@ const PillNav = ({
     const running = [];
     if (open) {
       if (reduce) return undefined;
-      running.push(panel.animate([{ clipPath: start }, { clipPath: end }], { duration: 560, easing: EASE_OUT }));
+      running.push(
+        panel.animate([{ clipPath: start }, { clipPath: end }], {
+          duration: 560,
+          easing: EASE_OUT,
+        }),
+      );
       rows.forEach((row, index) => {
         running.push(
           row.animate(
             [
               { opacity: 0, transform: 'translateY(-8px)' },
-              { opacity: 1, transform: 'translateY(0)' }
+              { opacity: 1, transform: 'translateY(0)' },
             ],
-            { duration: 420, delay: 90 + index * 40, easing: EASE_OUT, fill: 'backwards' }
-          )
+            {
+              duration: 420,
+              delay: 90 + index * 40,
+              easing: EASE_OUT,
+              fill: 'backwards',
+            },
+          ),
         );
       });
     } else {
@@ -641,16 +693,21 @@ const PillNav = ({
       const morph = panel.animate([{ clipPath: end }, { clipPath: start }], {
         duration: 380,
         easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
-        fill: 'forwards'
+        fill: 'forwards',
       });
       morph.onfinish = () => setPanelShown(false);
       running.push(morph);
-      rows.forEach(row => {
-        running.push(row.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }));
+      rows.forEach((row) => {
+        running.push(
+          row.animate([{ opacity: 1 }, { opacity: 0 }], {
+            duration: 160,
+            fill: 'forwards',
+          }),
+        );
       });
     }
     return () => {
-      running.forEach(animation => {
+      running.forEach((animation) => {
         animation.onfinish = null;
         animation.cancel();
       });
@@ -659,12 +716,12 @@ const PillNav = ({
 
   useEffect(() => {
     if (!open) return undefined;
-    const onPointerDown = event => {
+    const onPointerDown = (event) => {
       const target = event.target;
       if (target instanceof Node && rootRef.current?.contains(target)) return;
       setOpen(false);
     };
-    const onKeyDown = event => {
+    const onKeyDown = (event) => {
       if (event.key !== 'Escape') return;
       setOpen(false);
       toggleRef.current?.focus();
@@ -677,13 +734,13 @@ const PillNav = ({
     };
   }, [open]);
 
-  const spin = event => {
+  const spin = (event) => {
     const mark = markRef.current;
     if (!mark || event.pointerType === 'touch' || mark.getAnimations().length) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     mark.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], {
       duration: 900,
-      easing: 'cubic-bezier(0.65, 0, 0.25, 1)'
+      easing: 'cubic-bezier(0.65, 0, 0.25, 1)',
     });
   };
 
@@ -714,7 +771,7 @@ const PillNav = ({
     );
   };
 
-  const face = item => (
+  const face = (item) => (
     <>
       {item.icon}
       {item.label}
@@ -734,10 +791,22 @@ const PillNav = ({
       aria-label={ariaLabel}
     >
       {logo && (
-        <span ref={logoRef} className={[LOGO, joined ? '' : SURFACE].filter(Boolean).join(' ')}>
-          <LinkComponent href={logoHref} className={LOGO_LINK} aria-label={logoAlt} onPointerEnter={spin}>
+        <span
+          ref={logoRef}
+          className={[LOGO, joined ? '' : SURFACE].filter(Boolean).join(' ')}
+        >
+          <LinkComponent
+            href={logoHref}
+            className={LOGO_LINK}
+            aria-label={logoAlt}
+            onPointerEnter={spin}
+          >
             <span ref={markRef} className={MARK}>
-              {typeof logo === 'string' ? <img src={logo} alt="" draggable={false} /> : logo}
+              {typeof logo === 'string' ? (
+                <img src={logo} alt="" draggable={false} />
+              ) : (
+                logo
+              )}
             </span>
           </LinkComponent>
           {!joined && <span className={RIM} />}
@@ -745,21 +814,43 @@ const PillNav = ({
       )}
 
       {!collapsed && (
-        <div ref={barRef} className={[BAR, joined ? '' : SURFACE].filter(Boolean).join(' ')}>
-          <div ref={trackRef} className={TRACK} onPointerLeave={() => engineRef.current?.leave()}>
+        <div
+          ref={barRef}
+          className={[BAR, joined ? '' : SURFACE].filter(Boolean).join(' ')}
+        >
+          <div
+            ref={trackRef}
+            className={TRACK}
+            onPointerLeave={() => engineRef.current?.leave()}
+          >
             <ul className={LIST}>
               {items.map((item, index) => (
                 <li
                   key={`${item.label}-${index}`}
-                  ref={element => {
+                  ref={(element) => {
                     slotRefs.current[index] = element;
                   }}
                   className={SLOT}
                   data-static-hover={item.staticHover || undefined}
-                  data-on={!item.staticHover && fill && indicator === 'pill' && index === activeIndex ? '' : undefined}
-                  onPointerEnter={event => item.staticHover ? engineRef.current?.leave() : engineRef.current?.enter(index, event)}
-                  onPointerDown={event => engineRef.current?.press(event)}
-                  onFocus={event => item.staticHover ? engineRef.current?.leave() : engineRef.current?.focus(index, event)}
+                  data-on={
+                    !item.staticHover &&
+                    fill &&
+                    indicator === 'pill' &&
+                    index === activeIndex
+                      ? ''
+                      : undefined
+                  }
+                  onPointerEnter={(event) =>
+                    item.staticHover
+                      ? engineRef.current?.leave()
+                      : engineRef.current?.enter(index, event)
+                  }
+                  onPointerDown={(event) => engineRef.current?.press(event)}
+                  onFocus={(event) =>
+                    item.staticHover
+                      ? engineRef.current?.leave()
+                      : engineRef.current?.focus(index, event)
+                  }
                   onBlur={() => engineRef.current?.blur()}
                 >
                   {link(
@@ -768,17 +859,19 @@ const PillNav = ({
                       className: ITEM,
                       'aria-current': index === activeIndex ? 'page' : undefined,
                       'aria-label': item.ariaLabel,
-                      onClick: event => choose(item, index, event)
+                      onClick: (event) => choose(item, index, event),
                     },
                     <>
-                      {fill && !item.staticHover && <span className={FILL} aria-hidden="true" />}
+                      {fill && !item.staticHover && (
+                        <span className={FILL} aria-hidden="true" />
+                      )}
                       <span className={FACE}>{face(item)}</span>
                       {fill && !item.staticHover && (
                         <span className={FACE_ALT} aria-hidden="true">
                           {face(item)}
                         </span>
                       )}
-                    </>
+                    </>,
                   )}
                 </li>
               ))}
@@ -793,7 +886,9 @@ const PillNav = ({
                 ))}
               </div>
             )}
-            {indicator === 'dot' && <span ref={dotRef} className={DOT} aria-hidden="true" />}
+            {indicator === 'dot' && (
+              <span ref={dotRef} className={DOT} aria-hidden="true" />
+            )}
           </div>
           {!joined && <span className={RIM} />}
         </div>
@@ -828,13 +923,13 @@ const PillNav = ({
                     className: ROW,
                     'aria-current': index === activeIndex ? 'page' : undefined,
                     tabIndex: open ? undefined : -1,
-                    onClick: event => {
+                    onClick: (event) => {
                       choose(item, index, event);
                       setOpen(false);
                       onMenuToggle?.(false);
-                    }
+                    },
                   },
-                  face(item)
+                  face(item),
                 )}
               </li>
             ))}

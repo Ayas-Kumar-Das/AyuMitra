@@ -1,8 +1,6 @@
-/*
- * Checks that a recording uses the expected WAV audio format and is within the allowed length.
- * The transcription routes for both assistants use the cleaned recording before calling a
- * speech provider.
- */
+// Checks that a recording uses the expected WAV audio format and is within the allowed length.
+// The transcription routes for both assistants use the cleaned recording before calling a
+// speech provider.
 
 /** Checks WAV audio format and duration and extracts the audio required by speech providers. */
 
@@ -15,9 +13,21 @@ export const maxSeconds = 15;
 // with bounded metadata chunks. Duration comes from validated sample data.
 // Check the recording structure and compute duration from its samples instead of trusting client metadata.
 export function inspectWav(buffer) {
-  const reject = () => { throw new ApiError(400, 'invalid_audio', 'Use a mono 16-bit PCM WAV between 0.25 and 15 seconds.'); };
-  if (buffer.length < 44 || buffer.length > maxAudioBytes || buffer.toString('ascii', 0, 4) !== 'RIFF' ||
-      buffer.toString('ascii', 8, 12) !== 'WAVE' || buffer.readUInt32LE(4) !== buffer.length - 8) reject();
+  const reject = () => {
+    throw new ApiError(
+      400,
+      'invalid_audio',
+      'Use a mono 16-bit PCM WAV between 0.25 and 15 seconds.',
+    );
+  };
+  if (
+    buffer.length < 44 ||
+    buffer.length > maxAudioBytes ||
+    buffer.toString('ascii', 0, 4) !== 'RIFF' ||
+    buffer.toString('ascii', 8, 12) !== 'WAVE' ||
+    buffer.readUInt32LE(4) !== buffer.length - 8
+  )
+    reject();
   let rate;
   let data;
   let position = 12;
@@ -28,11 +38,22 @@ export function inspectWav(buffer) {
     position = start + size + (size % 2);
     if (position > buffer.length) reject();
     if (kind === 'fmt ') {
-      if (rate || (size !== 16 && !(size === 18 && buffer.readUInt16LE(start + 16) === 0))) reject();
+      if (
+        rate ||
+        (size !== 16 && !(size === 18 && buffer.readUInt16LE(start + 16) === 0))
+      )
+        reject();
       rate = buffer.readUInt32LE(start + 4);
-      if (buffer.readUInt16LE(start) !== 1 || buffer.readUInt16LE(start + 2) !== 1 ||
-          rate < 8000 || rate > 96000 || buffer.readUInt32LE(start + 8) !== rate * 2 ||
-          buffer.readUInt16LE(start + 12) !== 2 || buffer.readUInt16LE(start + 14) !== 16) reject();
+      if (
+        buffer.readUInt16LE(start) !== 1 ||
+        buffer.readUInt16LE(start + 2) !== 1 ||
+        rate < 8000 ||
+        rate > 96000 ||
+        buffer.readUInt32LE(start + 8) !== rate * 2 ||
+        buffer.readUInt16LE(start + 12) !== 2 ||
+        buffer.readUInt16LE(start + 14) !== 16
+      )
+        reject();
     }
     if (kind === 'data') {
       if (!rate || data || !size || size % 2) reject();
@@ -40,7 +61,11 @@ export function inspectWav(buffer) {
     }
   }
   const durationSeconds = data?.length / (2 * rate);
-  if (position !== buffer.length || !(durationSeconds >= 0.25 && durationSeconds <= maxSeconds)) reject();
+  if (
+    position !== buffer.length ||
+    !(durationSeconds >= 0.25 && durationSeconds <= maxSeconds)
+  )
+    reject();
   // Forward a normalized container with no file metadata or extra chunks.
   const audio = Buffer.allocUnsafe(44 + data.length);
   audio.write('RIFF', 0);

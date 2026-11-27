@@ -1,4 +1,4 @@
-/** Official Animate UI icon used by the chat attachment menu. */
+// Official Animate UI icon used by the chat attachment menu.
 'use client';
 
 import * as React from 'react';

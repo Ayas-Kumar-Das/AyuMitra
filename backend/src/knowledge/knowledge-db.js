@@ -1,8 +1,6 @@
-/*
- * Defines how the local knowledge database stores documents, passages and their search
- * representations. The indexing tools and local search use it for AyuTann clinical evidence
- * and eligible AyuMann notes.
- */
+// Defines how the local knowledge database stores documents, passages and their search
+// representations. The indexing tools and local search use it for AyuTann clinical evidence
+// and eligible AyuMann notes.
 
 /** Opens the local knowledge index and defines how passages and search vectors are stored.
  * It is separate from the account and profile database.
@@ -14,28 +12,44 @@ import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
 
 export const root = new URL('../../datasets/local-reference/', import.meta.url);
-export const knowledgePath = fileURLToPath(new URL('../../.ayu-knowledge.sqlite', import.meta.url));
-export const embeddingModels = ['gemini-embedding-2','gemini-embedding-2-preview','gemini-embedding-001','text-embedding-004'];
+export const knowledgePath = fileURLToPath(
+  new URL('../../.ayu-knowledge.sqlite', import.meta.url),
+);
+export const embeddingModels = [
+  'gemini-embedding-2',
+  'gemini-embedding-2-preview',
+  'gemini-embedding-001',
+  'text-embedding-004',
+];
 // Persist selection in the index so deployed readers use the document vectors'
 // embedding space, rather than mixing model families after a process restart.
 export function storedVectorModel(db) {
-  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='knowledge_settings'").get()) return embeddingModels[0];
-  const model=db.prepare("SELECT value FROM knowledge_settings WHERE key='embedding_model'").get()?.value;
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='knowledge_settings'").get())
+    return embeddingModels[0];
+  const model = db
+    .prepare("SELECT value FROM knowledge_settings WHERE key='embedding_model'")
+    .get()?.value;
   return embeddingModels.includes(model) ? model : embeddingModels[0];
 }
 export let vectorModel = embeddingModels[0];
-if(existsSync(knowledgePath)) {
-  const db=new DatabaseSync(knowledgePath,{readOnly:true});
-  try {vectorModel=storedVectorModel(db);} finally {db.close();}
+if (existsSync(knowledgePath)) {
+  const db = new DatabaseSync(knowledgePath, { readOnly: true });
+  try {
+    vectorModel = storedVectorModel(db);
+  } finally {
+    db.close();
+  }
 }
-export function selectVectorModel(db,model) {
-  if(!embeddingModels.includes(model))throw new Error('Unsupported embedding model');
-  db.prepare("INSERT OR REPLACE INTO knowledge_settings VALUES('embedding_model',?)").run(model);
-  vectorModel=model;
+export function selectVectorModel(db, model) {
+  if (!embeddingModels.includes(model)) throw new Error('Unsupported embedding model');
+  db.prepare("INSERT OR REPLACE INTO knowledge_settings VALUES('embedding_model',?)").run(
+    model,
+  );
+  vectorModel = model;
 }
 export const dimension = 768;
 export const version = 2;
-export const digest = text => createHash('sha256').update(text).digest('hex');
+export const digest = (text) => createHash('sha256').update(text).digest('hex');
 
 export function initKnowledge(path = knowledgePath) {
   const db = new DatabaseSync(path);
@@ -56,7 +70,8 @@ export function initKnowledge(path = knowledgePath) {
 }
 
 export function vectorBlob(values) {
-  if (values.length !== dimension || values.some(value => !Number.isFinite(value))) throw new Error('Invalid embedding vector.');
+  if (values.length !== dimension || values.some((value) => !Number.isFinite(value)))
+    throw new Error('Invalid embedding vector.');
   const norm = Math.hypot(...values);
   if (!norm) throw new Error('Empty embedding vector.');
   const blob = Buffer.alloc(dimension * 4);
@@ -65,14 +80,20 @@ export function vectorBlob(values) {
 }
 
 export function cosine(a, b) {
-  if (!a || !b || !a.byteLength || a.byteLength!==b.byteLength || a.byteLength%4) return 0;
+  if (!a || !b || !a.byteLength || a.byteLength !== b.byteLength || a.byteLength % 4)
+    return 0;
   const left = new DataView(a.buffer, a.byteOffset, a.byteLength);
   const right = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  let score = 0, normA=0, normB=0;
+  let score = 0,
+    normA = 0,
+    normB = 0;
   for (let i = 0; i < a.byteLength; i += 4) {
-    const x=left.getFloat32(i,true),y=right.getFloat32(i,true);
-    if(!Number.isFinite(x)||!Number.isFinite(y))return 0;
-    score+=x*y;normA+=x*x;normB+=y*y;
+    const x = left.getFloat32(i, true),
+      y = right.getFloat32(i, true);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return 0;
+    score += x * y;
+    normA += x * x;
+    normB += y * y;
   }
-  return normA&&normB ? Math.max(-1,Math.min(1,score/Math.sqrt(normA*normB))) : 0;
+  return normA && normB ? Math.max(-1, Math.min(1, score / Math.sqrt(normA * normB))) : 0;
 }

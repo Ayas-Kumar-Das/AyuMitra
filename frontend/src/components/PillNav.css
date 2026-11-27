@@ -1,3 +1,5 @@
+/* Styles the pill navigation, active marker and mobile menu. */
+
 .pill-nav {
   --pn-roll: calc(var(--pn-inner) / 2 + 0.7em);
   position: relative;

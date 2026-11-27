@@ -1,105 +1,422 @@
-/*
- * Recognizes common symptom words, medicine brands and clinical topics in AyuTann questions.
- * The guideline search uses these rules to find relevant evidence and avoid unrelated
- * specialist documents.
- */
+// Recognizes common symptom words, medicine brands and clinical topics in AyuTann questions.
+// The guideline search uses these rules to find relevant evidence and avoid unrelated
+// specialist documents.
 
 /** Shared clinical concepts and specialist scope rules for SQLite and Neon retrieval. */
 const concepts = {
-  hypertension: ['high blood pressure','bp','hypertension','रक्तचाप','ଉଚ୍ଚ ରକ୍ତଚାପ'],
-  gastritis: ['acidity','acid reflux','gerd','heartburn','gastritis','pet mein jalan','gas','एसिडिटी','ଗ୍ୟାସ୍'],
-  respiratory: ['cough','breathlessness','shortness of breath','wheezing','asthma','pneumonia','khansi','saans','खांसी','खाँसी','କାଶ','কাশি','இருமல்','దగ్గు'],
-  headache: ['headache','migraine','sar dard','sir dard','सिरदर्द','सिर दर्द','ମୁଣ୍ଡବିନ୍ଧା','ମୁଣ୍ଡ ବିନ୍ଧା','mundabindha','মাথাব্যথা','தலைவலி','తలనొప్పి'],
-  thyroid: ['thyroid','hypothyroidism','hyperthyroidism','tsh'],
-  jaundice: ['jaundice','yellow eyes','piliya','पीलिया','କାମଳ'],
-  dehydration: ['dehydration','ors','oral rehydration','electral','pani ki kami'],
-  sinus: ['sinus','sinusitis','sinus pressure','eyebrow headache','pain above my eyebrow'],
-  urination: ['urination','urinary','dysuria','peshab','moot','susu','burning urination','peeing','polyuria','frequent urination','पेशाब','पेशाब में जलन','ପରିସ୍ରା','ପରିସ୍ରା ଜଳା','parisra'],
-  dysuria: ['dysuria','burning urination','peshab mein jalan','peshab me jalan','ପରିସ୍ରାରେ ଜଳା'],
-  thirst: ['thirsty','thirst','polydipsia','pyaas','pyas','ପିଆସ','प्यास'],
-  anemia: ['anemia','anaemia','weakness','dizziness','kamzori','kamjori','chakkar','khoon ki kami','खून की कमी','कमजोरी','चक्कर','ରକ୍ତହୀନତା','ଦୁର୍ବଳତା'],
-  fever: ['fever','bukhar','dengue','typhoid','बुखार','ଡେଙ୍ଗୁ','ଜ୍ୱର','ଜର','jara','জ্বর','காய்ச்சல்','జ్వరం'],
-  diarrhea: ['diarrhea','diarrhoea','diarrheal','diarrhoeal','loose motion','dast','दस्त','ଡାଇରିଆ','ଝାଡ଼ା','jhadapada'],
-  menstruation: ['menstruation','menstrual','periods','mahavari','spotting','pcos','माहवारी','मासिक','ମାସିକ','ଋତୁସ୍ରାବ'],
-  diabetes: ['diabetes','blood sugar','blood glucose','hyperglycaemia','hyperglycemia','मधुमेह','sugar ki bimari','ମଧୁମେହ'],
-  insulin: ['insulin resistance','responding to insulin','insulin sensitivity','इंसुलिन प्रतिरोध'],
-  prevention: ['prevention','prevent','lower my risk','lower the risk','reduce the risk','रोकथाम','risk kam'],
-  education: ['diabetes education','self management','self-management','learn to manage','patient education'],
-  anxiety: ['anxiety','anxiety disorder','anxious','चिंता विकार','ghabrahat','ଉଦ୍ବେଗ'],
-  relaxation: ['stress management','relaxation','mindfulness','unwind','relax'],
-  psychological: ['psychological treatment','talk therapy','cognitive behavioural','cbt','problem solving'],
-  wasting: ['wasting','malnutrition','undernutrition','nutritional oedema','underweight','कुपोषण','ଅପପୁଷ୍ଟି'],
-  children: ['child','children','infants','under five','childhood','paediatric','paediatrics','pediatric','pediatrics','bacche','bachche','bacha','baby','बच्चे','ଶିଶୁ'],
-  cold: ['common cold','जुकाम','sardi','ଥଣ୍ଡା'],
-  antibiotics: ['antibiotics','antibiotic','एंटीबायोटिक','antibiotic dawa'],
-  infertility: ['infertility','बांझपन','निःसंतानता','ବନ୍ଧ୍ୟତ୍ୱ','bandhyatva'],
-  definition: ['definition','define','what is','what does','what means','परिभाषा','मतलब','ଅର୍ଥ','କ’ଣ'],
-  postnatal: ['postnatal','postpartum','after childbirth','प्रसव के बाद','ପ୍ରସବ ପରେ'],
-  duration: ['duration','how long','how many weeks','six weeks','कितने सप्ताह','କେତେ ସପ୍ତାହ'],
-  complementaryFeeding: ['complementary feeding','पूरक आहार','ପୂରକ ଖାଦ୍ୟ'],
+  hypertension: ['high blood pressure', 'bp', 'hypertension', 'रक्तचाप', 'ଉଚ୍ଚ ରକ୍ତଚାପ'],
+  gastritis: [
+    'acidity',
+    'acid reflux',
+    'gerd',
+    'heartburn',
+    'gastritis',
+    'pet mein jalan',
+    'gas',
+    'एसिडिटी',
+    'ଗ୍ୟାସ୍',
+  ],
+  respiratory: [
+    'cough',
+    'breathlessness',
+    'shortness of breath',
+    'wheezing',
+    'asthma',
+    'pneumonia',
+    'khansi',
+    'saans',
+    'खांसी',
+    'खाँसी',
+    'କାଶ',
+    'কাশি',
+    'இருமல்',
+    'దగ్గు',
+  ],
+  headache: [
+    'headache',
+    'migraine',
+    'sar dard',
+    'sir dard',
+    'सिरदर्द',
+    'सिर दर्द',
+    'ମୁଣ୍ଡବିନ୍ଧା',
+    'ମୁଣ୍ଡ ବିନ୍ଧା',
+    'mundabindha',
+    'মাথাব্যথা',
+    'தலைவலி',
+    'తలనొప్పి',
+  ],
+  thyroid: ['thyroid', 'hypothyroidism', 'hyperthyroidism', 'tsh'],
+  jaundice: ['jaundice', 'yellow eyes', 'piliya', 'पीलिया', 'କାମଳ'],
+  dehydration: ['dehydration', 'ors', 'oral rehydration', 'electral', 'pani ki kami'],
+  sinus: [
+    'sinus',
+    'sinusitis',
+    'sinus pressure',
+    'eyebrow headache',
+    'pain above my eyebrow',
+  ],
+  urination: [
+    'urination',
+    'urinary',
+    'dysuria',
+    'peshab',
+    'moot',
+    'susu',
+    'burning urination',
+    'peeing',
+    'polyuria',
+    'frequent urination',
+    'पेशाब',
+    'पेशाब में जलन',
+    'ପରିସ୍ରା',
+    'ପରିସ୍ରା ଜଳା',
+    'parisra',
+  ],
+  dysuria: [
+    'dysuria',
+    'burning urination',
+    'peshab mein jalan',
+    'peshab me jalan',
+    'ପରିସ୍ରାରେ ଜଳା',
+  ],
+  thirst: ['thirsty', 'thirst', 'polydipsia', 'pyaas', 'pyas', 'ପିଆସ', 'प्यास'],
+  anemia: [
+    'anemia',
+    'anaemia',
+    'weakness',
+    'dizziness',
+    'kamzori',
+    'kamjori',
+    'chakkar',
+    'khoon ki kami',
+    'खून की कमी',
+    'कमजोरी',
+    'चक्कर',
+    'ରକ୍ତହୀନତା',
+    'ଦୁର୍ବଳତା',
+  ],
+  fever: [
+    'fever',
+    'bukhar',
+    'dengue',
+    'typhoid',
+    'बुखार',
+    'ଡେଙ୍ଗୁ',
+    'ଜ୍ୱର',
+    'ଜର',
+    'jara',
+    'জ্বর',
+    'காய்ச்சல்',
+    'జ్వరం',
+  ],
+  diarrhea: [
+    'diarrhea',
+    'diarrhoea',
+    'diarrheal',
+    'diarrhoeal',
+    'loose motion',
+    'dast',
+    'दस्त',
+    'ଡାଇରିଆ',
+    'ଝାଡ଼ା',
+    'jhadapada',
+  ],
+  menstruation: [
+    'menstruation',
+    'menstrual',
+    'periods',
+    'mahavari',
+    'spotting',
+    'pcos',
+    'माहवारी',
+    'मासिक',
+    'ମାସିକ',
+    'ଋତୁସ୍ରାବ',
+  ],
+  diabetes: [
+    'diabetes',
+    'blood sugar',
+    'blood glucose',
+    'hyperglycaemia',
+    'hyperglycemia',
+    'मधुमेह',
+    'sugar ki bimari',
+    'ମଧୁମେହ',
+  ],
+  insulin: [
+    'insulin resistance',
+    'responding to insulin',
+    'insulin sensitivity',
+    'इंसुलिन प्रतिरोध',
+  ],
+  prevention: [
+    'prevention',
+    'prevent',
+    'lower my risk',
+    'lower the risk',
+    'reduce the risk',
+    'रोकथाम',
+    'risk kam',
+  ],
+  education: [
+    'diabetes education',
+    'self management',
+    'self-management',
+    'learn to manage',
+    'patient education',
+  ],
+  anxiety: [
+    'anxiety',
+    'anxiety disorder',
+    'anxious',
+    'चिंता विकार',
+    'ghabrahat',
+    'ଉଦ୍ବେଗ',
+  ],
+  relaxation: ['stress management', 'relaxation', 'mindfulness', 'unwind', 'relax'],
+  psychological: [
+    'psychological treatment',
+    'talk therapy',
+    'cognitive behavioural',
+    'cbt',
+    'problem solving',
+  ],
+  wasting: [
+    'wasting',
+    'malnutrition',
+    'undernutrition',
+    'nutritional oedema',
+    'underweight',
+    'कुपोषण',
+    'ଅପପୁଷ୍ଟି',
+  ],
+  children: [
+    'child',
+    'children',
+    'infants',
+    'under five',
+    'childhood',
+    'paediatric',
+    'paediatrics',
+    'pediatric',
+    'pediatrics',
+    'bacche',
+    'bachche',
+    'bacha',
+    'baby',
+    'बच्चे',
+    'ଶିଶୁ',
+  ],
+  cold: ['common cold', 'जुकाम', 'sardi', 'ଥଣ୍ଡା'],
+  antibiotics: ['antibiotics', 'antibiotic', 'एंटीबायोटिक', 'antibiotic dawa'],
+  infertility: ['infertility', 'बांझपन', 'निःसंतानता', 'ବନ୍ଧ୍ୟତ୍ୱ', 'bandhyatva'],
+  definition: [
+    'definition',
+    'define',
+    'what is',
+    'what does',
+    'what means',
+    'परिभाषा',
+    'मतलब',
+    'ଅର୍ଥ',
+    'କ’ଣ',
+  ],
+  postnatal: ['postnatal', 'postpartum', 'after childbirth', 'प्रसव के बाद', 'ପ୍ରସବ ପରେ'],
+  duration: [
+    'duration',
+    'how long',
+    'how many weeks',
+    'six weeks',
+    'कितने सप्ताह',
+    'କେତେ ସପ୍ତାହ',
+  ],
+  complementaryFeeding: ['complementary feeding', 'पूरक आहार', 'ପୂରକ ଖାଦ୍ୟ'],
 };
-const stop = new Set('what when where could would should will about have does from with this that they them which help there their some many does into can for the are and how why was were mean tell explain please fictional scene according public who is of'.split(' '));
-const tokenize = text => [...new Set((text.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])
-  .filter(value => value.length > 1 && !stop.has(value)))];
+const stop = new Set(
+  'what when where could would should will about have does from with this that they them which help there their some many does into can for the are and how why was were mean tell explain please fictional scene according public who is of'.split(
+    ' ',
+  ),
+);
+const tokenize = (text) => [
+  ...new Set(
+    (
+      text
+        .toLowerCase()
+        .normalize('NFC')
+        .match(/[\p{L}\p{M}\p{N}]+/gu) ?? []
+    ).filter((value) => value.length > 1 && !stop.has(value)),
+  ),
+];
 // Broad symptom or medicine words cannot establish a specialist document's scope.
 const specialistScopes = [
-  [/sexually transmitted|reproductive tract infections|\brti[ /-]+sti\b|\bstis?\b/i, /\b(?:sexually transmitted|sexual exposure|stis?|rti|syphilis|gonorrh[oe]+a|chlamydia|genital sores?)\b/i],
-  [/wasting|nutritional oedema|acute malnutrition|infants and children under 5|young child feeding/i, /\b(?:infant|baby|newborn|toddler|child|children|under 5|malnutrition|wasting|underweight|stunting|bacch[aeo]|shishu)\b/i],
-  [/paediatr|pediatr/i, /\b(?:child|children|infant|baby|newborn|toddler|paediatric|pediatric|bacche|bachche)\b|बच्च|ଶିଶୁ/i],
-  [/vaginal|cervical mucus/i, /\b(?:vaginal|vagina|vulva|cervical|cervix|discharge|ovulation|menstrual|period|spotting)\b|स्राव|ମାସିକ/i],
-  [/psychiatr|anxiety disorder|depression|mental health/i, /\b(?:anxiety|panic attack|depression|depressed|mental health|stress|phobia|ocd|ptsd|insomnia)\b/i],
+  [
+    /sexually transmitted|reproductive tract infections|\brti[ /-]+sti\b|\bstis?\b/i,
+    /\b(?:sexually transmitted|sexual exposure|stis?|rti|syphilis|gonorrh[oe]+a|chlamydia|genital sores?)\b/i,
+  ],
+  [
+    /wasting|nutritional oedema|acute malnutrition|infants and children under 5|young child feeding/i,
+    /\b(?:infant|baby|newborn|toddler|child|children|under 5|malnutrition|wasting|underweight|stunting|bacch[aeo]|shishu)\b/i,
+  ],
+  [
+    /paediatr|pediatr/i,
+    /\b(?:child|children|infant|baby|newborn|toddler|paediatric|pediatric|bacche|bachche)\b|बच्च|ଶିଶୁ/i,
+  ],
+  [
+    /vaginal|cervical mucus/i,
+    /\b(?:vaginal|vagina|vulva|cervical|cervix|discharge|ovulation|menstrual|period|spotting)\b|स्राव|ମାସିକ/i,
+  ],
+  [
+    /psychiatr|anxiety disorder|depression|mental health/i,
+    /\b(?:anxiety|panic attack|depression|depressed|mental health|stress|phobia|ocd|ptsd|insomnia)\b/i,
+  ],
   [/tuberculos|tubercular/i, /\b(?:tuberculosis|tubercular|tb)\b|टीबी|क्षय|ଯକ୍ଷ୍ମା/i],
-  [/infant and young child feeding|newborn|neonatal/i, /\b(?:child|children|infant|baby|newborn|neonatal|bacche|bachche)\b|बच्च|ଶିଶୁ/i],
-  [/postpartum|postnatal/i, /\b(?:postpartum|postnatal|childbirth|delivery)\b|प्रसव|ପ୍ରସବ/i],
-  [/abortion|termination of pregnancy/i, /\b(?:abortion|miscarriage|termination of pregnancy)\b/i],
-  [/cancer|oncolog|tumou?r|chemotherap|Consensus Document for Management/i, /\b(?:cancer|oncology|tumou?r|chemotherapy|malignan\w*|myelodysplastic|mds)\b/i],
+  [
+    /infant and young child feeding|newborn|neonatal/i,
+    /\b(?:child|children|infant|baby|newborn|neonatal|bacche|bachche)\b|बच्च|ଶିଶୁ/i,
+  ],
+  [
+    /postpartum|postnatal/i,
+    /\b(?:postpartum|postnatal|childbirth|delivery)\b|प्रसव|ପ୍ରସବ/i,
+  ],
+  [
+    /abortion|termination of pregnancy/i,
+    /\b(?:abortion|miscarriage|termination of pregnancy)\b/i,
+  ],
+  [
+    /cancer|oncolog|tumou?r|chemotherap|Consensus Document for Management/i,
+    /\b(?:cancer|oncology|tumou?r|chemotherapy|malignan\w*|myelodysplastic|mds)\b/i,
+  ],
   [/stem.cell/i, /\bstem.cell\w*\b/i],
   [/biorepositor|biobank/i, /\b(?:biorepositor\w*|biobank\w*)\b/i],
   [/urinary tract|\buti\b/i, /\b(?:urinary|urination|uti|bladder|kidney|dysuria)\b/i],
 ];
-const genericTerms = new Set('hai hain ho ko mein me ka ki ke aur rha raha rhi rahi bohot bahut aa rahe so much during feeling want my am to of in on at an by be as it not or than then just also more less any way avoid prevent manage normal mild routine symptom symptoms signs common give get getting need use using care treatment guideline guidelines information explain about help does can could would should'.split(' '));
+const genericTerms = new Set(
+  'hai hain ho ko mein me ka ki ke aur rha raha rhi rahi bohot bahut aa rahe so much during feeling want my am to of in on at an by be as it not or than then just also more less any way avoid prevent manage normal mild routine symptom symptoms signs common give get getting need use using care treatment guideline guidelines information explain about help does can could would should'.split(
+    ' ',
+  ),
+);
 function conceptsOf(text) {
-  const canonical = ' ' + text.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}\p{M}]+/gu,' ') + ' ';
-  return new Set(Object.entries(concepts).filter(([,aliases]) => aliases.some(alias =>
-    canonical.includes(' ' + alias.replace(/-/g,' ') + ' '))).map(([concept]) => concept));
+  const canonical =
+    ' ' +
+    text
+      .toLowerCase()
+      .normalize('NFC')
+      .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ') +
+    ' ';
+  return new Set(
+    Object.entries(concepts)
+      .filter(([, aliases]) =>
+        aliases.some((alias) => canonical.includes(' ' + alias.replace(/-/g, ' ') + ' ')),
+      )
+      .map(([concept]) => concept),
+  );
 }
 // These aliases help retrieve evidence, not establish formulation or interchangeability.
 const queryAliases = [
-  [/(?:dolo|crocin|calpol)/,'paracetamol'], [/pan[- ]d/,'pantoprazole domperidone'],
-  [/(?:pan[- ]40|pantocid)(?![- ]d\b)/,'pantoprazole'],
-  [/combiflam/,'ibuprofen paracetamol'], [/augmentin/,'amoxicillin clavulanic acid'],
-  [/(?:azithral|azee)/,'azithromycin'], [/glycomet/,'metformin'], [/telma/,'telmisartan'],
-  [/amlong/,'amlodipine'], [/thyronorm/,'levothyroxine'],
-  [/hba1c/,'glycated hemoglobin diabetes blood sugar'], [/cbc/,'complete blood count anemia'],
+  [/(?:dolo|crocin|calpol)/, 'paracetamol'],
+  [/pan[- ]d/, 'pantoprazole domperidone'],
+  [/(?:pan[- ]40|pantocid)(?![- ]d\b)/, 'pantoprazole'],
+  [/combiflam/, 'ibuprofen paracetamol'],
+  [/augmentin/, 'amoxicillin clavulanic acid'],
+  [/(?:azithral|azee)/, 'azithromycin'],
+  [/glycomet/, 'metformin'],
+  [/telma/, 'telmisartan'],
+  [/amlong/, 'amlodipine'],
+  [/thyronorm/, 'levothyroxine'],
+  [/hba1c/, 'glycated hemoglobin diabetes blood sugar'],
+  [/cbc/, 'complete blood count anemia'],
 ];
 export function expandClinicalQuery(question) {
-  const normalized=question.normalize('NFKC').replace(/[‐‑‒–—]/gu,'-');
-  const additions=new Set(conceptsOf(normalized));
-  for(const [alias,salts] of queryAliases){
-    if(new RegExp('(?<![\\p{L}\\p{N}\\p{M}])(?:'+alias.source+')(?![\\p{L}\\p{N}\\p{M}])','iu').test(normalized))additions.add(salts);
+  const normalized = question.normalize('NFKC').replace(/[‐‑‒–—]/gu, '-');
+  const additions = new Set(conceptsOf(normalized));
+  for (const [alias, salts] of queryAliases) {
+    if (
+      new RegExp(
+        '(?<![\\p{L}\\p{N}\\p{M}])(?:' + alias.source + ')(?![\\p{L}\\p{N}\\p{M}])',
+        'iu',
+      ).test(normalized)
+    )
+      additions.add(salts);
   }
-  return additions.size ? question+' '+[...additions].join(' ') : question;
+  return additions.size ? question + ' ' + [...additions].join(' ') : question;
 }
-export function clinicalQueryCues(question){
-  const clean=' '+question.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ')+' ';
-  const extra=['nausea','vomiting','ulti','उल्टी','ବାନ୍ତି','rash','itching','pain','दर्द','betha','ବେଥା','chest pain','burning','jalan','जलन','abdominal pain','diabetes'];
-  const aliases=[...Object.entries(concepts).filter(([name])=>!['definition','duration','education','children','prevention'].includes(name)).flatMap(([,terms])=>terms),...extra];
-  return [...new Set(aliases.filter(term=>clean.includes(' '+term+' ')))].slice(0,16);
+export function clinicalQueryCues(question) {
+  const clean =
+    ' ' +
+    question
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ') +
+    ' ';
+  const extra = [
+    'nausea',
+    'vomiting',
+    'ulti',
+    'उल्टी',
+    'ବାନ୍ତି',
+    'rash',
+    'itching',
+    'pain',
+    'दर्द',
+    'betha',
+    'ବେଥା',
+    'chest pain',
+    'burning',
+    'jalan',
+    'जलन',
+    'abdominal pain',
+    'diabetes',
+  ];
+  const aliases = [
+    ...Object.entries(concepts)
+      .filter(
+        ([name]) =>
+          !['definition', 'duration', 'education', 'children', 'prevention'].includes(
+            name,
+          ),
+      )
+      .flatMap(([, terms]) => terms),
+    ...extra,
+  ];
+  return [...new Set(aliases.filter((term) => clean.includes(' ' + term + ' ')))].slice(
+    0,
+    16,
+  );
 }
-const intent = (module,text) => module === 'tann' ||
-  /\b(?:symptoms?|disorder|condition|clinician|professional|evidence|guideline|what is|what are|describe|recommendation|self.care|definition|psychological treatment)\b|लक्षण|विकार|ଲକ୍ଷଣ/iu.test(text);
-
+const intent = (module, text) =>
+  module === 'tann' ||
+  /\b(?:symptoms?|disorder|condition|clinician|professional|evidence|guideline|what is|what are|describe|recommendation|self.care|definition|psychological treatment)\b|लक्षण|विकार|ଲକ୍ଷଣ/iu.test(
+    text,
+  );
 
 // Named conditions and ambiguous symptom terms need focused clinical evidence.
 function supportsCoreTopic(question, evidence) {
   const focusedTopics = [
-    [/\bsinus(?:itis|es)?\b|\beyebrow\b.{0,20}\bheadache\b|\bheadache\b.{0,20}\beyebrow\b/iu, /\b(?:rhinosinusitis|sinusitis|paranasal sinus|sinus pressure|sinus infection)\b/iu],
+    [
+      /\bsinus(?:itis|es)?\b|\beyebrow\b.{0,20}\bheadache\b|\bheadache\b.{0,20}\beyebrow\b/iu,
+      /\b(?:rhinosinusitis|sinusitis|paranasal sinus|sinus pressure|sinus infection)\b/iu,
+    ],
     [/\bdengue\b|डेंगू|ଡେଙ୍ଗୁ/iu, /\bdengue\b|डेंगू|ଡେଙ୍ଗୁ/iu],
-    [/\binsulin (?:resistance|sensitivity)\b/iu, /\b(?:insulin resistance|insulin sensitivity|insulin.resistant|respond.{0,30}insulin)\b/iu],
+    [
+      /\binsulin (?:resistance|sensitivity)\b/iu,
+      /\b(?:insulin resistance|insulin sensitivity|insulin.resistant|respond.{0,30}insulin)\b/iu,
+    ],
   ];
-  const workflowHeading = evidence.match(/standard treatment workf(?:l|\uFB02)ow[\s\S]{0,220}?(?=\bICD[ -])/iu)?.[0];
+  const workflowHeading = evidence.match(
+    /standard treatment workf(?:l|\uFB02)ow[\s\S]{0,220}?(?=\bICD[ -])/iu,
+  )?.[0];
   const focus = workflowHeading ?? evidence.slice(0, 650);
-  return focusedTopics.every(([query, passage]) => !query.test(question) || passage.test(focus));
+  return focusedTopics.every(
+    ([query, passage]) => !query.test(question) || passage.test(focus),
+  );
 }
 
-export {supportsCoreTopic,conceptsOf,tokenize,specialistScopes,genericTerms,intent};
+export {
+  supportsCoreTopic,
+  conceptsOf,
+  tokenize,
+  specialistScopes,
+  genericTerms,
+  intent,
+};

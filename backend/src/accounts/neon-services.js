@@ -1,6 +1,5 @@
-/** Supplies server-side Neon connections for database, identity and other Neon services.
- * Browser requests reach these services through the configured application routes.
- */
+// Supplies server-side Neon connections for database, identity and other Neon services.
+// Browser requests reach these services through the configured application routes.
 
 import { S3Client } from '@aws-sdk/client-s3';
 import { createRealtime } from '@neon/realtime/server';
@@ -17,7 +16,7 @@ let storage;
 let realtime;
 
 export function getDatabase() {
-  return sql ??= neon(requireSetting('DATABASE_URL'));
+  return (sql ??= neon(requireSetting('DATABASE_URL')));
 }
 
 export function getAuthSettings() {
@@ -28,7 +27,7 @@ export function getAuthSettings() {
 }
 
 export function getObjectStorage() {
-  return storage ??= new S3Client({
+  return (storage ??= new S3Client({
     endpoint: requireSetting('AWS_ENDPOINT_URL_S3'),
     region: requireSetting('AWS_REGION'),
     forcePathStyle: true,
@@ -36,14 +35,14 @@ export function getObjectStorage() {
       accessKeyId: requireSetting('AWS_ACCESS_KEY_ID'),
       secretAccessKey: requireSetting('AWS_SECRET_ACCESS_KEY'),
     },
-  });
+  }));
 }
 
 export function getRealtime() {
   const database = new URL(requireSetting('DATABASE_URL'));
-  return realtime ??= createRealtime({
+  return (realtime ??= createRealtime({
     db: decodeURIComponent(database.pathname.slice(1)),
     url: requireSetting('NEON_REALTIME_URL'),
     secret: requireSetting('NEON_REALTIME_SECRET'),
-  });
+  }));
 }

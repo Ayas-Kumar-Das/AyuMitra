@@ -1,3 +1,5 @@
+// Renders the translucent surface used by the navigation and assistant controls.
+
 'use client';
 
 /* eslint-disable react-hooks/exhaustive-deps */
@@ -67,7 +69,7 @@ void main() {
 
 const CHANNELS = { R: 0, G: 1, B: 2, A: 3 };
 
-const compileGlass = gl => {
+const compileGlass = (gl) => {
   const make = (type, source) => {
     const shader = gl.createShader(type);
     if (!shader) return null;
@@ -92,16 +94,21 @@ const compileGlass = gl => {
   return null;
 };
 
-const resolveBackdrop = backdrop => {
+const resolveBackdrop = (backdrop) => {
   if (typeof window === 'undefined' || !backdrop) return null;
-  const node = typeof backdrop === 'object' && 'current' in backdrop ? backdrop.current : backdrop;
-  if (node instanceof HTMLImageElement || node instanceof HTMLVideoElement || node instanceof HTMLCanvasElement) {
+  const node =
+    typeof backdrop === 'object' && 'current' in backdrop ? backdrop.current : backdrop;
+  if (
+    node instanceof HTMLImageElement ||
+    node instanceof HTMLVideoElement ||
+    node instanceof HTMLCanvasElement
+  ) {
     return node;
   }
   return null;
 };
 
-const sourceSize = node => {
+const sourceSize = (node) => {
   if (node instanceof HTMLImageElement) return [node.naturalWidth, node.naturalHeight];
   if (node instanceof HTMLVideoElement) return [node.videoWidth, node.videoHeight];
   return [node.width, node.height];
@@ -114,7 +121,7 @@ const placeAxis = (value, free) => {
   return Number.isFinite(px) ? px : free / 2;
 };
 
-const contentBox = node => {
+const contentBox = (node) => {
   const rect = node.getBoundingClientRect();
   const [naturalWidth, naturalHeight] = sourceSize(node);
   const style = getComputedStyle(node);
@@ -124,7 +131,14 @@ const contentBox = node => {
   }
   const contain = Math.min(rect.width / naturalWidth, rect.height / naturalHeight);
   const cover = Math.max(rect.width / naturalWidth, rect.height / naturalHeight);
-  const scale = fit === 'cover' ? cover : fit === 'contain' ? contain : fit === 'none' ? 1 : Math.min(1, contain);
+  const scale =
+    fit === 'cover'
+      ? cover
+      : fit === 'contain'
+        ? contain
+        : fit === 'none'
+          ? 1
+          : Math.min(1, contain);
   const width = naturalWidth * scale;
   const height = naturalHeight * scale;
   const [px, py] = (style.objectPosition || '50% 50%').split(' ');
@@ -132,7 +146,7 @@ const contentBox = node => {
     x: rect.left + placeAxis(px, rect.width - width),
     y: rect.top + placeAxis(py ?? px, rect.height - height),
     width,
-    height
+    height,
   };
 };
 
@@ -183,7 +197,9 @@ const blurLine = (src, dst, offset, stride, n, r) => {
   for (let i = 1; i <= r; i++) sum += src[offset + Math.min(i, n - 1) * stride];
   for (let i = 0; i < n; i++) {
     dst[offset + i * stride] = sum * scale;
-    sum += src[offset + Math.min(i + r + 1, n - 1) * stride] - src[offset + Math.max(i - r, 0) * stride];
+    sum +=
+      src[offset + Math.min(i + r + 1, n - 1) * stride] -
+      src[offset + Math.max(i - r, 0) * stride];
   }
 };
 
@@ -195,7 +211,7 @@ const blurGrid = (grid, w, h, r) => {
   }
 };
 
-const settle = x => 1 / (1 + Math.exp(-1.702 * x));
+const settle = (x) => 1 / (1 + Math.exp(-1.702 * x));
 
 const paint = (w, h, fill) => {
   const canvas = document.createElement('canvas');
@@ -209,7 +225,7 @@ const paint = (w, h, fill) => {
 };
 
 const shade = (depth, w, h, falloff) =>
-  paint(w, h, data => {
+  paint(w, h, (data) => {
     data.fill(255);
     for (let i = 0; i < w * h; i++) data[i * 4 + 3] = 255 * (1 - falloff(depth[i]));
   });
@@ -222,7 +238,7 @@ const traceShape = (image, width, height, ratio) => {
     x: (width - naturalWidth * fit) / 2,
     y: (height - naturalHeight * fit) / 2,
     width: naturalWidth * fit,
-    height: naturalHeight * fit
+    height: naturalHeight * fit,
   };
   const w = Math.max(2, Math.round(width * ratio));
   const h = Math.max(2, Math.round(height * ratio));
@@ -230,7 +246,13 @@ const traceShape = (image, width, height, ratio) => {
   canvas.width = w;
   canvas.height = h;
   const context = canvas.getContext('2d', { willReadFrequently: true });
-  context.drawImage(image, box.x * ratio, box.y * ratio, box.width * ratio, box.height * ratio);
+  context.drawImage(
+    image,
+    box.x * ratio,
+    box.y * ratio,
+    box.width * ratio,
+    box.height * ratio,
+  );
   const pixels = context.getImageData(0, 0, w, h).data;
   const outside = new Float32Array(w * h);
   const inside = new Float32Array(w * h);
@@ -242,15 +264,16 @@ const traceShape = (image, width, height, ratio) => {
   distanceGrid(outside, w, h);
   distanceGrid(inside, w, h);
   const depth = new Float32Array(w * h);
-  for (let i = 0; i < w * h; i++) depth[i] = (Math.sqrt(inside[i]) - Math.sqrt(outside[i])) / ratio;
+  for (let i = 0; i < w * h; i++)
+    depth[i] = (Math.sqrt(inside[i]) - Math.sqrt(outside[i])) / ratio;
   return {
     box,
     depth,
     w,
     h,
     ratio,
-    line: shade(depth, w, h, t => settle(t - 1)),
-    glow: shade(depth, w, h, t => settle((t - 4) / 5))
+    line: shade(depth, w, h, (t) => settle(t - 1)),
+    glow: shade(depth, w, h, (t) => settle((t - 4) / 5)),
   };
 };
 
@@ -260,7 +283,7 @@ const bendShape = (trace, edge, softness, calm, level) => {
   const field = new Float32Array(w * h);
   for (let i = 0; i < w * h; i++) field[i] = Math.min(Math.max(depth[i], -6), reach);
   blurGrid(field, w, h, Math.max(1, Math.round(Math.max(1.5, softness * 0.35) * ratio)));
-  return paint(w, h, data => {
+  return paint(w, h, (data) => {
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const i = y * w + x;
@@ -302,7 +325,7 @@ const GlassSurface = ({
   backdrop,
   shape,
   className = '',
-  style = {}
+  style = {},
 }) => {
   const uniqueId = useId().replace(/:/g, '-');
   const filterId = `glass-filter-${uniqueId}`;
@@ -337,7 +360,7 @@ const GlassSurface = ({
     greenOffset,
     blueOffset,
     xChannel,
-    yChannel
+    yChannel,
   };
 
   const generateDisplacementMap = () => {
@@ -382,7 +405,7 @@ const GlassSurface = ({
     [
       { ref: redChannelRef, offset: redOffset },
       { ref: greenChannelRef, offset: greenOffset },
-      { ref: blueChannelRef, offset: blueOffset }
+      { ref: blueChannelRef, offset: blueOffset },
     ].forEach(({ ref, offset }) => {
       if (ref.current) {
         ref.current.setAttribute('scale', (distortionScale + offset).toString());
@@ -407,7 +430,7 @@ const GlassSurface = ({
     blueOffset,
     xChannel,
     yChannel,
-    mixBlendMode
+    mixBlendMode,
   ]);
 
   useEffect(() => {
@@ -448,14 +471,35 @@ const GlassSurface = ({
     let map = '';
     let trace = null;
     if (shapeImage && w && h) {
-      const ratio = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(400000 / (w * h)));
+      const ratio = Math.min(
+        2,
+        window.devicePixelRatio || 1,
+        Math.sqrt(400000 / (w * h)),
+      );
       trace = traceRef.current;
       try {
-        if (!trace || trace.image !== shapeImage || trace.width !== w || trace.height !== h || trace.ratio !== ratio) {
-          trace = { image: shapeImage, width: w, height: h, ...traceShape(shapeImage, w, h, ratio) };
+        if (
+          !trace ||
+          trace.image !== shapeImage ||
+          trace.width !== w ||
+          trace.height !== h ||
+          trace.ratio !== ratio
+        ) {
+          trace = {
+            image: shapeImage,
+            width: w,
+            height: h,
+            ...traceShape(shapeImage, w, h, ratio),
+          };
           traceRef.current = trace;
         }
-        map = bendShape(trace, Math.min(w, h) * borderWidth * 0.5, Math.max(blur, 0.5), opacity, 0.5);
+        map = bendShape(
+          trace,
+          Math.min(w, h) * borderWidth * 0.5,
+          Math.max(blur, 0.5),
+          opacity,
+          0.5,
+        );
       } catch {
         trace = null;
         traceRef.current = null;
@@ -463,7 +507,8 @@ const GlassSurface = ({
     }
     shapeMapRef.current = map;
     updateDisplacementMap();
-    if (shape && trace) setArt({ src: shape, box: trace.box, line: trace.line, glow: trace.glow });
+    if (shape && trace)
+      setArt({ src: shape, box: trace.box, line: trace.line, glow: trace.glow });
     else if (shape && loaded.src === shape) setArt({ src: shape, failed: true });
   }, [shape, loaded, boxSize, borderWidth, blur, opacity]);
 
@@ -490,7 +535,7 @@ const GlassSurface = ({
       premultipliedAlpha: true,
       antialias: false,
       depth: false,
-      stencil: false
+      stencil: false,
     });
     const program = gl ? compileGlass(gl) : null;
     if (!canvas || !element || !gl || !program) {
@@ -510,15 +555,19 @@ const GlassSurface = ({
       'uChannel',
       'uSpread',
       'uLod',
-      'uSaturation'
-    ].forEach(name => {
+      'uSaturation',
+    ].forEach((name) => {
       uniforms[name] = gl.getUniformLocation(program, name);
     });
     const vao = gl.createVertexArray();
     const buffer = gl.createBuffer();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 3, -1, -1, 3]),
+      gl.STATIC_DRAW,
+    );
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -536,13 +585,20 @@ const GlassSurface = ({
     const mapTexture = makeTexture();
     const mapCanvas = document.createElement('canvas');
     const mapContext = mapCanvas.getContext('2d');
-    const picture = { node: null, key: '', width: 0, height: 0, mipmapped: false, ready: false };
+    const picture = {
+      node: null,
+      key: '',
+      width: 0,
+      height: 0,
+      mipmapped: false,
+      ready: false,
+    };
     const map = { url: '', ready: false };
     let frame = 0;
     let visible = true;
     let drawn = '';
 
-    const loadMap = url => {
+    const loadMap = (url) => {
       map.url = url;
       const image = new Image();
       image.onload = () => {
@@ -560,12 +616,16 @@ const GlassSurface = ({
       image.src = url;
     };
 
-    const upload = node => {
+    const upload = (node) => {
       const still = node instanceof HTMLImageElement;
       gl.bindTexture(gl.TEXTURE_2D, backdropTexture);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, node);
       if (still) gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, still ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+      gl.texParameteri(
+        gl.TEXTURE_2D,
+        gl.TEXTURE_MIN_FILTER,
+        still ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR,
+      );
       [picture.width, picture.height] = sourceSize(node);
       picture.mipmapped = still;
       picture.ready = true;
@@ -581,7 +641,8 @@ const GlassSurface = ({
       const node = resolveBackdrop(s.backdrop);
       if (!node) return;
       let key = '';
-      if (node instanceof HTMLImageElement) key = node.complete && node.naturalWidth ? node.currentSrc || node.src : '';
+      if (node instanceof HTMLImageElement)
+        key = node.complete && node.naturalWidth ? node.currentSrc || node.src : '';
       else if (node instanceof HTMLVideoElement)
         key = node.readyState >= 2 ? `${node.currentSrc}|${node.currentTime}` : '';
       else key = `${node.width}x${node.height}|${performance.now()}`;
@@ -627,7 +688,7 @@ const GlassSurface = ({
         s.greenOffset,
         s.blueOffset,
         s.xChannel,
-        s.yChannel
+        s.yChannel,
       ].join('|');
       if (signature === drawn) return;
       drawn = signature;
@@ -639,7 +700,8 @@ const GlassSurface = ({
       const scaleX = box.width / layoutWidth;
       const scaleY = box.height / layoutHeight;
       const texelsPerPixel = (picture.width / content.width) * (scaleX / ratio);
-      const spreadTexels = (picture.width / content.width) * scaleX * Math.max(0, s.displace);
+      const spreadTexels =
+        (picture.width / content.width) * scaleX * Math.max(0, s.displace);
       const lod = picture.mipmapped
         ? Math.max(0, Math.log2(Math.max(texelsPerPixel, spreadTexels * 0.5, 0.000001)))
         : 0;
@@ -654,15 +716,23 @@ const GlassSurface = ({
       gl.uniform1i(uniforms.uMap, 1);
       gl.uniform2f(uniforms.uCanvas, width, height);
       gl.uniform2f(uniforms.uSize, layoutWidth, layoutHeight);
-      gl.uniform2f(uniforms.uOrigin, (box.left - content.x) / content.width, (box.top - content.y) / content.height);
+      gl.uniform2f(
+        uniforms.uOrigin,
+        (box.left - content.x) / content.width,
+        (box.top - content.y) / content.height,
+      );
       gl.uniform2f(uniforms.uStep, scaleX / content.width, scaleY / content.height);
       gl.uniform3f(
         uniforms.uScale,
         s.distortionScale + s.redOffset,
         s.distortionScale + s.greenOffset,
-        s.distortionScale + s.blueOffset
+        s.distortionScale + s.blueOffset,
       );
-      gl.uniform2i(uniforms.uChannel, CHANNELS[s.xChannel] ?? 0, CHANNELS[s.yChannel] ?? 1);
+      gl.uniform2i(
+        uniforms.uChannel,
+        CHANNELS[s.xChannel] ?? 0,
+        CHANNELS[s.yChannel] ?? 1,
+      );
       gl.uniform1f(uniforms.uSpread, Math.max(0, s.displace));
       gl.uniform1f(uniforms.uLod, lod);
       gl.uniform1f(uniforms.uSaturation, s.saturation);
@@ -672,12 +742,12 @@ const GlassSurface = ({
     const wake = () => {
       if (!frame && visible && !document.hidden) frame = requestAnimationFrame(tick);
     };
-    const onLost = event => {
+    const onLost = (event) => {
       event.preventDefault();
       setWebglFailed(true);
     };
-    const intersection = new IntersectionObserver(entries => {
-      visible = entries.some(entry => entry.isIntersecting);
+    const intersection = new IntersectionObserver((entries) => {
+      visible = entries.some((entry) => entry.isIntersecting);
       wake();
     });
     intersection.observe(element);
@@ -703,7 +773,8 @@ const GlassSurface = ({
       return false;
     }
 
-    const isWebkit = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+    const isWebkit =
+      /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
     const isFirefox = /Firefox/.test(navigator.userAgent);
 
     if (isWebkit || isFirefox) {
@@ -717,12 +788,19 @@ const GlassSurface = ({
   };
 
   const outline = shape && art?.src === shape && !art.failed ? art : null;
-  const maskUrl = outline ? `url("${outline.src.replace(/"/g, '%22').replace(/[\n\r]+/g, ' ')}")` : '';
+  const maskUrl = outline
+    ? `url("${outline.src.replace(/"/g, '%22').replace(/[\n\r]+/g, ' ')}")`
+    : '';
   const maskPlace = outline
     ? `${outline.box.x}px ${outline.box.y}px / ${outline.box.width}px ${outline.box.height}px no-repeat`
     : '';
   const shapeStyle = outline
-    ? { borderRadius: 0, boxShadow: 'none', WebkitMask: `${maskUrl} ${maskPlace}`, mask: `${maskUrl} ${maskPlace}` }
+    ? {
+        borderRadius: 0,
+        boxShadow: 'none',
+        WebkitMask: `${maskUrl} ${maskPlace}`,
+        mask: `${maskUrl} ${maskPlace}`,
+      }
     : shape && art?.src !== shape
       ? { opacity: 0, transition: 'none' }
       : {};
@@ -736,7 +814,7 @@ const GlassSurface = ({
     '--glass-brightness': brightness / 100,
     '--glass-saturation': saturation,
     '--filter-id': `url(#${filterId})`,
-    ...shapeStyle
+    ...shapeStyle,
   };
 
   return (
@@ -747,10 +825,31 @@ const GlassSurface = ({
     >
       <svg className="glass-surface__filter" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <filter id={filterId} colorInterpolationFilters="sRGB" x="0%" y="0%" width="100%" height="100%">
-            <feImage ref={feImageRef} x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map" />
+          <filter
+            id={filterId}
+            colorInterpolationFilters="sRGB"
+            x="0%"
+            y="0%"
+            width="100%"
+            height="100%"
+          >
+            <feImage
+              ref={feImageRef}
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
+              preserveAspectRatio="none"
+              result="map"
+            />
 
-            <feDisplacementMap ref={redChannelRef} in="SourceGraphic" in2="map" id="redchannel" result="dispRed" />
+            <feDisplacementMap
+              ref={redChannelRef}
+              in="SourceGraphic"
+              in2="map"
+              id="redchannel"
+              result="dispRed"
+            />
             <feColorMatrix
               in="dispRed"
               type="matrix"
@@ -778,7 +877,13 @@ const GlassSurface = ({
               result="green"
             />
 
-            <feDisplacementMap ref={blueChannelRef} in="SourceGraphic" in2="map" id="bluechannel" result="dispBlue" />
+            <feDisplacementMap
+              ref={blueChannelRef}
+              in="SourceGraphic"
+              in2="map"
+              id="bluechannel"
+              result="dispBlue"
+            />
             <feColorMatrix
               in="dispBlue"
               type="matrix"
@@ -796,9 +901,15 @@ const GlassSurface = ({
         </defs>
       </svg>
 
-      {webgl && <canvas ref={canvasRef} className="glass-surface__canvas" aria-hidden="true" />}
       {webgl && (
-        <span className="glass-surface__frame" aria-hidden="true" style={outline ? { boxShadow: 'none' } : undefined} />
+        <canvas ref={canvasRef} className="glass-surface__canvas" aria-hidden="true" />
+      )}
+      {webgl && (
+        <span
+          className="glass-surface__frame"
+          aria-hidden="true"
+          style={outline ? { boxShadow: 'none' } : undefined}
+        />
       )}
       {frosted && <span className="glass-surface__sheen" aria-hidden="true" />}
       {frosted && !outline && <span className="glass-surface__rim" aria-hidden="true" />}
@@ -806,14 +917,20 @@ const GlassSurface = ({
         <span
           className="glass-surface__glow"
           aria-hidden="true"
-          style={{ WebkitMaskImage: `url(${outline.glow})`, maskImage: `url(${outline.glow})` }}
+          style={{
+            WebkitMaskImage: `url(${outline.glow})`,
+            maskImage: `url(${outline.glow})`,
+          }}
         />
       )}
       {outline && (
         <span
           className="glass-surface__line"
           aria-hidden="true"
-          style={{ WebkitMaskImage: `url(${outline.line})`, maskImage: `url(${outline.line})` }}
+          style={{
+            WebkitMaskImage: `url(${outline.line})`,
+            maskImage: `url(${outline.line})`,
+          }}
         />
       )}
 

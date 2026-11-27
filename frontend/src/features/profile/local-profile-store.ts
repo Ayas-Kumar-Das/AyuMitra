@@ -1,95 +1,422 @@
-/*
- * Saves the local profile and opted-in chat history in this browser. App reads both
- * assistants' preferences here and prepares limited optional health context for AyuTann.
- */
+// Saves the local profile and opted-in chat history in this browser. App reads both
+// assistants' preferences here and prepares limited optional health context for AyuTann.
 
 /** Stores explicitly consented local test profiles and compact, device-only chat archives. */
-import type {Module} from '../../services/api'
-export type BmiCategory='Underweight'|'Normal'|'Overweight'|'Obesity Class I'|'Obesity Class II+'
-export interface HealthMeasurements {heightUnit:'cm'|'ft_in';heightCm:number|null;heightFt:number|null;heightIn:number|null;weightKg:number|null;additionalNotes:string}
-export interface FamilyMemberProfile extends HealthMeasurements {id:string;name:string;gender:'Male'|'Female'|'Non-binary';relationship:string;age:number|null;ongoingMedications:string[];conditions:string[];surgeries:string[];allergies:string[]}
-export interface ClinicalTakeaway {id:string;text:string;savedAt:string;sourceIds:string[]}
-export const emptyMeasurements:HealthMeasurements={heightUnit:'cm',heightCm:null,heightFt:null,heightIn:null,weightKg:null,additionalNotes:''}
+import type { Module } from '../../services/api';
+export type BmiCategory =
+  | 'Underweight'
+  | 'Normal'
+  | 'Overweight'
+  | 'Obesity Class I'
+  | 'Obesity Class II+';
+export interface HealthMeasurements {
+  heightUnit: 'cm' | 'ft_in';
+  heightCm: number | null;
+  heightFt: number | null;
+  heightIn: number | null;
+  weightKg: number | null;
+  additionalNotes: string;
+}
+export interface FamilyMemberProfile extends HealthMeasurements {
+  id: string;
+  name: string;
+  gender: 'Male' | 'Female' | 'Non-binary';
+  relationship: string;
+  age: number | null;
+  ongoingMedications: string[];
+  conditions: string[];
+  surgeries: string[];
+  allergies: string[];
+}
+export interface ClinicalTakeaway {
+  id: string;
+  text: string;
+  savedAt: string;
+  sourceIds: string[];
+}
+export const emptyMeasurements: HealthMeasurements = {
+  heightUnit: 'cm',
+  heightCm: null,
+  heightFt: null,
+  heightIn: null,
+  weightKg: null,
+  additionalNotes: '',
+};
 /** Converts either height unit to metres; invalid or incomplete measurements have no BMI. */
-export function calculateBmi(unit:'cm'|'ft_in',cm:number|null,ft:number|null,inch:number|null,kg:number|null):{bmi:number;category:BmiCategory}|null{
- const height=unit==='cm'?cm:ft!==null&&inch!==null&&ft>=0&&inch>=0&&inch<12?(ft*12+inch)*2.54:null
- if(height===null||!Number.isFinite(height)||height<30||height>300||kg===null||!Number.isFinite(kg)||kg<1||kg>700)return null
- const raw=kg/(height/100)**2
- if(raw<5||raw>150)return null
- return {bmi:Math.round(raw*10)/10,category:raw<18.5?'Underweight':raw<25?'Normal':raw<30?'Overweight':raw<35?'Obesity Class I':'Obesity Class II+'}
+export function calculateBmi(
+  unit: 'cm' | 'ft_in',
+  cm: number | null,
+  ft: number | null,
+  inch: number | null,
+  kg: number | null,
+): { bmi: number; category: BmiCategory } | null {
+  const height =
+    unit === 'cm'
+      ? cm
+      : ft !== null && inch !== null && ft >= 0 && inch >= 0 && inch < 12
+        ? (ft * 12 + inch) * 2.54
+        : null;
+  if (
+    height === null ||
+    !Number.isFinite(height) ||
+    height < 30 ||
+    height > 300 ||
+    kg === null ||
+    !Number.isFinite(kg) ||
+    kg < 1 ||
+    kg > 700
+  )
+    return null;
+  const raw = kg / (height / 100) ** 2;
+  if (raw < 5 || raw > 150) return null;
+  return {
+    bmi: Math.round(raw * 10) / 10,
+    category:
+      raw < 18.5
+        ? 'Underweight'
+        : raw < 25
+          ? 'Normal'
+          : raw < 30
+            ? 'Overweight'
+            : raw < 35
+              ? 'Obesity Class I'
+              : 'Obesity Class II+',
+  };
 }
-export interface LocalProfile extends HealthMeasurements {familyMembers:FamilyMemberProfile[];tannSummaries:ClinicalTakeaway[];
+export interface LocalProfile extends HealthMeasurements {
+  familyMembers: FamilyMemberProfile[];
+  tannSummaries: ClinicalTakeaway[];
 
- version:1;id:string;name:string;email:string;age:number|null;gender:'Female'|'Male'|'Non-binary'|'Prefer not to say';language:'en'|'hinglish'|'hi'|'od';
- ongoingMedications:string[];conditions:string[];surgeries:string[];allergies:string[];
- healthConsent:boolean;historyConsent:boolean;onboarded:boolean
+  version: 1;
+  id: string;
+  name: string;
+  email: string;
+  age: number | null;
+  gender: 'Female' | 'Male' | 'Non-binary' | 'Prefer not to say';
+  language: 'en' | 'hinglish' | 'hi' | 'od';
+  ongoingMedications: string[];
+  conditions: string[];
+  surgeries: string[];
+  allergies: string[];
+  healthConsent: boolean;
+  historyConsent: boolean;
+  onboarded: boolean;
 }
-export interface LocalThread {id:string;title?:string;module:Module;updatedAt:number;messages:{role:'user'|'assistant';text:string;citationIds?:string[]}[]}
-const profileKey='ayu-local-profile-v1',historyKey='ayu-local-chats-v1'
-export const adult=(profile:LocalProfile|null)=>profile?.age!==null&&profile?.age!==undefined&&profile.age>=18
-const cleanTags=(value:unknown)=>Array.isArray(value)?value.filter(x=>typeof x==='string').map(x=>x.trim().slice(0,80)).filter(Boolean).slice(0,10):[]
-function measurements(value:Partial<HealthMeasurements>):HealthMeasurements{
- const numeric=(v:unknown,min:number,max:number)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max?v:null
- return {heightUnit:value.heightUnit==='ft_in'?'ft_in':'cm',heightCm:numeric(value.heightCm,30,300),heightFt:numeric(value.heightFt,0,9),heightIn:numeric(value.heightIn,0,11.99),weightKg:numeric(value.weightKg,1,700),additionalNotes:String(value.additionalNotes||'').trim().slice(0,500)}
+export interface LocalThread {
+  id: string;
+  title?: string;
+  module: Module;
+  updatedAt: number;
+  messages: { role: 'user' | 'assistant'; text: string; citationIds?: string[] }[];
 }
-export function sanitizeProfile(p:LocalProfile):LocalProfile {
- const safe:LocalProfile={...p,...measurements(p),age:typeof p.age==='number'&&Number.isInteger(p.age)&&p.age>=0&&p.age<=120?p.age:null,familyMembers:[],tannSummaries:[],healthConsent:Boolean(p.healthConsent)&&adult(p),name:String(p.name).trim().slice(0,60),email:String(p.email).slice(0,120)}
- safe.healthConsent=Boolean(p.healthConsent)&&adult(safe)
- for(const field of ['ongoingMedications','conditions','surgeries','allergies'] as const)safe[field]=cleanTags(p[field])
- if(adult(safe)){
- safe.familyMembers=(Array.isArray(p.familyMembers)?p.familyMembers:[]).filter(m=>m&&typeof m.id==='string'&&typeof m.name==='string'&&['Male','Female','Non-binary'].includes(m.gender)).slice(0,20).map(m=>{
-  const member={...m,...measurements(m),name:m.name.trim().slice(0,60),relationship:String(m.relationship||'Relative').slice(0,60),age:typeof m.age==='number'&&Number.isInteger(m.age)&&m.age>=0&&m.age<=120?m.age:null}
-  for(const field of ['ongoingMedications','conditions','surgeries','allergies'] as const)member[field]=member.age!==null&&member.age>=18?cleanTags(m[field]):[]
-  if(member.age===null||member.age<18)Object.assign(member,emptyMeasurements)
-  return member
- })
- safe.tannSummaries=(Array.isArray(p.tannSummaries)?p.tannSummaries:[]).filter(t=>t&&typeof t.id==='string'&&typeof t.text==='string'&&typeof t.savedAt==='string').slice(-100).map(t=>({...t,text:t.text.slice(0,8000),sourceIds:cleanTags(t.sourceIds)}))
- }else{Object.assign(safe,emptyMeasurements);safe.healthConsent=false;safe.ongoingMedications=[];safe.conditions=[];safe.surgeries=[];safe.allergies=[];safe.historyConsent=false}
- return safe
+const profileKey = 'ayu-local-profile-v1',
+  historyKey = 'ayu-local-chats-v1';
+export const adult = (profile: LocalProfile | null) =>
+  profile?.age !== null && profile?.age !== undefined && profile.age >= 18;
+const cleanTags = (value: unknown) =>
+  Array.isArray(value)
+    ? value
+        .filter((x) => typeof x === 'string')
+        .map((x) => x.trim().slice(0, 80))
+        .filter(Boolean)
+        .slice(0, 10)
+    : [];
+function measurements(value: Partial<HealthMeasurements>): HealthMeasurements {
+  const numeric = (v: unknown, min: number, max: number) =>
+    typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null;
+  return {
+    heightUnit: value.heightUnit === 'ft_in' ? 'ft_in' : 'cm',
+    heightCm: numeric(value.heightCm, 30, 300),
+    heightFt: numeric(value.heightFt, 0, 9),
+    heightIn: numeric(value.heightIn, 0, 11.99),
+    weightKg: numeric(value.weightKg, 1, 700),
+    additionalNotes: String(value.additionalNotes || '')
+      .trim()
+      .slice(0, 500),
+  };
+}
+export function sanitizeProfile(p: LocalProfile): LocalProfile {
+  const safe: LocalProfile = {
+    ...p,
+    ...measurements(p),
+    age:
+      typeof p.age === 'number' && Number.isInteger(p.age) && p.age >= 0 && p.age <= 120
+        ? p.age
+        : null,
+    familyMembers: [],
+    tannSummaries: [],
+    healthConsent: Boolean(p.healthConsent) && adult(p),
+    name: String(p.name).trim().slice(0, 60),
+    email: String(p.email).slice(0, 120),
+  };
+  safe.healthConsent = Boolean(p.healthConsent) && adult(safe);
+  for (const field of [
+    'ongoingMedications',
+    'conditions',
+    'surgeries',
+    'allergies',
+  ] as const)
+    safe[field] = cleanTags(p[field]);
+  if (adult(safe)) {
+    safe.familyMembers = (Array.isArray(p.familyMembers) ? p.familyMembers : [])
+      .filter(
+        (m) =>
+          m &&
+          typeof m.id === 'string' &&
+          typeof m.name === 'string' &&
+          ['Male', 'Female', 'Non-binary'].includes(m.gender),
+      )
+      .slice(0, 20)
+      .map((m) => {
+        const member = {
+          ...m,
+          ...measurements(m),
+          name: m.name.trim().slice(0, 60),
+          relationship: String(m.relationship || 'Relative').slice(0, 60),
+          age:
+            typeof m.age === 'number' &&
+            Number.isInteger(m.age) &&
+            m.age >= 0 &&
+            m.age <= 120
+              ? m.age
+              : null,
+        };
+        for (const field of [
+          'ongoingMedications',
+          'conditions',
+          'surgeries',
+          'allergies',
+        ] as const)
+          member[field] =
+            member.age !== null && member.age >= 18 ? cleanTags(m[field]) : [];
+        if (member.age === null || member.age < 18)
+          Object.assign(member, emptyMeasurements);
+        return member;
+      });
+    safe.tannSummaries = (Array.isArray(p.tannSummaries) ? p.tannSummaries : [])
+      .filter(
+        (t) =>
+          t &&
+          typeof t.id === 'string' &&
+          typeof t.text === 'string' &&
+          typeof t.savedAt === 'string',
+      )
+      .slice(-100)
+      .map((t) => ({
+        ...t,
+        text: t.text.slice(0, 8000),
+        sourceIds: cleanTags(t.sourceIds),
+      }));
+  } else {
+    Object.assign(safe, emptyMeasurements);
+    safe.healthConsent = false;
+    safe.ongoingMedications = [];
+    safe.conditions = [];
+    safe.surgeries = [];
+    safe.allergies = [];
+    safe.historyConsent = false;
+  }
+  return safe;
 }
 /** Signing out hides the saved device profile without deleting it. */
-export function readActiveLocalProfile():LocalProfile|null {
- try{return localStorage.getItem('ayu-local-signed-in-v1')==='false'?null:readLocalProfile()}catch{return null}
+export function readActiveLocalProfile(): LocalProfile | null {
+  try {
+    return localStorage.getItem('ayu-local-signed-in-v1') === 'false'
+      ? null
+      : readLocalProfile();
+  } catch {
+    return null;
+  }
 }
-export function setLocalSignedIn(value:boolean){localStorage.setItem('ayu-local-signed-in-v1',String(value))}
-export function readLocalProfile():LocalProfile|null {
- try{const p=JSON.parse(localStorage.getItem(profileKey)||'null');if(!p||p.version!==1||typeof p.id!=='string'||typeof p.name!=='string'||!['Female','Male','Non-binary','Prefer not to say'].includes(p.gender)||!['en','hinglish','hi','od'].includes(p.language)||!(p.age===null||Number.isInteger(p.age)&&p.age>=0&&p.age<=120))return null;return sanitizeProfile(p)}catch{return null}
+export function setLocalSignedIn(value: boolean) {
+  localStorage.setItem('ayu-local-signed-in-v1', String(value));
 }
-export function saveLocalProfile(p:LocalProfile){const safe=sanitizeProfile(p);localStorage.setItem(profileKey,JSON.stringify(safe));if(!safe.historyConsent)clearLocalChats();return safe}
-export function readLocalChats():LocalThread[]{try{const rows=JSON.parse(localStorage.getItem(historyKey)||'[]');return Array.isArray(rows)?rows.filter(r=>typeof r.id==='string'&&['tann','mann'].includes(r.module)&&Array.isArray(r.messages)).slice(-40).map(r=>({...r,messages:r.messages.slice(-20)})):[]}catch{return []}}
-export function saveLocalThread(profile:LocalProfile|null,thread:LocalThread){if(!adult(profile)||!profile?.historyConsent)return;const chats=readLocalChats();const title=chats.find(r=>r.id===thread.id)?.title;const rows=chats.filter(r=>r.id!==thread.id);localStorage.setItem(historyKey,JSON.stringify([...rows,{title,...thread,messages:thread.messages.slice(-20).map(m=>({role:m.role,text:m.text.slice(0,8000),...(m.citationIds?{citationIds:m.citationIds}: {})}))}].slice(-40)))}
-export function clearLocalChats(){localStorage.removeItem(historyKey);localStorage.removeItem(threadTitlesKey)}
-export function deleteLocalAccount(){for(const key of Object.keys(localStorage))if(key.startsWith('ayu-'))localStorage.removeItem(key);for(const key of Object.keys(sessionStorage))if(key.startsWith('ayu-'))sessionStorage.removeItem(key)}
-export function newLocalProfile(name='Test User',email='test@example.invalid',age:number|null=null):LocalProfile{return {...emptyMeasurements,familyMembers:[],tannSummaries:[],version:1,id:crypto.randomUUID(),name,email,age,gender:'Prefer not to say',language:'en',ongoingMedications:[],conditions:[],surgeries:[],allergies:[],healthConsent:age!==null&&age>=18,historyConsent:false,onboarded:false}}
+export function readLocalProfile(): LocalProfile | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(profileKey) || 'null');
+    if (
+      !p ||
+      p.version !== 1 ||
+      typeof p.id !== 'string' ||
+      typeof p.name !== 'string' ||
+      !['Female', 'Male', 'Non-binary', 'Prefer not to say'].includes(p.gender) ||
+      !['en', 'hinglish', 'hi', 'od'].includes(p.language) ||
+      !(p.age === null || (Number.isInteger(p.age) && p.age >= 0 && p.age <= 120))
+    )
+      return null;
+    return sanitizeProfile(p);
+  } catch {
+    return null;
+  }
+}
+export function saveLocalProfile(p: LocalProfile) {
+  const safe = sanitizeProfile(p);
+  localStorage.setItem(profileKey, JSON.stringify(safe));
+  if (!safe.historyConsent) clearLocalChats();
+  return safe;
+}
+export function readLocalChats(): LocalThread[] {
+  try {
+    const rows = JSON.parse(localStorage.getItem(historyKey) || '[]');
+    return Array.isArray(rows)
+      ? rows
+          .filter(
+            (r) =>
+              typeof r.id === 'string' &&
+              ['tann', 'mann'].includes(r.module) &&
+              Array.isArray(r.messages),
+          )
+          .slice(-40)
+          .map((r) => ({ ...r, messages: r.messages.slice(-20) }))
+      : [];
+  } catch {
+    return [];
+  }
+}
+export function saveLocalThread(profile: LocalProfile | null, thread: LocalThread) {
+  if (!adult(profile) || !profile?.historyConsent) return;
+  const chats = readLocalChats();
+  const title = chats.find((r) => r.id === thread.id)?.title;
+  const rows = chats.filter((r) => r.id !== thread.id);
+  localStorage.setItem(
+    historyKey,
+    JSON.stringify(
+      [
+        ...rows,
+        {
+          title,
+          ...thread,
+          messages: thread.messages
+            .slice(-20)
+            .map((m) => ({
+              role: m.role,
+              text: m.text.slice(0, 8000),
+              ...(m.citationIds ? { citationIds: m.citationIds } : {}),
+            })),
+        },
+      ].slice(-40),
+    ),
+  );
+}
+export function clearLocalChats() {
+  localStorage.removeItem(historyKey);
+  localStorage.removeItem(threadTitlesKey);
+}
+export function deleteLocalAccount() {
+  for (const key of Object.keys(localStorage))
+    if (key.startsWith('ayu-')) localStorage.removeItem(key);
+  for (const key of Object.keys(sessionStorage))
+    if (key.startsWith('ayu-')) sessionStorage.removeItem(key);
+}
+export function newLocalProfile(
+  name = 'Test User',
+  email = 'test@example.invalid',
+  age: number | null = null,
+): LocalProfile {
+  return {
+    ...emptyMeasurements,
+    familyMembers: [],
+    tannSummaries: [],
+    version: 1,
+    id: crypto.randomUUID(),
+    name,
+    email,
+    age,
+    gender: 'Prefer not to say',
+    language: 'en',
+    ongoingMedications: [],
+    conditions: [],
+    surgeries: [],
+    allergies: [],
+    healthConsent: age !== null && age >= 18,
+    historyConsent: false,
+    onboarded: false,
+  };
+}
 
 /** Selects one unambiguous relative; never guesses between multiple matching relatives. */
-export function matchFamily(profile:LocalProfile,text:string){
- const normalize=(value:string)=>' '+value.toLocaleLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu,' ').trim()+' '
- const words=normalize(text),aliases:Record<string,string[]>={Father:['papa','dad','daddy','father'],Mother:['maa','mummy','mom','mum','mother'],Wife:['wife'],Husband:['husband']}
- const hits=profile.familyMembers.filter(m=>[m.name,m.relationship,...(aliases[m.relationship]||[])].filter(x=>x.trim()).some(x=>words.includes(normalize(x))))
- return hits.length===1?hits[0]:undefined
+export function matchFamily(profile: LocalProfile, text: string) {
+  const normalize = (value: string) =>
+    ' ' +
+    value
+      .toLocaleLowerCase()
+      .normalize('NFKC')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim() +
+    ' ';
+  const words = normalize(text),
+    aliases: Record<string, string[]> = {
+      Father: ['papa', 'dad', 'daddy', 'father'],
+      Mother: ['maa', 'mummy', 'mom', 'mum', 'mother'],
+      Wife: ['wife'],
+      Husband: ['husband'],
+    };
+  const hits = profile.familyMembers.filter((m) =>
+    [m.name, m.relationship, ...(aliases[m.relationship] || [])]
+      .filter((x) => x.trim())
+      .some((x) => words.includes(normalize(x))),
+  );
+  return hits.length === 1 ? hits[0] : undefined;
 }
-export function clinicalPayload(p:LocalProfile|FamilyMemberProfile){
- const result=calculateBmi(p.heightUnit,p.heightCm,p.heightFt,p.heightIn,p.weightKg)
- const cm=p.heightUnit==='cm'?p.heightCm:p.heightFt!==null&&p.heightIn!==null?(p.heightFt*12+p.heightIn)*2.54:null
- return {age:p.age,gender:p.gender,heightCm:cm!==null&&cm>=30&&cm<=300?cm:null,weightKg:p.weightKg,bmi:result?.bmi??null,bmiCategory:result?.category??null,ongoingMedications:p.ongoingMedications,conditions:p.conditions,surgeries:p.surgeries,allergies:p.allergies,additionalNotes:p.additionalNotes}
+export function clinicalPayload(p: LocalProfile | FamilyMemberProfile) {
+  const result = calculateBmi(
+    p.heightUnit,
+    p.heightCm,
+    p.heightFt,
+    p.heightIn,
+    p.weightKg,
+  );
+  const cm =
+    p.heightUnit === 'cm'
+      ? p.heightCm
+      : p.heightFt !== null && p.heightIn !== null
+        ? (p.heightFt * 12 + p.heightIn) * 2.54
+        : null;
+  return {
+    age: p.age,
+    gender: p.gender,
+    heightCm: cm !== null && cm >= 30 && cm <= 300 ? cm : null,
+    weightKg: p.weightKg,
+    bmi: result?.bmi ?? null,
+    bmiCategory: result?.category ?? null,
+    ongoingMedications: p.ongoingMedications,
+    conditions: p.conditions,
+    surgeries: p.surgeries,
+    allergies: p.allergies,
+    additionalNotes: p.additionalNotes,
+  };
 }
 
-const threadTitlesKey='ayu-local-chat-titles-v1'
+const threadTitlesKey = 'ayu-local-chat-titles-v1';
 /** Reads explicitly chosen titles independently of transcript retention. */
-export function readLocalThreadTitles():Record<string,string>{
- try {
-  const titles:unknown=JSON.parse(localStorage.getItem(threadTitlesKey)??'{}')
-  if(!titles||typeof titles!=='object'||Array.isArray(titles))return {}
-  return Object.fromEntries(Object.entries(titles).filter(([,title])=>typeof title==='string'))
- } catch {return {}}
+export function readLocalThreadTitles(): Record<string, string> {
+  try {
+    const titles: unknown = JSON.parse(localStorage.getItem(threadTitlesKey) ?? '{}');
+    if (!titles || typeof titles !== 'object' || Array.isArray(titles)) return {};
+    return Object.fromEntries(
+      Object.entries(titles).filter(([, title]) => typeof title === 'string'),
+    );
+  } catch {
+    return {};
+  }
 }
 /** Persists only an explicit title and updates a matching browser archive. */
-export function renameLocalThread(id:string,title:string){
- const clean=title.trim().slice(0,80)
- if(!clean)return
- const titles=Object.entries(readLocalThreadTitles()).filter(([key])=>key!==id)
- localStorage.setItem(threadTitlesKey,JSON.stringify(Object.fromEntries([...titles,[id,clean]].slice(-80))))
- const threads=readLocalChats()
- if(threads.some(thread=>thread.id===id))localStorage.setItem(historyKey,JSON.stringify(threads.map(thread=>thread.id===id?{...thread,title:clean}:thread)))
+export function renameLocalThread(id: string, title: string) {
+  const clean = title.trim().slice(0, 80);
+  if (!clean) return;
+  const titles = Object.entries(readLocalThreadTitles()).filter(([key]) => key !== id);
+  localStorage.setItem(
+    threadTitlesKey,
+    JSON.stringify(Object.fromEntries([...titles, [id, clean]].slice(-80))),
+  );
+  const threads = readLocalChats();
+  if (threads.some((thread) => thread.id === id))
+    localStorage.setItem(
+      historyKey,
+      JSON.stringify(
+        threads.map((thread) =>
+          thread.id === id ? { ...thread, title: clean } : thread,
+        ),
+      ),
+    );
 }
