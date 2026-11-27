@@ -390,6 +390,7 @@ export function createMedicineGuides({
       if (!results.length) {
         const guide = await this.lookup(prefix, { external });
         if (guide) return [guide];
+        // When no guide matches, suggest nearby spellings for the user to check.
         const didYouMean = [];
         if (safeName(prefix) && key.length >= 6 && key.length <= 100) {
           for (const [alias, candidate] of cache) {
@@ -446,18 +447,16 @@ export function createMedicineGuides({
         )
           found.push({ ...guide, reportedName });
       }
-      return found
-        .slice(0, 3)
-        .map((guide) => ({
-          name: guide.name,
-          genericName: guide.genericName,
-          reportedName: guide.reportedName,
-          uses: guide.uses,
-          sideEffects: guide.sideEffects,
-          precautions: guide.precautions,
-          urgentSigns: guide.urgentSigns,
-          sourceUrl: guide.sourceUrl,
-        }));
+      return found.slice(0, 3).map((guide) => ({
+        name: guide.name,
+        genericName: guide.genericName,
+        reportedName: guide.reportedName,
+        uses: guide.uses,
+        sideEffects: guide.sideEffects,
+        precautions: guide.precautions,
+        urgentSigns: guide.urgentSigns,
+        sourceUrl: guide.sourceUrl,
+      }));
     },
     async prewarm() {
       if (sql)

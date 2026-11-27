@@ -1,4 +1,5 @@
-/** Regression fixtures exercise both production routing paths with no provider traffic. */
+// Checks how AyuTann and AyuMann handle the same tricky cases in text and voice.
+// Sends sample messages through the real app paths with simulated model responses.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';

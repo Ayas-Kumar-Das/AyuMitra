@@ -521,6 +521,7 @@ export function createConversations({
           sources = sources.slice(0, -1);
           messages = assembleTurn();
         }
+        // Hold back part of each streamed reply so an unsafe phrase split across pieces stays hidden.
         const sendDelta = sources.length ? undefined : options.onDelta;
         const heldDeltas = [];
         let pendingDelta = '';
@@ -540,7 +541,7 @@ export function createConversations({
             Math.max(
               pendingDelta.lastIndexOf('!'),
               pendingDelta.lastIndexOf('?'),
-                ...Array.from(pendingDelta.matchAll(/\.(?=\s)/gu), (match) => match.index),
+              ...Array.from(pendingDelta.matchAll(/\.(?=\s)/gu), (match) => match.index),
             ) + 1;
           const risky = /\b(?:https?|take|increase|reduce|give|\d)/iu.exec(
             pendingDelta.slice(sentenceStart),

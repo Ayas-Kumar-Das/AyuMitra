@@ -2,7 +2,11 @@
 // language rules and permitted context. The conversation manager calls it before asking the
 // model to answer.
 
-import { angerGuidance, assistantScope, medicineFirstSentence } from './assistant-scope.js';
+import {
+  angerGuidance,
+  assistantScope,
+  medicineFirstSentence,
+} from './assistant-scope.js';
 import { mannCopingRules, mannLanguageRules } from '../knowledge/mann-coping-guides.js';
 /** Builds model messages for AyuTann and AyuMann from their separate instructions,
  * the selected language, and the context allowed for this turn.
@@ -91,6 +95,7 @@ export function buildMessages({
 }) {
   // Provider permission narrows data use without replacing either assistant's personality.
   // Small configured budgets retain the behavioral rules while omitting long examples.
+  // Use a shorter instruction set when the request has less space.
   const persona =
     module === 'mann' && maxBytes <= 5000
       ? 'Respect advice and follow-up limits. Keep uncertain-age intimacy non-graphic. Use 2–4 short sentences without lists or dependency.'
@@ -171,7 +176,13 @@ export function buildMessages({
   const messages = [
     {
       role: 'system',
-      content: shared + ' ' + angerGuidance + ' ' + conversationalExpression + assistantInstruction,
+      content:
+        shared +
+        ' ' +
+        angerGuidance +
+        ' ' +
+        conversationalExpression +
+        assistantInstruction,
     },
     { role: 'user', content: JSON.stringify({ language, message: text, context }) },
   ];

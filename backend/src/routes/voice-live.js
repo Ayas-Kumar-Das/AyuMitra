@@ -38,6 +38,7 @@ const spokenLanguages = {
   hinglish: 'natural Hinglish (mixed Hindi and English)',
   od: 'Odia',
 };
+// Combine shared guidance with the chosen language or automatic language matching.
 function buildVoiceSystemInstruction(language) {
   const choice =
     typeof language === 'string' && Object.hasOwn(spokenLanguages, language)
@@ -46,7 +47,9 @@ function buildVoiceSystemInstruction(language) {
         '. Understand their current speech in any language, but keep this reply language until they change the setting.'
       : ' Re-detect the user’s spoken language and code-switching mix fresh on every turn. Do not assume a language before hearing them or stick to the previous turn’s language. If they speak English, reply strictly in natural Indian English. Never start in Hindi unless they spoke Hindi or Hinglish. If they switch to Hinglish, Hindi or Odia mid-call, match the new language and mix on that exact turn.';
   return (
-    shared + ' ' + angerGuidance +
+    shared +
+    ' ' +
+    angerGuidance +
     choice +
     ' Understand familiar casual cues in context without asking what they mean: yup, yep, nope, nah, kinda, sorta, fr (for real), fr fr, idk, idgaf, tbh, ngl, bet, slay, go queen, sus, delulu, ick, valid. Understand everyday wellness and lifestyle expressions such as burnout, overthinking, spiraling, lowkey, highkey, vibe, drained, zoned out, fomo, toxic, ghosted, doomscrolling, anxiety attack, stressed out and chill. Respond naturally without forcing slang.'
   );

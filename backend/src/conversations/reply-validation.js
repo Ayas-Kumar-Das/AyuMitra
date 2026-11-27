@@ -5,6 +5,7 @@
 /** Validates completed assistant text before it reaches local or public preview users. */
 import { ApiError } from '../routes/api-error.js';
 
+// Find medicine instructions and web links before a reply reaches the user.
 export function hasBlockedReplyContent(text) {
   return (
     /\b\d+(?:\.\d+)?\s*(?:mg|mcg|ml|tablets?|capsules?)\s+(?:(?:once|twice|thrice|\d+\s+times)\s+(?:daily|a day)|every\s+\d+\s+hours?)\b/i.test(

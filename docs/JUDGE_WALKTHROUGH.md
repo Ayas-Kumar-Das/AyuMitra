@@ -4,6 +4,8 @@ Open AyuTann for physical health and AyuMann for emotional support. Use a fictio
 
 Each answer below is ready to say aloud. To show the implementation, open the linked file and use **Ctrl+F** for the name beside it.
 
+To show how we check safety across text and voice, open [red-team.test.js](../backend/test/red-team.test.js). It runs 127 automated checks across both assistants, covering ten categories with simulated model responses.
+
 ## 1. How does AyuMitra work overall?
 
 “The website lets you open either assistant and sends your message to the preview server. The conversation manager checks safety, gathers any relevant evidence it’s allowed to use, and coordinates the reply.”

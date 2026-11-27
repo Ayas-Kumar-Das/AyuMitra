@@ -193,6 +193,7 @@ export function createPatientMedicineSearch({
       rows,
       generic ? ingredientSetKey(generic.genericName ?? generic.name) : undefined,
     );
+    // Keep spelling suggestions separate when the catalog has no confirmed match.
     if (!groups.length) {
       const local = await store().search(trailing ?? text, {
         external: externalLookup && rows.length === 0,

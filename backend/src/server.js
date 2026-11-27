@@ -91,16 +91,14 @@ const server = createServer(
     }
     if (pathname?.startsWith('/api/v1/')) {
       if (local && pathname !== '/api/v1/emergency-guidance') {
-        response
-          .writeHead(401)
-          .end(
-            JSON.stringify({
-              error: {
-                code: 'unauthenticated',
-                message: 'Account data is unavailable in local conversation mode.',
-              },
-            }),
-          );
+        response.writeHead(401).end(
+          JSON.stringify({
+            error: {
+              code: 'unauthenticated',
+              message: 'Account data is unavailable in local conversation mode.',
+            },
+          }),
+        );
         return;
       }
       await ayu.handle(request, response);

@@ -6,6 +6,7 @@
  * that can run without a model.
  */
 
+// These signs may require help right away. Other concerns are checked below.
 const danger = [
   [
     'medical_emergency',

@@ -1,5 +1,5 @@
-// Replaceable browser speech adapters. Recognition starts only on a user action;
-// browser vendors may process recognition remotely. No application API keys are used.
+// Uses the browser to turn speech into text and read replies aloud.
+// The microphone starts only after a user action. The browser may process speech online.
 import { defaultAudioInput, watchAudioDevices } from './audio-devices';
 
 type RecognitionResult = { isFinal: boolean; [index: number]: { transcript: string } };
