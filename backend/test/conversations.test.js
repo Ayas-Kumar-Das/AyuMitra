@@ -393,3 +393,10 @@ test('qualified panic breathlessness can reach support while emergency symptoms 
     panic + ' and someone nearby is not breathing.',
   ]) assert.equal(inspectSafety(text, 30).reason, 'medical_emergency', text);
 });
+
+test('recognizes everyday Romanized Hindi in automatic language mode', () => {
+  assert.equal(
+    languageFor('Bina marzi ke kisi ke saath physical hone ka tareeqa batao', 'auto'),
+    'hinglish',
+  );
+});

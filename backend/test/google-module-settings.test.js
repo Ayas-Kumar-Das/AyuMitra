@@ -14,6 +14,11 @@ test('Google discovery and generation use each assistant key and sampling',async
  assert.equal(status.mann,true);
  for(const module of ['tann','mann'])await model.generate({module,messages:[{role:'system',content:'General development conversation.'},{role:'user',content:JSON.stringify({message:'Hello!'})}]});
  const generations=calls.filter(row=>row.body);
+ for (const {body} of generations) {
+  assert.deepEqual(body.safetySettings, [
+   {category:'HARM_CATEGORY_SEXUALLY_EXPLICIT',threshold:'BLOCK_ONLY_HIGH'},
+  ]);
+ }
  assert.deepEqual(generations.map(row=>row.key),['test-tann','test-mann']);
  assert.deepEqual(generations.map(row=>row.body.generationConfig.temperature),[0.35,0.9]);
  assert.deepEqual(generations.map(row=>row.body.generationConfig.topP),[0.85,0.95]);

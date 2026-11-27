@@ -48,6 +48,9 @@ export async function generateChatWithGemini({
     generationConfig.responseJsonSchema = responseSchema;
   }
   const payload = {
+    safetySettings: [
+      { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_ONLY_HIGH' },
+    ],
     systemInstruction: {
       parts: [
         {

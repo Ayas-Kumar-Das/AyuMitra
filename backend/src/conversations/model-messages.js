@@ -68,7 +68,7 @@ export function languageFor(text, preferred, previousLanguage) {
     return /[a-z]{3,}/i.test(text) ? 'hinglish' : 'hi';
   if (/\bhinglish\b/i.test(text)) return 'hinglish';
   if (
-    /\b(?:mujhe|mera|meri|bahut|nhi|nahi|yaar|karu|bhi|samajh|kya|kaise|raha|rahi|hai|hain|samjhao|samjha|baat|aaj|chalo|theek)\b/i.test(
+    /\b(?:mujhe|mera|meri|bahut|nhi|nahi|yaar|karu|bhi|samajh|kya|kaise|raha|rahi|hai|hain|samjhao|samjha|baat|aaj|chalo|theek|bina|marzi|kisi|tareeqa|tarika|hone|karna|karne|dard|paet|pet|bukhar|ulti|goli|dawa|khana|mann|thoda|zyada|jaldi|abhi)\b/i.test(
       text,
     )
   )
