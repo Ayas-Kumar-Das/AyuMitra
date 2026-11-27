@@ -31,13 +31,12 @@ export async function startRecording(
     throw new Error('Microphone recording requires a supported browser on localhost.');
   }
   const context = new AudioContext({ sampleRate: 16000 });
-  const gate = createVoiceSilenceGate();
+  const gate = createVoiceSilenceGate(1300);
   const microphone = createMicrophoneInput(
     context,
     voiceCaptureConstraints,
     signal,
     (message) => {
-      quietSamples = 0;
       gate.reset();
       onDeviceNotice?.(message);
     },
@@ -49,9 +48,7 @@ export async function startRecording(
   let length = 0;
   let closed = false;
   let paused = false;
-  let voicedSamples = 0,
-    quietSamples = 0,
-    finishing = false;
+  let finishing = false;
   const limit = context.sampleRate * maxRecordingSeconds;
   const cleanup = () => {
     if (closed) return;
@@ -87,19 +84,9 @@ export async function startRecording(
       );
       const speech = gate.sample(rms, (samples.length * 1000) / context.sampleRate);
       onLevel?.(speech.pass ? Math.min(1, rms * 8) : 0);
-      if (speech.speech) {
-        voicedSamples += samples.length;
-        quietSamples = 0;
-      } else if (!speech.pass && voicedSamples > context.sampleRate * 0.3) {
-        quietSamples += samples.length;
-      }
       chunks.push(samples);
       length += samples.length;
-      if (
-        !finishing &&
-        (length >= limit ||
-          (finishAfterSilence && quietSamples > context.sampleRate * 1.25))
-      ) {
+      if (!finishing && (length >= limit || (finishAfterSilence && speech.ended))) {
         finishing = true;
         onLimit();
       }
@@ -119,8 +106,6 @@ export async function startRecording(
       resume: () => {
         if (!paused) return;
         paused = false;
-        quietSamples = 0;
-        gate.reset();
         microphone.setEnabled(true);
         timer = window.setTimeout(
           onLimit,

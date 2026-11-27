@@ -43,6 +43,9 @@ export function createGeminiLive(options: {
   onTurn: (turn: LiveTranscript) => void;
 }) {
   const abort = new AbortController();
+  const gate = createVoiceSilenceGate(1100);
+  let onset: Uint8Array | undefined;
+  let sentAudio = false;
   const settling = new Set<Promise<void>>();
   const playing = new Set<AudioBufferSourceNode>();
   let outputMeter: AnalyserNode | undefined, meterTimer: number | undefined;
@@ -64,6 +67,14 @@ export function createGeminiLive(options: {
     epoch = 0,
     safetyTimer: number | undefined,
     connectionTimer: number | undefined;
+
+  function endAudioTurn() {
+    const shouldSignal = sentAudio && ready;
+    sentAudio = false;
+    onset = undefined;
+    gate.resetTurn();
+    if (shouldSignal) liveSession?.sendRealtimeInput({ audioStreamEnd: true });
+  }
 
   async function post<T>(path: string, data: object): Promise<T> {
     const response = await fetch('/api/voice/live-' + path, {
@@ -334,7 +345,6 @@ export function createGeminiLive(options: {
         audio = liveAudio.context;
         outputMeter = liveAudio.meter;
         playback = liveAudio.output;
-        const gate = createVoiceSilenceGate(0.005);
         const samples = new Float32Array(outputMeter.fftSize);
         meterTimer = window.setInterval(() => {
           outputMeter?.getFloatTimeDomainData(samples);
@@ -354,6 +364,7 @@ export function createGeminiLive(options: {
           voiceCaptureConstraints,
           abort.signal,
           (notice) => {
+            endAudioTurn();
             gate.reset();
             playback?.refresh();
             options.onDeviceNotice?.(notice);
@@ -374,7 +385,7 @@ export function createGeminiLive(options: {
         let smoothedLevel = 0,
           lastMeter = 0;
         function streamPcm(frame: ArrayBuffer) {
-          if (!ready || muted || !liveSession) return;
+          if (muted || finishing) return;
           const bytes = new Uint8Array(frame);
           const view = new DataView(frame);
           let energy = 0;
@@ -382,6 +393,12 @@ export function createGeminiLive(options: {
             energy += (view.getInt16(i, true) / 32768) ** 2;
           const rms = Math.sqrt(energy / (view.byteLength / 2));
           const speech = gate.sample(rms, view.byteLength / 32);
+          if (!ready || !liveSession) {
+            gate.resetTurn();
+            sentAudio = false;
+            onset = undefined;
+            return;
+          }
           const level = speech.pass ? Math.min(1, rms * 8) : 0;
           smoothedLevel =
             level === 0 && smoothedLevel < 0.005
@@ -391,13 +408,23 @@ export function createGeminiLive(options: {
             lastMeter = context.currentTime;
             options.onInputLevel?.(smoothedLevel);
           }
-          // Keep the server's audio clock moving so silence still ends the turn.
-          const base64Pcm = btoa(
-            String.fromCharCode(...(speech.pass ? bytes : new Uint8Array(bytes.length))),
-          );
-          liveSession.sendRealtimeInput({
-            audio: { mimeType: 'audio/pcm;rate=16000', data: base64Pcm },
-          });
+          if (speech.ended) {
+            endAudioTurn();
+            if (!playing.size) options.onState('Thinking');
+          }
+          if (speech.pass) {
+            // Keep the first frame once a second frame confirms speech.
+            for (const chunk of onset ? [onset, bytes] : [bytes]) {
+              liveSession.sendRealtimeInput({
+                audio: {
+                  mimeType: 'audio/pcm;rate=16000',
+                  data: btoa(String.fromCharCode(...chunk)),
+                },
+              });
+            }
+            sentAudio = true;
+          }
+          onset = speech.onset ? bytes.slice() : undefined;
         }
         function startFallback() {
           if (fallback || abort.signal.aborted) return;
@@ -479,7 +506,7 @@ export function createGeminiLive(options: {
       microphone?.setEnabled(!value);
       if (value) {
         options.onInputLevel?.(0);
-        if (ready) liveSession?.sendRealtimeInput({ audioStreamEnd: true });
+        endAudioTurn();
       }
       options.onState(value ? 'Muted' : ready ? 'Listening' : 'Connecting…');
     },

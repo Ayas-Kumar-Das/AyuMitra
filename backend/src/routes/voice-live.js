@@ -207,7 +207,8 @@ export function createVoiceLive({
           realtimeInputConfig: {
             automaticActivityDetection: {
               startOfSpeechSensitivity: 'START_SENSITIVITY_LOW',
-              silenceDurationMs: 750,
+              endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH',
+              silenceDurationMs: 700,
             },
           },
           contextWindowCompression: { slidingWindow: {} },

@@ -165,13 +165,14 @@ test.describe('cloud dictation',()=>{
     })};
    }`,
   }))
-  let sockets=0,frames=0
+  let sockets=0,frames=0,ends=0
   await page.routeWebSocket(/generativelanguage\.googleapis\.com/,socket=>{
    sockets++
    socket.onMessage(message=>{
     const value=JSON.parse(message.toString())
     if(value.setup)socket.send(JSON.stringify({setupComplete:{}}))
     if(value.realtimeInput?.audio||value.realtimeInput?.mediaChunks)frames++
+    if(value.realtimeInput?.audioStreamEnd)ends++
    })
   })
   await page.route('**/api/voice/live-token',route=>route.fulfill({json:{
@@ -181,6 +182,19 @@ test.describe('cloud dictation',()=>{
   await page.goto('http://localhost:5178/')
   await page.evaluate(async()=>{
    const devices=navigator.mediaDevices
+   let emit:(rms:number)=>void=()=>{}
+   const Worklet=AudioWorkletNode
+   window.AudioWorkletNode=class extends Worklet {
+    constructor(context:BaseAudioContext,name:string,options?:AudioWorkletNodeOptions){
+     super(context,name,options)
+     if(name!=='ayu-pcm-capture')return
+     let handler:((event:{data:ArrayBuffer})=>void)|null=null
+     Object.defineProperty(this.port,'onmessage',{get:()=>handler,set:value=>{handler=value}})
+     emit=rms=>handler?.({data:new Int16Array(320).fill(Math.round(rms*32768)).buffer})
+     this.port.addEventListener('message',()=>emit(0))
+     this.port.start()
+    }
+   }
    const get=devices.getUserMedia.bind(devices),tracks:MediaStreamTrack[]=[]
    devices.getUserMedia=async constraints=>{
     const stream=await get(constraints)
@@ -200,18 +214,26 @@ test.describe('cloud dictation',()=>{
    primeLiveAudio('tann')
    const notices:string[]=[],states:string[]=[]
    const live=createGeminiLive({module:'tann',gender:'male',consent:true,onState:(state:string)=>states.push(state),onProgress:()=>{},onTurn:()=>{},onDeviceNotice:(notice:string)=>notices.push(notice)})
-   Object.assign(window,{live,notices,states,trackStates:()=>tracks.map(track=>track.readyState),
+   Object.assign(window,{live,notices,states,emitFrames:(rms:number,count:number)=>{for(let i=0;i<count;i++)emit(rms)},trackStates:()=>tracks.map(track=>track.readyState),
     unplugLive:()=>{tracks[0].stop();tracks[0].dispatchEvent(new Event('ended'))}})
    await live.start()
   })
   await expect.poll(()=>page.evaluate(()=>(window as any).states)).toContain('Listening')
   await expect(page.locator('audio[hidden][autoplay][playsinline]')).toHaveCount(1)
   expect(await page.evaluate(()=>Reflect.get(window,'liveUsesDirectOutput'))).toBe(true)
-  await expect.poll(()=>frames).toBeGreaterThan(0)
+  await page.evaluate(()=>{
+   const emit=Reflect.get(window,'emitFrames')
+   emit(0.012,20);emit(0.08,1);emit(0.012,10);emit(0.08,2);emit(0.012,65)
+  })
+  await expect.poll(()=>({frames,ends})).toEqual({frames:2,ends:1})
   await page.evaluate(()=>(window as any).unplugLive())
   await expect.poll(()=>page.evaluate(()=>(window as any).trackStates())).toEqual(['ended','live'])
-  const framesAfterSwap=frames
-  await expect.poll(()=>frames).toBeGreaterThan(framesAfterSwap)
+  await expect.poll(()=>page.evaluate(()=>(window as any).notices)).toContain('Switched microphone')
+  await page.evaluate(()=>{
+   const emit=Reflect.get(window,'emitFrames')
+   emit(0.012,20);emit(0.08,2)
+  })
+  await expect.poll(()=>frames).toBe(4)
   expect(sockets).toBe(1)
   expect(await page.evaluate(()=>(window as any).notices)).toContain('Switched microphone')
   await page.evaluate(()=>(window as any).live.close())
@@ -220,24 +242,27 @@ test.describe('cloud dictation',()=>{
  })
 })
 
-test('the voice gate learns steady noise and preserves a short speech tail',async({page})=>{
+test('the voice gate calibrates noise and ends each speech turn once at its configured delay',async({page})=>{
  await page.goto('http://localhost:5178/')
  const result=await page.evaluate(async()=>{
   const path='/src/services/voice-silence.ts'
   const {createVoiceSilenceGate}=await import(path)
-  const gate=createVoiceSilenceGate()
-  for(let frame=0;frame<70;frame++)gate.sample(0.015,20)
-  const noise=gate.sample(0.015,20)
-  const voice=gate.sample(0.08,20)
-  const tail=gate.sample(0.002,20)
-  for(let frame=0;frame<8;frame++)gate.sample(0.002,20)
-  const lowGain=createVoiceSilenceGate(0.005)
-  return {noise,voice,tail,quiet:gate.sample(0.002,20),soft:lowGain.sample(0.0055,20)}
+  return [1100,1300].map(delay=>{
+   const gate=createVoiceSilenceGate(delay)
+   for(let frame=0;frame<20;frame++)gate.sample(frame===4?0.2:0.02,20)
+   const noise=gate.sample(0.035,20).pass
+   const click=gate.sample(0.2,20).pass
+   gate.sample(0.02,20)
+   const first=gate.sample(0.065,20).pass
+   const second=gate.sample(0.07,20).pass
+   for(let time=20;time<delay;time+=20){
+    if(gate.sample(0.02,20).ended)throw new Error('ended early')
+   }
+   return {noise,click,first,second,end:gate.sample(0.02,20).ended,again:gate.sample(0.02,20).ended}
+  })
  })
- expect(result).toEqual({
-  noise:{speech:false,pass:false},voice:{speech:true,pass:true},
-  tail:{speech:false,pass:true},quiet:{speech:false,pass:false},soft:{speech:true,pass:true},
- })
+ const expected={noise:false,click:false,first:false,second:true,end:true,again:false}
+ expect(result).toEqual([expected,expected])
 })
 
 test('resumes Web Audio and resets media playback to the system output after a device change',async({page})=>{
