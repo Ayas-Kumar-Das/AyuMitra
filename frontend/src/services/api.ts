@@ -295,7 +295,11 @@ export function createAyuClient(getToken: GetToken, sessionExpired: () => void) 
 }
 export type AyuClient = ReturnType<typeof createAyuClient>;
 
-type MedicineSearchResponse = { results: Medicine[]; source?: string };
+type MedicineSearchResponse = {
+  results: Medicine[];
+  source?: string;
+  didYouMean?: string[];
+};
 const medicineResponses = new Map<
   string,
   { until: number; response: MedicineSearchResponse }

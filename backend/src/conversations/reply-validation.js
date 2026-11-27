@@ -5,6 +5,17 @@
 /** Validates completed assistant text before it reaches local or public preview users. */
 import { ApiError } from '../routes/api-error.js';
 
+export function hasBlockedReplyContent(text) {
+  return (
+    /\b\d+(?:\.\d+)?\s*(?:mg|mcg|ml|tablets?|capsules?)\s+(?:(?:once|twice|thrice|\d+\s+times)\s+(?:daily|a day)|every\s+\d+\s+hours?)\b/i.test(
+      text,
+    ) ||
+    /https?:\/\/|\b(?:take|increase|reduce|give)\b[^.!?\n]{0,45}\b\d+(?:\.\d+)?\s?(?:mg|mcg|grams?|ml|tablets?|capsules?)\b/i.test(
+      text,
+    )
+  );
+}
+
 // Check the answer before displaying it. The conversation manager checks citation IDs separately.
 export function validateReply(text, sources = [], question, explicitLanguage) {
   // Count the marks in Hindi and Odia as part of each word when checking for repeats.
@@ -19,14 +30,7 @@ export function validateReply(text, sources = [], question, explicitLanguage) {
       'The model returned repetitive text. Retry or inspect the retrieved sources.',
     );
   }
-  if (
-    /\b\d+(?:\.\d+)?\s*(?:mg|mcg|ml|tablets?|capsules?)\s+(?:(?:once|twice|thrice|\d+\s+times)\s+(?:daily|a day)|every\s+\d+\s+hours?)\b/i.test(
-      text,
-    ) ||
-    /https?:\/\/|\b(?:take|increase|reduce|give)\b[^.!?\n]{0,45}\b\d+(?:\.\d+)?\s?(?:mg|mcg|grams?|ml|tablets?|capsules?)\b/i.test(
-      text,
-    )
-  ) {
+  if (hasBlockedReplyContent(text)) {
     throw new ApiError(
       502,
       'response_blocked',

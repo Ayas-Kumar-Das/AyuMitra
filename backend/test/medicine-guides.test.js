@@ -107,3 +107,13 @@ test('Tann receives medication context across turns; Mann does not',async()=>{
     await service.end('account',session.id);
   }
 });
+
+test('offers reviewed alias spellings without resolving a mistyped medicine', async () => {
+  const guides = createMedicineGuides({path:':memory:', env:{}});
+  const {createPatientMedicineSearch} = await import('../src/medicines/patient-medicine-search.js');
+  const search = createPatientMedicineSearch({guides, env:{}, externalLookup:false});
+  const results = await search.search('Combiflan');
+  assert.equal(results.length, 0);
+  assert.deepEqual(results.didYouMean, ['Combiflam']);
+  assert.equal((await search.search('Xombiflam')).didYouMean, undefined);
+});

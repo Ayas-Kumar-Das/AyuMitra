@@ -12,6 +12,7 @@ import { permittedUserProfile } from './user-profile-context.js';
 import { randomUUID, createHash } from 'node:crypto';
 import { ApiError, found, requireCondition } from '../routes/api-error.js';
 import { buildMessages, languageFor, relevantMemory } from './model-messages.js';
+import { hasBlockedReplyContent } from './reply-validation.js';
 import { inspectSafety, safetyReply } from './safety-checks.js';
 import { reportedMedicationContextAsync } from '../medicines/patient-medicine-search.js';
 
@@ -520,13 +521,46 @@ export function createConversations({
           sources = sources.slice(0, -1);
           messages = assembleTurn();
         }
+        const sendDelta = sources.length ? undefined : options.onDelta;
+        const heldDeltas = [];
+        let pendingDelta = '';
+        let blockedDelta = false;
+        const guardDelta = (fragment) => {
+          if (blockedDelta) return;
+          pendingDelta += fragment;
+          heldDeltas.push(fragment);
+          if (hasBlockedReplyContent(pendingDelta)) {
+            blockedDelta = true;
+            heldDeltas.length = 0;
+            return;
+          }
+          // Retain a sliding tail for split tokens. Keep possible dosing or URL
+          // starts from an unfinished sentence until enough context arrives.
+          const sentenceStart =
+            Math.max(
+              pendingDelta.lastIndexOf('!'),
+              pendingDelta.lastIndexOf('?'),
+                ...Array.from(pendingDelta.matchAll(/\.(?=\s)/gu), (match) => match.index),
+            ) + 1;
+          const risky = /\b(?:https?|take|increase|reduce|give|\d)/iu.exec(
+            pendingDelta.slice(sentenceStart),
+          );
+          let release = pendingDelta.length - 36;
+          if (risky) release = Math.min(release, sentenceStart + risky.index);
+          while (heldDeltas.length && heldDeltas[0].length <= release) {
+            const safe = heldDeltas.shift();
+            sendDelta(safe);
+            pendingDelta = pendingDelta.slice(safe.length);
+            release -= safe.length;
+          }
+        };
         // Hold evidence-backed replies until citation and answer checks can run on the complete response.
         const result = await generate({
           module: session.module,
           messages,
           ...options,
           evidenceIds: openingTriage ? [] : sources.map((source) => source.id),
-          onDelta: sources.length ? undefined : options.onDelta,
+          onDelta: sendDelta ? guardDelta : undefined,
           preferredModel: session.model,
         });
         options.signal?.throwIfAborted();
@@ -576,6 +610,7 @@ export function createConversations({
           settings.language !== 'auto' ? language : undefined,
         );
         found(sessions.get(id) === session && session.expiresAt > now());
+        if (!blockedDelta) for (const fragment of heldDeltas) sendDelta(fragment);
         if (coping) {
           if (coping.action === 'offer' && mannOfferedExercise(reply))
             session.coping = { state: 'offered', guide: coping.guide.id };

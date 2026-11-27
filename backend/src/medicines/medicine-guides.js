@@ -75,6 +75,18 @@ const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const knowledgePath = fileURLToPath(
   new URL('../../.ayu-knowledge.sqlite', import.meta.url),
 );
+// A single insertion, deletion or substitution can suggest a spelling only.
+function oneEditApart(left, right) {
+  if (Math.abs(left.length - right.length) > 1 || left === right) return false;
+  const offset = [...left].findIndex((letter, index) => letter !== right[index]);
+  if (offset === -1) return true;
+  return left.length === right.length
+    ? left.slice(offset + 1) === right.slice(offset + 1)
+    : left.length < right.length
+      ? left.slice(offset) === right.slice(offset + 1)
+      : left.slice(offset + 1) === right.slice(offset);
+}
+
 export function createMedicineGuides({
   path = knowledgePath,
   env = process.env,
@@ -377,7 +389,30 @@ export function createMedicineGuides({
         }));
       if (!results.length) {
         const guide = await this.lookup(prefix, { external });
-        return guide ? [guide] : [];
+        if (guide) return [guide];
+        const didYouMean = [];
+        if (safeName(prefix) && key.length >= 6 && key.length <= 100) {
+          for (const [alias, candidate] of cache) {
+            const name = medicineSearchKey(alias);
+            if (
+              name.length < 6 ||
+              name.replace(/\D/g, '') !== key.replace(/\D/g, '') ||
+              name[0] !== key[0] ||
+              !oneEditApart(key, name)
+            )
+              continue;
+            const display = candidate.aliases.find(
+              (value) => normalizeMedicine(value) === alias,
+            );
+            if (display && !didYouMean.includes(display)) didYouMean.push(display);
+            if (didYouMean.length === 3) break;
+          }
+        }
+        // Keep the existing array contract for callers. HTTP handlers expose
+        // suggestions separately from confirmed medicine results.
+        return didYouMean.length
+          ? Object.defineProperty([], 'didYouMean', { value: didYouMean })
+          : [];
       }
       return [...new Map(results.map((guide) => [guide.id, guide])).values()]
         .slice(0, 10)

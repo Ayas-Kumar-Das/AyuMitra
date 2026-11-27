@@ -17,6 +17,7 @@ export default function MedicinesPage({ back }: { back: string }) {
     [query, setQuery] = useState(''),
     [attempt, setAttempt] = useState(0);
   const [resolvedQuery, setResolvedQuery] = useState('');
+  const [didYouMean, setDidYouMean] = useState<string[]>([]);
   const [results, setResults] = useState<Medicine[]>([]),
     [guide, setGuide] = useState<Medicine | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'error' | 'ready'>('idle'),
@@ -41,9 +42,10 @@ export default function MedicinesPage({ back }: { back: string }) {
     setError('');
     publicApi
       .medicines(query, controller.signal)
-      .then(({ results: matches }) => {
+      .then(({ results: matches, didYouMean: alternatives }) => {
         if (controller.signal.aborted) return;
         setResults(matches);
+        setDidYouMean(alternatives ?? []);
         setResolvedQuery(query);
         if (intent.current === query) {
           setGuide(matches[0] ?? null);
@@ -209,10 +211,25 @@ export default function MedicinesPage({ back }: { back: string }) {
             </button>
           </div>
         )}
-        {state === 'ready' && !results.length && (
-          <p role="status" className="medicine-query-status">
-            No matches for “{query}”. Try the exact name on the pack.
-          </p>
+        {state === 'ready' && resolvedQuery === input.trim() && !results.length && (
+          <div className="medicine-query-status">
+            <p role="status">No matches for “{query}”. Check the name on the pack.</p>
+            {didYouMean.length > 0 && (
+              <div>
+                Did you mean{' '}
+                {didYouMean.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    className="secondary"
+                    onClick={() => choose(name)}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         )}
         <AnimatePresence mode="wait" initial={false}>
           <motion.div

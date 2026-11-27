@@ -6,7 +6,7 @@
 import type { LiveConnectConfig, LiveServerMessage, Session } from '@google/genai';
 import workletUrl from './pcm-capture-worklet.js?url';
 import type { Citation, Module } from '../../services/api';
-import { stopBrowserTts } from '../../services/browserSpeech';
+import { speakWithBrowserTts, stopBrowserTts } from '../../services/browserSpeech';
 import {
   createMicrophoneInput,
   createLiveAudioOutput,
@@ -27,6 +27,10 @@ function safeReason(value: string | undefined, fallback: string) {
     ? value.replace(/[\p{Cc}]/gu, ' ').slice(0, 140)
     : fallback;
 }
+const recovery =
+  "Sorry, I can't give specific tablet counts or dosing schedules. Please confirm exact dosing with a licensed doctor or pharmacist.";
+const blockedSpeech =
+  /https?:\/\/|\b(?:take|increase|reduce|give)\b[^.!?\n]{0,45}\b\d+(?:\.\d+)?\s*(?:mg|mcg|grams?|ml|tablets?|capsules?)\b|\b\d+(?:\.\d+)?\s*(?:mg|mcg|ml|tablets?|capsules?)\s+(?:(?:once|twice|thrice|\d+\s+times)\s+(?:daily|a day)|every\s+\d+\s+hours?)\b/iu;
 const empty = (): LiveTranscript => ({ input: '', output: '', citations: [] });
 
 // Manage the call connection, microphone audio and spoken replies.
@@ -58,6 +62,8 @@ export function createGeminiLive(options: {
   let sentAudio = false;
   let awaitingReply = false;
   let suppressPlayback = false;
+  let outputBlocked = false;
+  let recovering = false;
   const settling = new Set<Promise<void>>();
   const playing = new Set<AudioBufferSourceNode>();
   let outputMeter: AnalyserNode | undefined, meterTimer: number | undefined;
@@ -181,6 +187,7 @@ export function createGeminiLive(options: {
   }
   function close() {
     if (abort.signal.aborted) return;
+    if (recovering) stopBrowserTts();
     abort.abort();
     if (id)
       void fetch('/api/voice/live-end', {
@@ -308,6 +315,8 @@ export function createGeminiLive(options: {
         flush();
         awaitingReply = false;
         suppressPlayback = false;
+        outputBlocked = false;
+        if (recovering) stopBrowserTts();
         clearTimeout(safetyTimer);
         turn = empty();
         epoch++;
@@ -319,11 +328,34 @@ export function createGeminiLive(options: {
         const checkEpoch = epoch;
         safetyTimer = window.setTimeout(() => void screen(turn.input, checkEpoch), 250);
       }
-      if (content.outputTranscription?.text)
+      if (content.outputTranscription?.text && !outputBlocked) {
         turn.output += content.outputTranscription.text;
+        if (blockedSpeech.test(turn.output)) {
+          outputBlocked = true;
+          suppressPlayback = true;
+          flush();
+          turn.output = recovery;
+          options.onDeviceNotice?.(
+            'Dosing details omitted — check with a doctor or pharmacist',
+          );
+          recovering = true;
+          void speakWithBrowserTts(recovery, {
+            persona: options.gender === 'male' ? 'masculine' : 'feminine',
+          })
+            .catch(() => {})
+            .finally(() => {
+              recovering = false;
+            });
+        }
+      }
       for (const part of content.modelTurn?.parts ?? []) {
         const pcm = part.inlineData;
-        if (!suppressPlayback && pcm?.mimeType?.startsWith('audio/pcm') && pcm.data) {
+        if (
+          !suppressPlayback &&
+          !outputBlocked &&
+          pcm?.mimeType?.startsWith('audio/pcm') &&
+          pcm.data
+        ) {
           if (Date.now() - lastActivity >= 45000) options.onDeviceNotice?.('');
           lastActivity = Date.now();
           clearTimeout(thinkingTimer);
@@ -338,6 +370,7 @@ export function createGeminiLive(options: {
         awaitingReply = false;
         suppressPlayback = false;
         clearTimeout(safetyTimer);
+        outputBlocked = false;
         const completed = turn;
         const completedEpoch = epoch;
         turn = empty();
@@ -484,7 +517,8 @@ export function createGeminiLive(options: {
             if (Date.now() - lastActivity >= 45000) options.onDeviceNotice?.('');
             lastActivity = Date.now();
             // Keep capture active through replies and cut queued playback on confirmed speech.
-            if (!sentAudio && (awaitingReply || playing.size)) {
+            if (!sentAudio && (awaitingReply || playing.size || recovering)) {
+              if (recovering) stopBrowserTts();
               clearTimeout(thinkingTimer);
               awaitingReply = false;
               suppressPlayback = true;

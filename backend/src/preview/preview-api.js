@@ -291,8 +291,10 @@ export function createPreviewApi({
             'invalid_search',
             'Enter one medicine name of 1 to 100 characters.',
           );
+        const results = await (medicines ?? getMedicineSearch()).search(text);
         return send({
-          results: await (medicines ?? getMedicineSearch()).search(text),
+          results,
+          didYouMean: results.didYouMean,
           source: 'Patient medicine guides · official references',
         });
       }

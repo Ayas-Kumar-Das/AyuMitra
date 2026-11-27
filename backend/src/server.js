@@ -166,6 +166,7 @@ const server = createServer(
       response.end(
         JSON.stringify({
           results,
+          didYouMean: results.didYouMean,
           source: 'Patient medicine guides · NHS / MedlinePlus / official labels',
         }),
       );

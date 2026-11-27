@@ -197,6 +197,7 @@ export function createPatientMedicineSearch({
       const local = await store().search(trailing ?? text, {
         external: externalLookup && rows.length === 0,
       });
+      if (!local.length) return local;
       return [
         ...new Map(
           local.map((g) => [
