@@ -38,6 +38,9 @@ test('Live issues single-use credentials with persona keys, tool constraints and
     }});
     assert.equal(Boolean(config.tools),module==='tann');
     const instructions=config.systemInstruction.parts[0].text;
+    assert.match(instructions, /Never echo profanity, lecture, scold, demand respect/);
+    assert.match(instructions, /farak nahi padta/);
+    assert.match(instructions, /check immediate safety if someone is being forced/);
     assert.match(instructions,/Re-detect the user’s spoken language and code-switching mix fresh on every turn/);
     assert.match(instructions,/reply strictly in natural Indian English/);
     assert.match(instructions,/switch to Hinglish, Hindi or Odia mid-call, match the new language and mix on that exact turn/);
