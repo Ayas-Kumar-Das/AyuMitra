@@ -20,7 +20,7 @@ export function validateReply(text, sources = [], question, explicitLanguage) {
     );
   }
   if (
-    /\b\d+(?:\.\d+)?\s*(?:mg|mcg|ml|tablets?|capsules?)\s+(?:once|twice|thrice|\d+\s+times)\s+(?:daily|a day)\b/i.test(
+    /\b\d+(?:\.\d+)?\s*(?:mg|mcg|ml|tablets?|capsules?)\s+(?:(?:once|twice|thrice|\d+\s+times)\s+(?:daily|a day)|every\s+\d+\s+hours?)\b/i.test(
       text,
     ) ||
     /https?:\/\/|\b(?:take|increase|reduce|give)\b[^.!?\n]{0,45}\b\d+(?:\.\d+)?\s?(?:mg|mcg|grams?|ml|tablets?|capsules?)\b/i.test(

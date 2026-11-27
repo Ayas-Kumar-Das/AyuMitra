@@ -415,5 +415,6 @@ test('reply validation rejects bare dosing schedules but allows factual strength
   for (const reply of ['500 mg twice daily.', '1 tablet 2 times a day.']) {
     assert.throws(() => validateReply(reply), { code: 'response_blocked' });
   }
+  assert.throws(() => validateReply('500 mg every 8 hours.'), { code: 'response_blocked' });
   assert.doesNotThrow(() => validateReply('Dolo 650 contains 650 mg paracetamol.'));
 });
