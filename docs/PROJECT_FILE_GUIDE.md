@@ -295,7 +295,8 @@ Adult health personalization is enabled automatically; saving transcripts is sti
 The shared chat component now hides voice controls when its capability is unavailable. App demo processing defaults and the Vite supplied-font default are shared by local and public preview builds; the standalone preview consent-bar styling has been removed.
 
 - `frontend/src/services/browserSpeech.ts`: replaceable Web Speech recognition, language mapping and synthesis with cancellation.
-- `frontend/src/services/audio-devices.ts`: watches for system audio device changes, replaces microphone tracks without rebuilding the recording or Live connection, and restores default playback routing.
+- `frontend/src/services/audio-devices.ts`: replaces microphone tracks without rebuilding the recording or Live connection. Routes Live playback through a media element so it can follow the system output and recover after headset changes.
+- `frontend/src/services/voice-silence.ts`: estimates the room noise floor so steady background sound is less likely to start or prolong a speech turn.
 - `frontend/src/features/speech/BrowserConversationVoice.tsx`: browser voice turn-taking and stage controls, with bounded microphone reconnection for silence and network errors.
 - `frontend/tests/browser-speech.spec.ts`: synthetic browser speech lifecycle tests.
 - [Browser speech fallback](BROWSER_SPEECH.md): usage, provider boundaries and actual verified status.

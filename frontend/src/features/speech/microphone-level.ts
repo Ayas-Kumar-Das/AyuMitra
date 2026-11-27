@@ -3,6 +3,7 @@
 
 /** Samples local microphone amplitude for meters and releases the stream when disabled. */
 import { useEffect, useState } from 'react';
+import { voiceCaptureConstraints } from '../../services/audio-devices';
 
 export function useMicrophoneLevel(enabled: boolean) {
   const [inputLevel, setInputLevel] = useState(0);
@@ -13,7 +14,7 @@ export function useMicrophoneLevel(enabled: boolean) {
       context: AudioContext | undefined,
       timer: number | undefined;
     void navigator.mediaDevices
-      .getUserMedia({ audio: true })
+      .getUserMedia({ audio: voiceCaptureConstraints })
       .then(async (media) => {
         if (disposed) {
           media.getTracks().forEach((track) => track.stop());

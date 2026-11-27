@@ -9,7 +9,9 @@ import processorUrl from './pcm-worklet.js?url';
 import {
   createMicrophoneInput,
   followDefaultAudioOutput,
+  voiceCaptureConstraints,
 } from '../../services/audio-devices';
+import { createVoiceSilenceGate } from '../../services/voice-silence';
 
 export const maxRecordingSeconds = 15;
 
@@ -29,12 +31,14 @@ export async function startRecording(
     throw new Error('Microphone recording requires a supported browser on localhost.');
   }
   const context = new AudioContext({ sampleRate: 16000 });
+  const gate = createVoiceSilenceGate();
   const microphone = createMicrophoneInput(
     context,
-    { channelCount: 1 },
+    voiceCaptureConstraints,
     signal,
     (message) => {
       quietSamples = 0;
+      gate.reset();
       onDeviceNotice?.(message);
     },
   );
@@ -78,17 +82,15 @@ export async function startRecording(
     worklet.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
       if (closed || paused || length >= limit) return;
       const samples = data.subarray(0, limit - length);
-      const level = Math.min(
-        1,
-        Math.sqrt(
-          samples.reduce((total, value) => total + value * value, 0) / samples.length,
-        ) * 8,
+      const rms = Math.sqrt(
+        samples.reduce((total, value) => total + value * value, 0) / samples.length,
       );
-      onLevel?.(level);
-      if (level > 0.035) {
+      const speech = gate.sample(rms, (samples.length * 1000) / context.sampleRate);
+      onLevel?.(speech.pass ? Math.min(1, rms * 8) : 0);
+      if (speech.speech) {
         voicedSamples += samples.length;
         quietSamples = 0;
-      } else if (voicedSamples > context.sampleRate * 0.3) {
+      } else if (!speech.pass && voicedSamples > context.sampleRate * 0.3) {
         quietSamples += samples.length;
       }
       chunks.push(samples);
@@ -118,6 +120,7 @@ export async function startRecording(
         if (!paused) return;
         paused = false;
         quietSamples = 0;
+        gate.reset();
         microphone.setEnabled(true);
         timer = window.setTimeout(
           onLimit,

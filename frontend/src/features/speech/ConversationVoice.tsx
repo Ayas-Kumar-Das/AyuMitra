@@ -202,7 +202,7 @@ function LocalConversationVoice({
         (value) => {
           setMeter((previous) => [...previous.slice(1), value]);
         },
-        !compact,
+        true,
         setDeviceNotice,
       );
       controller.signal.throwIfAborted();

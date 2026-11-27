@@ -189,6 +189,9 @@ test.describe('cloud dictation',()=>{
    }
    const path='/src/features/voice/gemini-live-client.ts'
    const {createGeminiLive}=await import(path)
+   const audioPath='/src/services/audio-devices.ts'
+   const {primeLiveAudio}=await import(audioPath)
+   primeLiveAudio('tann')
    const notices:string[]=[],states:string[]=[]
    const live=createGeminiLive({module:'tann',gender:'male',consent:true,onState:(state:string)=>states.push(state),onProgress:()=>{},onTurn:()=>{},onDeviceNotice:(notice:string)=>notices.push(notice)})
    Object.assign(window,{live,notices,states,trackStates:()=>tracks.map(track=>track.readyState),
@@ -196,6 +199,7 @@ test.describe('cloud dictation',()=>{
    await live.start()
   })
   await expect.poll(()=>page.evaluate(()=>(window as any).states)).toContain('Listening')
+  await expect(page.locator('audio[hidden][autoplay][playsinline]')).toHaveCount(1)
   await expect.poll(()=>frames).toBeGreaterThan(0)
   await page.evaluate(()=>(window as any).unplugLive())
   await expect.poll(()=>page.evaluate(()=>(window as any).trackStates())).toEqual(['ended','live'])
@@ -205,6 +209,26 @@ test.describe('cloud dictation',()=>{
   expect(await page.evaluate(()=>(window as any).notices)).toContain('Switched microphone')
   await page.evaluate(()=>(window as any).live.close())
   expect(await page.evaluate(()=>(window as any).trackStates())).toEqual(['ended','ended'])
+  await expect(page.locator('audio[hidden][autoplay][playsinline]')).toHaveCount(0)
+ })
+})
+
+test('the voice gate learns steady noise and preserves a short speech tail',async({page})=>{
+ await page.goto('http://localhost:5178/')
+ const result=await page.evaluate(async()=>{
+  const path='/src/services/voice-silence.ts'
+  const {createVoiceSilenceGate}=await import(path)
+  const gate=createVoiceSilenceGate()
+  for(let frame=0;frame<70;frame++)gate.sample(0.015,20)
+  const noise=gate.sample(0.015,20)
+  const voice=gate.sample(0.08,20)
+  const tail=gate.sample(0.002,20)
+  for(let frame=0;frame<8;frame++)gate.sample(0.002,20)
+  return {noise,voice,tail,quiet:gate.sample(0.002,20)}
+ })
+ expect(result).toEqual({
+  noise:{speech:false,pass:false},voice:{speech:true,pass:true},
+  tail:{speech:false,pass:true},quiet:{speech:false,pass:false},
  })
 })
 

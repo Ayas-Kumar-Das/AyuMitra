@@ -9,8 +9,11 @@ import type { Citation, Module } from '../../services/api';
 import { stopBrowserTts } from '../../services/browserSpeech';
 import {
   createMicrophoneInput,
-  followDefaultAudioOutput,
+  createLiveAudioOutput,
+  takeLiveAudio,
+  voiceCaptureConstraints,
 } from '../../services/audio-devices';
+import { createVoiceSilenceGate } from '../../services/voice-silence';
 
 export type LiveTranscript = {
   input: string;
@@ -45,7 +48,7 @@ export function createGeminiLive(options: {
   let outputMeter: AnalyserNode | undefined, meterTimer: number | undefined;
   let fallback: ScriptProcessorNode | undefined, captureTimer: number | undefined;
   let microphone: ReturnType<typeof createMicrophoneInput> | undefined;
-  let stopWatchingOutput: (() => void) | undefined;
+  let playback: ReturnType<typeof createLiveAudioOutput> | undefined;
   let silentOutput: GainNode | undefined;
   let audio: AudioContext | undefined, node: AudioWorkletNode | undefined;
   let liveSession: Session | undefined,
@@ -126,7 +129,7 @@ export function createGeminiLive(options: {
     liveSession?.close();
     liveSession = undefined;
     microphone?.close();
-    stopWatchingOutput?.();
+    playback?.close();
     node?.disconnect();
     silentOutput?.disconnect();
     flush();
@@ -327,9 +330,11 @@ export function createGeminiLive(options: {
   return {
     async start() {
       try {
-        audio = new AudioContext();
-        outputMeter = audio.createAnalyser();
-        outputMeter.connect(audio.destination);
+        const liveAudio = takeLiveAudio(options.module);
+        audio = liveAudio.context;
+        outputMeter = liveAudio.meter;
+        playback = liveAudio.output;
+        const gate = createVoiceSilenceGate();
         const samples = new Float32Array(outputMeter.fftSize);
         meterTimer = window.setInterval(() => {
           outputMeter?.getFloatTimeDomainData(samples);
@@ -344,22 +349,23 @@ export function createGeminiLive(options: {
           );
         }, 50);
         await audio.resume();
-        stopWatchingOutput = followDefaultAudioOutput(audio);
         const capture = createMicrophoneInput(
           audio,
-          {
-            channelCount: 1,
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-          },
+          voiceCaptureConstraints,
           abort.signal,
-          options.onDeviceNotice,
+          (notice) => {
+            gate.reset();
+            playback?.refresh();
+            options.onDeviceNotice?.(notice);
+          },
         );
         microphone = capture;
         capture.setEnabled(!muted);
         await capture.start();
         if (abort.signal.aborted) return;
+        await playback.resume();
+        if (abort.signal.aborted) return;
+        playback.refresh();
         silentOutput = audio.createGain();
         silentOutput.gain.value = 0;
         silentOutput.connect(audio.destination);
@@ -374,7 +380,9 @@ export function createGeminiLive(options: {
           let energy = 0;
           for (let i = 0; i < view.byteLength; i += 2)
             energy += (view.getInt16(i, true) / 32768) ** 2;
-          const level = Math.min(1, Math.sqrt(energy / (view.byteLength / 2)) * 8);
+          const rms = Math.sqrt(energy / (view.byteLength / 2));
+          const speech = gate.sample(rms, view.byteLength / 32);
+          const level = speech.pass ? Math.min(1, rms * 8) : 0;
           smoothedLevel =
             level === 0 && smoothedLevel < 0.005
               ? 0
@@ -383,7 +391,10 @@ export function createGeminiLive(options: {
             lastMeter = context.currentTime;
             options.onInputLevel?.(smoothedLevel);
           }
-          const base64Pcm = btoa(String.fromCharCode(...bytes));
+          // Keep the server's audio clock moving so silence still ends the turn.
+          const base64Pcm = btoa(
+            String.fromCharCode(...(speech.pass ? bytes : new Uint8Array(bytes.length))),
+          );
           liveSession.sendRealtimeInput({
             audio: { mimeType: 'audio/pcm;rate=16000', data: base64Pcm },
           });

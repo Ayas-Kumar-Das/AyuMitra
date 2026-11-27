@@ -30,7 +30,9 @@ test('Live issues single-use credentials with persona keys, tool constraints and
     assert.equal(config.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName,voice);
     assert.deepEqual(config.responseModalities,['AUDIO']);
     assert.deepEqual(config.thinkingConfig,{thinkingBudget:0});
-    assert.deepEqual(config.realtimeInputConfig,{automaticActivityDetection:{silenceDurationMs:750}});
+    assert.deepEqual(config.realtimeInputConfig,{automaticActivityDetection:{
+      startOfSpeechSensitivity:'START_SENSITIVITY_LOW',silenceDurationMs:750,
+    }});
     assert.equal(Boolean(config.tools),module==='tann');
     const instructions=config.systemInstruction.parts[0].text;
     assert.match(instructions,/Never speak specific medication doses, milligram or milliliter amounts, tablet counts, dosing schedules or URLs/);

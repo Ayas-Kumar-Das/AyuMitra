@@ -24,6 +24,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { AppErrorBoundary } from '../components/AppErrorBoundary';
 import { isBrowserSttSupported, isBrowserTtsSupported } from '../services/browserSpeech';
+import { primeLiveAudio } from '../services/audio-devices';
 import { CleanTooltipLayer } from '../components/CleanTooltip';
 import { Header, moduleRoutes } from '../components/Header';
 import { Hero } from '../landing/Hero';
@@ -507,6 +508,7 @@ function AppContent() {
     launchChat(module);
   }
   async function openLocal(module: Module, voice: boolean) {
+    if (voice && (!local || local.voice.live?.[module])) primeLiveAudio(module);
     const request = ++localOpenRequest.current;
     if (overlayRef.current !== 'chat') setTemporary(false);
     setChatModule(module);
@@ -909,7 +911,10 @@ function AppContent() {
           profiles={anonymousLocal && local ? [local.profile] : profiles}
           local={anonymousLocal ? (local ?? undefined) : undefined}
           voiceOpen={voiceOpen}
-          onVoice={() => setVoiceOpen((value) => !value)}
+          onVoice={() => {
+            if (!voiceOpen && local?.voice.live?.[chatModule]) primeLiveAudio(chatModule);
+            setVoiceOpen((value) => !value);
+          }}
           persona={persona}
           replyLanguage={language}
           onReplyLanguage={setLanguage}

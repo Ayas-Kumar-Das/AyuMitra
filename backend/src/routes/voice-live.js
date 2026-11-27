@@ -209,7 +209,12 @@ export function createVoiceLive({
           },
           inputAudioTranscription: {},
           outputAudioTranscription: {},
-          realtimeInputConfig: { automaticActivityDetection: { silenceDurationMs: 750 } },
+          realtimeInputConfig: {
+            automaticActivityDetection: {
+              startOfSpeechSensitivity: 'START_SENSITIVITY_LOW',
+              silenceDurationMs: 750,
+            },
+          },
           contextWindowCompression: { slidingWindow: {} },
           sessionResumption: { ...(resume ? { handle: resume } : {}) },
           systemInstruction: {
