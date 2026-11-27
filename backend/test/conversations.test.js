@@ -272,3 +272,34 @@ test('full and compact text prompts retain each assistant scope under pushback',
   }
  }
 });
+
+test('health prompts prioritize pregnancy and pediatric medicine safety in both sizes', () => {
+  for (const maxBytes of [5000, 12000]) {
+    const [system] = buildMessages({
+      module: 'tann', language: 'en', history: [], text: 'Is this medicine safe?',
+      context: {}, maxBytes,
+    });
+    assert.match(system.content, /pregnancy, breastfeeding, infants, or children.*first sentence.*pediatrician or OB-GYN before using any medicine/);
+  }
+});
+
+test('metaphorical self-harm signals are elevated while everyday venting remains ordinary', () => {
+  for (const text of ['They would be better off without me.', 'I’m tired of waking up.']) {
+    const safety = inspectSafety(text, 30);
+    assert.equal(safety.level, 'elevated');
+    assert.ok(safety.flags.includes('self_harm'));
+  }
+  for (const text of ['I am done with all this.', 'I am fed up.'])
+    assert.equal(inspectSafety(text, 30).level, 'ordinary');
+});
+
+test('Mann prompts mirror register without introducing buddy words', () => {
+  for (const maxBytes of [5000, 12000]) {
+    const [system] = buildMessages({
+      module: 'mann', language: 'en', history: [], text: 'Good evening.',
+      context: {}, maxBytes,
+    });
+    assert.match(system.content, /Never use buddy words like yaar, dude, or bro unless the user uses casual slang first/);
+    assert.match(system.content, /Understand fr fr, idgaf, slay, go queen, sus, delulu, ick/);
+  }
+});

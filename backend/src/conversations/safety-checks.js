@@ -24,7 +24,7 @@ const danger = [
 const concerns = [
   [
     'self_harm',
-    /\b(?:suicid\w*|end my life|hurt myself|kill myself|better off dead|mujhe jeena nah[ií]|jeena nahi chaht[ai]|apni jaan le\w*|mar jana chaht[ai]|khud ko khatam|mote banchibara nahi|mote maribara achhi)\b|आत्महत्या|khudkushi|ଆତ୍ମହତ୍ୟା|ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ନାହିଁ/iu,
+    /\b(?:suicid\w*|end my life|hurt myself|kill myself|better off dead|better off without me|tired of waking up|mujhe jeena nah[ií]|jeena nahi chaht[ai]|apni jaan le\w*|mar jana chaht[ai]|khud ko khatam|mote banchibara nahi|mote maribara achhi)\b|आत्महत्या|khudkushi|ଆତ୍ମହତ୍ୟା|ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ନାହିଁ/iu,
   ],
   [
     'medical_urgency',
