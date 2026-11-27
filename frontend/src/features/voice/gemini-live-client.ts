@@ -41,6 +41,7 @@ export function createGeminiLive(options: {
   onOutputLevel?: (level: number) => void;
   onProgress: (turn: LiveTranscript) => void;
   onTurn: (turn: LiveTranscript) => void;
+  onIdle?: () => void;
 }) {
   const abort = new AbortController();
   const micWarmupMs = 250;
@@ -72,13 +73,48 @@ export function createGeminiLive(options: {
     ready = false,
     muted = false,
     finishing = false;
-  let retries = 0,
-    nextStartTime = 0,
+  let nextStartTime = 0,
     turn = empty(),
     epoch = 0,
     safetyTimer: number | undefined,
     connectionTimer: number | undefined,
     thinkingTimer: number | undefined;
+  let idleTimer: number | undefined, hiddenTimer: number | undefined;
+  let lastActivity = Date.now(),
+    hiddenAt: number | undefined;
+
+  function pauseCall() {
+    if (abort.signal.aborted || finishing) return;
+    close();
+    options.onState('Call paused — tap to resume');
+  }
+
+  function checkIdle() {
+    if (abort.signal.aborted || finishing) return;
+    const idle = Date.now() - lastActivity;
+    if (idle >= 60000) {
+      close();
+      options.onIdle?.();
+      return;
+    }
+    if (idle >= 45000)
+      options.onDeviceNotice?.('Still there? Call will end in 15s if quiet');
+    idleTimer = window.setTimeout(checkIdle, (idle >= 45000 ? 60000 : 45000) - idle);
+  }
+
+  function visibilityChanged() {
+    clearTimeout(hiddenTimer);
+    if (document.hidden) {
+      hiddenAt ??= Date.now();
+      hiddenTimer = window.setTimeout(
+        pauseCall,
+        Math.max(0, 8000 - (Date.now() - hiddenAt)),
+      );
+    } else {
+      if (hiddenAt !== undefined && Date.now() - hiddenAt >= 8000) pauseCall();
+      hiddenAt = undefined;
+    }
+  }
 
   function startThinking() {
     clearTimeout(thinkingTimer);
@@ -157,6 +193,10 @@ export function createGeminiLive(options: {
     clearTimeout(safetyTimer);
     clearTimeout(connectionTimer);
     clearTimeout(thinkingTimer);
+    clearTimeout(idleTimer);
+    clearTimeout(hiddenTimer);
+    document.removeEventListener('visibilitychange', visibilityChanged);
+    window.removeEventListener('pagehide', pauseCall);
     clearInterval(meterTimer);
     clearTimeout(captureTimer);
     if (fallback) fallback.onaudioprocess = null;
@@ -219,6 +259,9 @@ export function createGeminiLive(options: {
         clearTimeout(connectionTimer);
         stopBrowserTts();
         ready = true;
+        lastActivity = Date.now();
+        clearTimeout(idleTimer);
+        checkIdle();
         options.onState(muted ? 'Muted' : 'Listening');
       }
       if (
@@ -281,6 +324,8 @@ export function createGeminiLive(options: {
       for (const part of content.modelTurn?.parts ?? []) {
         const pcm = part.inlineData;
         if (!suppressPlayback && pcm?.mimeType?.startsWith('audio/pcm') && pcm.data) {
+          if (Date.now() - lastActivity >= 45000) options.onDeviceNotice?.('');
+          lastActivity = Date.now();
           clearTimeout(thinkingTimer);
           options.onState('Speaking');
           play(pcm.data);
@@ -306,32 +351,9 @@ export function createGeminiLive(options: {
         settling.add(check);
       }
     };
-    const onclose = (event: CloseEvent) => {
+    const onclose = () => {
       if (!current()) return;
-      clearTimeout(connectionTimer);
-      clearTimeout(thinkingTimer);
-      connection++;
-      liveSession = undefined;
-      ready = false;
-      awaitingReply = false;
-      suppressPlayback = false;
-      flush();
-      turn = empty();
-      epoch++;
-      options.onInputLevel?.(0);
-      options.onProgress(turn);
-      const issue =
-        safeReason(event.reason, disconnectReason || 'Gemini WebSocket closed') +
-        ' (' +
-        event.code +
-        ')';
-      if (retries++ >= 2) {
-        close();
-        options.onState(issue + '. Start a new call to try again.');
-        return;
-      }
-      options.onState('Reconnecting… ' + issue);
-      void connect().catch(fail);
+      pauseCall();
     };
     connectionTimer = window.setTimeout(() => {
       if (current()) fail(new Error('Gemini Live setup timed out.'));
@@ -349,7 +371,7 @@ export function createGeminiLive(options: {
               event.message,
               'Gemini WebSocket transport error',
             );
-            options.onState(disconnectReason);
+            pauseCall();
           },
         },
       });
@@ -378,6 +400,9 @@ export function createGeminiLive(options: {
   return {
     async start() {
       try {
+        document.addEventListener('visibilitychange', visibilityChanged);
+        window.addEventListener('pagehide', pauseCall);
+        visibilityChanged();
         const liveAudio = takeLiveAudio(options.module);
         audio = liveAudio.context;
         outputMeter = liveAudio.meter;
@@ -456,6 +481,8 @@ export function createGeminiLive(options: {
             if (!playing.size) startThinking();
           }
           if (speech.pass) {
+            if (Date.now() - lastActivity >= 45000) options.onDeviceNotice?.('');
+            lastActivity = Date.now();
             // Keep capture active through replies and cut queued playback on confirmed speech.
             if (!sentAudio && (awaitingReply || playing.size)) {
               clearTimeout(thinkingTimer);

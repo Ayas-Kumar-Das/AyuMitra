@@ -262,11 +262,13 @@ export function readLocalChats(): LocalThread[] {
       ? rows
           .filter(
             (r) =>
+              r &&
               typeof r.id === 'string' &&
               ['tann', 'mann'].includes(r.module) &&
               Array.isArray(r.messages),
           )
-          .slice(-40)
+          .sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0))
+          .slice(-25)
       : [];
   } catch {
     return [];
@@ -281,23 +283,46 @@ export function saveLocalThread(profile: LocalProfile | null, thread: LocalThrea
     thread.messages[0]?.text.trim().slice(0, 80) ??
     'Saved chat';
   const rows = chats.filter((r) => r.id !== thread.id);
-  localStorage.setItem(
-    historyKey,
-    JSON.stringify(
-      [
-        ...rows,
-        {
-          ...thread,
-          title,
-          messages: thread.messages.map((m) => ({
-            role: m.role,
-            text: m.text,
-            ...(m.citationIds ? { citationIds: m.citationIds } : {}),
-          })),
-        },
-      ].slice(-40),
-    ),
-  );
+  return writeLocalChats([...rows, { ...thread, title }]);
+}
+
+function writeLocalChats(threads: LocalThread[]) {
+  const stripFiles = (text: string) =>
+    text.replace(
+      /data:[\w.+-]+\/[\w.+-]+(?:;[\w-]+=[^;,\s]+)*;base64,[a-z0-9+/_=-]+/giu,
+      '[Attachment]',
+    );
+  const compact = threads
+    .slice(-25)
+    .map(({ id, title, module, updatedAt, messages }) => ({
+      id,
+      title: title && stripFiles(title),
+      module,
+      updatedAt,
+      messages: messages
+        .filter((m) => m && typeof m.text === 'string')
+        .map((m) => ({
+          role: m.role,
+          text: stripFiles(m.text),
+          ...(m.citationIds ? { citationIds: m.citationIds } : {}),
+        })),
+    }));
+  try {
+    localStorage.setItem(historyKey, JSON.stringify(compact));
+    return true;
+  } catch (error) {
+    if (!(error instanceof DOMException) || error.name !== 'QuotaExceededError')
+      return false;
+    try {
+      localStorage.setItem(
+        historyKey,
+        JSON.stringify(compact.slice(-Math.max(1, Math.floor(compact.length / 2)))),
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
 }
 export function clearLocalChats() {
   localStorage.removeItem(historyKey);
@@ -412,12 +437,7 @@ export function renameLocalThread(id: string, title: string) {
   );
   const threads = readLocalChats();
   if (threads.some((thread) => thread.id === id))
-    localStorage.setItem(
-      historyKey,
-      JSON.stringify(
-        threads.map((thread) =>
-          thread.id === id ? { ...thread, title: clean } : thread,
-        ),
-      ),
+    writeLocalChats(
+      threads.map((thread) => (thread.id === id ? { ...thread, title: clean } : thread)),
     );
 }

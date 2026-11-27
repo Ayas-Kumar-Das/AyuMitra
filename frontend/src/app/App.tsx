@@ -280,19 +280,22 @@ function AppContent() {
     try {
       for (const thread of [tannLocal, mannLocal])
         if (thread.session && thread.turns.length && !thread.restartRequired)
-          saveLocalThread(localProfile, {
-            id: thread.archiveId ?? thread.session.id,
-            module: thread.session.module,
-            updatedAt: Date.now(),
-            messages: thread.turns.flatMap((turn) => [
-              { role: 'user' as const, text: turn.text },
-              {
-                role: 'assistant' as const,
-                text: turn.reply.text,
-                citationIds: turn.reply.evidence?.citedIds ?? [],
-              },
-            ]),
-          });
+          if (
+            !saveLocalThread(localProfile, {
+              id: thread.archiveId ?? thread.session.id,
+              module: thread.session.module,
+              updatedAt: Date.now(),
+              messages: thread.turns.flatMap((turn) => [
+                { role: 'user' as const, text: turn.text },
+                {
+                  role: 'assistant' as const,
+                  text: turn.reply.text,
+                  citationIds: turn.reply.evidence?.citedIds ?? [],
+                },
+              ]),
+            })
+          )
+            throw new Error('Unable to save chat history');
     } catch {
       setNotice(
         'This chat could not be saved locally. Browser storage may be full. Export or clear older data.',

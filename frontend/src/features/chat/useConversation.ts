@@ -67,9 +67,22 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
   const generation = useRef(0);
   const sending = useRef<AbortController | null>(null);
   const nextTurn = useRef(1);
+  const currentSession = useRef(session);
+  currentSession.current = session;
+
+  const cancelSending = useCallback(() => {
+    if (!sending.current) return;
+    generation.current += 1;
+    sending.current.abort();
+    sending.current = null;
+    inFlight.current = false;
+    setPending(null);
+    setPartial('');
+  }, []);
   const clear = useCallback(() => {
     generation.current += 1;
     sending.current?.abort();
+    sending.current = null;
     inFlight.current = false;
     setSession(null);
     setArchiveId(undefined);
@@ -112,6 +125,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     discardHistory = false,
     archive?: LocalThread,
   ) {
+    cancelSending();
     if (inFlight.current) return false;
     inFlight.current = true;
     const attempt = generation.current;
@@ -270,6 +284,11 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     inFlight.current = true;
     const controller = new AbortController();
     sending.current = controller;
+    const isCurrent = () =>
+      !controller.signal.aborted &&
+      attempt === generation.current &&
+      currentSession.current?.id === session.id &&
+      currentSession.current.module === session.module;
     setSubmitted(content);
     setDraft('');
     setPending('send');
@@ -285,7 +304,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
           useSavedContext,
           controller.signal,
           (value) => {
-            if (!controller.signal.aborted && attempt === generation.current) {
+            if (isCurrent()) {
               streamed = true;
               setPartial(cleanReplyText(value));
             }
@@ -322,7 +341,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
           }
         }
       })();
-      if (controller.signal.aborted || attempt !== generation.current) return false;
+      if (!isCurrent()) return false;
       retryTurn.current = null;
       setTurns((history) => [
         ...history,
@@ -336,7 +355,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
       setDraft((current) => (current.trim() === content ? '' : current));
       return true;
     } catch (error) {
-      if (attempt !== generation.current || controller.signal.aborted) return false;
+      if (!isCurrent()) return false;
       setDraft((current) => current || content);
       interrupted =
         temporaryOnly && error instanceof ApiError && error.code === 'stream_interrupted';
@@ -467,6 +486,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     start,
     send,
     stopWaiting,
+    cancelSending,
     end,
     expired,
     restartRequired,

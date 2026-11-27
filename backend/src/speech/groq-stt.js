@@ -10,6 +10,23 @@ import { discover } from '../ai/chat-gateway.js';
 
 export const whisperModels = ['whisper-large-v3', 'whisper-large-v3-turbo'];
 export const sttLanguages = ['auto', 'en', 'hi', 'od'];
+
+export function cleanWhisperTranscript(text) {
+  const trimmed = text.trim();
+  const plain = trimmed
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
+    .trim();
+  if (
+    !plain ||
+    /^(?:(?:thank you|thanks) for watching|mbc news)(?:\s+(?:(?:thank you|thanks) for watching|mbc news))*$/u.test(
+      plain,
+    ) ||
+    /^subtitles by\b/u.test(plain)
+  )
+    return '';
+  return trimmed;
+}
 const keyFor = (env, module) =>
   (module === 'tann'
     ? env.GROQ_API_KEY_TANN
@@ -86,7 +103,7 @@ export function createGroqStt({ env = process.env, fetcher = fetch } = {}) {
       if (typeof result?.text !== 'string' || result.text.length > 8000)
         throw new Error();
       return {
-        text: result.text,
+        text: cleanWhisperTranscript(result.text),
         language:
           typeof result.language === 'string' ? result.language.slice(0, 40) : null,
         provider: 'groq',

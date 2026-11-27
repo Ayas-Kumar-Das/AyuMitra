@@ -204,6 +204,7 @@ function LocalConversationVoice({
         },
         true,
         setDeviceNotice,
+        true,
       );
       controller.signal.throwIfAborted();
       recorder.current = recording;

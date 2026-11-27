@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { createSpeechApi } from '../src/speech/speech-test-api.js';
-import { createGroqStt } from '../src/speech/groq-stt.js';
+import { cleanWhisperTranscript, createGroqStt } from '../src/speech/groq-stt.js';
 import { createEdgeTts } from '../src/speech/edge-tts.js';
 import { inspectWav } from '../src/speech/wav.js';
 import {createGeminiStt} from '../src/speech/gemini-stt.js';
@@ -237,4 +237,11 @@ test('Edge adapter gates permission, feeds text through stdin and handles missin
   assert.equal((await createEdgeTts({ env, launch })(config)).toString(), 'fixture');
   await assert.rejects(createEdgeTts({ env: { ...env, EDGE_TTS_PYTHON: 'missing-fixture-executable' } })(config),
     { code: 'tts_unavailable' });
+});
+
+test('Whisper silence hallucinations are rejected without removing genuine speech', () => {
+  for (const transcript of ['Thank you for watching!', 'Thanks for watching.', 'Subtitles by Example', 'MBC News.', '…!?']) {
+    assert.equal(cleanWhisperTranscript(transcript), '');
+  }
+  assert.equal(cleanWhisperTranscript('Thanks for watching my dog.'), 'Thanks for watching my dog.');
 });

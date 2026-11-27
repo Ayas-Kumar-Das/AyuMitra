@@ -8,6 +8,7 @@ import { usePreferredGender } from './preferred-gender';
 import { VoiceGenderButton } from './VoiceGenderButton';
 import type { Module } from '../../services/api';
 import { createGeminiLive, type LiveTranscript } from './gemini-live-client';
+import { primeLiveAudio } from '../../services/audio-devices';
 
 const VoiceOrb = lazy(() =>
   import('../speech/VoiceOrb').then((module) => ({ default: module.VoiceOrb })),
@@ -27,6 +28,9 @@ export function GeminiLiveCall({
   const gender = usePreferredGender();
   const call = useRef<ReturnType<typeof createGeminiLive> | null>(null);
   const [state, setState] = useState('Connecting…');
+  const [resumeAttempt, setResumeAttempt] = useState(0);
+  const ending = useRef(false);
+  const paused = state === 'Call paused — tap to resume';
   const [deviceNotice, setDeviceNotice] = useState('');
   const [muted, setMuted] = useState(false);
   const mutedRef = useRef(false);
@@ -45,6 +49,7 @@ export function GeminiLiveCall({
   const partial = useRef<LiveTranscript | null>(null);
 
   useEffect(() => {
+    let handoffTimer: number | undefined;
     setState('Connecting…');
     setDeviceNotice('');
     setInput(0);
@@ -62,21 +67,29 @@ export function GeminiLiveCall({
       },
       onTurn: (turn) => {
         completed.current.push(turn);
+        if (turn.safety) {
+          setStopping(true);
+          handoffTimer = window.setTimeout(() => void end(), 700);
+        }
       },
+      onIdle: () => void end(),
     });
     call.current = live;
     if (mutedRef.current) live.mute(true);
     void live.start();
     return () => {
+      clearTimeout(handoffTimer);
       const unfinished = partial.current;
       if (unfinished && (unfinished.input.trim() || unfinished.output.trim()))
         completed.current.push({ ...unfinished, incomplete: true });
       partial.current = null;
       live.close();
     };
-  }, [module, language, gender]);
+  }, [module, language, gender, resumeAttempt]);
 
   async function end() {
+    if (ending.current) return;
+    ending.current = true;
     setStopping(true);
     await call.current?.finish();
     completed.current.forEach((turn) => onTurn(turn, turn.incomplete));
@@ -93,7 +106,7 @@ export function GeminiLiveCall({
         ? 'listening'
         : state === 'Connecting…' || state.startsWith('Reconnecting…')
           ? 'connecting'
-          : muted
+          : muted || paused
             ? 'idle'
             : 'thinking';
   return (
@@ -109,20 +122,33 @@ export function GeminiLiveCall({
         {deviceNotice && ' · ' + deviceNotice}
       </p>
       <section className="voice-call-controls" aria-label="Voice controls">
-        <button
-          type="button"
-          className="icon-button speech-round"
-          disabled={stopping}
-          aria-label={muted ? 'Resume microphone' : 'Pause microphone'}
-          onClick={() => {
-            mutedRef.current = !muted;
-            call.current?.mute(!muted);
-            setMuted(!muted);
-          }}
-        >
-          {muted ? <MicOff size={19} /> : <Mic size={19} />}
-        </button>
-        <VoiceGenderButton disabled={stopping} />
+        {paused ? (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              primeLiveAudio(module);
+              setResumeAttempt((attempt) => attempt + 1);
+            }}
+          >
+            Resume call
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="icon-button speech-round"
+            disabled={stopping}
+            aria-label={muted ? 'Resume microphone' : 'Pause microphone'}
+            onClick={() => {
+              mutedRef.current = !muted;
+              call.current?.mute(!muted);
+              setMuted(!muted);
+            }}
+          >
+            {muted ? <MicOff size={19} /> : <Mic size={19} />}
+          </button>
+        )}
+        <VoiceGenderButton disabled={stopping || paused} />
         <button
           type="button"
           className="icon-button speech-round"

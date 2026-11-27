@@ -22,6 +22,7 @@ export async function startRecording(
   onLevel?: (level: number) => void,
   finishAfterSilence = false,
   onDeviceNotice?: (message: string) => void,
+  requireSpeech = false,
 ) {
   if (
     !navigator.mediaDevices?.getUserMedia ||
@@ -49,6 +50,7 @@ export async function startRecording(
   let closed = false;
   let paused = false;
   let finishing = false;
+  let heardSpeech = false;
   const limit = context.sampleRate * maxRecordingSeconds;
   const cleanup = () => {
     if (closed) return;
@@ -83,6 +85,7 @@ export async function startRecording(
         samples.reduce((total, value) => total + value * value, 0) / samples.length,
       );
       const speech = gate.sample(rms, (samples.length * 1000) / context.sampleRate);
+      heardSpeech ||= speech.pass;
       onLevel?.(speech.pass ? Math.min(1, rms * 8) : 0);
       chunks.push(samples);
       length += samples.length;
@@ -114,6 +117,8 @@ export async function startRecording(
       },
       stop: () => {
         try {
+          if (requireSpeech && (!heardSpeech || length < context.sampleRate * 0.6))
+            throw new Error('No speech detected — try speaking closer to the mic');
           return encodeWav(chunks, length, context.sampleRate);
         } finally {
           cleanup();

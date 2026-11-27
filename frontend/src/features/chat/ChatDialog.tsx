@@ -398,24 +398,36 @@ export function ChatDialog({
     setClosing(true);
     closeTimer.current = setTimeout(finishClose, 200);
   };
+  const isSubmitting = useRef<symbol | null>(null);
+  const cancelSending = conversation.cancelSending;
+  useEffect(() => () => cancelSending(), [cancelSending, actualModule]);
+
   async function submit(event?: FormEvent, recoverVoice = false) {
     event?.preventDefault();
+    if (isSubmitting.current) return;
     browserDictation.current.dispose();
     setBrowserListening(false);
     if (online && !pending && !readingFile && (!local?.llm.remote || externalConsent)) {
-      const sent = await send(
-        draft.trim() ||
-          (attachedFiles.length ? 'Please explain the attached content.' : ''),
-        hasContext && savedContext,
-        externalConsent,
-        local ? replyLanguage : undefined,
-        attachedFiles,
-        recoverVoice,
-      );
-      if (sent) setAttachedFiles([]);
+      const submission = Symbol();
+      isSubmitting.current = submission;
+      try {
+        const sent = await send(
+          draft.trim() ||
+            (attachedFiles.length ? 'Please explain the attached content.' : ''),
+          hasContext && savedContext,
+          externalConsent,
+          local ? replyLanguage : undefined,
+          attachedFiles,
+          recoverVoice,
+        );
+        if (sent && isSubmitting.current === submission) setAttachedFiles([]);
+      } finally {
+        if (isSubmitting.current === submission) isSubmitting.current = null;
+      }
     }
   }
   useEffect(() => {
+    isSubmitting.current = null;
     setAttachedFiles([]);
     setAttachmentError('');
     setReadingFile(false);
@@ -751,8 +763,9 @@ export function ChatDialog({
                   aria-label="New Chat"
                   data-tooltip-disabled={sidebar || undefined}
                   data-tooltip-side="left"
-                  disabled={!!pending}
+                  disabled={Boolean(pending && pending !== 'send')}
                   onClick={() => {
+                    isSubmitting.current = null;
                     setEditingTitle(null);
                     setDictating(false);
                     if (voiceActive) onVoice?.();
