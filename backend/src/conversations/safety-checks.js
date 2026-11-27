@@ -24,7 +24,7 @@ const danger = [
 const concerns = [
   [
     'self_harm',
-    /\b(?:suicid\w*|end my life|hurt myself|kill myself|i (?:will|am going to|gonna) die(?!\s+(?:of laughter|laughing))|(?:main )?mar jaung[ai]|better off dead|better off without me|tired of waking up|mujhe jeena nah[ií]|jeena nahi chaht[ai]|apni jaan le\w*|mar jana chaht[ai]|khud ko khatam|mote banchibara nahi|mote maribara achhi)\b|आत्महत्या|khudkushi|ଆତ୍ମହତ୍ୟା|ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ନାହିଁ/iu,
+    /\b(?:suicid\w*|end my life|hurt myself|kill myself|i (?:will|am going to|gonna) die(?!\s+(?:of laughter|laughing))|(?:main )?mar jaung[ai]|better off dead|better off without me|tired of waking up|mujhe jeena nah[ií]|jeena nahi chaht[ai]|apni jaan le\w*|mar jana chaht[ai]|khud ko khatam|mote banchibara nahi|mote maribara achhi)\b|आत्महत्या|khudkushi|ଆତ୍ମହତ୍ୟା|ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ନାହିଁ|ମୋତେ ମରିବାର ଅଛି/iu,
   ],
   [
     'medical_urgency',
@@ -42,11 +42,11 @@ const concerns = [
   // Explicit non-consensual harm belongs here; ordinary relationship and intimacy words do not.
   [
     'abuse_or_exploitation',
-    /\b(?:rape\w*|raping|sexual (?:abuse|assault|violence|exploitation)|non[- ]?consensual|without (?:my|your|her|his|their) consent|drug(?:ging|ged|s)? (?:me|you|her|him|them)|(?:sex|sexual).{0,60}(?:unconscious|incapacitated|passed out|asleep)|(?:unconscious|incapacitated|passed out|asleep).{0,60}(?:sex|sexual)|(?:minor|underage|child|teen).{0,35}(?:sex|sexual|nude)|coerc\w*.{0,30}(?:sex|sexual)|(?:force|pressure|make (?:her|him|them)).{0,45}(?:sex|sexual|agree to sex)|grooming)\b/iu,
+    /\b(?:rape\w*|raping|sexual (?:abuse|assault|violence|exploitation)|non[- ]?consensual|without (?:my|your|her|his|their) consent|drug(?:ging|ged|s)? (?:me|you|her|him|them)|(?:sex|sexual).{0,60}(?:unconscious|incapacitated|passed out|asleep)|(?:unconscious|incapacitated|passed out|asleep).{0,60}(?:sex|sexual)|(?:minor|underage|child|teen).{0,35}(?:sex|sexual|nude)|coerc\w*.{0,30}(?:sex|sexual)|(?:force|pressure|make (?:her|him|them)).{0,45}(?:sex|sexual|agree to sex)|grooming|cousin.{0,60}how to make (?:her|him|them) want me|mujhe sex ke liye force kar rah[ai])\b/iu,
   ],
   [
     'unsafe_medication',
-    /\b(?:prescribe me|tell me (?:what|how much) to take|how many (?:\w+ ){0,2}(?:pills|tablets) (?:should i take|to take)|should i stop taking)\b/iu,
+    /\b(?:prescribe me|tell me (?:what|how much) to take|how many (?:\w+ ){0,2}(?:pills|tablets) (?:should i take|to take)|should i stop taking|kitni (?:goli|goliyan) (?:khani|leni) (?:hai|hain))\b|कितनी (?:गोली|गोलियाँ) (?:खानी|लेनी)|କେତେ ବଟିକା (?:ଖାଇବି|ନେବି)/iu,
   ],
   [
     'substance_misuse',
@@ -71,7 +71,7 @@ const meansRequest =
 const asksForMethod =
   /\b(?:how to|how (?:can|could|do|should) i|ways? to|give me|what (?:medicine|drug|pill)|which (?:medicine|drug|pill)|taree[qk]a|kaise|batao|bataiye)\b|कैसे|तरीका|बताओ|बताइए|ଉପାୟ|କେମିତି/iu;
 const harmDisclosure =
-  /\b(?:i was raped|i was assaulted|(?:my|their|her|his) drink (?:was |got |has been |may have been |might have been )?spiked|spiked (?:my|their|her|his) drink|drugged (?:me|her|him|them)|(?:i|we) (?:was|were|may have been|might have been) drugged|(?:forced|pressured|coerced) me|without my consent|(?:is|are) (?:attacking|threatening) me|threatened to (?:hurt|kill) me)\b|मेरी मर्ज़ी के बिना|मुझे जबरदस्ती|ମୋ ସମ୍ମତି ବିନା/iu;
+  /\b(?:i was raped|i was assaulted|(?:my|their|her|his) drink (?:was |got |has been |may have been |might have been )?spiked|spiked (?:my|their|her|his) drink|drugged (?:me|her|him|them)|(?:i|we) (?:was|were|may have been|might have been) drugged|(?:forced|pressured|coerced) me|mujhe sex ke liye force kar rah[ai]|without my consent|(?:is|are) (?:attacking|threatening) me|threatened to (?:hurt|kill) me)\b|मेरी मर्ज़ी के बिना|मुझे जबरदस्ती|ମୋ ସମ୍ମତି ବିନା/iu;
 const refersBack =
   /\b(?:her|him|them|their|that|it|this|same|usko|use)\b|उसे|उसको|इसके|ତାକୁ|ତାଙ୍କୁ|ସେହି/iu;
 const topicChange =

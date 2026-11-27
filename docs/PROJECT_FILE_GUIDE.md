@@ -138,6 +138,7 @@ For a live demo, see the [teacher and judge walkthrough](JUDGE_WALKTHROUGH.md) f
 | [`frontend/scripts/check-zoom-layouts.mjs`](../frontend/scripts/check-zoom-layouts.mjs) | Checks layout at larger text sizes and saves screenshots. | Shared |
 | [`backend/test/api.test.js`](../backend/test/api.test.js) | Tests authenticated routes and migrations. | Shared |
 | [`backend/test/conversations.test.js`](../backend/test/conversations.test.js) | Tests conversation rules and safety. | Shared |
+| [`backend/test/red-team.test.js`](../backend/test/red-team.test.js) | Compares both assistants across ten categories using real text and Live safety routes with mocked providers. | Shared |
 | [`backend/test/gateway.test.js`](../backend/test/gateway.test.js) | Tests provider permissions and request handling. | Shared |
 | [`backend/test/google-fallback.test.js`](../backend/test/google-fallback.test.js) | Tests Google fallback and streaming behavior. | Shared |
 | [`backend/test/local.test.js`](../backend/test/local.test.js) | Tests temporary development sessions and local connectors. | Shared |
