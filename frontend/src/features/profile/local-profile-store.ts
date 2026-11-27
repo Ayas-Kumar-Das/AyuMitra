@@ -267,7 +267,6 @@ export function readLocalChats(): LocalThread[] {
               Array.isArray(r.messages),
           )
           .slice(-40)
-          .map((r) => ({ ...r, messages: r.messages.slice(-20) }))
       : [];
   } catch {
     return [];
@@ -276,7 +275,11 @@ export function readLocalChats(): LocalThread[] {
 export function saveLocalThread(profile: LocalProfile | null, thread: LocalThread) {
   if (!adult(profile) || !profile?.historyConsent) return;
   const chats = readLocalChats();
-  const title = chats.find((r) => r.id === thread.id)?.title;
+  const title =
+    thread.title ??
+    chats.find((r) => r.id === thread.id)?.title ??
+    thread.messages[0]?.text.trim().slice(0, 80) ??
+    'Saved chat';
   const rows = chats.filter((r) => r.id !== thread.id);
   localStorage.setItem(
     historyKey,
@@ -284,15 +287,13 @@ export function saveLocalThread(profile: LocalProfile | null, thread: LocalThrea
       [
         ...rows,
         {
-          title,
           ...thread,
-          messages: thread.messages
-            .slice(-20)
-            .map((m) => ({
-              role: m.role,
-              text: m.text.slice(0, 8000),
-              ...(m.citationIds ? { citationIds: m.citationIds } : {}),
-            })),
+          title,
+          messages: thread.messages.map((m) => ({
+            role: m.role,
+            text: m.text,
+            ...(m.citationIds ? { citationIds: m.citationIds } : {}),
+          })),
         },
       ].slice(-40),
     ),

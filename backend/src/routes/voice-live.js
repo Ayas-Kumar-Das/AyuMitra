@@ -38,25 +38,12 @@ export function createVoiceLive({
   now = Date.now,
 } = {}) {
   const sessions = new Map();
-  const buckets = new Map();
   const toolCache = new Map();
   let signer;
   const enabled = publicPreview
     ? env.AYU_PREVIEW_DEMO === 'true' && env.VERCEL === '1'
     : env.AYU_DEV_GEMINI_LIVE === 'true';
-  function allow(address, type, max) {
-    const hour = Math.floor(now() / 3600000);
-    const key = type + ':' + address;
-    const entry = buckets.get(key);
-    if (entry?.hour === hour && entry.count >= max) return false;
-    if (buckets.size >= 1000)
-      for (const [id, value] of buckets) if (value.hour !== hour) buckets.delete(id);
-    if (buckets.size >= 2000 && !entry) return false;
-    buckets.set(key, { hour, count: entry?.hour === hour ? entry.count + 1 : 1 });
-    return true;
-  }
   let medicines;
-  let minting = false;
   const keyFor = (module) =>
     env['GEMINI_API_KEY_' + module.toUpperCase()]?.trim() || env.GEMINI_API_KEY?.trim();
   const available = (module) =>
@@ -191,18 +178,18 @@ export function createVoiceLive({
         const existing = capability();
         if (data.session && existing?.module !== module)
           return error(403, 'Invalid voice session.');
-        if (
-          (!publicPreview && minting) ||
-          (existing ? existing.mints >= 3 : !publicPreview && sessions.size >= 8)
-        )
+        const id = existing?.id ?? randomUUID();
+        const registered = sessions.get(id);
+        const active = [...sessions.values()].filter(
+          (item) => item.address === address,
+        ).length;
+        if (registered?.minting || (!registered && active >= 2))
           return error(429, 'Voice session limit reached.');
         if (
           resume !== undefined &&
           (!existing || typeof resume !== 'string' || resume.length > 2048)
         )
           return error(400, 'Invalid reconnect handle.');
-        if (!allow(address, 'token', 10))
-          return error(429, 'Hourly voice token limit reached.');
         const model = (env.GEMINI_LIVE_MODEL?.trim() || modelDefault).replace(
           /^models\//,
           '',
@@ -274,7 +261,15 @@ export function createVoiceLive({
             .catch(() => {});
           background?.(warming);
         }
-        minting = true;
+        const slot = {
+          ...registered,
+          id,
+          address,
+          module,
+          expires: now() + 30 * 60000,
+          minting: true,
+        };
+        sessions.set(id, slot);
         try {
           const mintConfig = {
             uses: 1,
@@ -298,31 +293,26 @@ export function createVoiceLive({
           }
           if (!token.name) return error(502, 'Google did not issue a Live credential.');
           const exp = now() + 30 * 60000;
-          const mints = (existing?.mints ?? 0) + 1;
           const session = publicPreview
-            ? signer.sign('live-voice', { module, address, exp, mints, id: randomUUID() })
-            : data.session || randomUUID();
-          if (!publicPreview)
-            sessions.set(session, {
-              module,
-              expires: exp,
-              mints,
-              calls: existing?.calls ?? 0,
-            });
+            ? signer.sign('live-voice', { module, address, exp, id })
+            : id;
+          slot.expires = exp;
+          slot.minting = false;
           return send(200, { token: token.name, session, model: lockedModel, config });
         } finally {
-          minting = false;
+          if (slot.minting && sessions.get(id) === slot) {
+            if (registered) sessions.set(id, registered);
+            else sessions.delete(id);
+          }
         }
       }
 
       const session = capability();
       if (!session) return error(403, 'Voice session expired.');
       if (pathname === '/api/voice/live-end') {
-        sessions.delete(data.session);
+        sessions.delete(session.id);
         return send(200, { ended: true });
       }
-      if (publicPreview ? !allow(address, 'action', 600) : ++session.calls > 240)
-        return error(429, 'Voice session request limit reached.');
       if (pathname === '/api/voice/live-safety') {
         if (typeof data.text !== 'string' || data.text.length > 4000)
           return error(400, 'Invalid transcript.');

@@ -478,7 +478,7 @@ export function ChatDialog({
   );
   // Show the incoming empty row immediately; only a confirmed session becomes a retained thread.
   const openingThread =
-    pending === 'start' && session
+    pending === 'start' && session && !conversation.archiveId
       ? [
           {
             session: { ...session, id: 'opening-thread' },
@@ -561,7 +561,13 @@ export function ChatDialog({
   const visibleThreads = session
     ? [
         ...openingThread,
-        { session, turns, draft, createdAt: conversation.createdAt },
+        {
+          session,
+          turns,
+          draft,
+          createdAt: conversation.createdAt,
+          archiveId: conversation.archiveId,
+        },
         ...(conversation.history ?? []),
       ]
         .filter(
@@ -572,6 +578,7 @@ export function ChatDialog({
         )
         .sort((a, b) => b.createdAt - a.createdAt)
     : [];
+  const currentThreadId = conversation.archiveId ?? session?.id;
   return (
     <Modal
       hideHeading={Boolean(session)}
@@ -782,12 +789,14 @@ export function ChatDialog({
                       ) : (
                         <>
                           {visibleThreads.map((thread) => {
-                            const id = thread.session.id;
+                            const id =
+                              ('archiveId' in thread ? thread.archiveId : undefined) ??
+                              thread.session.id;
                             const title =
                               renamed[id] ||
                               savedThreads.find((saved) => saved.id === id)?.title ||
                               thread.turns[0]?.text ||
-                              (id === session.id && pending === 'send'
+                              (id === currentThreadId && pending === 'send'
                                 ? submitted
                                 : 'New chat');
                             return (
@@ -800,7 +809,9 @@ export function ChatDialog({
                                 onFocus={(event) => measureTitle(event.currentTarget)}
                                 data-current={
                                   id ===
-                                  (openingThread.length ? 'opening-thread' : session.id)
+                                  (openingThread.length
+                                    ? 'opening-thread'
+                                    : currentThreadId)
                                     ? true
                                     : undefined
                                 }
@@ -813,7 +824,7 @@ export function ChatDialog({
                                       id ===
                                       (openingThread.length
                                         ? 'opening-thread'
-                                        : session.id)
+                                        : currentThreadId)
                                         ? 'true'
                                         : undefined
                                     }
@@ -821,10 +832,10 @@ export function ChatDialog({
                                       if (id !== 'opening-thread') editTitle(id, title);
                                     }}
                                     onClick={() => {
-                                      if (id === session.id) return;
+                                      if (id === currentThreadId) return;
                                       setDictating(false);
                                       if (voiceActive) onVoice?.();
-                                      conversation.resume(id);
+                                      conversation.resume(thread.session.id);
                                     }}
                                   >
                                     <span>{title}</span>
@@ -838,7 +849,10 @@ export function ChatDialog({
                             .filter(
                               (saved) =>
                                 !visibleThreads.some(
-                                  (thread) => thread.session.id === saved.id,
+                                  (thread) =>
+                                    (('archiveId' in thread
+                                      ? thread.archiveId
+                                      : undefined) ?? thread.session.id) === saved.id,
                                 ),
                             )
                             .map((saved) => {
@@ -857,12 +871,26 @@ export function ChatDialog({
                                   onFocus={(event) => measureTitle(event.currentTarget)}
                                 >
                                   {editingTitle?.id !== saved.id && (
-                                    <span
-                                      className="thread-label"
+                                    <button
+                                      type="button"
+                                      className="thread-link thread-label"
+                                      disabled={!!pending}
                                       onDoubleClick={() => editTitle(saved.id, title)}
+                                      onClick={() => {
+                                        setDictating(false);
+                                        if (voiceActive) onVoice?.();
+                                        void start(
+                                          actualModule,
+                                          session.profileId,
+                                          session.mode,
+                                          true,
+                                          false,
+                                          saved,
+                                        );
+                                      }}
                                     >
                                       <span>{title}</span>
-                                    </span>
+                                    </button>
                                   )}
                                   {renameInput(saved.id, title)}
                                 </div>

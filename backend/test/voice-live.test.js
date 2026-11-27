@@ -56,6 +56,7 @@ test('Live issues single-use credentials with persona keys, tool constraints and
     assert.equal(response.body.model,minted.at(-1).config.liveConnectConstraints.model);
     assert.deepEqual(response.body.config,config);
     assert.doesNotMatch(JSON.stringify(config),/never forward/);
+    assert.equal((await post(api,'end',{session:response.body.session})).status,200);
   }
   const fallback=createVoiceLive({env:{...env,GEMINI_API_KEY_MANN:''},mint});
   assert.equal((await post(fallback,'token',{module:'mann',consent:true})).status,200);
@@ -104,8 +105,17 @@ test('public Live accepts the production origin and verifies tools across Vercel
   const tool={session:minted.data.session,name:'search_clinical_knowledge',query:'dengue'};
   assert.equal((await browser(createVoiceLive(options),'tool',tool)).status,200);
   assert.equal((await browser(api,'tool',{...tool,session:tool.session+'tampered'})).status,403);
-  for(let count=1;count<10;count++)assert.equal((await browser(api,'token',input)).status,200);
+  const second=await browser(api,'token',input);
+  assert.equal(second.status,200);
   assert.equal((await browser(api,'token',input)).status,429);
+  assert.equal((await browser(api,'end',{session:second.data.session})).status,200);
+  for(let count=0;count<11;count++){
+    const next=await browser(api,'token',input);
+    assert.equal(next.status,200);
+    assert.equal((await browser(api,'end',{session:next.data.session})).status,200);
+  }
+  for(let count=0;count<601;count++)
+    assert.equal((await browser(api,'safety',{session:minted.data.session,text:'hello'})).status,200);
 });
 
 test('Tann warm-up does not block minting and normalized queries reuse public results',async()=>{

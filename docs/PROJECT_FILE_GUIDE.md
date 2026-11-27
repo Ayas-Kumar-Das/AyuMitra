@@ -27,7 +27,7 @@ For a live demo, see the [teacher and judge walkthrough](JUDGE_WALKTHROUGH.md) f
 | [`frontend/src/features/InfoDialogs.tsx`](../frontend/src/features/InfoDialogs.tsx) | Shows shared informational dialogs and settings. | Shared |
 | [`frontend/src/features/KnowledgeTest.tsx`](../frontend/src/features/KnowledgeTest.tsx) | Shows local search and citation diagnostics. | Shared |
 | [`frontend/src/features/MedicinesPage.tsx`](../frontend/src/features/MedicinesPage.tsx) | Shows medicine search and results. | AyuTann |
-| [`frontend/src/features/chat/useConversation.ts`](../frontend/src/features/chat/useConversation.ts) | Tracks drafts, sessions, replies, cancellation and expiring tab-only thread snapshots within each profile/assistant boundary. | Shared |
+| [`frontend/src/features/chat/useConversation.ts`](../frontend/src/features/chat/useConversation.ts) | Tracks drafts, sessions and replies. It can open a saved device transcript immediately and use a fresh server session for new turns. | Shared |
 | [`frontend/src/features/profile/ProfilePage.tsx`](../frontend/src/features/profile/ProfilePage.tsx) | Shows account and family settings. | Shared |
 | [`frontend/src/features/profile/ProfileEditor.tsx`](../frontend/src/features/profile/ProfileEditor.tsx) | Collects profile and onboarding information. | Shared |
 | [`frontend/src/features/profile/ApprovedMemory.tsx`](../frontend/src/features/profile/ApprovedMemory.tsx) | Displays and manages approved memory. | Shared |
@@ -252,7 +252,7 @@ Medicine ingredient grouping refinement: `medicine-search-groups.js` now groups 
 ## Local profile request boundary
 
 - `frontend/src/features/profile/LocalProfile.tsx`: local test sign-in, skippable questionnaire, dashboard, export and deletion. No managed account API calls.
-- `frontend/src/features/profile/local-profile-store.ts`: versioned device-only profile and compact transcript storage; adult consent required for health or chat persistence.
+- `frontend/src/features/profile/local-profile-store.ts`: versioned device-only profiles and full transcripts for retained chats. Adult consent is required to save chat history, and Temporary Chat stays out of that history.
 - `frontend/src/styles/local-profile.css`: local profile form and archive presentation in the existing warm-paper style.
 - `backend/src/conversations/user-profile-context.js`: validates profile payloads and selects adult-consented AyuTann health context or AyuMann identity-only context. Hosted Gemini receives only consented adult, identifier-filtered context when the explicit local development gate is enabled; Mann never receives clinical fields.
 - `backend/test/user-profile-context.test.js` and `frontend/tests/local-profile.spec.ts`: synthetic privacy and onboarding regressions.
@@ -341,7 +341,7 @@ The chat attachment choices use the official Animate UI image and file-text icon
 - `backend/src/speech/dictation.js` validates short WAV uploads for local chat and the public preview. It routes by assistant and language. `groq-stt.js` uses the module-specific Groq key or the shared fallback. `gemini-stt.js` uses the matching Gemini key and prioritizes Odia. Existing free-tier confirmation flags gate both providers.
 - `frontend/src/features/speech/ConversationVoice.tsx` records and submits dictation as an editable draft. `frontend/src/services/browserSpeech.ts` provides browser recognition when cloud dictation is unavailable. Compact dictation does not play replies.
 
-- `backend/src/routes/voice-live.js` mints single-use, persona-scoped tokens in the dedicated loopback server and authorizes public clinical tools with a temporary session capability.
+- `backend/src/routes/voice-live.js` mints single-use, persona-scoped tokens and authorizes public clinical tools with a temporary session capability. Each server instance allows two concurrent sessions per IP and releases a slot when it receives an end request or the session expires.
 - `frontend/src/features/voice/gemini-live-client.ts` manages the browser WebSocket, audio queue, interruption, transcript events, and two reconnect attempts. The PCM worklet sends mono 16 kHz audio. `GeminiLiveCall.tsx` handles consent, mute, and hang-up.
 - Start with `AYU_DEV_GEMINI_LIVE=true` and `GEMINI_FREE_TIER_CONFIRMED=true` in the local conversation environment, then run `npm run dev:ayu`. Select an assistant, open voice, and explicitly agree before the microphone starts. `GEMINI_LIVE_MODEL` overrides the default preview model.
 - Use synthetic scenarios only. Audio goes directly to Google. Transcript safety checks run after receipt and can interrupt playback with local guidance. Profile context is deliberately omitted from the provider setup. Completed transcripts follow the existing browser history consent and Temporary Chat policy.

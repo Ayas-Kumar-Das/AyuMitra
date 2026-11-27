@@ -2,6 +2,7 @@
 // dialog uses it to send, stop and restore conversations, including completed voice turns.
 
 import type { ChatAttachment } from './chat-attachments';
+import type { LocalThread } from '../profile/local-profile-store';
 /** Keeps track of the current chat session, draft, and reply as the user switches
  * between text and voice. Cancels work when the user stops or ends a chat.
  */
@@ -28,6 +29,7 @@ interface SavedThread {
   turns: Turn[];
   draft: string;
   createdAt: number;
+  archiveId?: string;
 }
 
 type Problem = { message: string; retry: boolean };
@@ -50,6 +52,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
   const [createdAt, setCreatedAt] = useState(0);
   const creationClock = useRef(0);
   const [session, setSession] = useState<Session | null>(null);
+  const [archiveId, setArchiveId] = useState<string>();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState('');
   const [submitted, setSubmitted] = useState('');
@@ -69,6 +72,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     sending.current?.abort();
     inFlight.current = false;
     setSession(null);
+    setArchiveId(undefined);
     setHistory([]);
     setTurns([]);
     setDraft('');
@@ -106,12 +110,48 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     mode: Mode,
     keepCurrent = false,
     discardHistory = false,
+    archive?: LocalThread,
   ) {
     if (inFlight.current) return false;
     inFlight.current = true;
     const attempt = generation.current;
     setPending('start');
     setProblem(null);
+    if (archive) {
+      const restored: Turn[] = [];
+      for (let index = 0; index + 1 < archive.messages.length; index++) {
+        const user = archive.messages[index];
+        const assistant = archive.messages[index + 1];
+        if (user.role !== 'user' || assistant.role !== 'assistant') continue;
+        restored.push({
+          id: nextTurn.current++,
+          text: user.text,
+          reply: {
+            text: assistant.text,
+            status: 'complete',
+            language: 'auto',
+            ...(assistant.citationIds?.length
+              ? {
+                  evidence: {
+                    status: 'retrieved',
+                    sources: [],
+                    citedIds: assistant.citationIds,
+                  },
+                }
+              : {}),
+          },
+        });
+        index++;
+      }
+      // An old preview receipt cannot be reused. Show the device copy while opening a fresh session.
+      setArchiveId(archive.id);
+      setTurns(restored);
+      setDraft('');
+      setSubmitted('');
+      setPartial('');
+      setExpired(false);
+      setRestartRequired(true);
+    }
     try {
       const created = await api.startSession({ module, profileId, mode });
       if (attempt !== generation.current) return false;
@@ -132,7 +172,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
               item.session.id !== session.id &&
               Date.parse(item.session.expiresAt) > Date.now(),
           ),
-          { session, turns, draft, createdAt },
+          { session, turns, draft, createdAt, archiveId },
         ]);
         setDraft('');
       }
@@ -143,8 +183,9 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
       creationClock.current = Math.max(Date.now(), creationClock.current + 1);
       setCreatedAt(creationClock.current);
       setSession(created);
+      setArchiveId(archive?.id);
       setRestartRequired(false);
-      setTurns([]);
+      if (!archive) setTurns([]);
       setPartial('');
       setExpired(false);
       return true;
@@ -175,10 +216,11 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
         (item) =>
           item.session.id !== id && Date.parse(item.session.expiresAt) > Date.now(),
       ),
-      ...(!expired ? [{ session, turns, draft, createdAt }] : []),
+      ...(!expired ? [{ session, turns, draft, createdAt, archiveId }] : []),
     ]);
     setCreatedAt(saved.createdAt);
     setSession(saved.session);
+    setArchiveId(saved.archiveId);
     setTurns(saved.turns);
     setDraft(saved.draft);
     setPartial('');
@@ -409,6 +451,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
 
   return {
     appendVoiceTurn,
+    archiveId,
     history,
     resume,
     createdAt,

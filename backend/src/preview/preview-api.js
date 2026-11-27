@@ -264,9 +264,9 @@ export function createPreviewApi({
         throw new ApiError(404, 'not_found', 'Preview demo is disabled.');
       const origin = previewRequestOrigin(request, env);
       const url = new URL(request.url, origin);
-      limit(request);
       if (url.pathname.startsWith('/api/voice/live-'))
         return await voiceLive.handle(request, response);
+      limit(request);
       if (url.pathname === '/health' && request.method === 'GET')
         return send({ status: 'ok', mode: 'preview', persistent: false });
       if (url.pathname === '/api/v1/emergency-guidance' && request.method === 'GET')

@@ -45,10 +45,52 @@ test('delete data clears device profile and archives',async({page})=>{
  await fixture(page);await signIn(page);await page.getByRole('button',{name:'Save changes',exact:true}).click();await page.getByRole('tab',{name:'Privacy & Exports'}).click()
  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Clear local profile',exact:true}).click();expect(await page.evaluate(()=>localStorage.getItem('ayu-local-profile-v1'))).toBeNull()
 })
-test('profile edits preserve manual appearance and archives retain their 20-message bound',async({page})=>{
+test('profile edits preserve manual appearance and archives keep all messages',async({page})=>{
  await fixture(page);await signIn(page);await page.getByRole('button',{name:'Save changes',exact:true}).click();await page.evaluate(()=>sessionStorage.setItem('ayu-appearance','masculine'));await page.goto('http://localhost:5177/profile');await page.getByRole('button',{name:'Save changes',exact:true}).click();expect(await page.evaluate(()=>sessionStorage.getItem('ayu-appearance'))).toBe('masculine')
- const result=await page.evaluate(async()=>{const path='/src/features/profile/local-profile-store.ts';const store=await import(/* @vite-ignore */ path);const p={...store.newLocalProfile(),age:25,historyConsent:true};store.saveLocalThread(p,{id:'bounded',module:'mann',updatedAt:Date.now(),messages:Array.from({length:30},(_,i)=>({role:i%2?'assistant':'user',text:String(i)}))});return store.readLocalChats().find((r:{id:string})=>r.id==='bounded')});expect(result.messages).toHaveLength(20);expect(result.messages[0].text).toBe('10')
+ const result=await page.evaluate(async()=>{const path='/src/features/profile/local-profile-store.ts';const store=await import(/* @vite-ignore */ path);const p={...store.newLocalProfile(),age:25,historyConsent:true};store.saveLocalThread(p,{id:'bounded',module:'mann',updatedAt:Date.now(),messages:Array.from({length:30},(_,i)=>({role:i%2?'assistant':'user',text:String(i)}))});return store.readLocalChats().find((r:{id:string})=>r.id==='bounded')});expect(result.messages).toHaveLength(30);expect(result.messages[0].text).toBe('0')
 })
+
+test('preview restores a device chat on click and appends new turns to the same archive', async ({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{
+  localStorage.setItem('ayu-local-profile-v1',JSON.stringify({version:1,id:'fixture',name:'Synthetic owner',email:'owner@example.invalid',age:28,gender:'Female',language:'en',onboarded:true,historyConsent:true}));
+ });
+ await page.route('**/api/preview/ayu/status',route=>route.fulfill({json:{enabled:true,persistent:false,profile:{id:'local',kind:'self',details:{}},llm:{provider:'gemini',tann:true,mann:true,remote:true},voice:{enabled:false}}}));
+ let pauseRestore: (()=>void)|undefined;
+ let sessions=0;
+ await page.route('**/api/preview/ayu/sessions',async route=>{
+  const id='preview-'+ ++sessions;
+  if(sessions===3)await new Promise<void>(resolve=>{pauseRestore=resolve;});
+  await route.fulfill({json:{id,module:'tann',profileId:'local',mode:'temporary',expiresAt:new Date(Date.now()+1200000).toISOString()}});
+ });
+ await page.route('**/api/preview/ayu/sessions/*/messages',route=>route.fulfill({contentType:'application/x-ndjson',body:JSON.stringify({reply:{text:'Reply to '+route.request().postDataJSON().text,status:'complete',language:'en'}})+'\n'}));
+ await page.route('**/api/preview/ayu/sessions/*/end',route=>route.fulfill({json:{status:'ended'}}));
+ async function open(){
+  await page.goto('http://localhost:5178/');
+  await page.getByRole('button',{name:'Open text chat',exact:true}).click();
+  await expect(page.locator('#chat-draft')).toBeVisible();
+ }
+ async function send(text:string){
+  await page.locator('#chat-draft').fill(text);
+  await page.getByRole('button',{name:'Send message',exact:true}).click();
+  await expect(page.getByRole('log')).toContainText('Reply to '+text);
+ }
+ await open();
+ await send('First saved question');
+ await open();
+ const saved=page.getByRole('button',{name:'First saved question',exact:true});
+ await saved.click();
+ await expect(page.getByRole('log')).toContainText('Reply to First saved question');
+ await expect.poll(()=>Boolean(pauseRestore)).toBe(true);
+ pauseRestore?.();
+ await send('New follow-up question');
+ const rows=await page.evaluate(()=>JSON.parse(localStorage.getItem('ayu-local-chats-v1')||'[]'));
+ expect(rows).toHaveLength(1);
+ expect(rows[0]).toMatchObject({id:'preview-1',title:'First saved question',module:'tann',messages:[
+  {role:'user',text:'First saved question'},{role:'assistant',text:'Reply to First saved question'},
+  {role:'user',text:'New follow-up question'},{role:'assistant',text:'Reply to New follow-up question'},
+ ]});
+});
 test('hosted adult context excludes identifying fields and isolates Mann clinical data',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'})
  await page.addInitScript(()=>localStorage.setItem('ayu-local-profile-v1',JSON.stringify({version:1,id:'fixture',name:'Synthetic owner',email:'owner@example.invalid',age:28,gender:'Female',language:'en',onboarded:true,healthConsent:true,conditions:['Asthma']})))

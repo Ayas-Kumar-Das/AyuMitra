@@ -273,12 +273,12 @@ function AppContent() {
       return;
     try {
       for (const thread of [tannLocal, mannLocal])
-        if (thread.session && thread.turns.length)
+        if (thread.session && thread.turns.length && !thread.restartRequired)
           saveLocalThread(localProfile, {
-            id: thread.session.id,
+            id: thread.archiveId ?? thread.session.id,
             module: thread.session.module,
             updatedAt: Date.now(),
-            messages: thread.turns.slice(-10).flatMap((turn) => [
+            messages: thread.turns.flatMap((turn) => [
               { role: 'user' as const, text: turn.text },
               {
                 role: 'assistant' as const,
