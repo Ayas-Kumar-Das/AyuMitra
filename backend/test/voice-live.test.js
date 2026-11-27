@@ -30,8 +30,8 @@ test('Live issues single-use credentials with persona keys, tool constraints and
     assert.equal(config.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName,voice);
     assert.deepEqual(config.responseModalities,['AUDIO']);
     assert.deepEqual(config.thinkingConfig,{thinkingBudget:0});
-    assert.deepEqual(config.realtimeInputConfig,{automaticActivityDetection:{
-      startOfSpeechSensitivity:'START_SENSITIVITY_LOW',endOfSpeechSensitivity:'END_SENSITIVITY_HIGH',silenceDurationMs:700,
+    assert.deepEqual(config.realtimeInputConfig,{activityHandling:'START_OF_ACTIVITY_INTERRUPTS',automaticActivityDetection:{
+      startOfSpeechSensitivity:'START_SENSITIVITY_UNSPECIFIED',endOfSpeechSensitivity:'END_SENSITIVITY_LOW',silenceDurationMs:1600,
     }});
     assert.equal(Boolean(config.tools),module==='tann');
     const instructions=config.systemInstruction.parts[0].text;

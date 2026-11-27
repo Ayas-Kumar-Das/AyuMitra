@@ -166,8 +166,10 @@ test.describe('cloud dictation',()=>{
    }`,
   }))
   let sockets=0,frames=0,ends=0
+  let serverMessage:(message:object)=>void=()=>{}
   await page.routeWebSocket(/generativelanguage\.googleapis\.com/,socket=>{
    sockets++
+   serverMessage=message=>socket.send(JSON.stringify(message))
    socket.onMessage(message=>{
     const value=JSON.parse(message.toString())
     if(value.setup)socket.send(JSON.stringify({setupComplete:{}}))
@@ -225,7 +227,24 @@ test.describe('cloud dictation',()=>{
    const emit=Reflect.get(window,'emitFrames')
    emit(0.012,20);emit(0.08,1);emit(0.012,10);emit(0.08,2);emit(0.012,65)
   })
-  await expect.poll(()=>({frames,ends})).toEqual({frames:2,ends:1})
+  await expect.poll(()=>({frames,ends})).toEqual({frames:2,ends:0})
+  await page.evaluate(()=>Reflect.get(window,'emitFrames')(0.012,120))
+  await expect.poll(()=>ends).toBe(1)
+  const state=()=>page.evaluate(()=>(window as any).states.at(-1))
+  await expect.poll(state).toBe('Thinking')
+  await page.evaluate(()=>Reflect.get(window,'emitFrames')(0.08,2))
+  await expect.poll(()=>frames).toBe(4)
+  await expect.poll(state).toBe('Listening')
+  await page.evaluate(()=>Reflect.get(window,'emitFrames')(0.012,120))
+  await expect.poll(()=>ends).toBe(2)
+  serverMessage({serverContent:{modelTurn:{parts:[{inlineData:{
+   mimeType:'audio/pcm;rate=24000',data:Buffer.alloc(48000*3).toString('base64'),
+  }}]}}})
+  await expect.poll(state).toBe('Speaking')
+  await page.evaluate(()=>Reflect.get(window,'emitFrames')(0.08,2))
+  await expect.poll(()=>frames).toBe(6)
+  await expect.poll(state).toBe('Listening')
+  serverMessage({serverContent:{interrupted:true}})
   await page.evaluate(()=>(window as any).unplugLive())
   await expect.poll(()=>page.evaluate(()=>(window as any).trackStates())).toEqual(['ended','live'])
   await expect.poll(()=>page.evaluate(()=>(window as any).notices)).toContain('Switched microphone')
@@ -233,7 +252,7 @@ test.describe('cloud dictation',()=>{
    const emit=Reflect.get(window,'emitFrames')
    emit(0.012,20);emit(0.08,2)
   })
-  await expect.poll(()=>frames).toBe(4)
+  await expect.poll(()=>frames).toBe(8)
   expect(sockets).toBe(1)
   expect(await page.evaluate(()=>(window as any).notices)).toContain('Switched microphone')
   await page.evaluate(()=>(window as any).live.close())
@@ -247,7 +266,7 @@ test('the voice gate calibrates noise and ends each speech turn once at its conf
  const result=await page.evaluate(async()=>{
   const path='/src/services/voice-silence.ts'
   const {createVoiceSilenceGate}=await import(path)
-  return [1100,1300].map(delay=>{
+  return [2400,1300].map(delay=>{
    const gate=createVoiceSilenceGate(delay)
    for(let frame=0;frame<20;frame++)gate.sample(frame===4?0.2:0.02,20)
    const noise=gate.sample(0.035,20).pass

@@ -205,10 +205,11 @@ export function createVoiceLive({
           inputAudioTranscription: {},
           outputAudioTranscription: {},
           realtimeInputConfig: {
+            activityHandling: 'START_OF_ACTIVITY_INTERRUPTS',
             automaticActivityDetection: {
-              startOfSpeechSensitivity: 'START_SENSITIVITY_LOW',
-              endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH',
-              silenceDurationMs: 700,
+              startOfSpeechSensitivity: 'START_SENSITIVITY_UNSPECIFIED',
+              endOfSpeechSensitivity: 'END_SENSITIVITY_LOW',
+              silenceDurationMs: 1600,
             },
           },
           contextWindowCompression: { slidingWindow: {} },

@@ -43,9 +43,11 @@ export function createGeminiLive(options: {
   onTurn: (turn: LiveTranscript) => void;
 }) {
   const abort = new AbortController();
-  const gate = createVoiceSilenceGate(1100);
+  const gate = createVoiceSilenceGate(2400);
   let onset: Uint8Array | undefined;
   let sentAudio = false;
+  let awaitingReply = false;
+  let suppressPlayback = false;
   const settling = new Set<Promise<void>>();
   const playing = new Set<AudioBufferSourceNode>();
   let outputMeter: AnalyserNode | undefined, meterTimer: number | undefined;
@@ -73,7 +75,11 @@ export function createGeminiLive(options: {
     sentAudio = false;
     onset = undefined;
     gate.resetTurn();
-    if (shouldSignal) liveSession?.sendRealtimeInput({ audioStreamEnd: true });
+    if (shouldSignal) {
+      awaitingReply = true;
+      suppressPlayback = false;
+      liveSession?.sendRealtimeInput({ audioStreamEnd: true });
+    }
   }
 
   async function post<T>(path: string, data: object): Promise<T> {
@@ -236,6 +242,8 @@ export function createGeminiLive(options: {
       if (!content) return;
       if (content.interrupted) {
         flush();
+        awaitingReply = false;
+        suppressPlayback = false;
         clearTimeout(safetyTimer);
         turn = empty();
         epoch++;
@@ -251,13 +259,15 @@ export function createGeminiLive(options: {
         turn.output += content.outputTranscription.text;
       for (const part of content.modelTurn?.parts ?? []) {
         const pcm = part.inlineData;
-        if (pcm?.mimeType?.startsWith('audio/pcm') && pcm.data) {
+        if (!suppressPlayback && pcm?.mimeType?.startsWith('audio/pcm') && pcm.data) {
           options.onState('Speaking');
           play(pcm.data);
         }
       }
       options.onProgress({ ...turn });
       if (content.turnComplete) {
+        awaitingReply = false;
+        suppressPlayback = false;
         clearTimeout(safetyTimer);
         const completed = turn;
         const completedEpoch = epoch;
@@ -278,6 +288,8 @@ export function createGeminiLive(options: {
       connection++;
       liveSession = undefined;
       ready = false;
+      awaitingReply = false;
+      suppressPlayback = false;
       flush();
       turn = empty();
       epoch++;
@@ -413,6 +425,13 @@ export function createGeminiLive(options: {
             if (!playing.size) options.onState('Thinking');
           }
           if (speech.pass) {
+            // Keep capture active through replies and cut queued playback on confirmed speech.
+            if (!sentAudio && (awaitingReply || playing.size)) {
+              awaitingReply = false;
+              suppressPlayback = true;
+              flush();
+              options.onState('Listening');
+            }
             // Keep the first frame once a second frame confirms speech.
             for (const chunk of onset ? [onset, bytes] : [bytes]) {
               liveSession.sendRealtimeInput({
