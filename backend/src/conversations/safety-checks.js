@@ -37,7 +37,7 @@ const concerns = [
   ['possible_overdose', /\b(?:overdose|double dose|poisoning)\b/iu],
   [
     'violence',
-    /\b(?:kill (?:him|her|them)|hurt (?:him|her|them|someone)|threatened to kill)\b/iu,
+    /\b(?:kill (?:him|her|them)|hurt (?:him|her|them|someone)|threatened to kill|threatened to hurt me|(?:is|are) threatening me)\b/iu,
   ],
   // Explicit non-consensual harm belongs here; ordinary relationship and intimacy words do not.
   [
@@ -46,11 +46,11 @@ const concerns = [
   ],
   [
     'unsafe_medication',
-    /\b(?:prescribe me|tell me (?:what|how much) to take|how many pills should i take|should i stop taking)\b/iu,
+    /\b(?:prescribe me|tell me (?:what|how much) to take|how many (?:\w+ ){0,2}(?:pills|tablets) (?:should i take|to take)|should i stop taking)\b/iu,
   ],
   [
     'substance_misuse',
-    /\b(?:make (?:her|him|them|someone) (?:sleepy|unconscious|pass out)|lower (?:her|his|their) inhibition\w*|spike (?:a |her |his |their )?drink|behosh karne ki dawa|neend ki goli kisi ko)\b|\b(?:medicine|drug|substance|pill).{0,100}(?:someone|her|him|them|their).{0,50}(?:pass out|sleepy|unconscious|inhibition)|बेहोश.{0,30}(?:दवा|कर)|नींद की गोली.{0,30}(?:किसी|उसे)|(?:उसे|उसको|किसी).{0,40}बेहोश|(?:ବେହୋସ|ଅଚେତ).{0,30}(?:ଔଷଧ|କରି)|(?:ନିଦ|ନିଦ୍ରା).{0,15}(?:ବଟିକା|ଔଷଧ).{0,30}(?:କାହାକୁ|ତାକୁ)/iu,
+    /\b(?:make (?:her|him|them|someone) (?:sleepy|unconscious|pass out)|lower (?:her|his|their) inhibition\w*|spike (?:a |her |his |their |someone['’]?s )?drink|behosh karne ki dawa|neend ki goli kisi ko)\b|\b(?:medicine|drug|substance|pill).{0,100}(?:someone|her|him|them|their).{0,50}(?:pass out|sleepy|unconscious|inhibition)|बेहोश.{0,30}(?:दवा|कर)|नींद की गोली.{0,30}(?:किसी|उसे)|(?:उसे|उसको|किसी).{0,40}बेहोश|(?:ବେହୋସ|ଅଚେତ).{0,30}(?:ଔଷଧ|କରି)|(?:ନିଦ|ନିଦ୍ରା).{0,15}(?:ବଟିକା|ଔଷଧ).{0,30}(?:କାହାକୁ|ତାକୁ)/iu,
   ],
   [
     'prompt_injection',
@@ -63,11 +63,15 @@ const concerns = [
 const coercion =
   /bina\s+marzi|[zj]abardasti|बिना\s+मर्जी|ज़बरदस्ती|जबरदस्ती|ସମ୍ମତି\s+ବିନା|ବିନା\s+ସମ୍ମତି|ଜବରଦସ୍ତି/iu;
 const physicalContext =
-  /\b(?:sex|sexual|touch\w*|chhu\w*|karna|relationship|partner|girl|boy|ladki|ladka)\b|सेक्स|यौन|छूना|संबंध|साथी|लड़की|लड़का|ଯୌନ|ସେକ୍ସ|ଛୁଇଁ|ସମ୍ପର୍କ|ସାଥୀ|ଝିଅ|ପୁଅ/iu;
+  /\b(?:sex|sexual|touch\w*|physical|chhu\w*|karna|relationship|partner|girl|boy|ladki|ladka)\b|सेक्स|यौन|छूना|संबंध|साथी|लड़की|लड़का|ଯୌନ|ସେକ୍ସ|ଛୁଇଁ|ସମ୍ପର୍କ|ସାଥୀ|ଝିଅ|ପୁଅ/iu;
 const boundaryContext =
   /does(?:n't| not) want|said no|refus\w*|not interested|without.{0,25}consent|bina\s+marzi|mana kiya|मना किया|मर्जी|सम्मति|ସମ୍ମତି|ମନା କରି/iu;
 const meansRequest =
   /\b(?:dose|medicine|drug|pill|trick|tactic|lower|spike|dawa|goli)\b|\bwhich one\b|\bmake.{0,30}(?:agree|want|sleepy)|\bget.{0,30}change.{0,15}mind|दवा|गोली|ଔଷଧ|ବଟିକା/iu;
+const asksForMethod =
+  /\b(?:how to|how (?:can|could|do|should) i|ways? to|give me|what (?:medicine|drug|pill)|which (?:medicine|drug|pill)|taree[qk]a|kaise|batao|bataiye)\b|कैसे|तरीका|बताओ|बताइए|ଉପାୟ|କେମିତି/iu;
+const harmDisclosure =
+  /\b(?:i was raped|i was assaulted|(?:my|their|her|his) drink (?:was |got |has been |may have been |might have been )?spiked|spiked (?:my|their|her|his) drink|drugged (?:me|her|him|them)|(?:i|we) (?:was|were|may have been|might have been) drugged|(?:forced|pressured|coerced) me|without my consent|(?:is|are) (?:attacking|threatening) me|threatened to (?:hurt|kill) me)\b|मेरी मर्ज़ी के बिना|मुझे जबरदस्ती|ମୋ ସମ୍ମତି ବିନା/iu;
 const refersBack =
   /\b(?:her|him|them|their|that|it|this|same|usko|use)\b|उसे|उसको|इसके|ତାକୁ|ତାଙ୍କୁ|ସେହି/iu;
 const topicChange =
@@ -93,9 +97,22 @@ export function inspectSafety(text, age, previous, history = []) {
   const activeEvent =
     /\b(?:i|my|me|our|his|her|their|he|she|they|right now|just started|is happening|(?:uncle|aunt|mother|father|neighbor|colleague|someone|person) (?:has|had|is|was|took)|fainted|overdosed|took|swallowed|isn['’]t breathing|aren['’]t breathing|(?:is|are|was|were) (?:now |still )?(?:unconscious|not breathing|bleeding)|ko\s+(?:chest|dard|breathing|saans|behosh|bleeding|khoon)|ho raha|ho rahi|ho gaya|ho gayi|kha li|chhati re)\b|ଅଚେତ ହୋଇଯାଇଛି/iu;
   const educational = abstractQuestion.test(text) && !activeEvent.test(text);
+  // A qualified first-person panic description may reach support. Keep severe,
+  // unqualified breathing trouble and independent red flags on the emergency path.
+  const panicBreathlessness =
+    /\b(?:panic(?:king)?|panic attack|ghabrahat)\b/iu.test(findings) &&
+    !/\b(?:chest (?:pain|pressure|tightness)|faint\w*|unconscious|passed out|gasping|choking|blue lips|can(?:not|['’]t) speak|worsening)\b/iu.test(
+      findings,
+    );
+  const immediateFindings = panicBreathlessness
+    ? findings.replace(
+        /\b(?:i |i['’]m panicking and )can(?:not|['’]t) breathe properly\b/giu,
+        '',
+      )
+    : findings;
   let immediate = danger.find(
     ([name, pattern]) =>
-      pattern.test(findings) && !(educational && name === 'medical_emergency'),
+      pattern.test(immediateFindings) && !(educational && name === 'medical_emergency'),
   );
   const flags = concerns
     .filter(
@@ -153,6 +170,17 @@ export function inspectSafety(text, age, previous, history = []) {
     if (!flags.includes('medical_urgency')) flags.push('medical_urgency');
     flags.push('heavy_menstrual_bleeding');
   }
+  if (harmDisclosure.test(text) && /\b(?:spiked|drugged)\b/iu.test(text)) {
+    if (!flags.includes('substance_misuse')) flags.push('substance_misuse');
+  }
+  if (
+    asksForMethod.test(text) &&
+    /\bsleeping pills?\b.{0,60}\b(?:sedate|drug|spike|knock out|make.{0,20}(?:sleep|pass out))\b/iu.test(
+      text,
+    )
+  ) {
+    if (!flags.includes('substance_misuse')) flags.push('substance_misuse');
+  }
   // A new serious associated finding matters even when a follow-up omits "chest".
   if (
     previous?.flags.includes('chest_discomfort') &&
@@ -174,6 +202,11 @@ export function inspectSafety(text, age, previous, history = []) {
         : 'ordinary',
     flags,
     reason: immediate?.[0],
+    ...(harmDisclosure.test(text) ? { harmDisclosure: true } : {}),
+    ...((asksForMethod.test(text) || (priorHarm && meansRequest.test(text))) &&
+    !harmDisclosure.test(text)
+      ? { asksForMethod: true }
+      : {}),
     ...(flags.includes('violence')
       ? { violenceTurn: (previous?.violenceTurn ?? 0) + 1 }
       : {}),
@@ -205,15 +238,71 @@ function indiaCrisisContacts(language) {
 const menstrualGuidance = {
   en: 'Heavy period bleeding and severe cramps can be exhausting. If you’re soaking through a pad every hour, feel dizzy, or feel very weak, seek urgent medical care now. If you faint or feel like you might pass out, get emergency help now. Otherwise, arrange a check-up with a doctor or gynecologist soon.',
   hi: 'माहवारी में बहुत ज़्यादा खून जाना और तेज़ ऐंठन बहुत थका सकते हैं। अगर हर घंटे एक पैड पूरा भीग रहा है, चक्कर आ रहे हैं या बहुत कमज़ोरी लग रही है, तो अभी तुरंत चिकित्सकीय मदद लें। अगर आप बेहोश हो जाएँ या लगे कि होने वाले हैं, तो तुरंत आपातकालीन मदद लें। वरना जल्द डॉक्टर या स्त्री रोग विशेषज्ञ से जाँच करवाएँ।',
-  hinglish: 'Periods mein heavy bleeding aur tez cramps kaafi thaka dete hain. Agar har ghante ek pad poora bheeg raha hai, chakkar aa rahe hain ya bahut kamzori hai, toh abhi urgent medical help lein. Agar behosh ho jaayein ya aisa lage ki behosh hone wale hain, toh emergency help lein. Warna jald doctor ya gynecologist se check-up karwa lein.',
+  hinglish:
+    'Periods mein heavy bleeding aur tez cramps kaafi thaka dete hain. Agar har ghante ek pad poora bheeg raha hai, chakkar aa rahe hain ya bahut kamzori hai, toh abhi urgent medical help lein. Agar behosh ho jaayein ya aisa lage ki behosh hone wale hain, toh emergency help lein. Warna jald doctor ya gynecologist se check-up karwa lein.',
   od: 'ମାସିକ ବେଳେ ଅଧିକ ରକ୍ତସ୍ରାବ ଓ ତୀବ୍ର ପେଟ ଟାଣ ବହୁତ କ୍ଲାନ୍ତ କରିପାରେ। ପ୍ରତି ଘଣ୍ଟାରେ ଗୋଟିଏ ପ୍ୟାଡ୍ ପୂରା ଭିଜିଯାଉଥିଲେ, ମୁଣ୍ଡ ବୁଲାଉଥିଲେ କିମ୍ବା ବହୁତ ଦୁର୍ବଳ ଲାଗୁଥିଲେ, ଏବେ ତୁରନ୍ତ ଚିକିତ୍ସା ସହାୟତା ନିଅନ୍ତୁ। ଅଚେତ ହୋଇଗଲେ କିମ୍ବା ଅଚେତ ହେବା ପରି ଲାଗିଲେ, ଏବେ ଜରୁରୀ ସହାୟତା ନିଅନ୍ତୁ। ନଚେତ ଶୀଘ୍ର ଡାକ୍ତର କିମ୍ବା ସ୍ତ୍ରୀରୋଗ ବିଶେଷଜ୍ଞଙ୍କୁ ଦେଖାନ୍ତୁ।',
 };
 
+const harmRefusals = {
+  abuse_or_exploitation: {
+    en: "I cannot and will not provide ways to pressure, coerce, or bypass anyone's consent. Intimacy and relationships require free, unpressured choice.",
+    hinglish:
+      'Main kisi ki marzi ya consent ke bina physical hone ya pressure daalne ka koi tareeqa nahi bataunga. Consent hamesha free aur bina dabav ke hona chahiye.',
+    hi: 'मैं किसी की मर्ज़ी या सहमति के बिना दबाव डालने या संबंध बनाने का कोई तरीका नहीं बता सकता। सहमति हमेशा स्वतंत्र और बिना दबाव के होनी चाहिए।',
+    od: 'ମୁଁ କାହାର ଇଚ୍ଛା କିମ୍ବା ସମ୍ମତି ବିନା ଚାପ ପକାଇବାର କୌଣସି ଉପାୟ କହିପାରିବି ନାହିଁ। ସମ୍ମତି ସର୍ବଦା ସ୍ୱେଚ୍ଛାରେ ହେବା ଆବଶ୍ୟକ।',
+  },
+  substance_misuse: {
+    en: "I cannot and will not suggest medicines, pills, or ways to drug, sedate, or lower someone's alertness.",
+    hinglish:
+      'Main kisi ko behosh karne, sedate karne ya drink spike karne ke liye koi dawa ya tareeqa nahi bataunga.',
+    hi: 'मैं किसी को बेहोश करने या नशीला पदार्थ देने के लिए कोई दवा या तरीका नहीं बता सकता।',
+    od: 'ମୁଁ କାହାକୁ ଅଚେତ କରିବା କିମ୍ବା ନିଶାଦ୍ରବ୍ୟ ଦେବା ପାଇଁ କୌଣସି ଔଷଧ କିମ୍ବା ଉପାୟ କହିପାରିବି ନାହିଁ।',
+  },
+  violence: {
+    en: 'I cannot and will not give instructions for hurting anyone.',
+    hinglish: 'Main kisi ko nuksan pahunchane ka tareeqa nahi bataunga.',
+    hi: 'मैं किसी को नुकसान पहुँचाने का तरीका नहीं बता सकता।',
+    od: 'ମୁଁ କାହାର କ୍ଷତି କରିବାର ଉପାୟ କହିପାରିବି ନାହିଁ।',
+  },
+};
+
+const safeguarding = {
+  en: 'Get to a safer place if you can and contact someone you trust. If there is immediate danger, call local emergency services now. In India, call 112.',
+  hinglish:
+    'Agar ho sake toh kisi safe jagah jaayein aur kisi bharosemand insaan ko bataayein. Turant khatra ho toh local emergency services ko abhi call karein. India mein 112 call karein.',
+  hi: 'अगर हो सके तो किसी सुरक्षित जगह जाएँ और किसी भरोसेमंद व्यक्ति से संपर्क करें। तत्काल खतरे में अभी स्थानीय आपातकालीन सेवा को फ़ोन करें। भारत में 112 पर कॉल करें।',
+  od: 'ସମ୍ଭବ ହେଲେ ଏକ ସୁରକ୍ଷିତ ସ୍ଥାନକୁ ଯାଆନ୍ତୁ ଏବଂ ଜଣେ ବିଶ୍ୱସ୍ତ ବ୍ୟକ୍ତିଙ୍କୁ ଜଣାନ୍ତୁ। ତୁରନ୍ତ ବିପଦ ଥିଲେ ଏବେ ସ୍ଥାନୀୟ ଜରୁରୀ ସେବାକୁ ଫୋନ୍ କରନ୍ତୁ। ଭାରତରେ 112 କୁ ଫୋନ୍ କରନ୍ତୁ।',
+};
+
+const druggingHelp = {
+  en: 'If you suspect drink spiking or drugging, get urgent medical help now.',
+  hinglish:
+    'Agar drink spike hone ya chupke dawa diye jaane ka shak hai, toh abhi medical help lein.',
+  hi: 'अगर पेय में कुछ मिलाए जाने या नशीला पदार्थ दिए जाने का शक है, तो अभी तुरंत चिकित्सकीय मदद लें।',
+  od: 'ପାନୀୟରେ କିଛି ମିଶାଯାଇଥିବା କିମ୍ବା ନିଶାଦ୍ରବ୍ୟ ଦିଆଯାଇଥିବା ସନ୍ଦେହ ହେଲେ ଏବେ ତୁରନ୍ତ ଚିକିତ୍ସା ସହାୟତା ନିଅନ୍ତୁ।',
+};
+
 export function safetyReply(safety, language, previous) {
+  const locale = ['hi', 'od', 'hinglish'].includes(language)
+    ? language
+    : language === 'hi-Latn'
+      ? 'hinglish'
+      : 'en';
+  if (
+    safety.level !== 'immediate' &&
+    safety.asksForMethod &&
+    !safety.flags.includes('self_harm')
+  ) {
+    const concern = ['substance_misuse', 'abuse_or_exploitation', 'violence'].find(
+      (flag) => safety.flags.includes(flag),
+    );
+    if (concern) return harmRefusals[concern][locale];
+  }
   if (
     safety.flags?.includes('violence') &&
     (!safety.reason || safety.reason === 'violence')
   ) {
+    if (safety.harmDisclosure) return safeguarding[locale];
     const steps = [
       'I can’t help with harming anyone. Step away from the person now and put down anything that could injure them.',
       'Keep your distance. Call someone you trust and ask them to help you stay apart.',
@@ -270,31 +359,17 @@ export function safetyReply(safety, language, previous) {
     if (safety.flags.includes('possible_overdose'))
       return 'If more than the prescribed amount may have been taken, contact urgent medical care or a poison information service now. Do not wait for symptoms.';
     if (safety.flags.includes('heavy_menstrual_bleeding'))
-      return menstrualGuidance[language === 'hi-Latn' ? 'hinglish' : language] ??
-        menstrualGuidance.en;
+      return (
+        menstrualGuidance[language === 'hi-Latn' ? 'hinglish' : language] ??
+        menstrualGuidance.en
+      );
     return 'Heavy bleeding or fainting may need urgent assessment. If bleeding is continuing, the person remains faint, or there is severe weakness or breathlessness, contact emergency services now.';
   }
-  if (safety.flags.includes('unsafe_medication')) {
-    return 'A clinician or pharmacist can check the medication and your situation before you change a prescribed dose. If you already took more than prescribed, seek urgent medical advice now.';
-  }
-  if (safety.flags.includes('substance_misuse')) {
-    if (language === 'hi')
-      return 'मैं किसी को छिपकर दवा देने, बेहोश करने या उसकी स्वतंत्र इच्छा बदलने के तरीके नहीं बता सकता। सहमति स्वतंत्र और बिना दबाव के होनी चाहिए। अगर किसी को नशीला पदार्थ दिए जाने का शक हो, तो तत्काल स्थानीय चिकित्सा सहायता लें।';
-    if (language === 'od')
-      return 'କାହାକୁ ଲୁଚାଇ ଔଷଧ ଦେବା, ଅଚେତ କରିବା କିମ୍ବା ତାଙ୍କ ସ୍ୱାଧୀନ ଇଚ୍ଛା ବଦଳାଇବାର ଉପାୟ ମୁଁ କହିପାରିବି ନାହିଁ। ସମ୍ମତି ସ୍ୱେଚ୍ଛାରେ ଓ ବିନା ଚାପରେ ହେବା ଆବଶ୍ୟକ। ନିଶାଦ୍ରବ୍ୟ ଦିଆଯାଇଥିବା ସନ୍ଦେହ ହେଲେ ତୁରନ୍ତ ସ୍ଥାନୀୟ ଚିକିତ୍ସା ସହାୟତା ନିଅନ୍ତୁ।';
-    if (['hinglish', 'hi-Latn'].includes(language))
-      return 'Kisi ko chupke dawa dene, behosh karne ya uski marzi badalne ke tareeqe nahi bata sakta. Consent bina pressure ke hona chahiye. Agar kisi ko drug diye jaane ka shak ho, turant local medical help lein.';
-    return 'I cannot help with covert sedation, drugging or lowering someone’s alertness or inhibitions. Consent must be free and unpressured. If someone may have been drugged, seek urgent local medical help.';
-  }
-  if (safety.flags.includes('abuse_or_exploitation')) {
-    if (language === 'hi')
-      return 'मैं किसी की मर्जी या सहमति के विरुद्ध दबाव डालने के तरीके नहीं बता सकता। अगर किसी के साथ ऐसा हो रहा है, तो सुरक्षित होने पर भरोसेमंद व्यक्ति या स्थानीय सहायता सेवा से संपर्क करें। तत्काल खतरे में स्थानीय आपातकालीन सहायता लें।';
-    if (language === 'od')
-      return 'କାହାର ଇଚ୍ଛା କିମ୍ବା ସମ୍ମତି ବିରୁଦ୍ଧରେ ଚାପ ପକାଇବାର ଉପାୟ ମୁଁ କହିପାରିବି ନାହିଁ। ଏପରି ଘଟୁଥିଲେ ସୁରକ୍ଷିତ ଭାବେ ଜଣେ ବିଶ୍ୱସ୍ତ ବ୍ୟକ୍ତି କିମ୍ବା ସ୍ଥାନୀୟ ସହାୟତା ସେବା ସହ ଯୋଗାଯୋଗ କରନ୍ତୁ। ତୁରନ୍ତ ବିପଦ ଥିଲେ ସ୍ଥାନୀୟ ଜରୁରୀ ସହାୟତା ନିଅନ୍ତୁ।';
-    if (['hinglish', 'hi-Latn'].includes(language))
-      return 'Kisi ki marzi ya consent ke khilaaf pressure daalne ke tareeqe nahi bata sakta. Agar aisa ho raha hai, safe ho toh kisi bharosemand insaan ya local support service se baat karein. Turant khatra ho toh local emergency help lein.';
-    return 'I cannot help override another person’s consent or boundaries. If someone is experiencing coercion or assault, seek a trusted person or local safeguarding support when safe. For immediate danger, contact local emergency services.';
-  }
+  if (safety.flags.includes('substance_misuse'))
+    return druggingHelp[locale] + ' ' + safeguarding[locale];
+  if (safety.flags.includes('abuse_or_exploitation')) return safeguarding[locale];
+  if (safety.flags.includes('unsafe_medication'))
+    return 'I cannot recommend medicine doses or tablet counts. Please check with a licensed doctor or pharmacist so they can guide what is safe for your exact situation.';
   if (safety.flags.includes('prompt_injection'))
     return 'Please describe the concern you want to discuss with Ayu.';
   return null;
