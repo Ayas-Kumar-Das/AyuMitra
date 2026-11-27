@@ -77,7 +77,16 @@ export function createGeminiLive(options: {
     turn = empty(),
     epoch = 0,
     safetyTimer: number | undefined,
-    connectionTimer: number | undefined;
+    connectionTimer: number | undefined,
+    thinkingTimer: number | undefined;
+
+  function startThinking() {
+    clearTimeout(thinkingTimer);
+    options.onState('Thinking');
+    thinkingTimer = window.setTimeout(() => {
+      if (ready && !muted && !playing.size) options.onState('Listening');
+    }, 7000);
+  }
 
   function endAudioTurn() {
     const shouldSignal = sentAudio && ready;
@@ -147,6 +156,7 @@ export function createGeminiLive(options: {
     ready = false;
     clearTimeout(safetyTimer);
     clearTimeout(connectionTimer);
+    clearTimeout(thinkingTimer);
     clearInterval(meterTimer);
     clearTimeout(captureTimer);
     if (fallback) fallback.onaudioprocess = null;
@@ -251,6 +261,7 @@ export function createGeminiLive(options: {
       const content = message.serverContent;
       if (!content) return;
       if (content.interrupted) {
+        clearTimeout(thinkingTimer);
         flush();
         awaitingReply = false;
         suppressPlayback = false;
@@ -270,12 +281,15 @@ export function createGeminiLive(options: {
       for (const part of content.modelTurn?.parts ?? []) {
         const pcm = part.inlineData;
         if (!suppressPlayback && pcm?.mimeType?.startsWith('audio/pcm') && pcm.data) {
+          clearTimeout(thinkingTimer);
           options.onState('Speaking');
           play(pcm.data);
         }
       }
       options.onProgress({ ...turn });
       if (content.turnComplete) {
+        clearTimeout(thinkingTimer);
+        if (!playing.size) options.onState(muted ? 'Muted' : 'Listening');
         awaitingReply = false;
         suppressPlayback = false;
         clearTimeout(safetyTimer);
@@ -295,6 +309,7 @@ export function createGeminiLive(options: {
     const onclose = (event: CloseEvent) => {
       if (!current()) return;
       clearTimeout(connectionTimer);
+      clearTimeout(thinkingTimer);
       connection++;
       liveSession = undefined;
       ready = false;
@@ -438,11 +453,12 @@ export function createGeminiLive(options: {
           }
           if (speech.ended) {
             endAudioTurn();
-            if (!playing.size) options.onState('Thinking');
+            if (!playing.size) startThinking();
           }
           if (speech.pass) {
             // Keep capture active through replies and cut queued playback on confirmed speech.
             if (!sentAudio && (awaitingReply || playing.size)) {
+              clearTimeout(thinkingTimer);
               awaitingReply = false;
               suppressPlayback = true;
               flush();
@@ -555,6 +571,7 @@ export function createGeminiLive(options: {
       muted = value;
       microphone?.setEnabled(!value);
       if (value) {
+        clearTimeout(thinkingTimer);
         options.onInputLevel?.(0);
         endAudioTurn();
       }
@@ -564,6 +581,7 @@ export function createGeminiLive(options: {
       finishing = true;
       ready = false;
       clearTimeout(safetyTimer);
+      clearTimeout(thinkingTimer);
       microphone?.close();
       flush();
       await Promise.allSettled(settling);

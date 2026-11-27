@@ -245,6 +245,8 @@ test.describe('cloud dictation',()=>{
   await expect.poll(state).toBe('Listening')
   await page.evaluate(()=>Reflect.get(window,'emitFrames')(0.012,135))
   await expect.poll(()=>ends).toBe(2)
+  await expect.poll(state).toBe('Thinking')
+  await expect.poll(state,{timeout:8500}).toBe('Listening')
   serverMessage({serverContent:{modelTurn:{parts:[{inlineData:{
    mimeType:'audio/pcm;rate=24000',data:Buffer.alloc(48000*3).toString('base64'),
   }}]}}})
@@ -261,6 +263,10 @@ test.describe('cloud dictation',()=>{
    emit(0.012,20);emit(0.08,1)
   })
   await expect.poll(()=>frames).toBe(8)
+  await page.evaluate(()=>Reflect.get(window,'emitFrames')(0.012,120))
+  await expect.poll(state).toBe('Thinking')
+  serverMessage({serverContent:{turnComplete:true}})
+  await expect.poll(state).toBe('Listening')
   expect(sockets).toBe(1)
   expect(await page.evaluate(()=>(window as any).notices)).toContain('Switched microphone')
   await page.evaluate(()=>(window as any).live.close())
