@@ -7,6 +7,10 @@ import type { LiveConnectConfig, LiveServerMessage, Session } from '@google/gena
 import workletUrl from './pcm-capture-worklet.js?url';
 import type { Citation, Module } from '../../services/api';
 import { stopBrowserTts } from '../../services/browserSpeech';
+import {
+  createMicrophoneInput,
+  followDefaultAudioOutput,
+} from '../../services/audio-devices';
 
 export type LiveTranscript = {
   input: string;
@@ -30,6 +34,7 @@ export function createGeminiLive(options: {
   consent: true;
   onState: (state: string) => void;
   onInputLevel?: (level: number) => void;
+  onDeviceNotice?: (notice: string) => void;
   onOutputLevel?: (level: number) => void;
   onProgress: (turn: LiveTranscript) => void;
   onTurn: (turn: LiveTranscript) => void;
@@ -39,11 +44,10 @@ export function createGeminiLive(options: {
   const playing = new Set<AudioBufferSourceNode>();
   let outputMeter: AnalyserNode | undefined, meterTimer: number | undefined;
   let fallback: ScriptProcessorNode | undefined, captureTimer: number | undefined;
-  let micSource: MediaStreamAudioSourceNode | undefined,
-    silentOutput: GainNode | undefined;
-  let audio: AudioContext | undefined,
-    stream: MediaStream | undefined,
-    node: AudioWorkletNode | undefined;
+  let microphone: ReturnType<typeof createMicrophoneInput> | undefined;
+  let stopWatchingOutput: (() => void) | undefined;
+  let silentOutput: GainNode | undefined;
+  let audio: AudioContext | undefined, node: AudioWorkletNode | undefined;
   let liveSession: Session | undefined,
     connection = 0,
     id: string | undefined,
@@ -121,10 +125,10 @@ export function createGeminiLive(options: {
     connection++;
     liveSession?.close();
     liveSession = undefined;
-    micSource?.disconnect();
+    microphone?.close();
+    stopWatchingOutput?.();
     node?.disconnect();
     silentOutput?.disconnect();
-    stream?.getTracks().forEach((track) => track.stop());
     flush();
     if (audio && audio.state !== 'closed') void audio.close();
   }
@@ -340,28 +344,26 @@ export function createGeminiLive(options: {
           );
         }, 50);
         await audio.resume();
-        const media = await navigator.mediaDevices.getUserMedia({
-          audio: {
+        stopWatchingOutput = followDefaultAudioOutput(audio);
+        const capture = createMicrophoneInput(
+          audio,
+          {
             channelCount: 1,
             echoCancellation: true,
             noiseSuppression: true,
             autoGainControl: true,
           },
-        });
-        if (abort.signal.aborted) {
-          media.getTracks().forEach((track) => track.stop());
-          return;
-        }
-        stream = media;
-        stream.getAudioTracks().forEach((track) => {
-          track.enabled = !muted;
-        });
-        micSource = audio.createMediaStreamSource(stream);
+          abort.signal,
+          options.onDeviceNotice,
+        );
+        microphone = capture;
+        capture.setEnabled(!muted);
+        await capture.start();
+        if (abort.signal.aborted) return;
         silentOutput = audio.createGain();
         silentOutput.gain.value = 0;
         silentOutput.connect(audio.destination);
         const context = audio,
-          source = micSource,
           output = silentOutput;
         let smoothedLevel = 0,
           lastMeter = 0;
@@ -389,7 +391,6 @@ export function createGeminiLive(options: {
         function startFallback() {
           if (fallback || abort.signal.aborted) return;
           clearTimeout(captureTimer);
-          source.disconnect();
           if (node) {
             node.port.onmessage = null;
             node.disconnect();
@@ -423,7 +424,8 @@ export function createGeminiLive(options: {
               }
             }
           };
-          source.connect(fallback).connect(output);
+          capture.connect(fallback);
+          fallback.connect(output);
         }
         try {
           await context.audioWorklet.addModule(workletUrl);
@@ -444,7 +446,8 @@ export function createGeminiLive(options: {
               fail(error);
             }
           };
-          source.connect(node).connect(output);
+          capture.connect(node);
+          node.connect(output);
           captureTimer = window.setTimeout(() => {
             try {
               startFallback();
@@ -462,9 +465,7 @@ export function createGeminiLive(options: {
     },
     mute(value: boolean) {
       muted = value;
-      stream?.getAudioTracks().forEach((track) => {
-        track.enabled = !value;
-      });
+      microphone?.setEnabled(!value);
       if (value) {
         options.onInputLevel?.(0);
         if (ready) liveSession?.sendRealtimeInput({ audioStreamEnd: true });
@@ -475,7 +476,7 @@ export function createGeminiLive(options: {
       finishing = true;
       ready = false;
       clearTimeout(safetyTimer);
-      stream?.getTracks().forEach((track) => track.stop());
+      microphone?.close();
       flush();
       await Promise.allSettled(settling);
       close();

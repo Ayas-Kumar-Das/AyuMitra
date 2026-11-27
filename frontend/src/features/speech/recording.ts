@@ -6,6 +6,10 @@
  */
 
 import processorUrl from './pcm-worklet.js?url';
+import {
+  createMicrophoneInput,
+  followDefaultAudioOutput,
+} from '../../services/audio-devices';
 
 export const maxRecordingSeconds = 15;
 
@@ -15,6 +19,7 @@ export async function startRecording(
   onLimit: () => void,
   onLevel?: (level: number) => void,
   finishAfterSilence = false,
+  onDeviceNotice?: (message: string) => void,
 ) {
   if (
     !navigator.mediaDevices?.getUserMedia ||
@@ -24,9 +29,17 @@ export async function startRecording(
     throw new Error('Microphone recording requires a supported browser on localhost.');
   }
   const context = new AudioContext({ sampleRate: 16000 });
-  let stream: MediaStream | undefined;
+  const microphone = createMicrophoneInput(
+    context,
+    { channelCount: 1 },
+    signal,
+    (message) => {
+      quietSamples = 0;
+      onDeviceNotice?.(message);
+    },
+  );
+  const stopWatchingOutput = followDefaultAudioOutput(context);
   let worklet: AudioWorkletNode | undefined;
-  let source: MediaStreamAudioSourceNode | undefined;
   const chunks: Float32Array[] = [];
   let timer: number | undefined;
   let length = 0;
@@ -40,13 +53,13 @@ export async function startRecording(
     if (closed) return;
     closed = true;
     window.clearTimeout(timer);
-    source?.disconnect();
+    microphone.close();
+    stopWatchingOutput();
     if (worklet) {
       worklet.port.onmessage = null;
       worklet.port.close();
       worklet.disconnect();
     }
-    stream?.getTracks().forEach((track) => track.stop());
     chunks.length = 0;
     void context.close().catch(() => {});
     signal.removeEventListener('abort', cleanup);
@@ -54,18 +67,14 @@ export async function startRecording(
   signal.addEventListener('abort', cleanup, { once: true });
   try {
     signal.throwIfAborted();
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
-    if (signal.aborted) {
-      stream.getTracks().forEach((track) => track.stop());
-      signal.throwIfAborted();
-    }
+    await microphone.start();
+    signal.throwIfAborted();
     await context.audioWorklet.addModule(processorUrl);
     signal.throwIfAborted();
     worklet = new AudioWorkletNode(context, 'speech-pcm', {
       outputChannelCount: [1],
       channelCount: 1,
     });
-    source = context.createMediaStreamSource(stream);
     worklet.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
       if (closed || paused || length >= limit) return;
       const samples = data.subarray(0, limit - length);
@@ -94,7 +103,8 @@ export async function startRecording(
       }
     };
     // The processor writes silence to its output. Connecting it keeps capture active.
-    source.connect(worklet).connect(context.destination);
+    microphone.connect(worklet);
+    worklet.connect(context.destination);
     await context.resume();
     signal.throwIfAborted();
     timer = window.setTimeout(onLimit, maxRecordingSeconds * 1000);
@@ -102,17 +112,13 @@ export async function startRecording(
       pause: () => {
         paused = true;
         window.clearTimeout(timer);
-        stream?.getAudioTracks().forEach((track) => {
-          track.enabled = false;
-        });
+        microphone.setEnabled(false);
       },
       resume: () => {
         if (!paused) return;
         paused = false;
         quietSamples = 0;
-        stream?.getAudioTracks().forEach((track) => {
-          track.enabled = true;
-        });
+        microphone.setEnabled(true);
         timer = window.setTimeout(
           onLimit,
           ((limit - length) / context.sampleRate) * 1000,

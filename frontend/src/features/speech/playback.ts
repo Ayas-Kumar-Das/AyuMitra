@@ -4,6 +4,7 @@
 /** Provides a common set of playback controls for browser voices and returned audio.
  * The conversation and speech test controls use it to show playback state.
  */
+import { followDefaultAudioOutput } from '../../services/audio-devices';
 
 export type PlaybackState = 'Playing' | 'Paused' | 'Finished' | 'Ready to play';
 export type Playback = {
@@ -115,6 +116,7 @@ export function mediaPlayback(
     }
   }
   const samples = new Uint8Array(256);
+  const stopWatchingOutput = followDefaultAudioOutput(context, audio);
   const measure = () => {
     if (!analyser || audio.paused) return;
     analyser.getByteTimeDomainData(samples);
@@ -164,6 +166,7 @@ export function mediaPlayback(
     pause: () => audio.pause(),
     resume: play,
     stop: () => {
+      stopWatchingOutput();
       audio.onplaying = audio.onpause = audio.onended = audio.onerror = null;
       audio.pause();
       audio.removeAttribute('src');

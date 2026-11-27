@@ -27,6 +27,7 @@ export function GeminiLiveCall({
   const gender = usePreferredGender();
   const call = useRef<ReturnType<typeof createGeminiLive> | null>(null);
   const [state, setState] = useState('Connecting…');
+  const [deviceNotice, setDeviceNotice] = useState('');
   const [muted, setMuted] = useState(false);
   const mutedRef = useRef(false);
   const [input, setInput] = useState(0),
@@ -45,6 +46,7 @@ export function GeminiLiveCall({
 
   useEffect(() => {
     setState('Connecting…');
+    setDeviceNotice('');
     setInput(0);
     const live = createGeminiLive({
       module,
@@ -52,6 +54,7 @@ export function GeminiLiveCall({
       language,
       consent: true,
       onState: setState,
+      onDeviceNotice: setDeviceNotice,
       onInputLevel: setInput,
       onOutputLevel: setOutput,
       onProgress: (turn) => {
@@ -103,6 +106,7 @@ export function GeminiLiveCall({
       </Suspense>
       <p className="voice-stage-caption" role="status">
         {silentListening && checkMic ? 'Listening · Check mic input' : state}
+        {deviceNotice && ' · ' + deviceNotice}
       </p>
       <section className="voice-call-controls" aria-label="Voice controls">
         <button

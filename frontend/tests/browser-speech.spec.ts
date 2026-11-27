@@ -99,6 +99,132 @@ test.describe('cloud dictation',()=>{
   expect(uploads).toBe(1)
   expect(await page.evaluate(()=>({started:(window as any).__speech.started,spoken:(window as any).__speech.utterances.length}))).toEqual({started:0,spoken:0})
  })
+
+ test('keeps the same WAV recording across input changes and releases replacement tracks',async({page})=>{
+  await speechMock(page)
+  await page.addInitScript(()=>{
+   const devices=navigator.mediaDevices
+   const get=devices.getUserMedia.bind(devices)
+   const tracks:MediaStreamTrack[]=[]
+   let groupId='built-in'
+   devices.getUserMedia=async constraints=>{
+    const media=await get(constraints)
+    tracks.push(...media.getAudioTracks())
+    return media
+   }
+   devices.enumerateDevices=async()=>[{kind:'audioinput',deviceId:'default',groupId,label:groupId,toJSON(){return {}}}]
+   Object.assign(window,{
+    audioTrackStates:()=>tracks.map(track=>track.readyState),
+    changeDefaultMic:(label:string)=>{groupId=label;devices.dispatchEvent(new Event('devicechange'))},
+    unplugMic:()=>{tracks.at(-1)?.stop();tracks.at(-1)?.dispatchEvent(new Event('ended'))},
+   })
+  })
+  let clips=0
+  await page.route('**/api/preview/ayu/speech/transcribe?*',async route=>{
+   const wav=route.request().postDataBuffer()
+   expect(wav?.subarray(0,4).toString()).toBe('RIFF')
+   expect(wav?.length).toBeGreaterThan(16044)
+   clips++
+   await route.fulfill({json:{text:'Switched device transcript'}})
+  })
+  await openChat(page)
+  await page.getByRole('button',{name:'Dictate message',exact:true}).click()
+  await expect(page.getByRole('button',{name:'Pause dictation',exact:true})).toBeEnabled()
+  const states=()=>page.evaluate(()=>(window as any).audioTrackStates())
+  await expect.poll(states).toEqual(['live'])
+  await page.evaluate(()=>{
+   (window as any).changeDefaultMic('Bluetooth profile A')
+   ;(window as any).changeDefaultMic('Bluetooth profile B')
+  })
+  await expect.poll(states).toEqual(['ended','live'])
+  await page.evaluate(()=>(window as any).unplugMic())
+  await expect.poll(states).toEqual(['ended','ended','live'])
+  await page.waitForTimeout(400)
+  expect(clips).toBe(0)
+  await page.getByRole('button',{name:'Stop and transcribe',exact:true}).click()
+  await expect(page.locator('#chat-draft')).toHaveValue('Switched device transcript')
+  expect(clips).toBe(1)
+  await page.evaluate(()=>(window as any).changeDefaultMic('USB headset'))
+  await page.waitForTimeout(350)
+  expect(await states()).toEqual(['ended','ended','ended'])
+ })
+
+ test('keeps the Live socket open when a microphone track ends',async({page})=>{
+  await page.route(/\/node_modules\/\.vite\/deps\/@google_genai\.js(?:\?|$)/,route=>route.fulfill({
+   contentType:'application/javascript',
+   body:`export class GoogleGenAI {
+    live = {connect: ({callbacks}) => new Promise((resolve, reject) => {
+     const ws = new WebSocket('wss://generativelanguage.googleapis.com/device-test');
+     ws.onerror = reject;
+     ws.onclose = callbacks.onclose;
+     ws.onmessage = (event) => callbacks.onmessage(JSON.parse(event.data));
+     ws.onopen = () => {
+      ws.send(JSON.stringify({setup: {}}));
+      resolve({sendRealtimeInput: (audio) => ws.send(JSON.stringify({realtimeInput: audio})), close: () => ws.close()});
+     };
+    })};
+   }`,
+  }))
+  let sockets=0,frames=0
+  await page.routeWebSocket(/generativelanguage\.googleapis\.com/,socket=>{
+   sockets++
+   socket.onMessage(message=>{
+    const value=JSON.parse(message.toString())
+    if(value.setup)socket.send(JSON.stringify({setupComplete:{}}))
+    if(value.realtimeInput?.audio||value.realtimeInput?.mediaChunks)frames++
+   })
+  })
+  await page.route('**/api/voice/live-token',route=>route.fulfill({json:{
+   token:'auth_tokens/device-fixture',session:'fixture',model:'models/gemini-fixture',config:{responseModalities:['AUDIO']},
+  }}))
+  await page.route('**/api/voice/live-end',route=>route.fulfill({json:{ended:true}}))
+  await page.goto('http://localhost:5178/')
+  await page.evaluate(async()=>{
+   const devices=navigator.mediaDevices
+   const get=devices.getUserMedia.bind(devices),tracks:MediaStreamTrack[]=[]
+   devices.getUserMedia=async constraints=>{
+    const stream=await get(constraints)
+    tracks.push(...stream.getAudioTracks())
+    return stream
+   }
+   const path='/src/features/voice/gemini-live-client.ts'
+   const {createGeminiLive}=await import(path)
+   const notices:string[]=[],states:string[]=[]
+   const live=createGeminiLive({module:'tann',gender:'male',consent:true,onState:(state:string)=>states.push(state),onProgress:()=>{},onTurn:()=>{},onDeviceNotice:(notice:string)=>notices.push(notice)})
+   Object.assign(window,{live,notices,states,trackStates:()=>tracks.map(track=>track.readyState),
+    unplugLive:()=>{tracks[0].stop();tracks[0].dispatchEvent(new Event('ended'))}})
+   await live.start()
+  })
+  await expect.poll(()=>page.evaluate(()=>(window as any).states)).toContain('Listening')
+  await expect.poll(()=>frames).toBeGreaterThan(0)
+  await page.evaluate(()=>(window as any).unplugLive())
+  await expect.poll(()=>page.evaluate(()=>(window as any).trackStates())).toEqual(['ended','live'])
+  const framesAfterSwap=frames
+  await expect.poll(()=>frames).toBeGreaterThan(framesAfterSwap)
+  expect(sockets).toBe(1)
+  expect(await page.evaluate(()=>(window as any).notices)).toContain('Switched microphone')
+  await page.evaluate(()=>(window as any).live.close())
+  expect(await page.evaluate(()=>(window as any).trackStates())).toEqual(['ended','ended'])
+ })
+})
+
+test('resumes Web Audio and resets media playback to the system output after a device change',async({page})=>{
+ await page.goto('http://localhost:5178/')
+ const result=await page.evaluate(async()=>{
+  const path='/src/services/audio-devices.ts'
+  const {followDefaultAudioOutput}=await import(path)
+  const sinks:string[]=[]
+  let resumes=0
+  const stop=followDefaultAudioOutput({state:'suspended',resume:async()=>{resumes++}},{setSinkId:async(id:string)=>{sinks.push(id)}})
+  navigator.mediaDevices.dispatchEvent(new Event('devicechange'))
+  navigator.mediaDevices.dispatchEvent(new Event('devicechange'))
+  await new Promise(resolve=>setTimeout(resolve,350))
+  stop()
+  navigator.mediaDevices.dispatchEvent(new Event('devicechange'))
+  await new Promise(resolve=>setTimeout(resolve,350))
+  return {sinks,resumes}
+ })
+ expect(result).toEqual({sinks:[''],resumes:1})
 })
 test('browser call sends normal text, speaks, pauses/resumes, listens again and cancels on close',async({page},info)=>{
  await speechMock(page)

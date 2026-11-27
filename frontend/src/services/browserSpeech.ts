@@ -1,5 +1,7 @@
 // Replaceable browser speech adapters. Recognition starts only on a user action;
 // browser vendors may process recognition remotely. No application API keys are used.
+import { defaultAudioInput, watchAudioDevices } from './audio-devices';
+
 type RecognitionResult = { isFinal: boolean; [index: number]: { transcript: string } };
 type RecognitionEvent = {
   resultIndex: number;
@@ -41,7 +43,12 @@ export function browserSpeechLanguage(language = 'en') {
 export function createBrowserDictation() {
   let current: Recognition | null = null;
   let stopping = false;
+  let unwatch: (() => void) | undefined;
+  let deviceSession = 0;
   const dispose = () => {
+    deviceSession++;
+    unwatch?.();
+    unwatch = undefined;
     const previous = current;
     current = null;
     if (previous) {
@@ -82,6 +89,31 @@ export function createBrowserDictation() {
       }
       const Constructor = RecognitionClass;
       stopping = false;
+      let switching = false;
+      let selectedInput: string | undefined;
+      const currentDeviceSession = deviceSession;
+      if (continuous) {
+        void defaultAudioInput().then((input) => {
+          if (currentDeviceSession === deviceSession && selectedInput === undefined)
+            selectedInput = input;
+        });
+        unwatch = watchAudioDevices(() => {
+          void defaultAudioInput().then((input) => {
+            if (currentDeviceSession !== deviceSession || stopping || !current || !input)
+              return;
+            const moved = selectedInput !== undefined && selectedInput !== input;
+            selectedInput = input;
+            if (!moved || switching) return;
+            switching = true;
+            // Recognition owns its microphone. Finalize available words before opening the new default.
+            try {
+              current.stop();
+            } catch {
+              switching = false;
+            }
+          });
+        });
+      }
       function begin(tag: string) {
         let recognition: Recognition;
         try {
@@ -109,6 +141,7 @@ export function createBrowserDictation() {
         };
         recognition.onerror = (event) => {
           if (current !== recognition || event.error === 'aborted') return;
+          if (switching && ['audio-capture', 'no-speech'].includes(event.error)) return;
           if (
             continuous &&
             !stopping &&
@@ -138,8 +171,13 @@ export function createBrowserDictation() {
           recognition.onerror = null;
           recognition.onend = null;
           // End the first recognizer before starting the fallback to avoid a mic lock.
-          if (retry && !stopping) begin('en-IN');
-          else onEnd?.();
+          if ((retry || switching) && !stopping) {
+            switching = false;
+            begin(retry ? 'en-IN' : tag);
+          } else {
+            dispose();
+            onEnd?.();
+          }
         };
         try {
           recognition.start();

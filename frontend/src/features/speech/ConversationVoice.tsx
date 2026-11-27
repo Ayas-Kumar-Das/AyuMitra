@@ -67,6 +67,7 @@ function LocalConversationVoice({
   const [meter, setMeter] = useState<number[]>(Array(18).fill(0));
   const [state, setState] = useState('Idle');
   const [error, setError] = useState('');
+  const [deviceNotice, setDeviceNotice] = useState('');
   const engine = capability.edge ? 'edge' : 'browser';
   const [voices, setVoices] = useState(installedVoices);
   const rate = module === 'tann' ? 150 : 165;
@@ -188,6 +189,7 @@ function LocalConversationVoice({
   async function record() {
     clear();
     setError('');
+    setDeviceNotice('');
     setOfferBrowserFallback(false);
     const controller = new AbortController();
     active.current = controller;
@@ -201,6 +203,7 @@ function LocalConversationVoice({
           setMeter((previous) => [...previous.slice(1), value]);
         },
         !compact,
+        setDeviceNotice,
       );
       controller.signal.throwIfAborted();
       recorder.current = recording;
@@ -244,7 +247,7 @@ function LocalConversationVoice({
         (odia ? /^or(?:-|$)/i : /^hi(?:-|$)/i).test(voice.lang),
       );
       const local =
-        capability.localTts && (odia || hindi) && (engine === 'browser' && !native);
+        capability.localTts && (odia || hindi) && engine === 'browser' && !native;
       // Edge has no configured Odia voice. Keep Odia playback on the device.
       if (local) {
         const response = await localSpeech(
@@ -457,8 +460,11 @@ function LocalConversationVoice({
     return (
       <>
         {controls}
-        <span className={error ? 'error' : 'sr-only'} role="status">
-          {status}
+        <span
+          className={error ? 'error' : deviceNotice ? 'composer-note' : 'sr-only'}
+          role="status"
+        >
+          {error ? status : deviceNotice || status}
         </span>
         {offerBrowserFallback && onBrowserFallback && (
           <button type="button" onClick={onBrowserFallback}>
@@ -483,6 +489,7 @@ function LocalConversationVoice({
       </Suspense>
       <p role="status" className="voice-stage-caption">
         {status}
+        {recording && deviceNotice && ' · ' + deviceNotice}
       </p>
       {controls}
     </div>
