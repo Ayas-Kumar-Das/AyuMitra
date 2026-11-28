@@ -9,6 +9,7 @@
 import { createIndianMedicineCatalog } from './indian-medicine-catalog.js';
 import {
   medicineGuides,
+  createMedicineGuides,
   reportedMedicationContext,
   normalizeMedicine,
 } from './medicine-guides.js';
@@ -464,3 +465,11 @@ let service;
 export const patientMedicineSearch = () => (service ??= createPatientMedicineSearch());
 export const reportedMedicationContextAsync = async (text) =>
   patientMedicineSearch().medicationContext(text);
+
+// A visual name is an unverified candidate. Spelling suggestions require confirmation.
+let attachmentGuides;
+export async function attachmentMedicineSuggestions(name) {
+  attachmentGuides ??= createMedicineGuides({ env: {}, sql: null, readOnly: true });
+  const results = await attachmentGuides.search(name, { external: false });
+  return results.didYouMean ?? [];
+}

@@ -52,7 +52,7 @@ async function json(request) {
   let length = 0;
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     length += chunk.length;
-    if (length > 1500000)
+    if (length > 3200000)
       throw new ApiError(413, 'body_limit', 'The request is too large.');
     chunks.push(chunk);
   }

@@ -459,7 +459,8 @@ export function ChatDialog({
       if (attachedFiles.length + list.length > 2)
         throw new Error('Attach at most two files.');
       const next: ChatAttachment[] = [];
-      for (const file of Array.from(list)) next.push(await readChatAttachment(file));
+      for (const file of Array.from(list)) next.push(...await readChatAttachment(file));
+      if (attachedFiles.length + next.length > 2) throw new Error('Attach at most two pages or images per turn.');
       if (version === attachmentVersion.current)
         setAttachedFiles((items) => [...items, ...next]);
     } catch (error) {

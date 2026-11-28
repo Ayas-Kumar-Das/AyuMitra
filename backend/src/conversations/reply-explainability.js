@@ -43,6 +43,14 @@ export function replyExplainability({
         'od-Latn': 'Odia',
       }[language] ?? 'Automatic',
     featureImportance: [
+      ...(context.attachmentReview
+        ? [
+            {
+              factor: 'Uploaded image / report analyzed',
+              detail: context.attachmentReview,
+            },
+          ]
+        : []),
       {
         factor: 'Symptom & query context',
         detail:
@@ -71,6 +79,9 @@ export function replyExplainability({
         })),
     ],
     safetyChecks: [
+      ...(context.attachmentReview
+        ? [{ rule: 'Prescription / scan visual safety guardrail', status: 'Enforced' }]
+        : []),
       { rule: 'Emergency red-flag screening', status: 'Passed' },
       { rule: 'Dosing & prescription firewall', status: 'Enforced' },
       ...(profileHints?.ageGroup === 'pediatric' ||

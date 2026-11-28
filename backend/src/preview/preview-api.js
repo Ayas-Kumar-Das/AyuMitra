@@ -72,13 +72,13 @@ async function readJson(request) {
     let length = 0;
     for await (const chunk of request) {
       length += chunk.length;
-      if (length > 1500000)
+      if (length > 3200000)
         throw new ApiError(413, 'body_limit', 'The preview request is too large.');
       chunks.push(chunk);
     }
     text = Buffer.concat(chunks).toString('utf8');
   }
-  if (Buffer.byteLength(text) > 1500000)
+  if (Buffer.byteLength(text) > 3200000)
     throw new ApiError(413, 'body_limit', 'The preview request is too large.');
   try {
     return JSON.parse(text);

@@ -18,7 +18,7 @@ export const attachmentsSchema = z
           data: z
             .string()
             .min(4)
-            .max(700000)
+            .max(2097152)
             .regex(/^[A-Za-z0-9+/]*={0,2}$/),
         })
         .strict(),
@@ -37,7 +37,7 @@ export function validateAttachments(
     throw new ApiError(
       400,
       'invalid_attachment',
-      'Use up to two supported attachments, at most 512 KB per image and 8,000 extracted characters per document.',
+      'Use up to two supported attachments, at most 1.5 MB per image and 8,000 extracted characters per document.',
     );
   if (parsed.data.length && !externalConsent)
     throw new ApiError(
@@ -59,7 +59,7 @@ export function validateAttachments(
         bytes.toString('ascii', 0, 4) === 'RIFF' &&
         bytes.toString('ascii', 8, 12) === 'WEBP';
     if (
-      bytes.length > 512 * 1024 ||
+      bytes.length > 1.5 * 1024 * 1024 ||
       !(item.mimeType === 'image/png'
         ? png
         : item.mimeType === 'image/jpeg'
