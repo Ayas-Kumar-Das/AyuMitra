@@ -84,7 +84,7 @@ export function MessageExplainability({ reply }: { reply: Reply }) {
           <section aria-label="Visual pattern screening">
             <h4>Visual Pattern Screening (EfficientNet-B0)</h4>
             <p className="text-xs">
-              EfficientNet-B0 · {info.visionScreening.classCount ?? 44} classes ·{' '}
+              EfficientNet-B0 · {info.visionScreening.classCount ?? 25} classes ·{' '}
               {info.visionScreening.inferenceMs}ms
             </p>
             <ul className="space-y-2">

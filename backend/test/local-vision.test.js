@@ -16,7 +16,7 @@ test('supplied vision model returns three stable softmax matches on RGB pixels',
     .toBuffer();
   const result = await classifyImageLocally(image);
   assert.equal(result.ok, true);
-  assert.equal(result.classCount, 44);
+  assert.equal(result.classCount, 25);
   assert.equal(result.predictions.length, 3);
   assert.ok(Math.abs(result.probabilitySum - 1) < 1e-6);
   assert.ok(
@@ -37,7 +37,7 @@ test('Tann uses visual matches as unverified possibilities and preserves the med
     store: { profile: async () => ({ id: 'p', kind: 'self', details: { age: 30 } }) },
     classifyImage: async () => ({
       ok: true,
-      classCount: 44,
+      classCount: 25,
       inferenceMs: 20,
       predictions: [{ domain: 'Nail', condition: 'Clubbing', confidence: 0.8 }],
     }),
@@ -78,7 +78,7 @@ test('Tann uses visual matches as unverified possibilities and preserves the med
 test('health readiness initializes the WASM model and reports all classes', async () => {
   assert.deepEqual(await getVisionClassifierStatus(), {
     ready: true,
-    classes: 44,
+    classes: 25,
     model: 'EfficientNet-B0-4Domain',
     runtime: 'onnxruntime-web-wasm',
   });
