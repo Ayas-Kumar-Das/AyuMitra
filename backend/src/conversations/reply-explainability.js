@@ -43,6 +43,16 @@ export function replyExplainability({
         'od-Latn': 'Odia',
       }[language] ?? 'Automatic',
     featureImportance: [
+      ...(context.labMarkers?.length
+        ? [
+            {
+              factor: 'Reported lab markers',
+              detail: context.labMarkers
+                .map((row) => row.name + ' (' + row.status + ')')
+                .join(', '),
+            },
+          ]
+        : []),
       ...(context.attachmentReview
         ? [
             {
@@ -79,6 +89,9 @@ export function replyExplainability({
         })),
     ],
     safetyChecks: [
+      ...(context.labMarkers?.length
+        ? [{ rule: 'Lab reference-range & non-diagnostic guardrail', status: 'Enforced' }]
+        : []),
       ...(context.attachmentReview
         ? [{ rule: 'Prescription / scan visual safety guardrail', status: 'Enforced' }]
         : []),
@@ -117,6 +130,9 @@ export function replyExplainability({
               ),
             })),
     counterfactual:
+      (context.labMarkers?.length
+        ? 'A new critical lab flag or severe dizziness, bleeding, chest pain or fainting needs urgent hospital assessment; call 112 in India for an emergency. '
+        : '') +
       (/pregnan|breastfeed/iu.test(text)
         ? 'Pregnancy or breastfeeding changes medicine precautions; confirm new medicines with your clinician. '
         : context.medications?.length

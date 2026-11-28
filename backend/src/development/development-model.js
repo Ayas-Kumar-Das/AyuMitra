@@ -1,3 +1,8 @@
+import {
+  reportTurn,
+  labMarkerJsonSchema,
+  validateLabMarkers,
+} from '../conversations/lab-report.js';
 // Connects temporary development conversations to a local inference server or an
 // approved hosted provider. Hosted tests follow provider gates and consent checks.
 
@@ -170,7 +175,15 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
               prepared[0].content +
               '\nUse the supplied evidence only for claims it supports. Include supporting IDs in [ref:ID] format for this turn, even if a source appeared earlier. Follow the selected assistant’s conversational style.',
           };
-        const structured = module === 'tann' && evidenceIds.length > 0;
+        let currentText = '';
+        try {
+          currentText = JSON.parse(messages.at(-1).content).message ?? '';
+        } catch {}
+        const report =
+          module === 'tann' &&
+          !currentText.startsWith('List clearly readable medicine names') &&
+          reportTurn(currentText, attachments);
+        const structured = module === 'tann' && (evidenceIds.length > 0 || report);
         const responseSchema = structured
           ? {
               type: 'object',
@@ -180,17 +193,26 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
                   description:
                     'A warm, reassuring acknowledgment in plain everyday words, followed by 1–2 gentle specific narrowing questions rather than a checklist with no unexplained medical jargon, ending with a specific narrowing question or low-risk comfort check only where processing permission allows. Never use generic escalation offers.',
                 },
+                ...(report ? { labMarkers: labMarkerJsonSchema } : {}),
                 citations: {
                   type: 'array',
                   minItems: 0,
-                  items: { type: 'string', enum: evidenceIds },
+                  items: {
+                    type: 'string',
+                    ...(evidenceIds.length ? { enum: evidenceIds } : {}),
+                  },
                   description: 'Exact IDs of the supplied records supporting the answer.',
                 },
               },
-              required: ['answer', 'citations'],
+              required: report
+                ? ['answer', 'citations', 'labMarkers']
+                : ['answer', 'citations'],
               additionalProperties: false,
             }
           : undefined;
+        if (report)
+          prepared[0].content +=
+            ' Extract only visible lab measurements into labMarkers. Return [] for medicine strips, prescriptions without lab measurements, or symptom-only chats. Use canonical English parameter names; explain meanings in the requested reply language. Omit names, identifiers and doctor names. Never invent values or ranges. Status uses only a printed lab range or explicit lab flag; otherwise info. Do not diagnose or recommend supplements or dosing.';
         const result = await google.generate({
           module,
           messages: prepared,
@@ -224,6 +246,7 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
         }
         return {
           ...result,
+          labMarkers: report ? validateLabMarkers(data.labMarkers) : [],
           text:
             data.answer +
             ' ' +

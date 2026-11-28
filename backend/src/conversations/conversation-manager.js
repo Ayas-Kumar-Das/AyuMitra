@@ -1,3 +1,4 @@
+import { reportTurn, validateLabMarkers } from './lab-report.js';
 // Runs each AyuTann or AyuMann turn, from checking the session and safety to finding relevant
 // context and validating the reply. The chat routes use it to coordinate model calls,
 // citations and short-term conversation history.
@@ -336,6 +337,7 @@ export function createConversations({
             // The temporary scan is never appended to conversation history.
             const scan = await generate({
               module: 'tann',
+              externalConsent: options.externalConsent,
               messages: [
                 {
                   role: 'system',
@@ -621,6 +623,11 @@ export function createConversations({
           onDelta: sendDelta ? guardDelta : undefined,
           preferredModel: session.model,
         });
+        const labMarkers =
+          session.module === 'tann' && reportTurn(text, options.attachments)
+            ? validateLabMarkers(result.labMarkers)
+            : [];
+        if (labMarkers.length) context.labMarkers = labMarkers;
         options.signal?.throwIfAborted();
         const cited = new Set();
         const reply = result.text
@@ -708,6 +715,7 @@ export function createConversations({
             : result;
         return remember({
           ...visibleResult,
+          labMarkers,
           text: reply,
           language,
           safety,

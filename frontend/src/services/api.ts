@@ -89,7 +89,15 @@ export interface ReplyExplainability {
   }[];
   counterfactual: string;
 }
+export interface LabMarker {
+  name: string;
+  value: string;
+  referenceRange: string;
+  status: 'normal' | 'borderline' | 'out_of_range' | 'info';
+  plainMeaning: string;
+}
 export interface Reply {
+  labMarkers?: LabMarker[];
   explainability?: ReplyExplainability;
   text: string;
   model?: string | null;
