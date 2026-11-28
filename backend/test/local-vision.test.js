@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {
+  getVisionClassifierStatus,
   classifyImageLocally,
   cleanVisionLabel,
 } from '../src/vision/local-vision-classifier.js';
@@ -72,4 +73,13 @@ test('Tann uses visual matches as unverified possibilities and preserves the med
   );
   assert.match(prompt, /Never prescribe topical steroids, antibiotics or eye drops/);
   assert.match(prompt, /never diagnoses or calibrated medical probabilities/);
+});
+
+test('health readiness initializes the WASM model and reports all classes', async () => {
+  assert.deepEqual(await getVisionClassifierStatus(), {
+    ready: true,
+    classes: 44,
+    model: 'EfficientNet-B0-4Domain',
+    runtime: 'onnxruntime-web-wasm',
+  });
 });

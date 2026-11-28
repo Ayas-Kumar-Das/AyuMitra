@@ -1,11 +1,12 @@
 // Screens uploaded photos for visual similarity using the supplied local model.
 // Failures return no matches so ordinary chat can continue.
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
+import * as ort from 'onnxruntime-web';
 let sessionPromise;
 async function load() {
   sessionPromise ??= (async () => {
-    const ort = await import('onnxruntime-node');
+    ort.env.wasm.numThreads = 1;
+    ort.env.wasm.proxy = false;
     const labels = JSON.parse(
       await readFile(
         new URL('../../models/labels_4domain.json', import.meta.url),
@@ -13,10 +14,10 @@ async function load() {
       ),
     );
     const session = await ort.InferenceSession.create(
-      fileURLToPath(
+      await readFile(
         new URL('../../models/ayumitra_vision_4domain.onnx', import.meta.url),
       ),
-      { executionProviders: ['cpu'], intraOpNumThreads: 1, interOpNumThreads: 1 },
+      { executionProviders: ['wasm'] },
     );
     return { ort, labels, session };
   })().catch((error) => {
@@ -92,5 +93,25 @@ export async function classifyImageLocally(input) {
     };
   } catch {
     return { ok: false, predictions: [] };
+  }
+}
+
+// Loading the session verifies the model and its operators, not just file presence.
+export async function getVisionClassifierStatus() {
+  try {
+    const { labels } = await load();
+    return {
+      ready: true,
+      classes: Object.keys(labels).length,
+      model: 'EfficientNet-B0-4Domain',
+      runtime: 'onnxruntime-web-wasm',
+    };
+  } catch {
+    return {
+      ready: false,
+      classes: 0,
+      model: 'EfficientNet-B0-4Domain',
+      runtime: 'onnxruntime-web-wasm',
+    };
   }
 }

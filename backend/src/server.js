@@ -1,3 +1,4 @@
+import { getVisionClassifierStatus } from './vision/local-vision-classifier.js';
 // Starts the web API and selects the request handlers for the configured server mode.
 // This is the entry point for both AyuTann and AyuMann.
 
@@ -107,7 +108,9 @@ const server = createServer(
 
     if (pathname === '/health') {
       if (request.method === 'GET') {
-        response.end(JSON.stringify({ status: 'ok' }));
+        response.end(
+          JSON.stringify({ status: 'ok', vision: await getVisionClassifierStatus() }),
+        );
         return;
       }
 

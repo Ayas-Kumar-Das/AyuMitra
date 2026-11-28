@@ -1,3 +1,4 @@
+import { getVisionClassifierStatus } from '../vision/local-vision-classifier.js';
 // Handles public preview requests for AyuTann and AyuMann, including text chat and dictation.
 // It checks requests before handing them to the conversation or speech services, and restores
 // approved recent turns across server restarts.
@@ -272,7 +273,12 @@ export function createPreviewApi({
         return await voiceLive.handle(request, response);
       limit(request);
       if (url.pathname === '/health' && request.method === 'GET')
-        return send({ status: 'ok', mode: 'preview', persistent: false });
+        return send({
+          status: 'ok',
+          mode: 'preview',
+          persistent: false,
+          vision: await getVisionClassifierStatus(),
+        });
       if (url.pathname === '/api/v1/emergency-guidance' && request.method === 'GET')
         return send({
           text: safetyReply(

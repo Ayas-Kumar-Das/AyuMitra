@@ -1,14 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "installCommand": "npm install --include=dev --onnxruntime-node-install-cuda=skip",
+  "installCommand": "npm install --include=dev",
   "buildCommand": "npm run build:preview",
   "outputDirectory": "frontend/dist",
   "functions": {
     "api/[...route].js": {
       "maxDuration": 60,
-      "includeFiles": "{backend/datasets/local-reference/**,backend/models/**,node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**,backend/node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**,node_modules/@img/sharp-linux-x64/**,node_modules/@img/sharp-libvips-linux-x64/**}",
-      "excludeFiles": "{backend/.ayu-knowledge.sqlite*,backend/datasets/*/{raw,processed}/**,**/onnxruntime-node/bin/**/{win32,darwin,arm64}/**,**/onnxruntime-node/bin/**/linux/x64/*cuda*,**/onnxruntime-node/bin/**/linux/x64/*tensorrt*,**/@img/*{win32,darwin,arm64,musl}*/**}"
+      "includeFiles": "{backend/datasets/local-reference/**,backend/models/**,node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.{wasm,mjs},backend/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.{wasm,mjs},node_modules/@img/sharp-linux-x64/**,node_modules/@img/sharp-libvips-linux-x64/**}",
+      "excludeFiles": "{backend/.ayu-knowledge.sqlite*,backend/datasets/*/{raw,processed}/**,**/@img/*{win32,darwin,arm64,musl}*/**,**/onnxruntime-web/dist/*.map,**/onnxruntime-web/dist/*{jsep,jspi,asyncify}*,**/onnxruntime-web/dist/*training*}"
     }
   },
   "rewrites": [

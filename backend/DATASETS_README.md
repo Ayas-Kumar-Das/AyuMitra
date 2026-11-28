@@ -301,4 +301,4 @@ Amod/mental_health_counseling_conversations (Hugging Face) contains English coun
 
 ## Supplied 4-domain visual model
 
-`backend/models/ayumitra_vision_4domain.onnx` and `labels_4domain.json` were supplied by the project owner. The labels define 44 classes across Skin, Eye, Oral and Nail, including specialist imaging categories. Local CPU inference on synthetic pixels is verified. Training datasets, clinical validation and model calibration are unverified. The output is optional visual screening context, never a diagnosis or permission to prescribe.
+`backend/models/ayumitra_vision_4domain.onnx` and `labels_4domain.json` were supplied by the project owner. The labels define 44 classes across Skin, Eye, Oral and Nail, including specialist imaging categories. Local WASM CPU inference on synthetic pixels is verified. The health endpoint initializes the model and reports readiness. Training datasets, clinical validation and model calibration are unverified. The output is optional visual screening context, never a diagnosis or permission to prescribe.

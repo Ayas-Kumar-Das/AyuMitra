@@ -113,7 +113,7 @@ test('preview opt-in, external processing and granular adult consent remain inde
 
 test('public bridge returns patient guides and emergency/liveness without provider calls',async t=>{
   const f=await fixture(t);
-  assert.equal((await f.call('/health')).status,200);
+  const health=await f.call('/health');assert.equal(health.status,200);assert.equal(health.body.vision.ready,true);assert.equal(health.body.vision.classes,44);
   assert.equal((await f.call('/api/v1/emergency-guidance?language=en')).status,200);
   const result=await f.call('/api/medicines/search?q=para');assert.equal(result.status,200);assert.ok(result.body.results.length);
   const guide=result.body.results[0];assert.ok(guide.uses);assert.ok(guide.sideEffects);assert.ok(guide.precautions);assert.equal(guide.price,undefined);assert.equal(guide.manufacturer,undefined);
