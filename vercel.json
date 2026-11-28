@@ -7,7 +7,7 @@
   "functions": {
     "api/[...route].js": {
       "maxDuration": 60,
-      "includeFiles": "{backend/datasets/local-reference/**,backend/models/**}",
+      "includeFiles": "{backend/datasets/local-reference/**,backend/models/**,node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**,backend/node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**,node_modules/@img/sharp-linux-x64/**,node_modules/@img/sharp-libvips-linux-x64/**}",
       "excludeFiles": "{backend/.ayu-knowledge.sqlite*,backend/datasets/*/{raw,processed}/**,**/onnxruntime-node/bin/**/{win32,darwin,arm64}/**,**/onnxruntime-node/bin/**/linux/x64/*cuda*,**/onnxruntime-node/bin/**/linux/x64/*tensorrt*,**/@img/*{win32,darwin,arm64,musl}*/**}"
     }
   },
