@@ -1,3 +1,4 @@
+import { classifyImageLocally } from '../vision/local-vision-classifier.js';
 import { reportTurn, validateLabMarkers } from './lab-report.js';
 // Runs each AyuTann or AyuMann turn, from checking the session and safety to finding relevant
 // context and validating the reply. The chat routes use it to coordinate model calls,
@@ -54,6 +55,7 @@ export function createConversations({
   validateReply,
   prepareTurn,
   medicationLookup = reportedMedicationContextAsync,
+  classifyImage = classifyImageLocally,
   rejectUnknownCitations = false,
   now = Date.now,
   ttl = 30 * 60_000,
@@ -265,6 +267,18 @@ export function createConversations({
         );
         if (prepared) text = prepared.text;
         const context = {};
+        const photo =
+          session.module === 'tann' &&
+          !/\b(?:report|prescription|scan|x.?ray|ultrasound|ct|mri|lab|strip|tablet|document)\b/iu.test(
+            text,
+          )
+            ? options.attachments.find((item) => item.kind === 'image')
+            : undefined;
+        const visionTask = photo
+          ? Promise.resolve()
+              .then(() => classifyImage(Buffer.from(photo.data, 'base64')))
+              .catch(() => ({ ok: false, predictions: [] }))
+          : Promise.resolve(null);
         const authorizedProfile = isMinor
           ? undefined
           : permittedUserProfile(
@@ -538,6 +552,23 @@ export function createConversations({
                   : coping.action === 'clarify'
                     ? 'Briefly explain what the offered exercise involves without giving steps. Wait for clear permission.'
                     : 'Listen and respond. Do not start or offer an exercise this turn.';
+        const vision = await visionTask;
+        if (vision?.ok && vision.predictions?.[0]?.confidence >= 0.25) {
+          context.visionScreening = {
+            model: 'EfficientNet-B0 (4-Domain: Skin, Eye, Oral, Nail)',
+            inferenceMs: vision.inferenceMs,
+            classCount: vision.classCount,
+            topPredictions: vision.predictions
+              .slice(0, 3)
+              .map(({ domain, condition, confidence }) => ({
+                domain,
+                condition,
+                confidence,
+              })),
+          };
+          context.visualGuidance =
+            'Custom 4-Domain EfficientNet-B0 Vision Screening: top visual similarities, never diagnoses or calibrated medical probabilities. Verify consistency and image modality first. Retinal/dermoscopy training labels do not establish findings in ordinary phone photos. Disregard mismatches. When appropriate discuss three non-diagnostic possibilities, safe self-care and red flags. Never prescribe topical steroids, antibiotics or eye drops.';
+        }
         const assembleTurn = () => {
           const evidenceInstruction =
             session.module === 'mann' && sources.length

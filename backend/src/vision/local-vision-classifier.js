@@ -1,0 +1,96 @@
+// Screens uploaded photos for visual similarity using the supplied local model.
+// Failures return no matches so ordinary chat can continue.
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+let sessionPromise;
+async function load() {
+  sessionPromise ??= (async () => {
+    const ort = await import('onnxruntime-node');
+    const labels = JSON.parse(
+      await readFile(
+        new URL('../../models/labels_4domain.json', import.meta.url),
+        'utf8',
+      ),
+    );
+    const session = await ort.InferenceSession.create(
+      fileURLToPath(
+        new URL('../../models/ayumitra_vision_4domain.onnx', import.meta.url),
+      ),
+      { executionProviders: ['cpu'], intraOpNumThreads: 1, interOpNumThreads: 1 },
+    );
+    return { ort, labels, session };
+  })().catch((error) => {
+    sessionPromise = undefined;
+    throw error;
+  });
+  return sessionPromise;
+}
+export function cleanVisionLabel(rawLabel) {
+  const [prefix, ...rest] = rawLabel.split(':');
+  const domain = /eye/i.test(prefix)
+    ? 'Eye'
+    : /oral/i.test(prefix)
+      ? 'Oral'
+      : /nail/i.test(prefix)
+        ? 'Nail'
+        : 'Skin';
+  const condition = rest
+    .join(':')
+    .trim()
+    .replace(/^\d+\.?\s*/u, '')
+    .replace(/\s*(?:-\s*)?\d+(?:\.\d+)?K?\s*$/iu, '')
+    .trim();
+  return { domain, condition, rawLabel };
+}
+export async function classifyImageLocally(input) {
+  const start = performance.now();
+  try {
+    const { ort, labels, session } = await load();
+    const sharp = (await import('sharp')).default;
+    const bytes = Buffer.isBuffer(input)
+      ? input
+      : Buffer.from(input.replace(/^data:image\/[^;]+;base64,/, ''), 'base64');
+    if (bytes.length > 1.5 * 1024 * 1024) return { ok: false, predictions: [] };
+    const { data, info } = await sharp(bytes, { limitInputPixels: 40000000 })
+      .rotate()
+      .resize(224, 224, { fit: 'fill' })
+      .flatten({ background: '#fff' })
+      .toColourspace('srgb')
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    if (info.channels !== 3) throw Error('Invalid channels');
+    const pixels = 224 * 224,
+      values = new Float32Array(3 * pixels);
+    const mean = [0.485, 0.456, 0.406],
+      std = [0.229, 0.224, 0.225];
+    for (let i = 0; i < pixels; i++)
+      for (let c = 0; c < 3; c++)
+        values[c * pixels + i] = (data[i * 3 + c] / 255 - mean[c]) / std[c];
+    const result = await session.run({
+      [session.inputNames[0]]: new ort.Tensor('float32', values, [1, 3, 224, 224]),
+    });
+    const logits = Array.from(result[session.outputNames[0]].data, Number);
+    if (logits.length !== Object.keys(labels).length || !logits.every(Number.isFinite))
+      throw Error('Invalid logits');
+    const max = Math.max(...logits),
+      weights = logits.map((value) => Math.exp(value - max)),
+      total = weights.reduce((a, b) => a + b, 0);
+    const predictions = weights
+      .map((weight, index) => ({
+        ...cleanVisionLabel(labels[index]),
+        confidence: weight / total,
+      }))
+      .sort((a, b) => b.confidence - a.confidence)
+      .slice(0, 3);
+    return {
+      ok: true,
+      predictions,
+      inferenceMs: Math.round(performance.now() - start),
+      classCount: logits.length,
+      probabilitySum: weights.reduce((sum, value) => sum + value / total, 0),
+    };
+  } catch {
+    return { ok: false, predictions: [] };
+  }
+}

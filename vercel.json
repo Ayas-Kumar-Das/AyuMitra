@@ -1,14 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "installCommand": "npm install --include=dev",
+  "installCommand": "npm install --include=dev --onnxruntime-node-install-cuda=skip",
   "buildCommand": "npm run build:preview",
   "outputDirectory": "frontend/dist",
   "functions": {
     "api/[...route].js": {
       "maxDuration": 60,
-      "includeFiles": "backend/datasets/local-reference/**",
-      "excludeFiles": "backend/{.ayu-knowledge.sqlite*,datasets/*/{raw,processed}/**}"
+      "includeFiles": "{backend/datasets/local-reference/**,backend/models/**}",
+      "excludeFiles": "{backend/.ayu-knowledge.sqlite*,backend/datasets/*/{raw,processed}/**,**/onnxruntime-node/bin/**/{win32,darwin,arm64}/**,**/onnxruntime-node/bin/**/linux/x64/*cuda*,**/onnxruntime-node/bin/**/linux/x64/*tensorrt*,**/@img/*{win32,darwin,arm64,musl}*/**}"
     }
   },
   "rewrites": [

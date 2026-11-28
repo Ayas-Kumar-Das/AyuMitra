@@ -172,6 +172,12 @@ export function buildMessages({
     privateContext +
     authorizedContext +
     '\n' +
+    (context.visionScreening
+      ? '\n' +
+        context.visualGuidance +
+        '\nVisual matches: ' +
+        JSON.stringify(context.visionScreening.topPredictions)
+      : '') +
     evidenceInstruction;
   const messages = [
     {

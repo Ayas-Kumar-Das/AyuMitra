@@ -298,3 +298,7 @@ The ICMR STWs, verified ICMR/WHO/NHM/CDC references and authorized educational n
 ## AyuMann counseling support patterns
 
 Amod/mental_health_counseling_conversations (Hugging Face) contains English counseling pairs. The optional import selects unchanged short responses, excludes crisis and clinical directives, and preserves the RAIL-D licence with stored records. It is intended only as quiet emotional-support inspiration, never diagnosis or crisis guidance. Import currently blocked by HTTP 500 ReadTimeout from the Dataset Server rows endpoint. No records or embeddings were imported in this run. Runtime retrieval remains off by default (AYU_MANN_HF_ENABLED). Commercial use has a donation/proof requirement in the source licence.
+
+## Supplied 4-domain visual model
+
+`backend/models/ayumitra_vision_4domain.onnx` and `labels_4domain.json` were supplied by the project owner. The labels define 44 classes across Skin, Eye, Oral and Nail, including specialist imaging categories. Local CPU inference on synthetic pixels is verified. Training datasets, clinical validation and model calibration are unverified. The output is optional visual screening context, never a diagnosis or permission to prescribe.

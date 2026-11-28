@@ -70,6 +70,12 @@ export interface Citation {
   documentId?: string;
 }
 export interface ReplyExplainability {
+  visionScreening?: {
+    model: string;
+    inferenceMs: number;
+    classCount?: number;
+    topPredictions: { domain: string; condition: string; confidence: number }[];
+  };
   mode:
     | 'triage_clarification'
     | 'medicine_guide'

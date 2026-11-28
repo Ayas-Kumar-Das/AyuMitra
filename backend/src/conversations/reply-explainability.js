@@ -25,6 +25,7 @@ export function replyExplainability({
     ];
   });
   return {
+    ...(context.visionScreening ? { visionScreening: context.visionScreening } : {}),
     mode:
       openingTriage || clarificationOnly
         ? 'triage_clarification'
@@ -43,6 +44,15 @@ export function replyExplainability({
         'od-Latn': 'Odia',
       }[language] ?? 'Automatic',
     featureImportance: [
+      ...(context.visionScreening
+        ? [
+            {
+              factor: 'Visual pattern screening',
+              detail:
+                '4-domain EfficientNet-B0 visual pattern screening (Skin, Eye, Oral, Nail)',
+            },
+          ]
+        : []),
       ...(context.labMarkers?.length
         ? [
             {

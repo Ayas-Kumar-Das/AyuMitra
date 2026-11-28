@@ -1151,7 +1151,7 @@ export function ChatDialog({
                         className="ayu-message thinking-message inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl w-fit"
                         role="status"
                       >
-                        Thinking
+                        {actualModule === 'tann' && attachedFiles.some(file=>file.kind==='image') ? 'Analyzing image with clinical vision model…' : 'Thinking'}
                         {!noMotion && (
                           <span className="inline-flex items-center" aria-hidden="true">
                             {actualModule === 'tann' ? (

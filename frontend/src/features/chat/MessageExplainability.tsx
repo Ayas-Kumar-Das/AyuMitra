@@ -80,6 +80,37 @@ export function MessageExplainability({ reply }: { reply: Reply }) {
             ))}
           </section>
         )}
+        {info.visionScreening?.topPredictions.length ? (
+          <section aria-label="Visual pattern screening">
+            <h4>Visual Pattern Screening (EfficientNet-B0)</h4>
+            <p className="text-xs">
+              EfficientNet-B0 · {info.visionScreening.classCount ?? 44} classes ·{' '}
+              {info.visionScreening.inferenceMs}ms
+            </p>
+            <ul className="space-y-2">
+              {info.visionScreening.topPredictions.map((prediction, index) => (
+                <li key={index}>
+                  <div className="flex justify-between gap-2 text-sm">
+                    <span>
+                      {prediction.condition} · {prediction.domain}
+                    </span>
+                    <span>{Math.round(prediction.confidence * 100)}%</span>
+                  </div>
+                  <progress
+                    className="h-2 w-full accent-[#02456d]"
+                    max={1}
+                    value={prediction.confidence}
+                    aria-label={prediction.condition + ' visual similarity'}
+                  />
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs">
+              Visual similarity scores only — not a medical diagnosis. The model can be
+              confidently wrong on unfamiliar images.
+            </p>
+          </section>
+        ) : null}
         {info.counterfactual && (
           <section>
             <h4>What Would Change This Guidance?</h4>
