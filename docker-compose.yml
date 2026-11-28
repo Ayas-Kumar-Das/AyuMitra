@@ -1,0 +1,31 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      PORT: "3002"
+      GEMINI_API_KEY_TANN: ${GEMINI_API_KEY_TANN:-}
+      GEMINI_API_KEY_MANN: ${GEMINI_API_KEY_MANN:-}
+      GROQ_API_KEY_TANN: ${GROQ_API_KEY_TANN:-}
+      GROQ_API_KEY_MANN: ${GROQ_API_KEY_MANN:-}
+      GEMINI_FREE_TIER_CONFIRMED: ${GEMINI_FREE_TIER_CONFIRMED:-false}
+      GROQ_FREE_TIER_CONFIRMED: ${GROQ_FREE_TIER_CONFIRMED:-false}
+      AYU_DEV_GOOGLE_SYNTHETIC: ${AYU_DEV_GOOGLE_SYNTHETIC:-false}
+      AYU_ALLOW_HOSTED_USER_INPUT: ${AYU_ALLOW_HOSTED_USER_INPUT:-false}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 15s
+      start_period: 30s
+      retries: 3
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+

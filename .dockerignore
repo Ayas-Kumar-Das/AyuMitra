@@ -1,0 +1,14 @@
+.git
+**/node_modules
+**/dist
+**/.env*
+.env*
+.vercel
+.codex
+.agents
+work
+**/*.sqlite*
+backend/datasets/*/raw
+backend/datasets/*/processed
+*.txt
+*.pdf

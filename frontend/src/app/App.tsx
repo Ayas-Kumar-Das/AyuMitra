@@ -286,7 +286,7 @@ function AppContent() {
               module: thread.session.module,
               updatedAt: Date.now(),
               messages: thread.turns.flatMap((turn) => [
-                { role: 'user' as const, text: turn.text, thumbnails:turn.thumbnails },
+                { role: 'user' as const, text: turn.text, thumbnails: turn.thumbnails },
                 {
                   role: 'assistant' as const,
                   text: turn.reply.text,
@@ -755,6 +755,16 @@ function AppContent() {
               introPlayed.current = true;
             }}
             onPersona={(value) => void updatePersona(value)}
+            demoNotice={
+              import.meta.env.VITE_AYU_CONTAINER_DEMO === 'true' &&
+              !local?.llm.tann &&
+              !local?.llm.mann
+            }
+            onStarter={(module, text) => {
+              void openLocal(module, false).then(() => {
+                (module === 'tann' ? tannLocal : mannLocal).setDraft(text);
+              });
+            }}
             onChat={startChat}
             onVoice={
               anonymousLocal &&

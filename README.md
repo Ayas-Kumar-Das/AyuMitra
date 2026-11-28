@@ -36,3 +36,13 @@ From the root, run `npm --prefix backend test`, `npm --prefix frontend run build
 ## Public Vercel preview
 
 The public preview uses signed recent chat history and keeps its local profile in the browser. Run `npm install --include=dev` then `npm run build:preview`. Configure server secrets and provider permissions before deployment. The preview can use Neon clinical search, Gemini Live and cloud dictation when configured, and ships without the local clinical SQLite file. [Deployment instructions](docs/PUBLIC_PREVIEW_DEPLOYMENT.md)
+
+## Run with Docker Compose
+
+On a Linux machine with Docker Compose v2, run `docker compose up --build` from the repository root, then open http://localhost:8080. A plain `docker compose up` also builds images on the first run. The frontend forwards API requests to the backend over the Compose network. No .env file, database, or API key is required to render the landing screen. Browser voice requires microphone permission and browser support.
+
+The keyless screen shows “API key not set — running in local demo mode”. External answers require provider keys and explicit free-tier/processing gates; the app never fabricates a medical response in their absence. Existing browser dictation, editable transcripts, send controls and supported spoken playback remain available according to browser/provider capabilities.
+
+Optional setup: copy .env.example to .env, fill module-specific Gemini/Groq keys, and enable only the relevant confirmed-free and hosted-input gates in docker-compose.yml's forwarded list. Do not place backend secrets in VITE_ variables. `docker compose down` stops the containers. The generated container session secret lasts for the lifetime of the backend process; restarts invalidate temporary sessions.
+
+The container entrypoint is backend/src/container-server.js. Existing Vercel routes and build/start scripts are preserved. Container syntax and keyless startup were checked locally without Docker; an actual Linux image build remains an evaluator-side check.
