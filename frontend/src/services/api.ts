@@ -70,11 +70,17 @@ export interface Citation {
   documentId?: string;
 }
 export interface ReplyExplainability {
+  lookedAt?: string[];
   visionScreening?: {
     model: string;
     inferenceMs: number;
     classCount?: number;
-    topPredictions: { domain: string; condition: string; confidence: number }[];
+    topPredictions: {
+      domain: string;
+      condition: string;
+      displayLabel?: string;
+      confidence: number;
+    }[];
   };
   mode:
     | 'triage_clarification'

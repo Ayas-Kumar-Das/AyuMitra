@@ -256,3 +256,17 @@ test('hands-free call sends after silence, speaks the reply, then listens again'
   await expect(page.locator('.ayu-message')).toContainText('Synthetic answer for Synthetic voice draft')
   expect(await page.evaluate(()=>(window as any).voiceTracks.every((track:MediaStreamTrack)=>track.readyState==='ended'))).toBe(true)
 })
+
+test('sending a photo moves its thumbnail into the optimistic and completed message',async({page})=>{
+ await mountChat(page)
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=','base64')
+ await page.locator('input[type=file]').setInputFiles({name:'skin.png',mimeType:'image/png',buffer:png})
+ await expect(page.getByRole('button',{name:'Remove attachment skin.png'})).toBeVisible()
+ await page.getByRole('textbox',{name:'Message',exact:true}).fill('Voice response')
+ await page.getByRole('button',{name:'Send message',exact:true}).click()
+ await expect(page.getByRole('button',{name:'Remove attachment skin.png'})).toHaveCount(0)
+ await expect(page.locator('.pending-message img')).toBeVisible()
+ await page.evaluate(()=>(window as any).finishVoiceReply())
+ await expect(page.locator('.user-message img')).toBeVisible()
+ await expect(page.locator('.pending-message')).toHaveCount(0)
+})

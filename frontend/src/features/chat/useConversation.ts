@@ -23,6 +23,7 @@ interface Turn {
   text: string;
   reply: Reply;
   streamed?: boolean;
+  thumbnails?: string[];
 }
 interface SavedThread {
   session: Session;
@@ -56,6 +57,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState('');
   const [submitted, setSubmitted] = useState('');
+  const [submittedThumbnails, setSubmittedThumbnails] = useState<string[]>([]);
   const [pending, setPending] = useState<'start' | 'send' | 'end' | null>(null);
   const [partial, setPartial] = useState('');
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -140,6 +142,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
         restored.push({
           id: nextTurn.current++,
           text: user.text,
+          thumbnails: user.thumbnails,
           reply: {
             text: assistant.text,
             status: 'complete',
@@ -289,6 +292,9 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
       attempt === generation.current &&
       currentSession.current?.id === session.id &&
       currentSession.current.module === session.module;
+    const thumbnails =
+      attachments?.flatMap((item) => (item.thumbnail ? [item.thumbnail] : [])) ?? [];
+    setSubmittedThumbnails(thumbnails);
     setSubmitted(content);
     setDraft('');
     setPending('send');
@@ -348,6 +354,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
         {
           id: nextTurn.current++,
           text: content,
+          thumbnails,
           streamed,
           reply: { ...reply, text: cleanReplyText(reply.text) },
         },
@@ -480,6 +487,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     setDraft,
     pending,
     submitted,
+    submittedThumbnails,
     partial,
     problem,
     clear,

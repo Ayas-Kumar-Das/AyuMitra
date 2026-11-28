@@ -58,7 +58,7 @@ test('attachment scan cross-checks names and adds public attribution while block
   validateReply,
  });
  const session=await service.start('fixture',{module:'tann',mode:'temporary',profileId:'profile'});
- const reply=await service.send('fixture',session.id,{text:'Explain this image'},{},{externalConsent:true,attachments:[{kind:'image',mimeType:'image/jpeg',data:'/9j/'}]});
+ const reply=await service.send('fixture',session.id,{text:'Explain this prescription report image'},{},{externalConsent:true,attachments:[{kind:'image',mimeType:'image/jpeg',data:'/9j/'}]});
  assert.equal(calls,2);
  assert.ok(reply.explainability.featureImportance.some(row=>row.factor==='Uploaded image / report analyzed'));
  assert.ok(reply.explainability.safetyChecks.some(row=>row.rule==='Prescription / scan visual safety guardrail'));

@@ -178,6 +178,10 @@ export function buildMessages({
         '\nVisual matches: ' +
         JSON.stringify(context.visionScreening.topPredictions)
       : '') +
+    (context.photoInstructions ? '\n' + context.photoInstructions : '') +
+    (context.attachmentReview
+      ? '\nExplain reports in calm everyday words. For each flagged value, explain what it measures, high or low only when the printed range supports it, common non-diagnostic reasons and questions to ask a doctor. Never invent findings.'
+      : '') +
     evidenceInstruction;
   const messages = [
     {

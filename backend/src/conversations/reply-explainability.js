@@ -43,6 +43,20 @@ export function replyExplainability({
         od: 'Odia',
         'od-Latn': 'Odia',
       }[language] ?? 'Automatic',
+    lookedAt: [
+      'Your question',
+      ...(context.uploadKind
+        ? [
+            context.uploadKind === 'photo'
+              ? 'Your uploaded photo'
+              : 'Your uploaded lab report / prescription',
+          ]
+        : []),
+      ...(profileHints &&
+      ['conditions', 'allergies', 'medications'].some((key) => profileHints[key]?.length)
+        ? ['Your saved health profile']
+        : []),
+    ],
     featureImportance: [
       ...(context.visionScreening
         ? [

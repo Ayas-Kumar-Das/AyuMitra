@@ -56,3 +56,9 @@ test('only completed Tann turns include the explanation record', async () => {
     assert.equal(crisis.explainability, undefined);
   }
 });
+
+test('photo explanation lists actual uploads without handwriting or empty profile claims',()=>{
+ const info=replyExplainability({language:'en',text:'What is this rash?',retrievalText:'What is this rash?',context:{uploadKind:'photo'},profileHints:{conditions:[],allergies:[],medications:[]},sources:[],cited:new Set()});
+ assert.deepEqual(info.lookedAt,['Your question','Your uploaded photo']);
+ assert.doesNotMatch(JSON.stringify(info.featureImportance),/handwriting|Saved conditions|allergies factored/);
+});

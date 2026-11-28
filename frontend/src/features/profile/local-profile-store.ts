@@ -107,7 +107,12 @@ export interface LocalThread {
   title?: string;
   module: Module;
   updatedAt: number;
-  messages: { role: 'user' | 'assistant'; text: string; citationIds?: string[] }[];
+  messages: {
+    role: 'user' | 'assistant';
+    text: string;
+    citationIds?: string[];
+    thumbnails?: string[];
+  }[];
 }
 const profileKey = 'ayu-local-profile-v1',
   historyKey = 'ayu-local-chats-v1';
@@ -305,6 +310,18 @@ function writeLocalChats(threads: LocalThread[]) {
           role: m.role,
           text: stripFiles(m.text),
           ...(m.citationIds ? { citationIds: m.citationIds } : {}),
+          ...(m.role === 'user' && m.thumbnails
+            ? {
+                thumbnails: m.thumbnails
+                  .filter(
+                    (src) =>
+                      typeof src === 'string' &&
+                      src.length <= 30000 &&
+                      /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/u.test(src),
+                  )
+                  .slice(0, 2),
+              }
+            : {}),
         })),
     }));
   try {

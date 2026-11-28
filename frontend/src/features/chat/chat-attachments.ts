@@ -10,6 +10,7 @@ export interface ChatAttachment {
   text?: string;
   mimeType?: string;
   data?: string;
+  thumbnail?: string;
 }
 // Bound both pixel dimensions and encoded bytes before any image leaves the tab.
 async function compressCanvas(canvas: HTMLCanvasElement): Promise<string> {
@@ -39,13 +40,28 @@ function imageCanvas(width: number, height: number) {
 
 export async function readChatAttachment(file: File): Promise<ChatAttachment[]> {
   const name = file.name.slice(0, 100);
-  const image = (data: string, suffix = ''): ChatAttachment => ({
-    id: crypto.randomUUID(),
-    name: name + suffix,
-    kind: 'image',
-    mimeType: 'image/jpeg',
-    data,
-  });
+  const image = async (data: string, suffix = ''): Promise<ChatAttachment> => {
+    const picture = new Image();
+    picture.src = 'data:image/jpeg;base64,' + data;
+    await picture.decode();
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(
+      1,
+      160 / Math.max(picture.naturalWidth, picture.naturalHeight),
+    );
+    canvas.width = Math.max(1, Math.round(picture.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(picture.naturalHeight * scale));
+    canvas.getContext('2d')!.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    const thumbnail = canvas.toDataURL('image/jpeg', 0.45);
+    return {
+      id: crypto.randomUUID(),
+      name: name + suffix,
+      kind: 'image',
+      mimeType: 'image/jpeg',
+      data,
+      thumbnail: thumbnail.length <= 30000 ? thumbnail : undefined,
+    };
+  };
   if (['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
     if (file.size > 15 * 1024 * 1024)
       throw new Error('Choose a photo smaller than 15 MB.');
@@ -59,7 +75,7 @@ export async function readChatAttachment(file: File): Promise<ChatAttachment[]> 
       context.fillStyle = '#fff';
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.drawImage(photo, 0, 0, canvas.width, canvas.height);
-      return [image(await compressCanvas(canvas))];
+      return [await image(await compressCanvas(canvas))];
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -94,7 +110,10 @@ export async function readChatAttachment(file: File): Promise<ChatAttachment[]> 
           await page.render({ canvas, canvasContext: canvas.getContext('2d')!, viewport })
             .promise;
           pages.push(
-            image(await compressCanvas(canvas), ' — page ' + i + ' (first 2 pages only)'),
+            await image(
+              await compressCanvas(canvas),
+              ' — page ' + i + ' (first 2 pages only)',
+            ),
           );
           page.cleanup();
         }

@@ -43,6 +43,22 @@ export function cleanVisionLabel(rawLabel) {
     .trim();
   return { domain, condition, rawLabel };
 }
+export function selectVisualMatches(ranked) {
+  const best = ranked[0];
+  return (
+    best?.confidence >= 0.35 ? ranked.filter((row) => row.domain === best.domain) : ranked
+  ).slice(0, 3);
+}
+export function everydayVisionLabel(condition) {
+  if (/fungal|tinea/i.test(condition)) return 'Ringworm / Fungal Skin Infection';
+  if (/wart|viral/i.test(condition)) return 'Viral Skin Bumps / Warts';
+  if (/eczema|atopic/i.test(condition)) return 'Eczema / Dry Irritated Skin';
+  if (/cataract/i.test(condition)) return 'Eye Cloudiness (Cataract)';
+  if (/clubbing/i.test(condition)) return 'Nail Curve Changes (Clubbing)';
+  if (/melanom|carcinoma|malignant/i.test(condition))
+    return 'Skin or tissue change needing specialist review (' + condition + ')';
+  return condition;
+}
 export async function classifyImageLocally(input) {
   const start = performance.now();
   try {
@@ -77,13 +93,16 @@ export async function classifyImageLocally(input) {
     const max = Math.max(...logits),
       weights = logits.map((value) => Math.exp(value - max)),
       total = weights.reduce((a, b) => a + b, 0);
-    const predictions = weights
+    const ranked = weights
       .map((weight, index) => ({
         ...cleanVisionLabel(labels[index]),
         confidence: weight / total,
       }))
-      .sort((a, b) => b.confidence - a.confidence)
-      .slice(0, 3);
+      .sort((a, b) => b.confidence - a.confidence);
+    const predictions = selectVisualMatches(ranked).map((row) => ({
+      ...row,
+      displayLabel: everydayVisionLabel(row.condition),
+    }));
     return {
       ok: true,
       predictions,

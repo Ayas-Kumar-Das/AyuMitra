@@ -412,6 +412,8 @@ export function ChatDialog({
     if (online && !pending && !readingFile && (!local?.llm.remote || externalConsent)) {
       const submission = Symbol();
       isSubmitting.current = submission;
+      const sentFiles = attachedFiles;
+      setAttachedFiles([]);
       try {
         const sent = await send(
           draft.trim() ||
@@ -419,10 +421,10 @@ export function ChatDialog({
           hasContext && savedContext,
           externalConsent,
           local ? replyLanguage : undefined,
-          attachedFiles,
+          sentFiles,
           recoverVoice,
         );
-        if (sent && isSubmitting.current === submission) setAttachedFiles([]);
+        if (!sent && isSubmitting.current === submission) setAttachedFiles(sentFiles);
       } finally {
         if (isSubmitting.current === submission) isSubmitting.current = null;
       }
@@ -1077,6 +1079,7 @@ export function ChatDialog({
                       <div className="chat-turn grid" key={turn.id}>
                         <div className="user-message justify-self-end">
                           <span className="sr-only">You</span>
+                          {turn.thumbnails?.map((src,index)=><img key={index} src={src} alt="Uploaded attachment" className="mb-2 max-h-40 max-w-full rounded-lg" />)}
                           {turn.text}
                         </div>
                         <div
@@ -1143,6 +1146,7 @@ export function ChatDialog({
                     ))}
                     {pending === 'send' && (
                       <div className="user-message justify-self-end pending-message">
+                        {conversation.submittedThumbnails?.map((src,index)=><img key={index} src={src} alt="Uploaded attachment" className="mb-2 max-h-40 max-w-full rounded-lg" />)}
                         {submitted}
                       </div>
                     )}
@@ -1151,7 +1155,7 @@ export function ChatDialog({
                         className="ayu-message thinking-message inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl w-fit"
                         role="status"
                       >
-                        {actualModule === 'tann' && attachedFiles.some(file=>file.kind==='image') ? 'Analyzing image with clinical vision model…' : 'Thinking'}
+                        {actualModule === 'tann' && conversation.submittedThumbnails?.length ? 'Analyzing image with clinical vision model…' : 'Thinking'}
                         {!noMotion && (
                           <span className="inline-flex items-center" aria-hidden="true">
                             {actualModule === 'tann' ? (

@@ -83,3 +83,11 @@ test('health readiness initializes the WASM model and reports all classes', asyn
     runtime: 'onnxruntime-web-wasm',
   });
 });
+
+test('high-confidence visual matches stay within the top body domain',async()=>{
+ const {selectVisualMatches,everydayVisionLabel}=await import('../src/vision/local-vision-classifier.js');
+ const rows=[{domain:'Skin',confidence:0.8},{domain:'Eye',confidence:0.1},{domain:'Skin',confidence:0.05},{domain:'Nail',confidence:0.03},{domain:'Skin',confidence:0.02}];
+ assert.deepEqual(selectVisualMatches(rows).map(row=>row.domain),['Skin','Skin','Skin']);
+ assert.equal(everydayVisionLabel('Tinea Ringworm & Fungal Infection'),'Ringworm / Fungal Skin Infection');
+ assert.equal(everydayVisionLabel('Cataract'),'Eye Cloudiness (Cataract)');
+});

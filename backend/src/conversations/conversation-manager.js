@@ -274,6 +274,8 @@ export function createConversations({
           )
             ? options.attachments.find((item) => item.kind === 'image')
             : undefined;
+        if (options.attachments.length && session.module === 'tann')
+          context.uploadKind = photo ? 'photo' : 'report';
         const visionTask = photo
           ? Promise.resolve()
               .then(() => classifyImage(Buffer.from(photo.data, 'base64')))
@@ -345,7 +347,7 @@ export function createConversations({
             })
             .join(' ');
           context.medications = await medicationLookup(previous + ' ' + text);
-          if (options.attachments.length) {
+          if (options.attachments.length && !photo) {
             context.attachmentReview = true;
             // Extract only possible product names, then consult the existing reviewed lookup.
             // The temporary scan is never appended to conversation history.
@@ -560,15 +562,19 @@ export function createConversations({
             classCount: vision.classCount,
             topPredictions: vision.predictions
               .slice(0, 3)
-              .map(({ domain, condition, confidence }) => ({
+              .map(({ domain, condition, confidence, displayLabel }) => ({
                 domain,
                 condition,
+                displayLabel,
                 confidence,
               })),
           };
           context.visualGuidance =
             'Custom 4-Domain EfficientNet-B0 Vision Screening: top visual similarities, never diagnoses or calibrated medical probabilities. Verify consistency and image modality first. Retinal/dermoscopy training labels do not establish findings in ordinary phone photos. Disregard mismatches. When appropriate discuss three non-diagnostic possibilities, safe self-care and red flags. Never prescribe topical steroids, antibiotics or eye drops.';
         }
+        if (photo)
+          context.photoInstructions =
+            'Write warmly and calmly in everyday language familiar in India. Explain any medical term beside it. For a visible symptom photo, use short bullets under What it could be (three supportable possibilities, why they look similar, no diagnosis), Simple safe care right now (gentle cleaning, avoid scratching, suitable loose clothing, no unprescribed steroid, antibiotic or antifungal creams or eye drops), When to see a doctor (spreading, pus, severe pain, fever or no improvement in 7–10 days), then one helpful question. Do not invent three possibilities if the photo is unclear; ask for clarification.';
         const assembleTurn = () => {
           const evidenceInstruction =
             session.module === 'mann' && sources.length
@@ -793,7 +799,7 @@ export function createConversations({
                   openingTriage,
                   clarificationOnly,
                   context,
-                  profileHints,
+                  profileHints: session.mode === 'temporary' ? undefined : profileHints,
                   sources,
                   cited,
                 }),
