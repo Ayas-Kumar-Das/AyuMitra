@@ -69,7 +69,28 @@ export interface Citation {
   kind?: string;
   documentId?: string;
 }
+export interface ReplyExplainability {
+  mode:
+    | 'triage_clarification'
+    | 'medicine_guide'
+    | 'evidence_grounded'
+    | 'general_education';
+  languageLabel: string;
+  featureImportance: { factor: string; detail: string }[];
+  safetyChecks: { rule: string; status: 'Passed' | 'Active' | 'Enforced' }[];
+  evidence: {
+    id: string;
+    title: string;
+    publisher?: string;
+    page?: number;
+    section?: string;
+    excerpt: string;
+    matchPercent: number;
+  }[];
+  counterfactual: string;
+}
 export interface Reply {
+  explainability?: ReplyExplainability;
   text: string;
   model?: string | null;
   status: 'complete' | 'truncated' | 'safety_response';

@@ -1,0 +1,85 @@
+// Shows the evidence and checks recorded for an AyuTann reply.
+// The chat thread displays this optional panel beside the existing references.
+import { useId, useState } from 'react';
+import type { Reply } from '../../services/api';
+
+export function MessageExplainability({ reply }: { reply: Reply }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const info = reply.explainability;
+  if (!info) return null;
+  return (
+    <div className="message-sources max-w-[min(62ch,_100%)] min-w-0 text-ayu-deep">
+      <button
+        type="button"
+        className="sources-toggle min-h-[36px] px-3 py-1 text-sm"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        Why AyuTann said this
+      </button>
+      <div
+        id={id}
+        hidden={!open}
+        className="sources-panel space-y-4 leading-relaxed [overflow-wrap:anywhere]"
+      >
+        <p className="text-xs">
+          Recorded inputs and checks · {info.languageLabel}. Evidence match scores
+          describe retrieval relevance and are not confidence in medical accuracy.
+        </p>
+        <section>
+          <h4>Feature Importance (Key Inputs)</h4>
+          <ul>
+            {info.featureImportance.map((row, i) => (
+              <li key={i}>
+                <strong>{row.factor}</strong> · {row.detail}
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <h4>Safety Guardrails Verified</h4>
+          <p className="text-xs">
+            Active means included in the instructions. Checks cannot guarantee clinical
+            accuracy.
+          </p>
+          <ul>
+            {info.safetyChecks.map((row) => (
+              <li key={row.rule}>
+                ✓ {row.rule} · {row.status}
+              </li>
+            ))}
+          </ul>
+        </section>
+        {info.evidence.length > 0 && (
+          <section>
+            <h4>Evidence &amp; Highlighted Excerpts</h4>
+            {info.evidence.map((source) => (
+              <div key={source.id}>
+                <strong>{source.title}</strong>
+                <span className="text-xs"> · {source.matchPercent}% retrieval match</span>
+                <p className="text-xs">
+                  {[
+                    source.publisher,
+                    source.section,
+                    source.page ? 'Page ' + source.page : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+                <blockquote>
+                  <mark className="bg-amber-50 text-inherit">{source.excerpt}</mark>
+                </blockquote>
+              </div>
+            ))}
+          </section>
+        )}
+        <section>
+          <h4>What Would Change This Guidance?</h4>
+          <p>{info.counterfactual}</p>
+        </section>
+      </div>
+    </div>
+  );
+}

@@ -13,6 +13,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { ApiError, found, requireCondition } from '../routes/api-error.js';
 import { buildMessages, languageFor, relevantMemory } from './model-messages.js';
 import { hasBlockedReplyContent } from './reply-validation.js';
+import { replyExplainability } from './reply-explainability.js';
 import { inspectSafety, safetyReply } from './safety-checks.js';
 import { reportedMedicationContextAsync } from '../medicines/patient-medicine-search.js';
 
@@ -654,6 +655,21 @@ export function createConversations({
           text: reply,
           language,
           safety,
+          ...(session.module === 'tann'
+            ? {
+                explainability: replyExplainability({
+                  language,
+                  text,
+                  retrievalText,
+                  openingTriage,
+                  clarificationOnly,
+                  context,
+                  profileHints,
+                  sources,
+                  cited,
+                }),
+              }
+            : {}),
           ...(!openingTriage && !clarificationOnly && evidence
             ? {
                 evidence: {

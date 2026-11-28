@@ -127,7 +127,7 @@ test('streaming sends several deltas followed by a final signed reply',async t=>
   const session=(await f.call('/api/preview/ayu/sessions',{module:'tann'})).body;
   const result=await f.call('/api/preview/ayu/sessions/'+session.id+'/messages',{text:'Explain a general health example.',externalConsent:true},{headers:{Accept:'application/x-ndjson'}});
   assert.equal(result.status,200);assert.equal(result.body.filter(event=>event.delta).length,2);
-  assert.ok(result.body.at(-1).reply.historyReceipt);assert.equal(result.body.at(-1).reply.status,'complete');
+  assert.ok(result.body.at(-1).reply.explainability?.featureImportance.length);assert.ok(result.body.at(-1).reply.historyReceipt);assert.equal(result.body.at(-1).reply.status,'complete');
 });
 
 test('Vercel entry restores rewritten routes and accepts pre-parsed JSON bodies',async t=>{

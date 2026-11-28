@@ -48,6 +48,7 @@ import type { LocalStatus } from '../../services/temporaryChatClient';
 import { VoiceStageBoundary } from '../speech/VoiceStageBoundary';
 import { ConversationVoice } from '../speech/ConversationVoice';
 import type { Conversation } from './useConversation';
+import { MessageExplainability } from './MessageExplainability';
 import { MessageSources } from './MessageSources';
 import { citedSources, cleanReplyText } from './reply-references';
 import { usePopoverDismiss } from '../../hooks/usePopoverDismiss';
@@ -1122,6 +1123,7 @@ export function ChatDialog({
                           {turn.reply.status === 'truncated' && (
                             <small>The service returned a shortened reply.</small>
                           )}
+                          {actualModule === 'tann' && <MessageExplainability reply={turn.reply} />}
                           {actualModule === 'tann' && citedSources(turn.reply).length ? (
                             <MessageSources
                               module={actualModule}

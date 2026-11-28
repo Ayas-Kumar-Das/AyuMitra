@@ -357,3 +357,5 @@ Voice Mode and the AyuMann mannequin share `ayumitra_preferred_gender`. The voic
 - `backend/src/knowledge/mann-coping-guides.js` matches AyuMann wellness themes locally and provides one coping step at a time after consent. Text preview signs the consent and back-off state with its existing history receipt. Gemini Live receives the same rules and curated references in its system instructions.
 
 - `backend/src/conversations/assistant-scope.js` defines the shared text and Live voice boundaries and how each assistant handles out-of-scope questions and pushback.
+
+- `backend/src/conversations/reply-explainability.js` builds public input, evidence and safety metadata for AyuTann. `frontend/src/features/chat/MessageExplainability.tsx` renders it in an optional disclosure. Retrieval match percentages describe ranking and are not calibrated clinical confidence. `backend/test/reply-explainability.test.js` checks privacy and assistant boundaries.
