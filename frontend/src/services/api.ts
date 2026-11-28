@@ -74,7 +74,8 @@ export interface ReplyExplainability {
     | 'triage_clarification'
     | 'medicine_guide'
     | 'evidence_grounded'
-    | 'general_education';
+    | 'general_education'
+    | 'support_grounded';
   languageLabel: string;
   featureImportance: { factor: string; detail: string }[];
   safetyChecks: { rule: string; status: 'Passed' | 'Active' | 'Enforced' }[];

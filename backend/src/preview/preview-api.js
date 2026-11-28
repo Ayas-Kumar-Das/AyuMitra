@@ -220,7 +220,10 @@ export function createPreviewApi({
       );
   }
   async function retrieve(module, text, options) {
-    if (module === 'tann' && getClinical().enabled) {
+    if (
+      (module === 'tann' || (module === 'mann' && env.AYU_MANN_HF_ENABLED === 'true')) &&
+      getClinical().enabled
+    ) {
       const sources = await getClinical().searchAsync(module, text, options);
       return {
         status:

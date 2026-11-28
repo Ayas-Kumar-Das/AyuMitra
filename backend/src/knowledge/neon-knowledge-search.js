@@ -1,3 +1,4 @@
+import { createMannSupportSearch } from './mann-support-search.js';
 // Searches public clinical guidelines stored in Neon for AyuTann, using matching words and
 // similarity in meaning. Preview text chat and clinical voice tools use the ranked passages
 // and source details.
@@ -221,6 +222,14 @@ export function createNeonKnowledgeSearch({
     },
     // Combine matching words and similar meanings to rank clinical guideline passages.
     async searchAsync(module, question, options = {}) {
+      if (
+        module === 'mann' &&
+        enabled &&
+        !closed &&
+        typeof question === 'string' &&
+        question.length <= 2000
+      )
+        return createMannSupportSearch({ env, run })(question, options);
       if (
         !enabled ||
         closed ||

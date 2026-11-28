@@ -17,7 +17,9 @@ export function MessageExplainability({ reply }: { reply: Reply }) {
         aria-controls={id}
         onClick={() => setOpen(!open)}
       >
-        Why AyuTann said this
+        {info.mode === 'support_grounded'
+          ? 'Why AyuMann responded this way'
+          : 'Why AyuTann said this'}
       </button>
       <div
         id={id}
@@ -25,8 +27,11 @@ export function MessageExplainability({ reply }: { reply: Reply }) {
         className="sources-panel space-y-4 leading-relaxed [overflow-wrap:anywhere]"
       >
         <p className="text-xs">
-          Recorded inputs and checks · {info.languageLabel}. Evidence match scores
-          describe retrieval relevance and are not confidence in medical accuracy.
+          {info.mode === 'support_grounded'
+            ? 'Optional counseling patterns informed the reply. This attribution describes reference use, not the model’s internal reasoning.'
+            : 'Recorded inputs and checks · ' +
+              info.languageLabel +
+              '. Evidence match scores describe retrieval relevance and are not confidence in medical accuracy.'}
         </p>
         <section>
           <h4>Feature Importance (Key Inputs)</h4>
@@ -75,10 +80,12 @@ export function MessageExplainability({ reply }: { reply: Reply }) {
             ))}
           </section>
         )}
-        <section>
-          <h4>What Would Change This Guidance?</h4>
-          <p>{info.counterfactual}</p>
-        </section>
+        {info.counterfactual && (
+          <section>
+            <h4>What Would Change This Guidance?</h4>
+            <p>{info.counterfactual}</p>
+          </section>
+        )}
       </div>
     </div>
   );

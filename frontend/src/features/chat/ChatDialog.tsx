@@ -1126,7 +1126,7 @@ export function ChatDialog({
                             <small>The service returned a shortened reply.</small>
                           )}
                           {actualModule === 'tann' && <LabReportCard markers={turn.reply.labMarkers} />}
-                          {actualModule === 'tann' && <MessageExplainability reply={turn.reply} />}
+                          {turn.reply.explainability && <MessageExplainability reply={turn.reply} />}
                           {actualModule === 'tann' && citedSources(turn.reply).length ? (
                             <MessageSources
                               module={actualModule}

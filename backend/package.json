@@ -22,7 +22,8 @@
     "knowledge:embed": "node src/scripts/prepare-knowledge.js embed",
     "knowledge:sync-neon": "node src/scripts/sync-knowledge-to-neon.js",
     "knowledge:audit": "python src/scripts/audit-dataset-inventory.py",
-    "knowledge:verify": "node src/scripts/knowledge-verify.js"
+    "knowledge:verify": "node src/scripts/knowledge-verify.js",
+    "ingest:mann-hf": "node scripts/ingest-mann-hf.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1169.0",
