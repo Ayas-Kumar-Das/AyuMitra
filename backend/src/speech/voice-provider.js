@@ -1,3 +1,4 @@
+import { regionalCodes } from '../conversations/regional-languages.js';
 // Chooses the voice provider for both assistants without exposing credentials.
 // Legacy Gemini Live remains available when no switch is set; explicit choices take priority.
 import { groqSttConfigured } from './groq-stt.js';
@@ -25,7 +26,7 @@ export const geminiLiveSelected = (env) =>
 export function sarvamLanguage(value = 'auto') {
   const aliases = { auto: 'unknown', en: 'en-IN', hi: 'hi-IN', od: 'od-IN',
     or: 'od-IN', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN', hinglish: 'hi-IN',
-    'or-IN': 'od-IN', 'hi-Latn': 'hi-IN', 'od-Latn': 'od-IN' };
+    mr: 'mr-IN', gu: 'gu-IN', kn: 'kn-IN', ml: 'ml-IN', pa: 'pa-IN', 'or-IN': 'od-IN', 'hi-Latn': 'hi-IN', 'od-Latn': 'od-IN' };
   return aliases[value] || value;
 }
-export const sarvamLanguages = ['unknown', 'en-IN', 'hi-IN', 'od-IN', 'bn-IN', 'ta-IN', 'te-IN'];
+export const sarvamLanguages = ['unknown', ...regionalCodes];

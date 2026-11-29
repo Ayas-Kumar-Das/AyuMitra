@@ -383,3 +383,8 @@ Container preview: `backend/src/container-server.js` supplies a temporary sessio
 | [sarvam-speech.test.js](../backend/test/sarvam-speech.test.js) | Mocks provider requests, consent, readiness, switching, sentence limits and keyless behavior. | Both |
 
 The existing dictation router and local/preview speech routes delegate to these adapters; Groq and Gemini transcription files remain intact. ConversationVoice plays Sarvam WAV responses through the existing pause/resume player and uses installed browser speech during an outage. The choice keeps provider credentials and consent checks on the backend and leaves LLM generation unchanged. See [provider setup](../README.md#select-the-speech-provider).
+
+
+### Regional speech metadata
+
+[regional-languages.js](../backend/src/conversations/regional-languages.js) owns the eleven regional language codes, display names and native-script checks shared by speech routes, prompt building and reply validation. Sarvam returns the original transcript and detected speech code; ConversationVoice preserves that hint through ChatDialog while keeping compact Dictate text-only. The conversation manager retains the original model message and enriches only clinical retrieval with recognized English concepts, including throat-complaint idioms. The existing RAG gates, specialist exclusions, citation IDs and provider credentials remain unchanged.

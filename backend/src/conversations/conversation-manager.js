@@ -1,3 +1,5 @@
+import { regionalCodes, regionalNames } from './regional-languages.js';
+import { expandClinicalQuery } from '../knowledge/clinical-search-rules.js';
 import { classifyImageLocally } from '../vision/local-vision-classifier.js';
 import { reportTurn, validateLabMarkers } from './lab-report.js';
 // Runs each AyuTann or AyuMann turn, from checking the session and safety to finding relevant
@@ -209,9 +211,11 @@ export function createConversations({
       session.busy = true;
       try {
         const profile = found(await store.profile(account, session.profileId));
+        const turnLanguage = session.language && session.language !== 'auto'
+          ? session.language : settings.language;
         const language = languageFor(
           text,
-          session.language ?? settings.language,
+          turnLanguage,
           session.module === 'mann' ? session.replyLanguage : undefined,
         );
         const isMinor =
@@ -267,6 +271,9 @@ export function createConversations({
         );
         if (prepared) text = prepared.text;
         const context = {};
+        const speechLanguage = turnLanguage;
+        if (regionalCodes.includes(speechLanguage))
+          context.detectedLanguageCode = speechLanguage;
         // Classify each gallery photo independently. Rendered PDF pages are documents,
         // even when the same turn also includes a skin, eye, mouth or nail photo.
         const photos = session.module === 'tann'
@@ -469,6 +476,9 @@ export function createConversations({
               retrievalText = prior + ' ' + text;
           }
         }
+        // English clinical concepts help retrieval; Gemini still reads the untouched native turn.
+        if (session.module === 'tann' && language !== 'en')
+          retrievalText = expandClinicalQuery(retrievalText);
         let profileHints;
         if (session.module === 'tann') {
           const subject =
@@ -802,7 +812,7 @@ export function createConversations({
                 explainability: {
                   mode: 'support_grounded',
                   languageLabel:
-                    { en: 'English', hi: 'Hindi', hinglish: 'Hinglish', od: 'Odia' }[
+                    { ...regionalNames, hinglish: 'Hinglish' }[
                       language
                     ] ?? 'Automatic',
                   featureImportance: [

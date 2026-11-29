@@ -29,7 +29,10 @@ export function createSarvamStt({ env = process.env, fetcher = fetch } = {}) {
       const result = await response.json();
       if (typeof result.transcript !== 'string' || result.transcript.length > 8000)
         throw new ApiError(502, 'stt_unavailable', 'Sarvam returned an invalid transcript.');
-      return { text: cleanWhisperTranscript(result.transcript), language: result.language_code,
+      const transcript = cleanWhisperTranscript(result.transcript);
+      const detected = sarvamLanguages.includes(result.language_code) && result.language_code !== 'unknown'
+        ? result.language_code : null;
+      return { text: transcript, transcript, language: detected, languageCode: detected,
         provider: 'sarvam', model };
     } catch (error) {
       signal?.throwIfAborted();

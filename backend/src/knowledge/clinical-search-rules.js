@@ -4,6 +4,10 @@
 
 /** Shared clinical concepts and specialist scope rules for SQLite and Neon retrieval. */
 const concepts = {
+  throat: ['sore throat', 'throat irritation', 'throat burning', 'tanti poduchi',
+    'tanti poda', 'ତଣ୍ଟି ପୋଡ଼ୁଛି', 'ତଣ୍ଟି ପୋଡୁଛି', 'ଗଳା ଯନ୍ତ୍ରଣା',
+    'gale mein dard', 'गले में दर्द', 'गले में जलन', 'গলা ব্যথা',
+    'தொண்டை வலி', 'గొంతు నొప్పి'],
   hypertension: ['high blood pressure', 'bp', 'hypertension', 'रक्तचाप', 'ଉଚ୍ଚ ରକ୍ତଚାପ'],
   gastritis: [
     'acidity',
@@ -329,7 +333,9 @@ const queryAliases = [
 ];
 export function expandClinicalQuery(question) {
   const normalized = question.normalize('NFKC').replace(/[‐‑‒–—]/gu, '-');
-  const additions = new Set(conceptsOf(normalized));
+  const matched = conceptsOf(normalized);
+  const additions = new Set(matched);
+  if (matched.has('throat')) additions.add('sore throat throat irritation');
   for (const [alias, salts] of queryAliases) {
     if (
       new RegExp(

@@ -1,3 +1,4 @@
+import { speechLanguageHint, type LocalReplyLanguage } from '../../services/temporaryChatClient';
 // Shows the conversation, message box, attachments and voice controls for AyuTann and AyuMann.
 // It uses the conversation hook to send text and hands microphone actions to the appropriate
 // speech component.
@@ -198,6 +199,7 @@ export function ChatDialog({
   const [savedTakeawayIds, setSavedTakeawayIds] = useState<string[]>([]);
   const [attachments, setAttachments] = useState(false);
   const [attachedFiles, setAttachedFiles] = useState<ChatAttachment[]>([]);
+  const [dictatedLanguage, setDictatedLanguage] = useState<LocalReplyLanguage>();
   const [attachmentError, setAttachmentError] = useState('');
   const [readingFile, setReadingFile] = useState(false);
   const uploadInput = useRef<HTMLInputElement>(null);
@@ -425,10 +427,11 @@ export function ChatDialog({
             (attachedFiles.length ? 'Please explain the attached content.' : ''),
           hasContext && savedContext,
           externalConsent,
-          local ? replyLanguage : undefined,
+          local ? (replyLanguage === 'auto' ? dictatedLanguage ?? replyLanguage : replyLanguage) : undefined,
           sentFiles,
           recoverVoice,
         );
+        if (sent) setDictatedLanguage(undefined);
         if (!sent && isSubmitting.current === submission) setAttachedFiles(sentFiles);
       } finally {
         if (isSubmitting.current === submission) isSubmitting.current = null;
@@ -437,6 +440,7 @@ export function ChatDialog({
   }
   useEffect(() => {
     isSubmitting.current = null;
+    setDictatedLanguage(undefined);
     setAttachedFiles([]);
     setAttachmentError('');
     setReadingFile(false);
@@ -1259,18 +1263,20 @@ export function ChatDialog({
                         pending={pending === 'send'}
                         compact={dictating}
                         stage={voiceStage}
-                        onTranscript={(text) =>
+                        onTranscript={(text, languageCode) =>
                           text.trim() && online && (!local?.llm.remote || externalConsent)
                             ? send(
                                 text,
                                 hasContext && savedContext,
                                 externalConsent,
-                                replyLanguage,
+                                replyLanguage === 'auto'
+                                  ? speechLanguageHint(languageCode) ?? replyLanguage : replyLanguage,
                                 undefined,
                                 true,
                               )
                             : Promise.resolve(false)
                         }
+                        onDetectedLanguage={(code) => setDictatedLanguage(speechLanguageHint(code))}
                         onBrowserFallback={
                           browserStt
                             ? () => {
@@ -1441,6 +1447,7 @@ export function ChatDialog({
                                 browserDictation.current.dispose();
                                 setBrowserListening(false);
                               }
+                              setDictatedLanguage(undefined);
                               setDraft(e.target.value);
                             }}
                             maxLength={2000}

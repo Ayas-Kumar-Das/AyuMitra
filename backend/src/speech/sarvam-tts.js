@@ -18,7 +18,7 @@ export function trimSpokenText(input, limit = 600) {
 }
 
 export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
-  return async ({ text, locale = 'en-IN', voice = 'masculine', signal }) => {
+  return async ({ text, locale = 'en-IN', voice = 'masculine', module = 'tann', signal }) => {
     if (!sarvamSelected(env)) throw new ApiError(503, 'tts_unavailable', 'Sarvam playback is unavailable. Use browser playback.');
     if (typeof text !== 'string' || !text.trim() || text.length > 12000 || hasBlockedReplyContent(text))
       throw new ApiError(400, 'invalid_phrase', 'Use a safe reply without dosing instructions or links.');
@@ -29,9 +29,14 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
       throw new ApiError(400, 'invalid_phrase', 'Select a supported playback language.');
     const model = env.SARVAM_TTS_MODEL || 'bulbul:v4-flash';
     const female = ['feminine', 'female'].includes(voice);
-    const speakerFor = (version) => version === 'bulbul:v3' ? (female ? 'simran' : 'shubh')
-      : language === 'hi-IN' ? (female ? 'simran_hi_conversation' : 'aditya_hi_conversational')
-      : (female ? 'simran_enhi_companion' : 'shubh_enhi_companion');
+    if (!['tann', 'mann'].includes(module)) throw new ApiError(400, 'invalid_phrase', 'Select a supported assistant.');
+    const speakerFor = (version) => version === 'bulbul:v3'
+      ? (female ? (module === 'tann' ? 'ritu' : 'simran') : (module === 'tann' ? 'aditya' : 'shubh'))
+      : module === 'mann'
+        ? (female ? 'simran_enhi_companion' : 'shubh_enhi_companion')
+        : language === 'hi-IN'
+          ? (female ? 'ritu_hi_medical' : 'aditya_hi_conversational')
+          : (female ? 'ritu_en_medical' : 'shubh_en_narration_gentle');
     const deadline = AbortSignal.any([AbortSignal.timeout(15000), ...(signal ? [signal] : [])]);
     try {
       for (const version of model === 'bulbul:v4-flash' ? [model, 'bulbul:v3'] : [model]) {
@@ -39,7 +44,8 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
           method: 'POST', redirect: 'error', signal: deadline,
           headers: { 'api-subscription-key': env.SARVAM_API_KEY.trim(), 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: spoken, language_code: language, model: version,
-            speaker: speakerFor(version), speech_sample_rate: 24000, pace: 1 }),
+            speaker: speakerFor(version), speech_sample_rate: 24000, pace: module === 'tann' ? 0.94 : 1.02,
+            pitch: module === 'tann' ? -0.02 : 0.02 }),
         });
         if (!response.ok) {
           const error = await response.json().catch(() => ({}));

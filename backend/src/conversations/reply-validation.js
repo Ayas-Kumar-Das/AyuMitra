@@ -1,3 +1,4 @@
+import { regionalReplyScripts } from './regional-languages.js';
 // Checks generated replies for problems such as unverified links, dosing instructions and
 // repeated text. The conversation manager uses it for both assistants and can also check a
 // reply against specific AyuTann guidance.
@@ -64,14 +65,8 @@ export function validateReply(text, sources = [], question, explicitLanguage) {
         'The model repeated the prompt. The reply was discarded.',
       );
     }
-    const script =
-      explicitLanguage === 'od'
-        ? /\p{Script=Oriya}/u
-        : explicitLanguage === 'hi'
-          ? /\p{Script=Devanagari}/u
-          : ['en', 'od-Latn', 'hi-Latn'].includes(explicitLanguage)
-            ? /\p{Script=Latin}/u
-            : null;
+    const script = regionalReplyScripts[explicitLanguage] ??
+      (['od-Latn', 'hi-Latn'].includes(explicitLanguage) ? /\p{Script=Latin}/u : null);
     if (script && words.length && !words.some((word) => script.test(word))) {
       throw new ApiError(
         502,

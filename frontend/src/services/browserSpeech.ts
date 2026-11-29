@@ -35,7 +35,9 @@ export const isBrowserTtsSupported = () =>
 export function browserSpeechLanguage(language = 'en') {
   const value = language.toLowerCase();
   if (['hi', 'hindi', 'hi-in', 'hi-latn'].includes(value)) return 'hi-IN';
-  if (['od', 'odia', 'or', 'or-in', 'od-latn'].includes(value)) return 'or-IN';
+  if (['od', 'odia', 'or', 'or-in', 'od-in', 'od-latn'].includes(value)) return 'or-IN';
+  const regional = /^(bn|ta|te|mr|gu|kn|ml|pa)(?:-in)?$/.exec(value);
+  if (regional) return regional[1] + '-IN';
   return 'en-IN';
 }
 /** Owns one recognition session. stop requests its final result; dispose aborts

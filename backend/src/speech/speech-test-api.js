@@ -179,7 +179,7 @@ export function createSpeechApi({
       }
       if (sarvamSelected(env)) {
         const audio = await sarvamTts({ text, locale: data.locale,
-          voice: data.voice, signal: abort.signal });
+          voice: data.voice, module: data.module || 'tann', signal: abort.signal });
         response.setHeader('Content-Type', 'audio/wav');
         response.end(audio);
         return;

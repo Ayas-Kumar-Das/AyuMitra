@@ -113,3 +113,6 @@ Transient attachment boundaries: `frontend/src/features/chat/chat-attachments.ts
 
 
 Sarvam's optional voice layer lives beside the existing adapters in `backend/src/speech/`: `sarvam-stt.js`, `sarvam-tts.js`, and `voice-provider.js`. Regression coverage is in `backend/test/sarvam-speech.test.js`; the existing frontend speech test covers cloud playback and browser recovery. No existing provider files were moved or removed.
+
+
+Regional speech/language definitions live in `backend/src/conversations/regional-languages.js`; speech adapters and conversation validation share them. No provider files, routes or persistent datasets were moved.

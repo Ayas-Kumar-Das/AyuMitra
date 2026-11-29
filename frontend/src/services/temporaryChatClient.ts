@@ -20,7 +20,13 @@ export interface RecentPreviewTurn {
   role: 'user' | 'assistant';
   text: string;
 }
-export type LocalReplyLanguage = Language | 'od-Latn';
+export type LocalReplyLanguage = Language | 'od-Latn' | 'en-IN' | 'hi-IN' | 'od-IN' | 'bn-IN' | 'ta-IN' | 'te-IN' | 'mr-IN' | 'gu-IN' | 'kn-IN' | 'ml-IN' | 'pa-IN';
+// Only recognized speech tags may influence the next turn; arbitrary metadata is ignored.
+export function speechLanguageHint(value: unknown): LocalReplyLanguage | undefined {
+  return typeof value === 'string' && /^(?:en|hi|od|bn|ta|te|mr|gu|kn|ml|pa)-IN$/.test(value)
+    ? value as LocalReplyLanguage : undefined;
+}
+
 export interface LocalStatus {
   enabled: boolean;
   preview?: boolean;

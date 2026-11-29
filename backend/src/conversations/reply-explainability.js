@@ -1,3 +1,4 @@
+import { regionalNames } from './regional-languages.js';
 import { householdGuides } from '../medicines/household-guides.js';
 // Builds a public record of the checks and evidence used for an AyuTann reply.
 // It includes category labels rather than personal profile values.
@@ -36,6 +37,7 @@ export function replyExplainability({
             : 'general_education',
     languageLabel:
       {
+        ...regionalNames,
         en: 'English',
         hi: 'Hindi',
         hinglish: 'Hinglish',

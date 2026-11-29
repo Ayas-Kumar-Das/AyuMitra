@@ -121,3 +121,7 @@ A **local test profile** is a simulated identity stored in this browser, not an 
 - **Saaras v4**: Sarvam's transcription model, which turns a short recording into text in its original language.
 - **Bulbul v4 Flash**: Sarvam's speech model, which turns a bounded portion of the displayed reply into audio. A speaker ID belongs to a particular model version.
 - **Voice provider switch**: The server's `VOICE_PROVIDER` setting selects speech services without changing the chat model or sharing API keys with the browser.
+
+
+- **Detected speech language**: A tag such as `od-IN` returned by transcription. It guides the next automatic-language reply without replacing the user’s words or overriding a forced language selection.
+- **Clinical query enrichment**: Adding recognized English symptom concepts for document search while preserving the original regional transcript for the assistant. It does not establish a diagnosis or guarantee that a relevant document exists.

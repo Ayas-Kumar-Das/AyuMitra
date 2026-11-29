@@ -64,3 +64,12 @@ Local development also retains `AYU_DEV_ENABLE_VOICE=true` and the loopback spee
 Sarvam tests use mocked requests and browser audio; no real speaker quality, accent accuracy or latency is claimed. Credits are account-dependent: a 600-character cap reduces usage but does not guarantee 85–100 exchanges, free service or a fixed cost. No billing or plan settings are changed.
 
 Official request and speaker references: [Saaras STT](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe), [Bulbul TTS](https://docs.sarvam.ai/api-reference/text-to-speech/convert), and [documentation index](https://docs.sarvam.ai/llms.txt).
+
+
+### Regional speech and conversational replies
+
+Sarvam transcription accepts English, Hindi, Odia, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam and Punjabi speech tags. Responses retain the existing `text`/`language` fields and also expose `transcript`/`languageCode`. Voice calls carry the detected tag into the next chat turn when language is automatic; an explicit language choice wins. Gemini receives the original transcript and validated speech tag. AyuTann adds recognized English clinical concepts to the retrieval query while the existing gated rewriter and multilingual vectors continue to support search. This does not add new MedlinePlus/NHS/ICD-11 documents or fabricate evidence; citations still depend on the indexed library and its existing provenance rules. Unknown idioms and accent accuracy still need real-speaker evaluation.
+
+Tap to Speak uses the turn-based Sarvam recording → existing Gemini/RAG text turn → Bulbul playback loop when Sarvam is selected. Gemini Live remains unchanged when selected. Dictate only fills the editable draft and never submits a chat turn or starts TTS; a validated language hint may accompany a later manual send, and editing the draft clears that hint. Full answers remain visible while Sarvam reads at most 600 characters.
+
+Bulbul v4 personas distinguish AyuTann’s calm medical explanation (gentle narration / medical voice, pace 0.94, pitch -0.02) from AyuMann’s companion style (companion voice, pace 1.02, pitch 0.02). Gender preference still applies. Tone prompts require fresh, plain-language replies rather than repeating examples or catchphrases. These are prompt and routing safeguards, not a claim of clinically validated accent recognition or emotional understanding.

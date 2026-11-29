@@ -50,6 +50,7 @@ test('persistent lookup reopens, respects scope and supports concept retrieval w
     assert.deepEqual(reopened.search('tann','Postnatal period कितने सप्ताह होता है?',{hosted:true}),[]);
     assert.deepEqual(reopened.search('tann','What is the WHO definition of postnatal care?').map(row=>row.id),['postnatal']);
     assert.deepEqual(reopened.search('tann','What can cause an isolated sore throat?',{hosted:true}),[]);
+    assert.deepEqual(reopened.search('tann','What can cause an isolated sore throat?',{hosted:false}),[]);
     assert.equal(reopened.search('tann','What symptoms occur with the common cold?',{hosted:true})[0]?.id,'author-cold');
   }finally{reopened.close();}
 });

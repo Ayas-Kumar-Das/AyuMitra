@@ -202,3 +202,43 @@ test('Sarvam reply playback uses the cloud endpoint and falls back to a browser 
   await expect.poll(() => page.evaluate(() => (window as any).browserAudioPlays)).toBe(1);
   expect(requests).toBe(2);
 });
+
+
+test('regional dictation fills the draft with no automatic chat send or TTS', async ({ page, context }) => {
+  await context.grantPermissions(['microphone']);
+  let transcripts = 0, synthesis = 0;
+  await page.route('**/api/dev/ayu/speech/transcribe?*', async (route) => {
+    transcripts++; await route.fulfill({ json: {
+      transcript: 'ଆଜି ସକାଳୁ ତଣ୍ଟି ପୋଡ଼ୁଛି', text: 'ଆଜି ସକାଳୁ ତଣ୍ଟି ପୋଡ଼ୁଛି', languageCode: 'od-IN',
+    } });
+  });
+  await page.route('**/api/dev/ayu/speech/synthesize', async (route) => {
+    synthesis++; await route.fulfill({ status: 503 });
+  });
+  await page.goto('/');
+  await page.evaluate(async () => {
+    const load = (path: string) => import(/* @vite-ignore */ path);
+    const rm = await load('/node_modules/.vite/deps/react.js'), R = rm.default ?? rm;
+    const cm = await load('/node_modules/.vite/deps/react-dom_client.js'), { createRoot } = cm.default ?? cm;
+    const { ConversationVoice } = await load('/src/features/speech/ConversationVoice.tsx');
+    (window as any).chatSends = 0;
+    const host = document.createElement('div'); document.body.replaceChildren(host);
+    createRoot(host).render(R.createElement('div', null,
+      R.createElement('input', { id: 'chat-draft', defaultValue: '' }),
+      R.createElement(ConversationVoice, {
+        compact: true, capability: { enabled: true, stt: true, sarvam: true, edge: false },
+        module: 'tann', persona: 'masculine', consent: true, pending: false, language: 'auto',
+        setDraft(text: string) { (document.querySelector('#chat-draft') as HTMLInputElement).value = text; },
+        onDetectedLanguage(code: string) { (window as any).detectedLanguage = code; },
+        onTranscript: async () => { (window as any).chatSends++; return true; },
+      }),
+    ));
+  });
+  await expect(page.getByRole('button', { name: 'Pause dictation', exact: true })).toBeEnabled();
+  await page.waitForTimeout(700);
+  await page.getByRole('button', { name: 'Stop and transcribe', exact: true }).click();
+  await expect(page.locator('#chat-draft')).toHaveValue('ଆଜି ସକାଳୁ ତଣ୍ଟି ପୋଡ଼ୁଛି');
+  expect(transcripts).toBe(1); expect(synthesis).toBe(0);
+  expect(await page.evaluate(() => (window as any).chatSends)).toBe(0);
+  expect(await page.evaluate(() => (window as any).detectedLanguage)).toBe('od-IN');
+});

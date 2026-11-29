@@ -237,7 +237,8 @@ export function createPersistentRetrieval(
           );
           const common = matchingConcepts.length;
           const sharedTopic = matchingConcepts.some(
-            (concept) => concept !== 'definition',
+            // A shared throat symptom alone does not identify a cause such as a cold.
+            (concept) => !['definition', 'throat'].includes(concept),
           );
           const semantic = common
             ? common / Math.sqrt(labels.size * queryConcepts.size)
@@ -282,7 +283,8 @@ export function createPersistentRetrieval(
           // A symptom shared with a condition-specific note is not evidence that
           // the question is about that condition. Hosted notes must share a named
           // topic when their topic is known; keep broad symptom questions general.
-          if (hosted && labels.size && !sharedTopic && !exactTitle) continue;
+          if ((hosted || (source.hosted && queryConcepts.has('throat'))) &&
+              labels.size && !sharedTopic && !exactTitle) continue;
           if (
             !vectorMatch &&
             !exactTitle &&

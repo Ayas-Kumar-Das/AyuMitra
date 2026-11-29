@@ -1,3 +1,4 @@
+import { browserSpeechLanguage } from '../../services/browserSpeech';
 // Handles voice conversation and microphone dictation for AyuTann and AyuMann. It sends
 // recordings through the chat speech route or uses browser voice, and compact dictation
 // returns text to the draft.
@@ -32,9 +33,10 @@ type VoiceProps = {
   pending: boolean;
   compact?: boolean;
   onDone?: () => void;
+  onDetectedLanguage?: (code?: string) => void;
   draft?: string;
   stage?: HTMLElement | null;
-  onTranscript?: (text: string) => Promise<boolean>;
+  onTranscript?: (text: string, languageCode?: string) => Promise<boolean>;
   language?: string;
   onBrowserFallback?: () => void;
 };
@@ -55,6 +57,7 @@ function LocalConversationVoice({
   pending,
   compact = false,
   onDone,
+  onDetectedLanguage,
   draft = '',
   stage,
   onTranscript,
@@ -115,15 +118,10 @@ function LocalConversationVoice({
     setState('Transcribing');
     setError('');
     try {
-      const hint = capability.localStt
-        ? 'en'
-        : language === 'od' || language === 'od-Latn'
-          ? 'od'
-          : language === 'hi' || language === 'hi-Latn'
-            ? 'hi'
-            : language === 'en'
-              ? 'en'
-              : 'auto';
+      const hint = capability.localStt ? 'en'
+        : ['en', 'hi', 'od', 'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa'].includes(language || '')
+          ? language!
+          : language === 'od-Latn' ? 'od' : language === 'hi-Latn' ? 'hi' : 'auto';
       const query = new URLSearchParams({ language: hint, module });
       const data = await (
         await localSpeech(
@@ -135,7 +133,7 @@ function LocalConversationVoice({
         )
       ).json();
       controller.signal.throwIfAborted();
-      const text = data.text?.trim();
+      const text = (data.transcript ?? data.text)?.trim();
       if (!text) {
         if (!compact) {
           void record();
@@ -152,12 +150,13 @@ function LocalConversationVoice({
         );
       if (compact) {
         setDraft(transcript);
+        onDetectedLanguage?.(data.languageCode ?? data.language);
         setState('Review the transcript before sending.');
         onDone?.();
       } else if (onTranscript) {
         setDraft(text);
         setState('Thinking');
-        const delivered = await onTranscript(text);
+        const delivered = await onTranscript(text, data.languageCode ?? data.language);
         if (!delivered && mounted.current) {
           setState('Idle');
           setError(
@@ -255,7 +254,7 @@ function LocalConversationVoice({
         try {
           const response = await localSpeech('synthesize', JSON.stringify({
             module, text: reply.text, voice: persona,
-            locale: ({ en: 'en-IN', hi: 'hi-IN', hinglish: 'hi-IN', od: 'od-IN', 'od-Latn': 'od-IN', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN' } as Record<string, string>)[reply.language] || 'en-IN',
+            locale: ({ en: 'en-IN', hi: 'hi-IN', hinglish: 'hi-IN', od: 'od-IN', 'od-Latn': 'od-IN', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN', mr: 'mr-IN', gu: 'gu-IN', kn: 'kn-IN', ml: 'ml-IN', pa: 'pa-IN' } as Record<string, string>)[reply.language] || 'en-IN',
           }), 'application/json', controller.signal, true);
           const audio = await response.blob();
           controller.signal.throwIfAborted();
@@ -264,7 +263,7 @@ function LocalConversationVoice({
           controller.signal.throwIfAborted();
           setError('Cloud playback unavailable. Using an installed browser voice.');
           // Keep the normal player controls and cleanup for the browser fallback below.
-          const fallback = voices.find((voice) => voice.lang.startsWith(odia ? 'or' : hindi ? 'hi' : 'en'));
+          const fallback = voices.find((voice) => voice.lang.split('-')[0].toLowerCase() === browserSpeechLanguage(reply.language).split('-')[0]);
           if (!fallback) throw failure;
           player.current = browserPlayback(reply.text, fallback, change, fail, rate / 165, setOutputLevel);
         }

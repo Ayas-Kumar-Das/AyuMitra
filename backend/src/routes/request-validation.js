@@ -1,3 +1,4 @@
+import { conversationLanguages } from '../conversations/regional-languages.js';
 // Checks incoming account and chat data against each route’s allowed fields and values.
 
 import { z } from 'zod';
@@ -12,7 +13,7 @@ const optionalDetail = (schema) => z.union([schema, unknown, z.null()]).optional
 const measurement = (max) =>
   z.strictObject({ value: z.number().positive().max(max), date: date.optional() });
 const facts = z.array(z.strictObject({ value: short, date: date.optional() })).max(20);
-const language = z.enum(['auto', 'en', 'hi', 'hinglish', 'hi-Latn', 'od']);
+const language = z.enum(conversationLanguages);
 const module = z.enum(['tann', 'mann']);
 const approval = z.strictObject({
   content: z.string().trim().min(1).max(1000),

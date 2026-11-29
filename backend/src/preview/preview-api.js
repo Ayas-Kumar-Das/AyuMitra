@@ -1,3 +1,4 @@
+import { conversationLanguages } from '../conversations/regional-languages.js';
 import { createSarvamTts } from '../speech/sarvam-tts.js';
 import { voiceProvider, sarvamSelected } from '../speech/voice-provider.js';
 import { getVisionClassifierStatus } from '../vision/local-vision-classifier.js';
@@ -52,7 +53,7 @@ const messageSchema = z
     minorMode: z.boolean().default(false),
     userProfileContext: userProfileSchema.optional(),
     language: z
-      .enum(['auto', 'en', 'hi', 'hinglish', 'hi-Latn', 'od', 'od-Latn'])
+      .enum(conversationLanguages)
       .optional(),
     turnId: z.string().uuid().optional(),
   })
@@ -329,7 +330,7 @@ export function createPreviewApi({
               body.text.length > 12000 || !['masculine', 'feminine', 'male', 'female'].includes(body.voice || 'masculine'))
             throw new ApiError(400, 'invalid_phrase', 'Use a supported assistant and voice with a short reply.');
           const audio = await synthesize({ text: body.text, locale: body.locale || 'en-IN',
-            voice: body.voice, signal: controller.signal });
+            voice: body.voice, module: body.module, signal: controller.signal });
           response.setHeader('Content-Type', 'audio/wav');
           return response.end(audio);
         } finally { activeDictation--; }

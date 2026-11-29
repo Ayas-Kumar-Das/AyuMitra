@@ -29,10 +29,10 @@ test('Saaras v4 uses multipart, correct Indic language tags and original-languag
     assert.equal(options.body.get('model'), 'saaras:v4');
     assert.equal(options.body.get('mode'), 'transcribe');
     assert.equal(options.body.get('file').type, 'audio/wav');
-    assert.equal(options.body.get('language_code'), ['unknown', 'en-IN', 'hi-IN', 'od-IN', 'bn-IN', 'ta-IN', 'te-IN'][calls++]);
+    assert.equal(options.body.get('language_code'), ['unknown', 'en-IN', 'hi-IN', 'od-IN', 'bn-IN', 'ta-IN', 'te-IN', 'mr-IN', 'gu-IN', 'kn-IN', 'ml-IN', 'pa-IN'][calls++]);
     return Response.json({ transcript: 'Synthetic transcript', language_code: 'en-IN' });
   } });
-  for (const language of ['auto', 'en', 'hi', 'od', 'bn', 'ta', 'te'])
+  for (const language of ['auto', 'en', 'hi', 'od', 'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa'])
     assert.equal((await stt({ audio: wav(), language })).provider, 'sarvam');
   await assert.rejects(stt({ audio: Buffer.from('invalid') }));
 });
@@ -70,7 +70,7 @@ test('Bulbul v4 Flash uses model-specific voices, sentence trimming, and bounded
   const audio = await tts({ text, locale: 'hi-IN', voice: 'feminine' });
   assert.deepEqual(audio, wav());
   assert.equal(sent.model, 'bulbul:v4-flash');
-  assert.equal(sent.speaker, 'simran_hi_conversation');
+  assert.equal(sent.speaker, 'ritu_hi_medical');
   assert.equal(sent.language_code, 'hi-IN');
   assert.ok(sent.text.length <= 600);
   assert.match(sent.text, /\.$/);
@@ -87,7 +87,7 @@ test('Bulbul retries only unsupported model/speaker errors with the v3 voice cat
     return models.length === 1 ? Response.json({ error: { message: 'Unsupported model' } }, { status: 400 })
       : Response.json({ audios: [wav().toString('base64')] });
   } });
-  await tts({ text: 'Hello.', voice: 'feminine' });
+  await tts({ text: 'Hello.', voice: 'feminine', module: 'mann' });
   assert.deepEqual(models, [['bulbul:v4-flash', 'simran_enhi_companion'], ['bulbul:v3', 'simran']]);
   let calls = 0;
   await assert.rejects(createSarvamTts({ env, fetcher: async () => {
@@ -130,4 +130,53 @@ test('authorized loopback Sarvam playback accepts explicit speech consent withou
     body: JSON.stringify({ text: 'Synthetic reply.', locale: 'od-IN', voice: 'masculine' }),
   });
   assert.equal(response.status, 200); assert.equal(calls, 1);
+});
+
+
+test('native speech and its language hint reach Gemini while RAG receives English concepts', async () => {
+  const { createConversations } = await import('../src/conversations/conversation-manager.js');
+  const { languageFor, buildMessages } = await import('../src/conversations/model-messages.js');
+  for (const [text, code, reply] of [
+    ['aaji sakalu tanti poduchi', 'od-IN', 'ଗଳାରେ ଅସୁବିଧା ହେଉଛି।'],
+    ['गले में दर्द है', 'hi-IN', 'गले में तकलीफ है।'],
+  ]) {
+    let searched, messages;
+    const service = createConversations({
+      store: { profile: async () => ({ kind: 'self', details: { age: 30 } }) },
+      retrieve: async (_module, query) => { searched = query; return { sources: [] }; },
+      generate: async (request) => { messages = request.messages; return { text: reply, status: 'complete' }; },
+    });
+    const session = await service.start('fixture', { module: 'tann', mode: 'temporary', profileId: 'p', language: 'auto' });
+    const result = await service.send('fixture', session.id, { text }, { language: code });
+    assert.match(searched, /sore throat/);
+    assert.ok(searched.includes(text));
+    const user = JSON.parse(messages.at(-1).content);
+    assert.equal(user.message, text);
+    assert.equal(user.context.detectedLanguageCode, code);
+    const { prepareHostedMessages } = await import('../src/ai/hosted-input-policy.js');
+    const outgoing = prepareHostedMessages('tann', messages);
+    assert.equal(outgoing.at(-1).content, text);
+    assert.ok(outgoing[0].content.includes('Detected speech language for this turn: ' + code));
+    assert.equal(result.language, code.slice(0, -3));
+  }
+  assert.equal(languageFor('mujhe thoda stress hai', 'en-IN'), 'hinglish');
+  assert.equal(languageFor('Hello', 'en-IN', 'hinglish'), 'en');
+  for (const [text, language] of [['বাংলা কথা', 'bn'], ['தமிழ்', 'ta'], ['తెలుగు', 'te'], ['ગુજરાતી', 'gu'], ['ಕನ್ನಡ', 'kn'], ['മലയാളം', 'ml'], ['ਪੰਜਾਬੀ', 'pa']])
+    assert.equal(languageFor(text, 'auto'), language);
+  for (const module of ['tann', 'mann']) {
+    const messages = buildMessages({ module, language: 'od', history: [], text: 'କୁହ', context: {}, maxBytes: 5000 });
+    assert.match(messages[0].content, /never canned catchphrases/);
+    assert.match(messages[0].content, /unexplained medical jargon/);
+  }
+});
+
+test('Bulbul personas and pacing distinguish the assistants without changing spoken limits', async () => {
+  const sent = [];
+  const tts = createSarvamTts({ env, fetcher: async (_url, options) => {
+    sent.push(JSON.parse(options.body)); return Response.json({ audios: [wav().toString('base64')] });
+  } });
+  for (const module of ['tann', 'mann']) await tts({ module, text: 'Hello.', locale: 'en-IN', voice: 'masculine' });
+  assert.notEqual(sent[0].speaker, sent[1].speaker);
+  assert.equal(sent[0].pace, 0.94); assert.equal(sent[1].pace, 1.02);
+  assert.notEqual(sent[0].pitch, sent[1].pitch);
 });

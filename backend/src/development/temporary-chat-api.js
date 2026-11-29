@@ -1,3 +1,4 @@
+import { conversationLanguages } from '../conversations/regional-languages.js';
 import { voiceProvider, sarvamSelected, geminiLiveSelected } from '../speech/voice-provider.js';
 // Handles local development chat and speech requests for both assistants. It connects the browser to in-memory sessions, model access and clinical search.
 
@@ -470,7 +471,7 @@ export function createLocalApi({
         throw new ApiError(400, 'invalid_text', 'Enter between 1 and 2,000 characters.');
       if (
         body.language !== undefined &&
-        !['auto', 'en', 'hi', 'hinglish', 'hi-Latn', 'od', 'od-Latn'].includes(
+        !conversationLanguages.includes(
           body.language,
         )
       ) {
