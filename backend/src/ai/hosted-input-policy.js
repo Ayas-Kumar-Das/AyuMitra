@@ -1,3 +1,4 @@
+import { redactAttachmentText } from './attachment-redaction.js';
 // Decides which parts of an AyuTann or AyuMann turn may go to an outside model service. The
 // chat path uses it to enforce input rules and keep restricted profile information out of
 // those requests.
@@ -41,7 +42,8 @@ export function classifyHostedInput(
     input.length > maxLength
   )
     return result('unsupported', 'invalid_input');
-  const text = input.normalize('NFC').trim();
+  const normalized = input.normalize('NFC').trim();
+  const text = hasAttachments || isAttachment ? redactAttachmentText(normalized) : normalized;
   if (
     !educationalContext &&
     !hasAttachments &&
@@ -68,10 +70,10 @@ export function classifyHostedInput(
   // demo permits other non-identifier text unchanged; later restrictive branches
   // were unreachable and did not provide additional protection.
   if (
-    privateData.test(text) ||
+    !(hasAttachments || isAttachment) && (privateData.test(text) ||
     /\bmedical record(?:\s+(?:id|number|no\.?))?\s*[:#=]?\s*[a-z0-9-]*\d[a-z0-9-]*\b/iu.test(text) ||
     (!isAttachment && /\bmedical record\b/iu.test(text)) ||
-    /\bmy (?:report|test results?|prescription) (?:is|are) attached\b/iu.test(text)
+    /\bmy (?:report|test results?|prescription) (?:is|are) attached\b/iu.test(text))
   ) {
     return result('private_data', 'identifiers_or_patient_details');
   }

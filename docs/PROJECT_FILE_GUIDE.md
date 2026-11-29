@@ -398,3 +398,5 @@ The existing dictation router and local/preview speech routes delegate to these 
 - Reusable speech playback retains one Web Audio metering graph per media element across turns, suspends it between replies and keeps output-level animation tied to real sample amplitude.
 
 - `frontend/tests/explainability.spec.ts` verifies contextual explanation visibility, source excerpts and mobile layout.
+
+- `backend/src/ai/attachment-redaction.js` removes labeled report identifiers and contact details before hosted upload validation. Browser document extraction applies the same patterns before transport.

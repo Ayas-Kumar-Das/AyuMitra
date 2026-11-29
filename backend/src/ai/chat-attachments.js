@@ -1,3 +1,4 @@
+import { redactAttachmentText } from './attachment-redaction.js';
 // Checks that a file attached to a chat has an allowed type and size. The chat routes use
 // these checks to decide which attachments AyuTann and AyuMann can receive.
 
@@ -62,8 +63,9 @@ export function validateAttachments(
     );
   for (const item of parsed.data) {
     if (item.kind === 'text') {
+      item.text = redactAttachmentText(item.text);
       if (hosted)
-        requireHostedInput(module, item.text, { maxLength: 60000, isAttachment: true });
+        item.text = requireHostedInput(module, item.text, { maxLength: 60000, isAttachment: true }).text;
       continue;
     }
     const bytes = Buffer.from(item.data, 'base64');

@@ -1,3 +1,18 @@
+// Removes identifiers from report text while retaining clinical readings and dates.
+export function redactAttachmentText(input: string) {
+  return input
+    .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/giu, '[redacted]')
+    .replace(/\b(?:my name is|i am called)[ \t]+[^.\r\n]+/giu, '[redacted]')
+    .replace(/\b(?:patient[ \t]*name|name)[ \t]*[:=][ \t]*[^\n\r]*?(?=[ \t]+\b(?:age|sex|gender|date|dob|medical record(?:[ \t]*(?:number|no|id))?|uhid|mrn|patient[ \t]*id|hemoglobin|haemoglobin|platelet|test|result)\b|[\r\n]|$)/giu, '[redacted]')
+    .replace(/\b(?:medical record(?:[ \t]*(?:number|no|id))?|uhid|mrn|patient[ \t]*id|lab[ \t]*id|hospital[ \t]*id|passport(?:[ \t]*(?:no|number))?|aadha?ar(?:[ \t]*(?:no|number))?)[ \t]*[:=#-]?[ \t]*[a-z0-9][a-z0-9/-]*/giu, '[redacted]')
+    .replace(/\b(?:phone|mobile|tel)[ \t]*[:=]?[ \t]*(?:\+91[ -]?)?\d[\d ()-]{8,16}\d/giu, '[redacted]')
+    .replace(/\b\d{4}[ -]?\d{4}[ -]?\d{4}\b/g, '[redacted]')
+    .replace(/(?<!\w)(?:\+91[ -]?)?\d{10}\b/g, '[redacted]')
+    .replace(/\b[A-Z]\d{7}\b/g, '[redacted]')
+    .replace(/\b(?:address|residential address)[ \t]*[:=][ \t]*[^\r\n]*/giu, '[redacted]')
+    .replace(/\b(?:pin(?:[ \t]*code)?|postal code)[ \t]*[:=-]?[ \t]*\d{6}\b/giu, '[redacted]');
+}
+
 // Prepares whole PDFs and mixed photos locally before sending a bounded, transient upload.
 // Both assistants share these limits; the backend separately checks consent and content.
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
@@ -15,6 +30,8 @@ export interface ChatAttachment {
   fileId?: string;
   fileKind?: 'photo' | 'document';
   name: string;
+  originalName?: string;
+  pageCount?: number;
   kind: 'text' | 'image';
   sourceType?: 'photo' | 'document';
   isDocument?: boolean;
@@ -98,7 +115,8 @@ export async function readChatAttachment(file: File, renderLimit = 12): Promise<
   const fileId = crypto.randomUUID();
   if (file.size > 15 * 1024 * 1024)
     throw new Error('Choose a file smaller than 15 MB.');
-  const name = file.name.slice(0, 100);
+  const originalName = file.name.slice(0, 100);
+  const name = file.type.startsWith('image/') ? 'image-1.jpg' : /\.pdf$/i.test(file.name) ? 'document-1.pdf' : 'document-1.txt';
   const image = async (data: string, suffix = ''): Promise<ChatAttachment> => {
     const picture = new Image();
     picture.src = 'data:image/jpeg;base64,' + data;
@@ -110,7 +128,7 @@ export async function readChatAttachment(file: File, renderLimit = 12): Promise<
     canvas.getContext('2d')!.drawImage(picture, 0, 0, canvas.width, canvas.height);
     const thumbnail = canvas.toDataURL('image/jpeg', 0.45);
     return {
-      id: crypto.randomUUID(), fileId, fileKind: suffix ? 'document' : 'photo', name: name + suffix, kind: 'image',
+      id: crypto.randomUUID(), fileId, fileKind: suffix ? 'document' : 'photo', name: name + suffix, originalName, kind: 'image',
       sourceType: suffix ? 'document' : 'photo', isDocument: Boolean(suffix),
       mimeType: 'image/jpeg', data,
       thumbnail: thumbnail.length <= 30000 ? thumbnail : undefined,
@@ -149,12 +167,12 @@ export async function readChatAttachment(file: File, renderLimit = 12): Promise<
         const page = await pdf.getPage(i);
         try {
           const content = await page.getTextContent();
-          const raw = content.items.map(item => 'str' in item ? item.str : '').join(' ');
+          const raw = content.items.map(item => 'str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : '').join('');
           if (raw.trim().length < 150) lowText.push(i);
           const label = '[Page ' + i + '] ';
           const available = Math.max(0, allowance - label.length - 1);
           abbreviated ||= raw.length > available;
-          pageTexts.push(label + raw.slice(0, available));
+          pageTexts.push(label + redactAttachmentText(raw).slice(0, available));
         } finally { page.cleanup(); }
       }
       text = pageTexts.join('\n').slice(0, maxDocumentCharacters);
@@ -177,7 +195,7 @@ export async function readChatAttachment(file: File, renderLimit = 12): Promise<
         (abbreviated ? ' · selectable text condensed to fit' : '') +
         (lowText.length > selected.filter(number => lowText.includes(number)).length ? ' · unrendered scanned pages require follow-up' : '');
       return [
-        {id: crypto.randomUUID(), fileId, fileKind: 'document', name, kind: 'text', isDocument: true,
+        {id: crypto.randomUUID(), fileId, fileKind: 'document', name, originalName, pageCount: pdf.numPages, kind: 'text', isDocument: true,
           text: (notice + '\n' + text).slice(0, maxDocumentCharacters), notice},
         ...pages,
       ];
@@ -190,7 +208,7 @@ export async function readChatAttachment(file: File, renderLimit = 12): Promise<
   if (!text.trim()) throw new Error('No readable text found.');
 
   return fitChatAttachmentBatch([
-    { id: crypto.randomUUID(), fileId, fileKind: 'document', name, kind: 'text', text: text.slice(0,maxDocumentCharacters), isDocument: true },
+    { id: crypto.randomUUID(), fileId, fileKind: 'document', name, originalName, kind: 'text', text: redactAttachmentText(text).slice(0,maxDocumentCharacters), isDocument: true },
     ...pages,
   ]);
 }

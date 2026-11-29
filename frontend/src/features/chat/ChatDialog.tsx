@@ -1355,7 +1355,7 @@ export function ChatDialog({
                       />
                       {attachedFiles.length > 0 && (
                         <div className="attachment-previews max-h-40 overflow-y-auto">
-                          {attachedFiles.map((file) => (
+                          {attachedFiles.filter((file, index, items) => items.findIndex(item => (item.fileId ?? item.id) === (file.fileId ?? file.id)) === index).map((file) => (
                             <span key={file.id}>
                               {file.kind === 'image' && (
                                 <img
@@ -1363,14 +1363,14 @@ export function ChatDialog({
                                   alt=""
                                 />
                               )}
-                              {file.name}
+                              {file.originalName ?? file.name}{file.pageCount ? ' · ' + file.pageCount + ' pages' : ''}
                               <button
                                 type="button"
                                 disabled={!!pending}
-                                aria-label={'Remove attachment ' + file.name}
+                                aria-label={'Remove attachment ' + (file.originalName ?? file.name)}
                                 onClick={() =>
                                   setAttachedFiles((items) =>
-                                    items.filter((x) => x.id !== file.id),
+                                    items.filter((x) => (x.fileId ?? x.id) !== (file.fileId ?? file.id)),
                                   )
                                 }
                               >

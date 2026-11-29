@@ -6,7 +6,7 @@ test('attachments reject malformed bytes, too much text, identifiers and missing
  assert.throws(()=>validateAttachments([{kind:'text',text:'Synthetic excerpt'}],'tann',false),{code:'consent_required'});
  assert.throws(()=>validateAttachments([{kind:'text',text:'a'.repeat(60001)}],'tann',true),{code:'invalid_attachment'});
  assert.throws(()=>validateAttachments([{kind:'image',mimeType:'image/png',data:'YWJjZA=='}],'tann',true),{code:'invalid_attachment'});
- assert.throws(()=>validateAttachments([{kind:'text',text:'phone 9999999999'}],'tann',true),{code:'private_data_restricted'});
+ assert.equal(validateAttachments([{kind:'text',text:'phone 9999999999'}],'tann',true)[0].text,'[redacted]');
  assert.equal(validateAttachments([{kind:'text',text:'Synthetic educational excerpt.'}],'mann',true).length,1);
 });
 test('Gemini receives inline image and document parts on the current turn only',async()=>{
@@ -75,9 +75,9 @@ test('lab document text accepts 4500 characters while preserving identifier and 
   assert.equal(classifyHostedInput('tann', 'Lab Results: Hemoglobin').allowed, true);
   assert.equal(classifyHostedInput('tann', 'medical record').allowed, false);
   for (const identifier of ['patient id: private', 'name@example.test', 'medical record number: 123456', 'medical record: AB123']) {
-    assert.throws(() => validateAttachments([{ ...report, text: identifier }], 'tann', true), {
-      code: 'private_data_restricted',
-    });
+    const cleaned = validateAttachments([{ ...report, text: identifier }], 'tann', true)[0].text;
+    assert.match(cleaned, /\[redacted\]/);
+    assert.equal(classifyHostedInput('tann', identifier).allowed, false);
   }
 });
 
@@ -180,4 +180,18 @@ test('unconfident gallery photos get no screening claims or unsolicited medicine
   });
   assert.equal(calls, 1);
   assert.equal(reply.explainability.visionScreening, undefined);
+});
+
+test('consented lab reports redact identifiers while retaining clinical results and demographics', async () => {
+  const { requireHostedInput } = await import('../src/ai/hosted-input-policy.js');
+  const text = 'Patient Name: Akankhya Das\nAge: 28 Sex: Female\nPhone: 9876543210\nEmail: patient@example.test\nUHID: H123456\nAddress: 12 Lake Road\nPIN: 751001\nDate: 2026-11-29\nHemoglobin: 9.8 g/dL Reference: 12-15.5\nClinical notes: tiredness';
+  const cleaned = validateAttachments([{kind:'text', text}], 'tann', true)[0].text;
+  assert.doesNotMatch(cleaned, /Akankhya|9876543210|patient@example|H123456|Lake Road|751001/);
+  assert.match(cleaned, /Age: 28 Sex: Female/);
+  assert.match(cleaned, /Hemoglobin: 9.8 g\/dL Reference: 12-15.5/);
+  assert.match(cleaned, /2026-11-29/);
+  assert.match(cleaned, /Clinical notes: tiredness/);
+  assert.equal(requireHostedInput('tann', 'My report is attached, patient@example.test', {hasAttachments:true}).allowed, true);
+  assert.throws(() => requireHostedInput('tann', 'patient@example.test'), {code:'private_data_restricted'});
+  assert.throws(() => validateAttachments([{kind:'text',text}], 'tann', false), {code:'consent_required'});
 });
