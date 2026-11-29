@@ -45,7 +45,7 @@ if (
 const credentialFiles = { ...settings('.env'), ...settings('.env.local') };
 const imported = Object.fromEntries(
   Object.entries(credentialFiles).filter(([key]) =>
-    /^(?:(?:GEMINI|GROQ)_API_KEY(?:_TANN|_MANN)?|AYU(?:TANN|MANN)_LLM_(?:MODEL|PROVIDER))$/.test(
+    /^(?:(?:GEMINI|GROQ)_API_KEY(?:_TANN|_MANN)?|SARVAM_(?:API_KEY|STT_MODEL|TTS_MODEL)|VOICE_PROVIDER|AYU(?:TANN|MANN)_LLM_(?:MODEL|PROVIDER))$/.test(
       key,
     ),
   ),
