@@ -107,6 +107,13 @@ test('morphs Voice to Send to Stop, closes instantly and restores tab-only threa
   await page.getByRole('textbox',{name:'Chat title'}).fill('Saved on blur')
   await page.getByRole('textbox',{name:'Message',exact:true}).focus()
   await expect(page.getByRole('button',{name:'Saved on blur',exact:true})).toBeVisible()
+  await page.getByRole('button',{name:'Saved on blur',exact:true}).hover()
+  await page.getByRole('button',{name:'Delete Saved on blur',exact:true}).click()
+  await expect(page.getByRole('button',{name:'Saved on blur',exact:true})).toHaveCount(0)
+  await expect(page.locator('.chat-turn')).toHaveCount(0)
+  expect(await page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('ayu-local-chat-titles-v1')||'{}')))).not.toContain('Saved on blur')
+  await expect(page.getByRole('button',{name:'First thread',exact:true})).toBeVisible()
+
 
 
   await page.screenshot({path:info.outputPath('chat-desktop.png')})

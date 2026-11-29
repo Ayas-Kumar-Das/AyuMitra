@@ -462,3 +462,11 @@ export function renameLocalThread(id: string, title: string) {
       threads.map((thread) => (thread.id === id ? { ...thread, title: clean } : thread)),
     );
 }
+
+/** Removes one local archive and its explicit title. */
+export function deleteLocalThread(id: string) {
+  writeLocalChats(readLocalChats().filter(thread => thread.id !== id));
+  const titles = readLocalThreadTitles();
+  delete titles[id];
+  localStorage.setItem(threadTitlesKey, JSON.stringify(titles));
+}

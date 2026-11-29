@@ -482,6 +482,20 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
       }
     }
   }
+  /** Removes a retained thread, replacing an active one with a fresh empty session. */
+  async function removeThread(id: string) {
+    if (inFlight.current) return false;
+    const removed = history.filter(item => item.session.id === id || item.archiveId === id);
+    const active = session && (session.id === id || archiveId === id);
+    if (active) {
+      const previous = session;
+      if (!await start(previous.module, previous.profileId, previous.mode)) return false;
+      void api.endSession(previous.id).catch(() => {});
+    }
+    setHistory(items => items.filter(item => item.session.id !== id && item.archiveId !== id));
+    for (const item of removed) void api.endSession(item.session.id).catch(() => {});
+    return true;
+  }
   // Live replies already exist. Append only to the current browser thread.
   function appendVoiceTurn(text: string, reply: Reply) {
     const id = nextTurn.current++;
@@ -489,6 +503,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
   }
 
   return {
+    removeThread,
     appendVoiceTurn,
     archiveId,
     history,

@@ -11,6 +11,7 @@ import {
   readLocalChats,
   readLocalThreadTitles,
   renameLocalThread,
+  deleteLocalThread,
 } from '../profile/local-profile-store';
 import {
   readChatAttachment,
@@ -22,7 +23,7 @@ import {
 /** Shows messages, draft controls, profile selection and voice for the active assistant. */
 
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { ChevronDown, Plus, History, Pencil } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Plus, History, Pencil, Trash2 } from 'lucide-react';
 import {
   Pause,
   Play,
@@ -34,7 +35,6 @@ import { PanelLeft } from '../../components/animate-ui/icons/panel-left';
 import { MessageCircleDashed } from '../../components/animate-ui/icons/message-circle-dashed';
 import { Image as FileImage } from '@/components/animate-ui/icons/image';
 import { FileText } from '@/components/animate-ui/icons/file-text';
-import { Upload } from '../../components/animate-ui/icons/upload';
 import { Mic } from '../../components/animate-ui/icons/mic';
 import { AudioLines } from '../../components/animate-ui/icons/audio-lines';
 import { Send } from '../../components/animate-ui/icons/send';
@@ -357,7 +357,7 @@ export function ChatDialog({
     });
     observer.observe(capsule);
     return () => observer.disconnect();
-  }, [draft, session, multiline, speechActive]);
+  }, [draft, session, multiline, speechActive, attachedFiles.length]);
   useLayoutEffect(() => {
     const dock = composer.current,
       panel = dock?.closest<HTMLElement>('.chat-main'),
@@ -378,7 +378,7 @@ export function ChatDialog({
       if (node) observer.observe(node);
     });
     return () => observer.disconnect();
-  }, [session, speechActive]);
+  }, [session, speechActive, attachedFiles.length]);
 
   useEffect(() => {
     const query = matchMedia('(max-width: 700px)');
@@ -537,6 +537,35 @@ export function ChatDialog({
   const [editingTitle, setEditingTitle] = useState<{ id: string; value: string } | null>(
     null,
   );
+  const tray = useRef<HTMLDivElement>(null);
+  const [trayEdges, setTrayEdges] = useState({ left: false, right: false });
+  const displayedFiles = attachedFiles.filter((file,index,items) =>
+    items.findIndex(item => (item.fileId ?? item.id) === (file.fileId ?? file.id)) === index);
+  useLayoutEffect(() => {
+    const element = tray.current;
+    if (!element) return;
+    const update = () => setTrayEdges({
+      left: element.scrollLeft > 1,
+      right: element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
+    });
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    for (const child of element.children) observer.observe(child);
+    element.addEventListener('scroll', update);
+    update();
+    return () => { observer.disconnect(); element.removeEventListener('scroll', update); };
+  }, [attachedFiles, speechActive, session]);
+  async function deleteThread(id: string) {
+    if (pending) return;
+    try {
+      if (!await conversation.removeThread(id)) return;
+      deleteLocalThread(id);
+      setRenamed(titles => { const next = { ...titles }; delete next[id]; return next; });
+      setRenameError('');
+    } catch {
+      setRenameError('Could not delete this chat on this device.');
+    }
+  }
   const [renameError, setRenameError] = useState('');
   function saveTitle() {
     if (!editingTitle) return;
@@ -582,8 +611,10 @@ export function ChatDialog({
         }}
       />
     ) : (
+      <span className="thread-actions">
       <button
         type="button"
+        disabled={Boolean(pending)}
         className="icon-button thread-rename"
         aria-label={'Rename ' + title}
         data-tooltip="Rename"
@@ -591,6 +622,11 @@ export function ChatDialog({
       >
         <Pencil size={14} />
       </button>
+      <button type="button" className="icon-button thread-delete" disabled={Boolean(pending)}
+        aria-label={'Delete ' + title} data-tooltip="Delete" onClick={() => void deleteThread(id)}>
+        <Trash2 size={14} />
+      </button>
+      </span>
     );
   function measureTitle(row: HTMLDivElement) {
     const label = row.querySelector('.thread-label');
@@ -1358,39 +1394,33 @@ export function ChatDialog({
                         aria-label="Choose chat attachment"
                         onChange={(e) => void chooseFiles(e.target.files)}
                       />
-                      {attachedFiles.length > 0 && (
-                        <div className="attachment-previews max-h-40 overflow-y-auto">
-                          {attachedFiles.filter((file, index, items) => items.findIndex(item => (item.fileId ?? item.id) === (file.fileId ?? file.id)) === index).map((file) => (
-                            <span key={file.id}>
-                              {file.kind === 'image' && (
-                                <img
-                                  src={'data:' + file.mimeType + ';base64,' + file.data}
-                                  alt=""
-                                />
-                              )}
-                              {file.originalName ?? file.name}{file.pageCount ? ' · ' + file.pageCount + ' pages' : ''}
-                              <button
-                                type="button"
-                                disabled={!!pending}
-                                aria-label={'Remove attachment ' + (file.originalName ?? file.name)}
-                                onClick={() =>
-                                  setAttachedFiles((items) =>
-                                    items.filter((x) => (x.fileId ?? x.id) !== (file.fileId ?? file.id)),
-                                  )
-                                }
-                              >
-                                ×
-                              </button>
-                            </span>
-                          ))}
-                        </div>
-                      )}
                       {readingFile && <p role="status">Reading attachment…</p>}
                       {attachmentError && <p role="alert">{attachmentError}</p>}
                       <div
                         className="composer-actions input-capsule"
                         data-multiline={multiline}
+                        data-attachments={attachedFiles.length > 0}
                       >
+                        {displayedFiles.length > 0 && <div className="attachment-tray">
+                          {trayEdges.left && <button type="button" className="attachment-scroll attachment-scroll-left" aria-label="Scroll attachments left"
+                            onClick={() => tray.current?.scrollBy({left:-220,behavior:noMotion?'instant':'smooth'})}><ChevronLeft size={16}/></button>}
+                          <div className="attachment-previews" ref={tray} role="region" aria-label="Attached files" tabIndex={0}>
+                            {displayedFiles.map(file => {
+                              const photo = !file.isDocument && file.kind === 'image';
+                              const name = file.originalName ?? file.name;
+                              const pdf = /\.pdf$/i.test(name) || Boolean(file.pageCount);
+                              return <div key={file.fileId ?? file.id} className={'attachment-card '+(photo?'attachment-photo':'attachment-document')}>
+                                {photo ? <img src={file.thumbnail ?? ('data:'+file.mimeType+';base64,'+file.data)} alt={name}/>
+                                  : <><span className="attachment-filename">{name}</span><span className="attachment-file-details"><b data-pdf={pdf}>{pdf?'PDF':'TXT'}</b>{file.pageCount ? file.pageCount+' pages' : pdf?'PDF':'Text file'}</span></>}
+                                <button type="button" className="attachment-remove" disabled={Boolean(pending)} aria-label={'Remove attachment '+name}
+                                  onClick={() => setAttachedFiles(items => items.filter(item => (item.fileId ?? item.id)!==(file.fileId ?? file.id)))}>×</button>
+                              </div>;
+                            })}
+                          </div>
+                          {trayEdges.right && <button type="button" className="attachment-scroll attachment-scroll-right" aria-label="Scroll attachments right"
+                            onClick={() => tray.current?.scrollBy({left:220,behavior:noMotion?'instant':'smooth'})}><ChevronRight size={16}/></button>}
+                        </div>}
+
                         <div
                           ref={attachmentRoot}
                           className="attachment-control relative"
@@ -1415,7 +1445,7 @@ export function ChatDialog({
                               aria-controls="attachment-options"
                               onClick={() => setAttachments(!attachments)}
                             >
-                              <Upload size={20} animateOnHover />
+                              <Plus size={20} />
                             </button>
                           </AnimateIcon>
                           {
