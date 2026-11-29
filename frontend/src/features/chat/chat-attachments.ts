@@ -2,7 +2,9 @@
 // Both assistants share these limits; the backend separately checks consent and content.
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
-export const maxChatAttachments = 12;
+export const maxChatAttachments = 29;
+export const maxPhotoFiles = 12;
+export const maxDocumentFiles = 5;
 const maxDocumentCharacters = 60000;
 const maxImageDimension = 1050;
 const maxImageEncodedBytes = 260 * 1024;
@@ -10,6 +12,8 @@ const maxBatchBytes = 2800000;
 
 export interface ChatAttachment {
   id: string;
+  fileId?: string;
+  fileKind?: 'photo' | 'document';
   name: string;
   kind: 'text' | 'image';
   sourceType?: 'photo' | 'document';
@@ -63,7 +67,7 @@ function encodedBatchBytes(items: ChatAttachment[]) {
 // Full document text is retained, and filenames/thumbnails never count as provider content.
 export async function fitChatAttachmentBatch(items: ChatAttachment[]) {
   if (items.length > maxChatAttachments)
-    throw new Error('Attach up to 12 photos/pages or documents per turn.');
+    throw new Error('Attach up to 12 images and 5 documents per turn.');
   if (encodedBatchBytes(items) <= maxBatchBytes) return items;
   const images = items.filter((item) => item.kind === 'image');
   const textBytes = encodedBatchBytes(items.filter((item) => item.kind === 'text'));
@@ -90,7 +94,8 @@ export async function fitChatAttachmentBatch(items: ChatAttachment[]) {
   return fitted;
 }
 
-export async function readChatAttachment(file: File): Promise<ChatAttachment[]> {
+export async function readChatAttachment(file: File, renderLimit = 12): Promise<ChatAttachment[]> {
+  const fileId = crypto.randomUUID();
   if (file.size > 15 * 1024 * 1024)
     throw new Error('Choose a file smaller than 15 MB.');
   const name = file.name.slice(0, 100);
@@ -105,7 +110,7 @@ export async function readChatAttachment(file: File): Promise<ChatAttachment[]> 
     canvas.getContext('2d')!.drawImage(picture, 0, 0, canvas.width, canvas.height);
     const thumbnail = canvas.toDataURL('image/jpeg', 0.45);
     return {
-      id: crypto.randomUUID(), name: name + suffix, kind: 'image',
+      id: crypto.randomUUID(), fileId, fileKind: suffix ? 'document' : 'photo', name: name + suffix, kind: 'image',
       sourceType: suffix ? 'document' : 'photo', isDocument: Boolean(suffix),
       mimeType: 'image/jpeg', data,
       thumbnail: thumbnail.length <= 30000 ? thumbnail : undefined,
@@ -136,38 +141,46 @@ export async function readChatAttachment(file: File): Promise<ChatAttachment[]> 
     try {
       const pdf = await task.promise;
       const pageTexts: string[] = [];
+      const lowText: number[] = [];
+      // Visit every page, retaining a fair text allowance for each rather than rejecting large PDFs.
+      const allowance = Math.max(1, Math.floor((maxDocumentCharacters - 1000) / pdf.numPages));
+      let abbreviated = false;
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
-        const content = await page.getTextContent();
-        pageTexts.push(content.items.map((item) => ('str' in item ? item.str : '')).join(' '));
-        text = pageTexts.join('\n');
-        page.cleanup();
-        if (text.length > maxDocumentCharacters)
-          throw new Error('This PDF exceeds 60,000 extracted characters per document.');
+        try {
+          const content = await page.getTextContent();
+          const raw = content.items.map(item => 'str' in item ? item.str : '').join(' ');
+          if (raw.trim().length < 150) lowText.push(i);
+          const label = '[Page ' + i + '] ';
+          const available = Math.max(0, allowance - label.length - 1);
+          abbreviated ||= raw.length > available;
+          pageTexts.push(label + raw.slice(0, available));
+        } finally { page.cleanup(); }
       }
-      const scanned = text.trim().length < 150;
-      // Mixed PDFs retain all selectable text and also render their low-text/scanned pages.
-      const renderPages = pageTexts.flatMap((page, index) =>
-        scanned || page.trim().length < 150 ? [index + 1] : [],
-      );
-      const pageLimit = maxChatAttachments - (scanned ? 0 : 1);
-      for (const number of renderPages.slice(0, pageLimit)) {
+      text = pageTexts.join('\n').slice(0, maxDocumentCharacters);
+      // Low-text pages need visual analysis most. Opening pages provide document context.
+      const selected = [...new Set([...lowText, 1, 2, 3])]
+        .filter(number => number <= pdf.numPages).slice(0, renderLimit);
+      for (const number of selected) {
         const page = await pdf.getPage(number);
-        const base = page.getViewport({ scale: 1 });
-        const viewport = page.getViewport({
-          scale: Math.min(2, maxImageDimension / Math.max(base.width, base.height)),
-        });
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.floor(viewport.width));
-        canvas.height = Math.max(1, Math.floor(viewport.height));
-        await page.render({ canvas, canvasContext: canvas.getContext('2d')!, viewport }).promise;
-        pages.push(await image(await compressCanvas(canvas), ' — page ' + number + ' of ' + pdf.numPages));
-        page.cleanup();
+        try {
+          const base = page.getViewport({ scale: 1 });
+          const viewport = page.getViewport({ scale: Math.min(2, maxImageDimension / Math.max(base.width, base.height)) });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.floor(viewport.width));
+          canvas.height = Math.max(1, Math.floor(viewport.height));
+          await page.render({ canvas, canvasContext: canvas.getContext('2d')!, viewport }).promise;
+          pages.push(await image(await compressCanvas(canvas), ' — page ' + number + ' of ' + pdf.numPages));
+        } finally { page.cleanup(); }
       }
-      if (renderPages.length > pageLimit) {
-        pages[0].notice = 'This PDF has ' + renderPages.length + ' scanned/low-text pages. Only the first ' + pageLimit + ' are attached; the remaining pages have not been read.';
-      }
-      if (scanned) return fitChatAttachmentBatch(pages);
+      const notice = 'Read all ' + pdf.numPages + ' pages · rendered ' + selected.length + ' key pages' +
+        (abbreviated ? ' · selectable text condensed to fit' : '') +
+        (lowText.length > selected.filter(number => lowText.includes(number)).length ? ' · unrendered scanned pages require follow-up' : '');
+      return [
+        {id: crypto.randomUUID(), fileId, fileKind: 'document', name, kind: 'text', isDocument: true,
+          text: (notice + '\n' + text).slice(0, maxDocumentCharacters), notice},
+        ...pages,
+      ];
     } finally {
       await task.destroy();
     }
@@ -175,10 +188,9 @@ export async function readChatAttachment(file: File): Promise<ChatAttachment[]> 
     text = await file.text();
   } else throw new Error('Choose PNG, JPG, WEBP, PDF or TXT.');
   if (!text.trim()) throw new Error('No readable text found.');
-  if (text.length > maxDocumentCharacters)
-    throw new Error('Use a document with at most 60,000 characters.');
+
   return fitChatAttachmentBatch([
-    { id: crypto.randomUUID(), name, kind: 'text', text, isDocument: true },
+    { id: crypto.randomUUID(), fileId, fileKind: 'document', name, kind: 'text', text: text.slice(0,maxDocumentCharacters), isDocument: true },
     ...pages,
   ]);
 }

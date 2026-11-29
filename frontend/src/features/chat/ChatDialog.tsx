@@ -15,7 +15,8 @@ import {
 import {
   readChatAttachment,
   fitChatAttachmentBatch,
-  maxChatAttachments,
+  maxPhotoFiles,
+  maxDocumentFiles,
   type ChatAttachment,
 } from './chat-attachments';
 /** Shows messages, draft controls, profile selection and voice for the active assistant. */
@@ -468,10 +469,23 @@ export function ChatDialog({
     setReadingFile(true);
     setAttachments(false);
     try {
-      if (attachedFiles.length + list.length > maxChatAttachments)
-        throw new Error('Attach up to 12 photos/pages or documents.');
+      const files = Array.from(list);
+      const existing = new Map(attachedFiles.map(item => [item.fileId ?? item.id, item.fileKind ?? (item.isDocument ? 'document' : 'photo')]));
+      const documents = files.filter(file => file.type === 'application/pdf' || /\.(pdf|txt)$/i.test(file.name));
+      if ([...existing.values()].filter(kind => kind === 'photo').length + files.length - documents.length > maxPhotoFiles)
+        throw new Error('Attach up to 12 image files per message.');
+      if ([...existing.values()].filter(kind => kind === 'document').length + documents.length > maxDocumentFiles)
+        throw new Error('Attach up to 5 PDF or text files per message.');
       const next: ChatAttachment[] = [];
-      for (const file of Array.from(list)) next.push(...await readChatAttachment(file));
+      let remaining = 12 - attachedFiles.filter(item => item.kind === 'image' && item.isDocument).length;
+      let documentsLeft = documents.length;
+      for (const file of files) {
+        const document = documents.includes(file);
+        const prepared = await readChatAttachment(file, document ? Math.ceil(remaining / Math.max(1, documentsLeft)) : 0);
+        next.push(...prepared);
+        remaining -= prepared.filter(item => item.kind === 'image' && item.isDocument).length;
+        if (document) documentsLeft--;
+      }
       const fitted = await fitChatAttachmentBatch([...attachedFiles, ...next]);
       if (version === attachmentVersion.current)
         setAttachedFiles(fitted);
@@ -1413,7 +1427,7 @@ export function ChatDialog({
                                 <AnimateIcon key={label} asChild animateOnHover>
                                 <button
                                   type="button"
-                                  className="rounded-xl px-3 py-2.5 transition-colors duration-150 hover:bg-[#02456d]/8"
+                                  className="rounded-xl px-3 py-2.5 transition-colors duration-150 hover:bg-[#02456d]/8 justify-between items-center"
                                   disabled={!local || local.llm.provider === 'local'}
                                   onClick={() => {
                                     if (uploadInput.current) {
@@ -1423,8 +1437,8 @@ export function ChatDialog({
                                     }
                                   }}
                                 >
-                                  <Icon size={16} />
-                                  {label}
+                                  <span className="inline-flex items-center gap-2"><Icon size={16} />{label}</span>
+                                  <span className="attachment-option-limit">{label === 'Image' ? 'Up to 12' : 'Up to 5 PDFs'}</span>
                                 </button>
                                 </AnimateIcon>
                               ))}

@@ -26,7 +26,7 @@ export const attachmentsSchema = z
         .strict(),
     ]),
   )
-  .max(12)
+  .max(29)
   .default([]);
 export function validateAttachments(
   input,
@@ -39,8 +39,13 @@ export function validateAttachments(
     throw new ApiError(
       400,
       'invalid_attachment',
-      'Use up to 12 supported photos/pages or documents, at most 260 KB per image and 60,000 extracted characters per document.',
+      'Use up to 12 photos, 12 rendered PDF pages and 5 documents, at most 260 KB per image and 60,000 extracted characters per document.',
     );
+  const textCount = parsed.data.filter(item => item.kind === 'text').length;
+  const documentImages = parsed.data.filter(item => item.kind === 'image' && (item.isDocument || item.sourceType === 'document')).length;
+  const photos = parsed.data.filter(item => item.kind === 'image').length - documentImages;
+  if (textCount > 5 || documentImages > 12 || photos > 12)
+    throw new ApiError(400, 'invalid_attachment', 'Use up to 12 photos, 5 PDFs and 12 rendered PDF pages.');
   if (parsed.data.length && !externalConsent)
     throw new ApiError(
       403,
