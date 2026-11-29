@@ -125,3 +125,5 @@ A **local test profile** is a simulated identity stored in this browser, not an 
 
 - **Detected speech language**: A tag such as `od-IN` returned by transcription. It guides the next automatic-language reply without replacing the user’s words or overriding a forced language selection.
 - **Clinical query enrichment**: Adding recognized English symptom concepts for document search while preserving the original regional transcript for the assistant. It does not establish a diagnosis or guarantee that a relevant document exists.
+
+- **Recorded audio container**: WAV, WebM, MP4, or Ogg packages sound samples. Sarvam uploads preserve the declared format; the server checks mono channels, duration and size before provider access. MP3 is the compressed format used for returned Sarvam speech.

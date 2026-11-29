@@ -6,6 +6,16 @@
  */
 import { followDefaultAudioOutput } from '../../services/audio-devices';
 
+// Unlock one reusable media element during the user's voice-start gesture.
+let voiceAudio: HTMLAudioElement | undefined;
+export function unlockVoicePlayback() {
+  if (typeof Audio === 'undefined') return;
+  voiceAudio ??= new Audio();
+  voiceAudio.setAttribute('playsinline', '');
+  voiceAudio.src = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
+  void voiceAudio.play().then(() => voiceAudio?.pause()).catch(() => {});
+}
+
 export type PlaybackState = 'Playing' | 'Paused' | 'Finished' | 'Ready to play';
 export type Playback = {
   play: () => Promise<void>;
@@ -94,14 +104,17 @@ export function mediaPlayback(
   notify: Notify,
   onError: () => void,
   onLevel?: (level: number) => void,
+  reusableAudio?: HTMLAudioElement,
 ): Playback {
   const url = URL.createObjectURL(blob);
-  let audio = new Audio(url);
+  let audio = reusableAudio ?? new Audio();
+  audio.src = url;
+  audio.setAttribute('playsinline', '');
   let context: AudioContext | undefined,
     analyser: AnalyserNode | undefined,
     frame = 0;
   // Audio from this local Blob can be measured without uploading it anywhere.
-  if (onLevel && window.AudioContext) {
+  if (onLevel && window.AudioContext && !reusableAudio) {
     try {
       context = new AudioContext();
       analyser = context.createAnalyser();
@@ -178,3 +191,5 @@ export function mediaPlayback(
     },
   };
 }
+
+export function getVoicePlaybackElement() { return voiceAudio; }

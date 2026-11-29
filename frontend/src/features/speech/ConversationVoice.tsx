@@ -15,6 +15,7 @@ import {
   browserPlayback,
   installedVoices,
   mediaPlayback,
+  getVoicePlaybackElement,
   type Playback,
 } from './playback';
 import { startRecording } from './recording';
@@ -258,7 +259,7 @@ function LocalConversationVoice({
           }), 'application/json', controller.signal, true);
           const audio = await response.blob();
           controller.signal.throwIfAborted();
-          player.current = mediaPlayback(audio, change, fail, setOutputLevel);
+          player.current = mediaPlayback(audio, change, fail, setOutputLevel, getVoicePlaybackElement());
         } catch (failure) {
           controller.signal.throwIfAborted();
           setError('Cloud playback unavailable. Using an installed browser voice.');
@@ -281,7 +282,7 @@ function LocalConversationVoice({
         );
         const audio = await response.blob();
         controller.signal.throwIfAborted();
-        player.current = mediaPlayback(audio, change, fail, setOutputLevel);
+        player.current = mediaPlayback(audio, change, fail, setOutputLevel, getVoicePlaybackElement());
         if (reply.text.length > 600)
           setError(
             'The local voice reads the first 600 characters. The full reply is shown in chat.',
@@ -301,7 +302,7 @@ function LocalConversationVoice({
         );
         const audio = await response.blob();
         controller.signal.throwIfAborted();
-        player.current = mediaPlayback(audio, change, fail, setOutputLevel);
+        player.current = mediaPlayback(audio, change, fail, setOutputLevel, getVoicePlaybackElement());
         if (reply.text.length > 1000)
           setError(
             'Edge preview reads the first 1000 characters. Use an installed browser voice to hear the full reply.',
@@ -509,6 +510,7 @@ function LocalConversationVoice({
         {status}
         {recording && deviceNotice && ' · ' + deviceNotice}
       </p>
+      {state === 'Ready to play' && <button type="button" onClick={() => void player.current?.play()}>Play Reply</button>}
       {controls}
     </div>
   );

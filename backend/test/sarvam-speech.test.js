@@ -59,18 +59,18 @@ test('explicit voice providers isolate routes, auto prefers Sarvam, and keyless 
   assert.equal((await fallback.transcribe({ module: 'tann', language: 'en' })).provider, 'groq');
 });
 
-test('Bulbul v4 Flash uses model-specific voices, sentence trimming, and bounded WAV audio', async () => {
+test('Bulbul v4 Flash uses model-specific voices, sentence trimming, and bounded MP3 audio', async () => {
   let sent;
   const tts = createSarvamTts({ env, fetcher: async (url, options) => {
     assert.equal(url, 'https://api.sarvam.ai/text-to-speech');
     sent = JSON.parse(options.body);
-    return Response.json({ audios: [wav().toString('base64')] });
+    return Response.json({ audios: [Buffer.from('ID3synthetic-mp3').toString('base64')] });
   } });
   const text = 'A complete first sentence. ' + 'Another complete sentence. '.repeat(40);
   const audio = await tts({ text, locale: 'hi-IN', voice: 'feminine' });
-  assert.deepEqual(audio, wav());
+  assert.equal(audio.toString(), 'ID3synthetic-mp3');
   assert.equal(sent.model, 'bulbul:v4-flash');
-  assert.equal(sent.speaker, 'ritu_hi_medical');
+  assert.equal(sent.speaker, 'ritu_hi_customer');
   assert.equal(sent.language_code, 'hi-IN');
   assert.ok(sent.text.length <= 600);
   assert.match(sent.text, /\.$/);
@@ -80,15 +80,15 @@ test('Bulbul v4 Flash uses model-specific voices, sentence trimming, and bounded
   await assert.rejects(createSarvamTts({ env: {} })({ text: 'Hello.' }), { code: 'tts_unavailable' });
 });
 
-test('Bulbul retries only unsupported model/speaker errors with the v3 voice catalog', async () => {
+test('Bulbul retries only unsupported model/speaker errors with the v4 default persona', async () => {
   const models = [];
   const tts = createSarvamTts({ env, fetcher: async (_url, options) => {
     const body = JSON.parse(options.body); models.push([body.model, body.speaker]);
     return models.length === 1 ? Response.json({ error: { message: 'Unsupported model' } }, { status: 400 })
-      : Response.json({ audios: [wav().toString('base64')] });
+      : Response.json({ audios: [Buffer.from('ID3synthetic-mp3').toString('base64')] });
   } });
   await tts({ text: 'Hello.', voice: 'feminine', module: 'mann' });
-  assert.deepEqual(models, [['bulbul:v4-flash', 'simran_enhi_companion'], ['bulbul:v3', 'simran']]);
+  assert.deepEqual(models, [['bulbul:v4-flash', 'roopa_en_conversational'], ['bulbul:v4-flash', 'simran_en_customer']]);
   let calls = 0;
   await assert.rejects(createSarvamTts({ env, fetcher: async () => {
     calls++; return Response.json({}, { status: 429 });
@@ -113,7 +113,7 @@ test('preview synthesis enforces consent and reports provider readiness without 
   const body = JSON.stringify({ module: 'tann', text: 'Hello.', voice: 'masculine' });
   assert.equal((await fetch(base + '/api/preview/ayu/speech/synthesize', { method: 'POST', headers, body })).status, 403);
   const response = await fetch(base + '/api/preview/ayu/speech/synthesize', { method: 'POST', headers: { ...headers, 'X-Ayu-Speech-Consent': '1' }, body });
-  assert.equal(response.status, 200); assert.equal(response.headers.get('content-type'), 'audio/wav'); assert.equal(calls, 1);
+  assert.equal(response.status, 200); assert.equal(response.headers.get('content-type'), 'audio/mpeg'); assert.equal(calls, 1);
 });
 
 
@@ -157,6 +157,7 @@ test('native speech and its language hint reach Gemini while RAG receives Englis
     const outgoing = prepareHostedMessages('tann', messages);
     assert.equal(outgoing.at(-1).content, text);
     assert.ok(outgoing[0].content.includes('Detected speech language for this turn: ' + code));
+    assert.match(outgoing[0].content, /native script, never Romanized transliteration/);
     assert.equal(result.language, code.slice(0, -3));
   }
   assert.equal(languageFor('mujhe thoda stress hai', 'en-IN'), 'hinglish');
@@ -173,10 +174,46 @@ test('native speech and its language hint reach Gemini while RAG receives Englis
 test('Bulbul personas and pacing distinguish the assistants without changing spoken limits', async () => {
   const sent = [];
   const tts = createSarvamTts({ env, fetcher: async (_url, options) => {
-    sent.push(JSON.parse(options.body)); return Response.json({ audios: [wav().toString('base64')] });
+    sent.push(JSON.parse(options.body)); return Response.json({ audios: [Buffer.from('ID3synthetic-mp3').toString('base64')] });
   } });
   for (const module of ['tann', 'mann']) await tts({ module, text: 'Hello.', locale: 'en-IN', voice: 'masculine' });
   assert.notEqual(sent[0].speaker, sent[1].speaker);
   assert.equal(sent[0].pace, 0.94); assert.equal(sent[1].pace, 1.02);
   assert.notEqual(sent[0].pitch, sent[1].pitch);
+});
+
+
+test('Bulbul routes native catalog personas, preserves v4 on fallback and strips spoken markup', async () => {
+  const sent = [];
+  const tts = createSarvamTts({ env, fetcher: async (_url, options) => {
+    sent.push(JSON.parse(options.body));
+    return Response.json({ audios: ['data:audio/mpeg;base64,' + Buffer.from('ID3test').toString('base64')] });
+  } });
+  const expected = { 'bn-IN': 'roopa_bn_conversational', 'ta-IN': 'gokul_ta_narration',
+    'te-IN': 'kavitha_te_conversation', 'mr-IN': 'ishita_mr_conversational',
+    'gu-IN': 'pooja_gu_customer', 'kn-IN': 'chaitra_kn_conversation',
+    'pa-IN': 'anand_pa_customer', 'od-IN': 'simran_en_customer',
+    'ml-IN': 'simran_en_customer', 'en-IN': 'simran_en_customer', 'hi-IN': 'ritu_hi_customer' };
+  for (const [locale, speaker] of Object.entries(expected)) {
+    await tts({ text: '**Rest** [1].', locale, voice: 'female' });
+    const body = sent.at(-1);
+    assert.equal(body.speaker, speaker); assert.equal(body.language_code, locale);
+    assert.equal(body.output_audio_codec, 'mp3'); assert.equal(body.model, 'bulbul:v4-flash');
+    assert.equal(body.text, 'Rest .'); assert.equal(body.target_language_code, undefined);
+  }
+  await tts({ text: 'Rest. https://example.com', locale: 'fr-FR' });
+  assert.equal(sent.at(-1).text, 'Rest.');
+  assert.equal(sent.at(-1).language_code, 'en-IN');
+  assert.equal(trimSpokenText('# Rest\n- **Drink water** [2] https://example.com'), 'Rest Drink water');
+});
+
+test('Sarvam preserves an audio Blob MIME type and rejects invalid compressed containers', async () => {
+  const stt = createSarvamStt({ env, fetcher: async (_url, options) => {
+    const file = options.body.get('file');
+    assert.equal(file.name, 'recording.wav'); assert.equal(file.type, 'audio/wav');
+    return Response.json({ transcript: 'Hello', language_code: 'en-IN' });
+  } });
+  await stt({ audio: wav() });
+  for (const mimeType of ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg'])
+    await assert.rejects(stt({ audio: Buffer.from('not audio'), mimeType }), { code: 'invalid_audio' });
 });

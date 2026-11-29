@@ -8,7 +8,8 @@ import { createGroqStt, groqSttConfigured, sttLanguages } from './groq-stt.js';
 import { createGeminiStt, geminiSttConfigured } from './gemini-stt.js';
 import { createSarvamStt } from './sarvam-stt.js';
 import { voiceProvider, sarvamLanguage, sarvamLanguages } from './voice-provider.js';
-import { inspectWav, maxAudioBytes } from './wav.js';
+import { inspectRecordedAudio } from './recorded-audio.js';
+import { maxAudioBytes } from './wav.js';
 
 export function createDictation({
   env,
@@ -29,6 +30,7 @@ export function createDictation({
         try { return await sarvam(input); }
         catch (error) {
           input.signal?.throwIfAborted();
+          if (input.mimeType && input.mimeType.split(';')[0] !== 'audio/wav') throw error;
           if (![429, 502, 503, 504].includes(error.status)) throw error;
           if (!groqSttConfigured(env, input.module) && !geminiSttConfigured(env, input.module)) throw error;
         }
@@ -63,12 +65,14 @@ export async function transcribeRequest(
   url,
   stt,
   signal,
-  { rejectSilence = false, requireModule = false } = {},
+  { rejectSilence = false, requireModule = false, provider } = {},
 ) {
+  const mimeType = request.headers['content-type'] || '';
+  const compressed = ['audio/webm', 'audio/mp4', 'audio/ogg'].includes(mimeType.split(';')[0].trim());
   const language = url.searchParams.get('language') ?? 'auto';
   const module = url.searchParams.get('module') ?? undefined;
   if (
-    request.headers['content-type']?.split(';')[0].trim() !== 'audio/wav' ||
+    (mimeType.split(';')[0].trim() !== 'audio/wav' && !compressed) ||
     !(sttLanguages.includes(language) || sarvamLanguages.includes(sarvamLanguage(language))) ||
     ((requireModule || module !== undefined) && !['tann', 'mann'].includes(module))
   ) {
@@ -78,10 +82,12 @@ export async function transcribeRequest(
       'Send audio/wav with language auto, en, hi or od and a valid assistant.',
     );
   }
-  const { audio, durationSeconds } = inspectWav(
-    await readSpeechBody(request, maxAudioBytes),
+  if (compressed && provider !== 'sarvam')
+    throw new ApiError(400, 'invalid_audio', 'This provider requires a PCM WAV recording.');
+  const { audio, durationSeconds } = await inspectRecordedAudio(
+    await readSpeechBody(request, maxAudioBytes), mimeType,
   );
-  if (rejectSilence) {
+  if (rejectSilence && !compressed) {
     let voicedSamples = 0;
     for (let offset = 44; offset < audio.length; offset += 2)
       if (Math.abs(audio.readInt16LE(offset)) > 256) voicedSamples++;
@@ -94,7 +100,7 @@ export async function transcribeRequest(
   }
   signal?.throwIfAborted();
   const started = performance.now();
-  const result = await stt({ audio, language, module, signal });
+  const result = await stt({ audio, language, module, mimeType, signal });
   return {
     ...result,
     durationSeconds,

@@ -1,18 +1,19 @@
 // Transcribes bounded WAV recordings for AyuTann and AyuMann using Sarvam's REST API.
 // Audio stays in memory and is sent only after the speech route has checked consent.
 import { ApiError } from '../routes/api-error.js';
-import { inspectWav } from './wav.js';
+import { inspectRecordedAudio } from './recorded-audio.js';
 import { cleanWhisperTranscript } from './groq-stt.js';
 import { sarvamSelected, sarvamLanguage, sarvamLanguages } from './voice-provider.js';
 
 export function createSarvamStt({ env = process.env, fetcher = fetch } = {}) {
-  return async ({ audio, language = 'auto', signal }) => {
+  return async ({ audio, language = 'auto', mimeType = 'audio/wav', signal }) => {
     if (!sarvamSelected(env)) throw new ApiError(503, 'stt_unavailable', 'Sarvam dictation is not configured.');
     const languageCode = sarvamLanguage(language);
     if (!sarvamLanguages.includes(languageCode)) throw new ApiError(400, 'invalid_audio', 'Unsupported speech language.');
     const model = env.SARVAM_STT_MODEL || 'saaras:v4';
     const form = new FormData();
-    form.set('file', new Blob([inspectWav(audio).audio], { type: 'audio/wav' }), 'speech.wav');
+    const recording = await inspectRecordedAudio(audio, mimeType);
+    form.set('file', new Blob([recording.audio], { type: recording.mimeType }), recording.filename);
     form.set('model', model);
     form.set('mode', 'transcribe');
     form.set('language_code', languageCode);

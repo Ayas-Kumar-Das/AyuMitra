@@ -197,7 +197,7 @@ export function buildMessages({
       : '') +
     (regionalCodes.includes(context.detectedLanguageCode)
       ? '\nDetected speech language for this turn: ' + context.detectedLanguageCode +
-        '. Reply in the utterance’s language and script mix, using the speaker’s register; the reference language does not override it.'
+        '. Reply in that language, writing Indic words in their native script, never Romanized transliteration; retain English words in a code-mixed utterance. Match the speaker’s register; reference language does not override it.'
       : '') +
     (context.photoInstructions ? '\n' + context.photoInstructions : '') +
     (context.attachmentReview

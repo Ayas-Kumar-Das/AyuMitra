@@ -116,3 +116,5 @@ Sarvam's optional voice layer lives beside the existing adapters in `backend/src
 
 
 Regional speech/language definitions live in `backend/src/conversations/regional-languages.js`; speech adapters and conversation validation share them. No provider files, routes or persistent datasets were moved.
+
+- `backend/src/speech/recorded-audio.js`: checks bounded WAV/WebM/MP4/Ogg recordings before Sarvam transcription; legacy providers still require validated PCM WAV.

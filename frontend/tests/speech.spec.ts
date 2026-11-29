@@ -177,7 +177,9 @@ test('Sarvam reply playback uses the cloud endpoint and falls back to a browser 
     const { ConversationVoice } = await load('/src/features/speech/ConversationVoice.tsx');
     (window as any).cloudAudioPlays = 0; (window as any).browserAudioPlays = 0;
     HTMLMediaElement.prototype.play = async function () {
-      (window as any).cloudAudioPlays++; this.dispatchEvent(new Event('playing'));
+      (window as any).cloudAudioPlays++;
+      if ((window as any).cloudAudioPlays === 1) throw new DOMException('Autoplay blocked', 'NotAllowedError');
+      this.dispatchEvent(new Event('playing'));
     };
     HTMLMediaElement.prototype.pause = function () {};
     Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
@@ -197,7 +199,9 @@ test('Sarvam reply playback uses the cloud endpoint and falls back to a browser 
   });
   await expect(page.getByRole('region', { name: 'Voice controls' })).toBeVisible();
   await page.evaluate(() => (window as any).renderSarvamReply(1));
-  await expect.poll(() => page.evaluate(() => (window as any).cloudAudioPlays)).toBe(1);
+  await expect(page.getByRole('button', { name: 'Play Reply', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Play Reply', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).cloudAudioPlays)).toBe(2);
   await page.evaluate(() => (window as any).renderSarvamReply(2));
   await expect.poll(() => page.evaluate(() => (window as any).browserAudioPlays)).toBe(1);
   expect(requests).toBe(2);

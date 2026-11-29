@@ -331,7 +331,7 @@ export function createPreviewApi({
             throw new ApiError(400, 'invalid_phrase', 'Use a supported assistant and voice with a short reply.');
           const audio = await synthesize({ text: body.text, locale: body.locale || 'en-IN',
             voice: body.voice, module: body.module, signal: controller.signal });
-          response.setHeader('Content-Type', 'audio/wav');
+          response.setHeader('Content-Type', 'audio/mpeg');
           return response.end(audio);
         } finally { activeDictation--; }
       }
@@ -358,7 +358,7 @@ export function createPreviewApi({
               url,
               dictation.transcribe,
               controller.signal,
-              { requireModule: true, rejectSilence: true },
+              { requireModule: true, rejectSilence: true, provider: dictation.provider(url.searchParams.get('module')) },
             ),
           );
         } finally {

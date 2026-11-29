@@ -1,3 +1,4 @@
+import { unlockVoicePlayback } from '../features/speech/playback';
 // Shows the main landing scene and the controls that open AyuTann or AyuMann chat and voice.
 // It passes those actions back to App, which opens the selected assistant.
 
@@ -61,7 +62,7 @@ function TalkActions({
             aria-label="Open voice chat"
             data-tooltip-disabled
             disabled={!onVoice}
-            onClick={onVoice}
+            onClick={() => { unlockVoicePlayback(); onVoice?.(); }}
           >
             <AudioLines size={21} animateOnHover animation="path" />
             <span className="ml-2 whitespace-nowrap">Tap to Speak</span>

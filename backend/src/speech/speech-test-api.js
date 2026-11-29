@@ -1,5 +1,5 @@
 import { createSarvamTts } from './sarvam-tts.js';
-import { sarvamSelected } from './voice-provider.js';
+import { sarvamSelected, voiceProvider } from './voice-provider.js';
 // Handles local speech testing and development voice requests for both assistants. It checks
 // access and request limits before passing recordings or test phrases to speech adapters.
 
@@ -137,7 +137,7 @@ export function createSpeechApi({
       if (path.endsWith('/transcribe')) {
         response.end(
           JSON.stringify(
-            await transcribeRequest(request, url, stt, abort.signal, { rejectSilence }),
+            await transcribeRequest(request, url, stt, abort.signal, { rejectSilence, provider: voiceProvider(env, url.searchParams.get('module')) }),
           ),
         );
         return;
@@ -180,7 +180,7 @@ export function createSpeechApi({
       if (sarvamSelected(env)) {
         const audio = await sarvamTts({ text, locale: data.locale,
           voice: data.voice, module: data.module || 'tann', signal: abort.signal });
-        response.setHeader('Content-Type', 'audio/wav');
+        response.setHeader('Content-Type', 'audio/mpeg');
         response.end(audio);
         return;
       }

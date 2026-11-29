@@ -7,6 +7,7 @@ import { sarvamSelected, sarvamLanguage, sarvamLanguages } from './voice-provide
 export function trimSpokenText(input, limit = 600) {
   const text = String(input || '').replace(/\[ref:[^\]]*\]/g, '')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\[\d+\]/g, '').replace(/^\s*[-+•]\s+/gm, '')
     .replace(/https?:\/\/\S+/g, '').replace(/[*#_`>]/g, '')
     .replace(/\s+/g, ' ').trim();
   if (text.length <= limit) return text;
@@ -20,47 +21,56 @@ export function trimSpokenText(input, limit = 600) {
 export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
   return async ({ text, locale = 'en-IN', voice = 'masculine', module = 'tann', signal }) => {
     if (!sarvamSelected(env)) throw new ApiError(503, 'tts_unavailable', 'Sarvam playback is unavailable. Use browser playback.');
-    if (typeof text !== 'string' || !text.trim() || text.length > 12000 || hasBlockedReplyContent(text))
+    if (typeof text !== 'string' || !text.trim() || text.length > 12000)
       throw new ApiError(400, 'invalid_phrase', 'Use a safe reply without dosing instructions or links.');
     const spoken = trimSpokenText(text);
+    if (hasBlockedReplyContent(spoken)) throw new ApiError(400, 'invalid_phrase', 'Use a safe reply without dosing instructions.');
     if (!spoken) throw new ApiError(400, 'invalid_phrase', 'Enter readable speech text.');
-    const language = sarvamLanguage(locale);
-    if (!sarvamLanguages.includes(language) || language === 'unknown')
-      throw new ApiError(400, 'invalid_phrase', 'Select a supported playback language.');
+    const mapped = sarvamLanguage(locale);
+    const language = sarvamLanguages.includes(mapped) && mapped !== 'unknown' ? mapped : 'en-IN';
     const model = env.SARVAM_TTS_MODEL || 'bulbul:v4-flash';
     const female = ['feminine', 'female'].includes(voice);
     if (!['tann', 'mann'].includes(module)) throw new ApiError(400, 'invalid_phrase', 'Select a supported assistant.');
-    const speakerFor = (version) => version === 'bulbul:v3'
-      ? (female ? (module === 'tann' ? 'ritu' : 'simran') : (module === 'tann' ? 'aditya' : 'shubh'))
-      : module === 'mann'
-        ? (female ? 'simran_enhi_companion' : 'shubh_enhi_companion')
-        : language === 'hi-IN'
-          ? (female ? 'ritu_hi_medical' : 'aditya_hi_conversational')
-          : (female ? 'ritu_en_medical' : 'shubh_en_narration_gentle');
+    // Only exact catalog IDs are used; some regional catalogs have one gender only.
+    const native = {
+      'hi-IN': female ? ['ritu_hi_customer', 'roopa_hi_conversational'] : ['aditya_hi_conversational', 'kabir_hi_conversational'],
+      'en-IN': ['simran_en_customer', female ? 'roopa_en_conversational' : 'dev_en_conversational'],
+      'bn-IN': female ? ['roopa_bn_conversational', 'roopa_bn_conversational'] : ['arnab_bn_conversation', 'arnab_bn_conversation'],
+      'gu-IN': female ? ['pooja_gu_customer', 'pooja_gu_conversational'] : ['bhavik_gu_conversation', 'bhavik_gu_conversation'],
+      'kn-IN': female ? ['chaitra_kn_conversation', 'chaitra_kn_conversation'] : ['chetan_kn_conversation', 'chetan_kn_conversation'],
+      'mr-IN': female ? ['ishita_mr_conversational', 'ishita_mr_conversational'] : ['nilesh_mr_conversation', 'nilesh_mr_conversation'],
+      'pa-IN': ['anand_pa_customer', 'anand_pa_conversation'],
+      'ta-IN': ['gokul_ta_narration', 'vijay_ta_narration'],
+      'te-IN': ['kavitha_te_conversation', 'pooja_te_conversation'],
+      'od-IN': ['simran_en_customer', 'simran_en_customer'],
+      'ml-IN': ['simran_en_customer', 'simran_en_customer'],
+    };
+    const speaker = model === 'bulbul:v3' ? (female ? 'simran' : 'shubh') : native[language][module === 'tann' ? 0 : 1];
     const deadline = AbortSignal.any([AbortSignal.timeout(15000), ...(signal ? [signal] : [])]);
     try {
-      for (const version of model === 'bulbul:v4-flash' ? [model, 'bulbul:v3'] : [model]) {
+      for (const selectedSpeaker of model === 'bulbul:v4-flash' && speaker !== 'simran_en_customer' ? [speaker, 'simran_en_customer'] : [speaker]) {
         const response = await fetcher('https://api.sarvam.ai/text-to-speech', {
           method: 'POST', redirect: 'error', signal: deadline,
           headers: { 'api-subscription-key': env.SARVAM_API_KEY.trim(), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: spoken, language_code: language, model: version,
-            speaker: speakerFor(version), speech_sample_rate: 24000, pace: module === 'tann' ? 0.94 : 1.02,
+          body: JSON.stringify({ text: spoken, language_code: language, model,
+            speaker: selectedSpeaker, output_audio_codec: 'mp3', speech_sample_rate: 24000, pace: module === 'tann' ? 0.94 : 1.02,
             pitch: module === 'tann' ? -0.02 : 0.02 }),
         });
         if (!response.ok) {
-          const error = await response.json().catch(() => ({}));
-          // Only incompatibility permits a legacy-model retry, never quota/auth failures.
-          if (version === 'bulbul:v4-flash' && [400, 404, 422].includes(response.status) &&
-              /model|speaker/i.test(String(error.error?.message || error.message || ''))) continue;
+          await response.body?.cancel().catch(() => {});
+          // Retry a rejected persona once on the same model, never retry quota/auth errors.
+          if (model === 'bulbul:v4-flash' && response.status === 400 && selectedSpeaker !== 'simran_en_customer') continue;
           throw new ApiError(response.status === 429 ? 429 : 503, 'tts_unavailable', 'Sarvam playback is unavailable. Use browser playback.');
         }
         const result = await response.json();
-        if (!Array.isArray(result.audios) || !result.audios.length ||
-            result.audios.some((audio) => typeof audio !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(audio)) ||
-            result.audios.join('').length > 8000000)
+        const encoded = result.audios?.[0];
+        if (typeof encoded !== 'string' || encoded.length > 8000000)
           throw new ApiError(502, 'tts_unavailable', 'Sarvam returned invalid audio.');
-        const audio = Buffer.from(result.audios.join(''), 'base64');
-        if (audio.toString('ascii', 0, 4) !== 'RIFF' || audio.toString('ascii', 8, 12) !== 'WAVE')
+        const base64 = encoded.replace(/^data:audio\/(?:mpeg|mp3);base64,/i, '');
+        if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64))
+          throw new ApiError(502, 'tts_unavailable', 'Sarvam returned invalid audio.');
+        const audio = Buffer.from(base64, 'base64');
+        if (!(audio.toString('ascii', 0, 3) === 'ID3' || (audio[0] === 255 && (audio[1] & 224) === 224)))
           throw new ApiError(502, 'tts_unavailable', 'Sarvam returned unsupported audio.');
         return audio;
       }
