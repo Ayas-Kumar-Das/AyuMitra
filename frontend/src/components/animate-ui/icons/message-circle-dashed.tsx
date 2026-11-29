@@ -1,7 +1,6 @@
 // Official Animate UI registry icon, animated by the existing shared core.
 'use client';
 
-import * as React from 'react';
 import { motion, type Variants } from 'motion/react';
 
 import {

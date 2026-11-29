@@ -82,7 +82,7 @@ export function UrgentDialog({
   language: Language;
   close: () => void;
 }) {
-  const [content, setContent] = useState('');
+  const [, setContent] = useState('');
 
   const [error, setError] = useState('');
 

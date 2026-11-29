@@ -123,10 +123,9 @@ test('voice shows thinking and speaking, with working playback pause/resume',asy
   await context.grantPermissions(['microphone'])
   await page.addInitScript(()=>{
     const voice={name:'David fixture',lang:'en-US',localService:true,voiceURI:'fixture'}
-    let utterance:SpeechSynthesisUtterance|undefined
     const engine={paused:false,getVoices:()=>[voice],addEventListener(){},removeEventListener(){},
-      speak:(value:SpeechSynthesisUtterance)=>{utterance=value;value.onstart?.(new Event('start') as SpeechSynthesisEvent)},
-      pause:()=>{engine.paused=true},resume:()=>{engine.paused=false},cancel:()=>{utterance=undefined}}
+      speak:(value:SpeechSynthesisUtterance)=>{value.onstart?.(new Event('start') as SpeechSynthesisEvent)},
+      pause:()=>{engine.paused=true},resume:()=>{engine.paused=false},cancel:()=>{}}
     Object.defineProperty(window,'speechSynthesis',{value:engine,configurable:true})
     // Pair the synthetic voice with a synthetic utterance; native setters reject plain fixtures.
     Object.defineProperty(window,'SpeechSynthesisUtterance',{value:function(text:string){return {text,voice:null,lang:'',rate:1}},configurable:true})

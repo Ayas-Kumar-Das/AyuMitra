@@ -8,7 +8,7 @@ import mannButton from '../assets/ayumann-button.png';
 /** Displays the shared landing scene with content and artwork for the selected assistant. */
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowRight, Brain, Mars, Venus } from 'lucide-react';
+import { Mars, Venus } from 'lucide-react';
 import { MessageCircle } from '../components/animate-ui/icons/message-circle';
 import { AudioLines } from '../components/animate-ui/icons/audio-lines';
 import { AnimateIcon } from '@animate-ui/react/icons';
@@ -195,7 +195,6 @@ function AvatarRenderer({
 }
 
 export function Hero({
-  greetingName,
   module,
   persona,
   enabled,

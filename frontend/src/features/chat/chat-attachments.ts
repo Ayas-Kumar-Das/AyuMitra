@@ -162,7 +162,6 @@ export async function readChatAttachment(file: File, renderLimit = 12): Promise<
       const lowText: number[] = [];
       // Visit every page, retaining a fair text allowance for each rather than rejecting large PDFs.
       const allowance = Math.max(1, Math.floor((maxDocumentCharacters - 1000) / pdf.numPages));
-      let abbreviated = false;
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
         try {
@@ -171,7 +170,6 @@ export async function readChatAttachment(file: File, renderLimit = 12): Promise<
           if (raw.trim().length < 150) lowText.push(i);
           const label = '[Page ' + i + '] ';
           const available = Math.max(0, allowance - label.length - 1);
-          abbreviated ||= raw.length > available;
           pageTexts.push(label + redactAttachmentText(raw).slice(0, available));
         } finally { page.cleanup(); }
       }

@@ -378,11 +378,11 @@ Container preview: `backend/src/container-server.js` supplies a temporary sessio
 | File | Responsibility | Assistant |
 | --- | --- | --- |
 | [sarvam-stt.js](../backend/src/speech/sarvam-stt.js) | Sends validated in-memory WAV clips to Saaras v4 using a backend subscription key. | Both |
-| [sarvam-tts.js](../backend/src/speech/sarvam-tts.js) | Reads a bounded complete-sentence excerpt with Bulbul, checks returned WAV audio and handles explicit v3 compatibility fallback. | Both |
+| [sarvam-tts.js](../backend/src/speech/sarvam-tts.js) | Reads a bounded complete-sentence excerpt with Bulbul, checks returned MP3 audio and routes Odia/Malayalam explicitly to v3. | Both |
 | [voice-provider.js](../backend/src/speech/voice-provider.js) | Resolves the provider switch, language tags and Gemini Live availability without disclosing keys. | Both |
 | [sarvam-speech.test.js](../backend/test/sarvam-speech.test.js) | Mocks provider requests, consent, readiness, switching, sentence limits and keyless behavior. | Both |
 
-The existing dictation router and local/preview speech routes delegate to these adapters; Groq and Gemini transcription files remain intact. ConversationVoice plays Sarvam WAV responses through the existing pause/resume player and uses installed browser speech during an outage. The choice keeps provider credentials and consent checks on the backend and leaves LLM generation unchanged. See [provider setup](../README.md#select-the-speech-provider).
+The existing dictation router and local/preview speech routes delegate to these adapters; Groq and Gemini transcription files remain intact. ConversationVoice plays Sarvam MP3 responses through the existing pause/resume player and uses installed browser speech during an outage. The choice keeps provider credentials and consent checks on the backend and leaves LLM generation unchanged. See [provider setup](../README.md#select-the-speech-provider).
 
 
 ### Regional speech metadata

@@ -111,9 +111,7 @@ export function Header({
   active,
   last,
   page,
-  onHistory,
   onAbout,
-  onLanguage,
   onUrgent,
 }: {
   active: Module | null;

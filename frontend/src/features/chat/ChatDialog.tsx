@@ -135,17 +135,13 @@ export function ChatDialog({
   conversation,
   online,
   onDismiss,
-  onEnded,
-  onUrgent,
   onProfile,
-  threads,
   local,
   voiceOpen,
   onVoice,
   persona,
   replyLanguage,
   liveReplyLanguage = 'auto',
-  onReplyLanguage,
   externalConsent = false,
 }: {
   instantWorkspace?: boolean;
@@ -1134,7 +1130,7 @@ export function ChatDialog({
                         )}
                       </div>
                     )}
-                    {turns.map((turn, index) => (
+                    {turns.map((turn) => (
                       <div className="chat-turn grid" key={turn.id}>
                         <div className="user-message justify-self-end">
                           <span className="sr-only">You</span>

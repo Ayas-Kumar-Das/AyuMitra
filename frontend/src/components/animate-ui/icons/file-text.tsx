@@ -1,7 +1,6 @@
 // Official Animate UI icon used by the chat attachment menu.
 'use client';
 
-import * as React from 'react';
 import { motion, type Variants } from 'motion/react';
 
 import {
