@@ -205,7 +205,7 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
                   description: 'Exact IDs of the supplied records supporting the answer.',
                 },
               },
-              required: report
+              required: attachments.length ? ['answer'] : report
                 ? ['answer', 'citations', 'labMarkers']
                 : ['answer', 'citations'],
               additionalProperties: false,
@@ -226,16 +226,23 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
         if (!structured || !result.model.startsWith('gemini-')) return result;
         let data;
         try {
-          data = JSON.parse(result.text);
+          data = JSON.parse(result.text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, ''));
         } catch {
-          throw new ApiError(
+          // Document explanations may arrive as ordinary text when optional metadata is omitted.
+          if (attachments.length && result.text.trim() && !/^[{[]/.test(result.text.trim()) && !result.text.trim().startsWith('```'))
+            data = { answer: result.text, citations: [], labMarkers: [] };
+          else throw new ApiError(
             502,
             'evidence_conflict',
             'The model returned incomplete evidence metadata. The reply was discarded.',
           );
         }
+        if (attachments.length && data && typeof data === 'object') {
+          data.citations ??= [];
+          data.labMarkers ??= [];
+        }
         if (
-          typeof data.answer !== 'string' ||
+          !data || typeof data.answer !== 'string' ||
           !data.answer.trim() ||
           !Array.isArray(data.citations)
         ) {

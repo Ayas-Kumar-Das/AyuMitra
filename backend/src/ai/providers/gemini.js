@@ -57,7 +57,7 @@ export async function generateChatWithGemini({
           text:
             system.content +
             (structured
-              ? '\nFor Gemini structured output, put the explanation in answer and all supporting record IDs in citations. Do not put citation markers inside answer. Both fields are required. When the schema includes labMarkers, return only printed or explicitly pasted measurements and preserve units and stated ranges; no patient identifiers, diagnoses, supplement advice or dosing. Use info when no reference range or explicit flag is available.'
+              ? '\nFor Gemini structured output, put the explanation in answer and all supporting record IDs in citations. Do not put citation markers inside answer. For uploaded documents, citations may be empty and optional metadata may be omitted. Otherwise both fields are required. When the schema includes labMarkers, return only printed or explicitly pasted measurements and preserve units and stated ranges; no patient identifiers, diagnoses, supplement advice or dosing. Use info when no reference range or explicit flag is available.'
               : '') +
             (attachments.length
               ? module === 'mann'

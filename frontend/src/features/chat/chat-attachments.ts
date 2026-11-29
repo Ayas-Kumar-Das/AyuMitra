@@ -191,12 +191,9 @@ export async function readChatAttachment(file: File, renderLimit = 12): Promise<
           pages.push(await image(await compressCanvas(canvas), ' — page ' + number + ' of ' + pdf.numPages));
         } finally { page.cleanup(); }
       }
-      const notice = 'Read all ' + pdf.numPages + ' pages · rendered ' + selected.length + ' key pages' +
-        (abbreviated ? ' · selectable text condensed to fit' : '') +
-        (lowText.length > selected.filter(number => lowText.includes(number)).length ? ' · unrendered scanned pages require follow-up' : '');
       return [
         {id: crypto.randomUUID(), fileId, fileKind: 'document', name, originalName, pageCount: pdf.numPages, kind: 'text', isDocument: true,
-          text: (notice + '\n' + text).slice(0, maxDocumentCharacters), notice},
+          text: text.slice(0, maxDocumentCharacters)},
         ...pages,
       ];
     } finally {

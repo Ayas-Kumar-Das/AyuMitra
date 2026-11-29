@@ -122,3 +122,71 @@ test('uncited report turns request Gemini JSON with answer, citations and lab ma
   assert.ok(payload.generationConfig.responseJsonSchema.properties.labMarkers);
   assert.deepEqual(result.labMarkers, [marker]);
 });
+
+test('PDF report explanations accept omitted optional evidence metadata', async () => {
+  const { createDevelopmentModel } = await import(
+    '../src/development/development-model.js'
+  );
+  let payload;
+  const model = createDevelopmentModel(
+    {
+      AYU_DEV_LLM_PROVIDER: 'gemini',
+      GEMINI_API_KEY_TANN: 'fixture',
+      GEMINI_FREE_TIER_CONFIRMED: 'true',
+      AYU_DEV_GOOGLE_SYNTHETIC: 'true',
+    },
+    async (_url, options) => {
+      if (!options.method)
+        return Response.json({
+          models: [
+            {
+              name: 'models/gemini-3.5-flash-lite',
+              supportedGenerationMethods: ['generateContent'],
+            },
+          ],
+        });
+      payload = JSON.parse(options.body);
+      return new Response(
+        'data: ' +
+          JSON.stringify({
+            candidates: [
+              {
+                finishReason: 'STOP',
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        answer: 'Synthetic report explanation.',
+
+
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          }) +
+          '\n\n',
+        { headers: { 'Content-Type': 'text/event-stream' } },
+      );
+    },
+  );
+  const result = await model.generate({
+    module: 'tann',
+    attachments: [{ kind: 'text', text: 'Hemoglobin 9.8 g/dL' }],
+    messages: [
+      { role: 'system', content: 'Explain printed results without diagnosing.' },
+      {
+        role: 'user',
+        content: JSON.stringify({
+          message: 'Hemoglobin 9.8 g/dL',
+          context: {},
+          language: 'en',
+        }),
+      },
+    ],
+  });
+  assert.ok(payload.generationConfig.responseJsonSchema.properties.labMarkers);
+  assert.deepEqual(result.labMarkers, []);
+  assert.match(result.text, /Synthetic report explanation/);
+});

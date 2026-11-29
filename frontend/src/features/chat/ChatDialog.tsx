@@ -1382,9 +1382,6 @@ export function ChatDialog({
                       )}
                       {readingFile && <p role="status">Reading attachment…</p>}
                       {attachmentError && <p role="alert">{attachmentError}</p>}
-                      {attachedFiles.filter((file) => file.notice).map((file) => (
-                        <p role="status" key={file.id}>{file.notice}</p>
-                      ))}
                       <div
                         className="composer-actions input-capsule"
                         data-multiline={multiline}
