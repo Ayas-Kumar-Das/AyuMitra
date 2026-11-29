@@ -191,8 +191,8 @@ export function createGateway({
         'Configure an eligible text model and confirm this key belongs to a Free plan with billing disabled.',
       );
     }
-    const inputBytes = integerSetting(env, 'AYU_MAX_CONTEXT_BYTES', 12000, 4000, 24000);
-    const outputTokens = integerSetting(env, 'AYU_MAX_OUTPUT_TOKENS', 512, 128, 2048);
+    const inputBytes = integerSetting(env, 'AYU_MAX_CONTEXT_BYTES', 20000, 4000, 24000);
+    const outputTokens = integerSetting(env, 'AYU_MAX_OUTPUT_TOKENS', 1536, 128, 2048);
     const timeout = integerSetting(env, 'AYU_MODEL_TIMEOUT_MS', 60000, 10, 90000);
     const limit = integerSetting(env, 'AYU_MODEL_RPM', 15, 1, 30);
     const dailyLimit = integerSetting(env, 'AYU_MODEL_RPD', 1000, 1, 1000);
@@ -332,17 +332,20 @@ export function createGoogleFallback(generate, { wait = delay, now = Date.now } 
         request.signal?.throwIfAborted();
         attempts.push({ model, reason: attempts.at(-1)?.error });
         try {
-          const result = await generate({
-            ...request,
-            modelConfig: { provider: 'gemini', model },
-            stream: true,
-            onDelta:
-              onDelta &&
-              ((text) => {
-                onDelta(text);
-                disclosed = true;
-              }),
-          });
+          const instructions = [request.messages[0]?.content, request.messages.at(-1)?.content].join(' ');
+          const script = /CRITICAL SCRIPT RULE:.*Odia|Reply strictly in native Odia/u.test(instructions)
+            ? /\p{Script=Oriya}/u : /CRITICAL SCRIPT RULE:.*Hindi|Reply in natural conversational Hindi/u.test(instructions)
+              ? /\p{Script=Devanagari}/u : null;
+          const attemptRequest = { ...request, modelConfig: { provider: 'gemini', model }, stream: true,
+            onDelta: script ? undefined : onDelta && ((text) => { onDelta(text); disclosed = true; }) };
+          let result = await generate(attemptRequest);
+          const answer = (value) => { try { return JSON.parse(value).answer ?? value; } catch { return value; } };
+          if (script && !script.test(answer(result.text))) {
+            result = await generate({ ...attemptRequest, messages: request.messages.map((row, i) =>
+              i === 0 ? { ...row, content: row.content + '\nRewrite this reply entirely in the requested native Unicode script.' } : row) });
+            if (!script.test(answer(result.text)))
+              throw new ApiError(502, 'reply_script', 'The reply did not use the requested script.');
+          }
           record(model, result);
           return result;
         } catch (error) {

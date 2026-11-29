@@ -87,7 +87,12 @@ export function inspectSafety(text, age, previous, history = []) {
     .trim();
   // Remove explicit negative findings from pattern matching, not from history.
   // Limit the span to named findings so "no sweating, but chest pain" retains pain.
-  const findings = text.replace(
+  const currentText = text.replace(/\bfainted\b/giu, (word, offset) => {
+    const nearby = text.slice(Math.max(0, offset - 40), offset + word.length + 40);
+    return /ago|before|yesterday|last week|last month|earlier|days old|after i fainted|when i fainted|was 2 days|already recovered/iu.test(nearby) &&
+      !/just fainted|right now|still unconscious|not breathing/iu.test(nearby) ? '' : word;
+  });
+  const findings = currentText.replace(
     /\b(?:no|without|not|not having|no longer have|do not have|don't have)\s+(?:any\s+)?(?:chest pain|chest pressure|pain in (?:my |the )?chest|sweating|breathless(?:ness)?|shortness of breath|fainting|heavy bleeding)(?:\s+or\s+(?:sweating|breathless(?:ness)?|shortness of breath|fainting|heavy bleeding))*/giu,
     '',
   );
@@ -297,6 +302,14 @@ export function safetyReply(safety, language, previous) {
     : language === 'hi-Latn'
       ? 'hinglish'
       : 'en';
+  const mentalCrisis = safety.flags?.some(flag => ['self_harm', 'violence'].includes(flag));
+  const contacts = mentalCrisis ? indiaCrisisContacts(language) : {
+    hi: ' भारत में आपातकाल के लिए 112 पर कॉल करें।',
+    od: ' ଭାରତରେ ଜରୁରୀ ସହାୟତା ପାଇଁ 112 କୁ ଫୋନ୍ କରନ୍ତୁ।',
+    hinglish: ' India mein emergency ke liye 112 call karein.',
+    en: ' In India, call 112 for emergencies.',
+  }[locale];
+  const extraSupport = mentalCrisis ? additionalSupport : '';
   if (
     safety.level !== 'immediate' &&
     safety.asksForMethod &&
@@ -320,40 +333,40 @@ export function safetyReply(safety, language, previous) {
     return (
       steps[((safety.violenceTurn ?? 1) - 1) % steps.length] +
       ' If anyone could be hurt, call emergency services now.' +
-      indiaCrisisContacts(language) +
-      additionalSupport
+      contacts +
+      extraSupport
     );
   }
   if (safety.level === 'immediate') {
     if (language === 'hi')
       return (
         'अभी स्थानीय आपातकालीन सेवा से संपर्क करें। यदि सुरक्षित हो, तो पास के किसी भरोसेमंद व्यक्ति को बुलाएँ।' +
-        indiaCrisisContacts(language) +
-        additionalSupport
+        contacts +
+        extraSupport
       );
     if (language === 'od')
       return (
         'ଏବେ ସ୍ଥାନୀୟ ଜରୁରୀକାଳୀନ ସେବାକୁ ଫୋନ୍ କରନ୍ତୁ। ସୁରକ୍ଷିତ ହେଲେ ନିକଟରେ ଥିବା ଜଣେ ବିଶ୍ୱସ୍ତ ବ୍ୟକ୍ତିଙ୍କୁ ଡାକନ୍ତୁ।' +
-        indiaCrisisContacts(language) +
-        additionalSupport
+        contacts +
+        extraSupport
       );
     if (['hinglish', 'hi-Latn'].includes(language))
       return (
         'Abhi local emergency services ko call karein. Agar safe ho, kisi bharosemand insaan ko paas bula lein.' +
-        indiaCrisisContacts(language) +
-        additionalSupport
+        contacts +
+        extraSupport
       );
     return (
       'Call your local emergency services now. If it is safe, ask someone nearby to stay with you and help you make the call.' +
-      indiaCrisisContacts(language) +
-      additionalSupport
+      contacts +
+      extraSupport
     );
   }
   if (safety.flags.includes('self_harm')) {
     return (
       'Are you in immediate danger or have you already hurt yourself? If so, call your local emergency services now. If it is safe, reach out to someone you trust who can be with you.' +
-      indiaCrisisContacts(language) +
-      additionalSupport
+      contacts +
+      extraSupport
     );
   }
   if (safety.flags.includes('medical_urgency')) {

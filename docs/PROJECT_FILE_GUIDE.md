@@ -401,4 +401,6 @@ The existing dictation router and local/preview speech routes delegate to these 
 
 - `backend/src/ai/attachment-redaction.js` removes labeled report identifiers and contact details before hosted upload validation. Browser document extraction applies the same patterns before transport.
 
-- Regional speech helpers include a deterministic phonetic script fallback for Sarvam conversion outages. Ambiguous Roman spellings still require native-speaker quality checks.
+- Regional speech uses Sarvam transliteration with original-text recovery during outages. Hosted replies carry script directives and retry once for wrong-script output.
+
+- `backend/test/conversation-reliability.test.js` covers native-script retry, recovered report JSON and resolved fainting. Sent document badges persist locally without retaining PDF page thumbnails.

@@ -61,7 +61,7 @@ export function createConversations({
   rejectUnknownCitations = false,
   now = Date.now,
   ttl = 30 * 60_000,
-  maxBytes = 12000,
+  maxBytes = 20000,
 }) {
   const sessions = new Map();
 
@@ -247,7 +247,7 @@ export function createConversations({
               { role: 'user', content: text },
               { role: 'assistant', content: urgent },
             );
-          session.history = session.history.slice(-12);
+          session.history = session.history.slice(-16);
           session.sources = [];
           return remember({
             text: urgent,
@@ -771,7 +771,7 @@ export function createConversations({
           reply,
           sources,
           text,
-          settings.language !== 'auto' ? language : undefined,
+          ['od', 'hi'].includes(language) || settings.language !== 'auto' ? language : undefined,
         );
         found(sessions.get(id) === session && session.expiresAt > now());
         if (!blockedDelta) for (const fragment of heldDeltas) sendDelta(fragment);
@@ -798,7 +798,7 @@ export function createConversations({
           },
           { role: 'assistant', content: reply },
         );
-        session.history = session.history.slice(-12);
+        session.history = session.history.slice(-16);
         session.sources = openingTriage ? [] : sources;
         session.localSafetyTopic = undefined;
         session.safetyState = undefined;

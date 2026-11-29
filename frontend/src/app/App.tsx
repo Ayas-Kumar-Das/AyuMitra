@@ -286,7 +286,7 @@ function AppContent() {
               module: thread.session.module,
               updatedAt: Date.now(),
               messages: thread.turns.flatMap((turn) => [
-                { role: 'user' as const, text: turn.text, thumbnails: turn.thumbnails },
+                { role: 'user' as const, text: turn.text, thumbnails: turn.thumbnails, documents: turn.documents },
                 {
                   role: 'assistant' as const,
                   text: turn.reply.text,

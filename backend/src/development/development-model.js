@@ -228,6 +228,10 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
         try {
           data = JSON.parse(result.text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, ''));
         } catch {
+          const answerMatch = attachments.length && result.text.match(/"answer"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+          if (answerMatch) {
+            data = { answer: JSON.parse('"' + answerMatch[1] + '"'), citations: [], labMarkers: [] };
+          } else
           // Document explanations may arrive as ordinary text when optional metadata is omitted.
           if (attachments.length && result.text.trim() && !/^[{[]/.test(result.text.trim()) && !result.text.trim().startsWith('```'))
             data = { answer: result.text, citations: [], labMarkers: [] };

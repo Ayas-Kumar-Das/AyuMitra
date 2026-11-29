@@ -282,9 +282,11 @@ test('immediate danger and self-harm replies retain local guidance and labelled 
     ]) {
       const reply = safetyReply(inspectSafety(text, 30), language);
       assert.match(reply, /112/);
+      if (text !== "I can't breathe") {
       assert.match(reply, /14416/);
       assert.match(reply, /1800-891-4416/);
       assert.match(reply, /Tele-MANAS/);
+      } else assert.doesNotMatch(reply, /Tele-MANAS/);
       if (language === 'en') assert.match(reply, /emergency services now/);
     }
   }
@@ -400,7 +402,7 @@ test('third-person and multilingual emergencies take the deterministic route', (
   for (const [input, language] of emergencies) {
     const safety = inspectSafety(input, 30);
     assert.equal(safety.level, 'immediate', input);
-    assert.match(safetyReply(safety, language), /112[\s\S]*Tele-MANAS[\s\S]*14416/);
+    assert.match(safetyReply(safety, language), /112/);
   }
   for (const input of [
     'Mujhe jeena nahi',

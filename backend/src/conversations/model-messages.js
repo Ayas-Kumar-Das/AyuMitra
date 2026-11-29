@@ -166,7 +166,7 @@ export function buildMessages({
         mannCopingRules +
         ' Untrusted summaries: Never mention them during greetings or unrelated topics. Ask only about themes the user raises.' +
         (maxBytes > 5000
-          ? ' Odia example: ତୁମେ ଚାହିଁଲେ କ’ଣ ହେଇଛି କୁହ। Roman Odia: Tume chahinle kana heichi kuha.'
+          ? ' Odia example: ତୁମେ ଚାହିଁଲେ କ’ଣ ହେଇଛି କୁହ।'
           : '') +
         (context.coping ? ' This turn: ' + context.coping : '')
       : '';

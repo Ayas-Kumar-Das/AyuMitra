@@ -1102,6 +1102,7 @@ export function ChatDialog({
                       <div className="chat-turn grid" key={turn.id}>
                         <div className="user-message justify-self-end">
                           <span className="sr-only">You</span>
+                          {turn.documents?.map((document, index) => <span key={index} className="mb-2 inline-flex rounded-lg border border-white/30 px-3 py-1 text-sm">📄 {document.name}{document.pageCount ? ' · ' + document.pageCount + ' pages' : ''}</span>)}
                           {turn.thumbnails?.map((src,index)=><img key={index} src={src} alt="Uploaded attachment" className="mb-2 max-h-40 max-w-full rounded-lg" />)}
                           {turn.text}
                         </div>
@@ -1118,7 +1119,7 @@ export function ChatDialog({
                           )}
                           {actualModule === 'tann' &&
                             onSaveTakeaway &&
-                            (index >= 1 || citedSources(turn.reply).length > 0) &&
+                            (citedSources(turn.reply).length > 0 || (turn.reply.labMarkers?.length ?? 0) > 0 || cleanReplyText(turn.reply.text).length >= 160) &&
                             turn.reply.status !== 'safety_response' && (
                               <button
                                 className="save-takeaway"

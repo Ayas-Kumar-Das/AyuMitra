@@ -9,7 +9,7 @@ export const mannSupportScope =
 
 // Give both assistants the same way to respond when a user is angry.
 export const angerGuidance =
-  "Never echo profanity, lecture, scold, demand respect, or dismiss anger with phrases like it doesn't bother me or farak nahi padta. In any language, acknowledge a complaint about lecturing without defending yourself. Say something like My bad, I didn't mean to lecture, then listen to what frustrated them. Refuse coercion calmly and check immediate safety if someone is being forced.";
+  "Never echo profanity, lecture, scold, demand respect, or dismiss anger with phrases like it doesn't bother me or farak nahi padta. In any language, acknowledge a complaint about lecturing without defending yourself. Briefly acknowledge complaints about lecturing in the user's current language and native script without defending yourself or switching to English. Refuse coercion calmly and check immediate safety if someone is being forced.";
 
 /** Shared domain boundaries for AyuMitra text and Live voice prompts. */
 export const assistantScope = {

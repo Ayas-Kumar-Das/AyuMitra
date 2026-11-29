@@ -1,4 +1,4 @@
-import { romanToNative, indicativeSpeechCode, canonicalLanguage, regionalReplyScripts } from '../conversations/regional-languages.js';
+import { indicativeSpeechCode, canonicalLanguage, regionalReplyScripts } from '../conversations/regional-languages.js';
 // Transcribes bounded WAV recordings for AyuTann and AyuMann using Sarvam's REST API.
 // Audio stays in memory and is sent only after the speech route has checked consent.
 import { ApiError } from '../routes/api-error.js';
@@ -55,8 +55,6 @@ export function createSarvamStt({ env = process.env, fetcher = fetch } = {}) {
           // Preserve the original transcript if the optional conversion is unavailable.
         }
       }
-      if (['od-IN', 'hi-IN'].includes(detected) && !script.test(transcript))
-        transcript = romanToNative(transcript, detected);
       return { text: transcript, transcript, language: detected, languageCode: detected,
         provider: 'sarvam', model };
     } catch (error) {

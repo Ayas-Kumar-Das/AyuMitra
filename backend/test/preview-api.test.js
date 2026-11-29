@@ -65,17 +65,18 @@ test('both assistants retain verified history through cold starts without stored
   for(const module of ['tann','mann']){
     const session=(await f.call('/api/preview/ayu/sessions',{module})).body;
     let history=[],historyReceipt;
-    for(let turn=0;turn<6;turn++){
+    for(let turn=0;turn<9;turn++){
       const result=await f.call('/api/preview/ayu/sessions/'+session.id+'/messages',{
         text:turn?'Explain that more simply.':'Explain a general health example.',externalConsent:true,recentHistory:history,historyReceipt,userProfileContext:profile});
       assert.equal(result.status,200);
       assert.equal(result.body.text,turn?'Synthetic follow-up fixture.':'Synthetic first-turn fixture.');
       history=result.body.recentHistory;historyReceipt=result.body.historyReceipt;
-      assert.ok(history.length<=6);assert.ok(history.every(message=>message.text.length<=2000));
+      assert.ok(history.length<=16);assert.ok(history.every(message=>message.text.length<=2000));
       const outbound=JSON.stringify(f.requests.at(-1).messages);assert.doesNotMatch(outbound,/never@example|Synthetic owner/);
       if(module==='mann')assert.doesNotMatch(outbound,/Penicillin allergy|Synthetic medicine|User identity context|userProfileContext/);
       else assert.match(outbound,/Penicillin allergy/);
     }
+    assert.equal(history.length,16);
     assert.equal((await f.call('/api/preview/ayu/sessions/'+session.id+'/end',{})).status,200);
   }
 });

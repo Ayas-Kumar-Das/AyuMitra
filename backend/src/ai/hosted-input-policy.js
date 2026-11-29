@@ -1,3 +1,4 @@
+import { requestsRomanOdia } from '../conversations/model-messages.js';
 import { redactAttachmentText } from './attachment-redaction.js';
 // Decides which parts of an AyuTann or AyuMann turn may go to an outside model service. The
 // chat path uses it to enforce input rules and keep restricted profile information out of
@@ -151,6 +152,10 @@ export function prepareHostedMessages(
       decision.category === 'education' || decision.category === 'synthetic';
     // Keep the session's JSON representation internal. The provider receives a
     // normal user utterance after validation, without control or profile fields.
-    return { role: 'user', content: decision.text };
+    const directive = data.language === 'od' && !requestsRomanOdia(data.message)
+      ? '[Reply strictly in native Odia script ଓଡ଼ିଆ, never Romanized Odia] '
+      : ['hi', 'hinglish'].includes(data.language)
+        ? '[Reply in natural conversational Hindi using Devanagari script हिन्दी] ' : '';
+    return { role: 'user', content: directive + decision.text };
   });
 }

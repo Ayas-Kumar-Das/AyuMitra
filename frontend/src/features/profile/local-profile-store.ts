@@ -112,6 +112,7 @@ export interface LocalThread {
     text: string;
     citationIds?: string[];
     thumbnails?: string[];
+    documents?: { name: string; pageCount?: number }[];
   }[];
 }
 const profileKey = 'ayu-local-profile-v1',
@@ -309,6 +310,9 @@ function writeLocalChats(threads: LocalThread[]) {
         .map((m) => ({
           role: m.role,
           text: stripFiles(m.text),
+          ...(m.role === 'user' && m.documents ? { documents: m.documents.slice(0, 5).map(document => ({
+            name: stripFiles(document.name).slice(0, 100), pageCount: document.pageCount,
+          })) } : {}),
           ...(m.citationIds ? { citationIds: m.citationIds } : {}),
           ...(m.role === 'user' && m.thumbnails
             ? {

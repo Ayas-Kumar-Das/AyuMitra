@@ -42,7 +42,7 @@ const recentSchema = z
       })
       .strict(),
   )
-  .max(6);
+  .max(16);
 const messageSchema = z
   .object({
     attachments: attachmentsSchema,
@@ -502,7 +502,7 @@ export function createPreviewApi({
         throw new ApiError(
           400,
           'invalid_message',
-          'Use a short message and up to six bounded recent turns.',
+          'Use a short message and up to sixteen bounded recent turns.',
         );
       const body = parsed.data,
         { turns: history, coping } = historyFor(body, session);
@@ -585,7 +585,7 @@ export function createPreviewApi({
               ...history,
               { role: 'user', text: body.text },
               { role: 'assistant', text: reply.text.slice(0, 2000) },
-            ].slice(-6);
+            ].slice(-16);
       const historyReceipt = getSigner().sign('history', {
         session: session.id,
         sub: visitor.sub,

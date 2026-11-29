@@ -24,6 +24,7 @@ interface Turn {
   reply: Reply;
   streamed?: boolean;
   thumbnails?: string[];
+  documents?: { name: string; pageCount?: number }[];
 }
 interface SavedThread {
   session: Session;
@@ -144,6 +145,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
           id: nextTurn.current++,
           text: user.text,
           thumbnails: user.thumbnails,
+          documents: user.documents,
           reply: {
             text: assistant.text,
             status: 'complete',
@@ -296,10 +298,14 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
       currentSession.current?.id === session.id &&
       currentSession.current.module === session.module;
     const thumbnails =
-      attachments?.flatMap((item) => (item.thumbnail ? [item.thumbnail] : [])) ?? [];
-    const documents = attachments?.some(item => item.kind === 'text' || item.isDocument || item.sourceType === 'document');
+      attachments?.flatMap((item) => (!item.isDocument && item.sourceType !== 'document' && item.thumbnail ? [item.thumbnail] : [])) ?? [];
+    const hasDocuments = attachments?.some(item => item.kind === 'text' || item.isDocument || item.sourceType === 'document');
     const photos = attachments?.some(item => item.kind === 'image' && !item.isDocument && item.sourceType !== 'document');
-    setSubmittedAttachmentKind(documents && photos ? 'mixed' : documents ? 'document' : photos ? 'photo' : undefined);
+    setSubmittedAttachmentKind(hasDocuments && photos ? 'mixed' : hasDocuments ? 'document' : photos ? 'photo' : undefined);
+    const documents = attachments?.filter((item, index, items) =>
+      (item.isDocument || item.kind === 'text' || item.sourceType === 'document') &&
+      items.findIndex(row => (row.fileId ?? row.id) === (item.fileId ?? item.id)) === index
+    ).map(item => ({ name: item.originalName ?? item.name, pageCount: item.pageCount })) ?? [];
     setSubmittedThumbnails(thumbnails);
     setSubmitted(content);
     setDraft('');
@@ -361,6 +367,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
           id: nextTurn.current++,
           text: content,
           thumbnails,
+          documents,
           streamed,
           reply: { ...reply, text: cleanReplyText(reply.text) },
         },

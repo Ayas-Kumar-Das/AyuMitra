@@ -314,7 +314,7 @@ export function createLocalConversationClient(
             if (item.reply) {
               if (previewDemo) {
                 const recentHistory = (item.reply.recentHistory ?? []).slice(
-                  -6,
+                  -16,
                 ) as RecentPreviewTurn[];
                 histories.set(id, {
                   recentHistory,
