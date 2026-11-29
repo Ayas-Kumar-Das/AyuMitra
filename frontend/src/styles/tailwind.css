@@ -522,13 +522,15 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 10px;
+  padding: 10px 12px;
   border: 0;
+  border-radius: 12px;
+  transition: background-color 150ms ease;
   background: transparent;
   color: #02456d;
 }
-.attachment-menu button:hover {
-  background: #02456d0d;
+.attachment-menu button:hover:not(:disabled) {
+  background: #02456d14;
 }
 .attachment-previews {
   display: flex;
@@ -1352,4 +1354,18 @@ html.profile-route-transition::view-transition-new(root) {
   width: 36px;
   height: 36px;
   flex: none;
+}
+
+.chat-workspace #attachment-options {
+  width: min(17.5rem, calc(100vw - 4rem));
+  padding: 8px;
+  border-radius: 16px;
+}
+.chat-workspace #attachment-options small {
+  display: block;
+  padding: 6px 2px 2px;
+  font-size: clamp(8px, 2.5vw, 10px);
+  line-height: 1.5;
+  white-space: nowrap;
+  color: #405964;
 }

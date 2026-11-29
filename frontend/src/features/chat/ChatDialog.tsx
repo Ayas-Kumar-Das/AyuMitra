@@ -1406,13 +1406,14 @@ export function ChatDialog({
                             <div
                               inert={!attachments}
                               data-open={attachments}
-                              className="attachment-menu w-[min(22rem,calc(100vw-8rem))] p-3 absolute z-2 left-0 bottom-[calc(100%_+_.25rem)] [background:var(--sheet)] [box-shadow:0_8px_30px_#15303c2e]"
+                              className="attachment-menu w-[min(17.5rem,calc(100vw-4rem))] p-2 rounded-2xl absolute z-2 left-0 bottom-[calc(100%_+_.25rem)] [background:var(--sheet)] [box-shadow:0_8px_30px_#15303c2e]"
                               id="attachment-options"
                             >
                               {attachmentTypes.map(([label, Icon]) => (
+                                <AnimateIcon key={label} asChild animateOnHover>
                                 <button
                                   type="button"
-                                  key={label}
+                                  className="rounded-xl px-3 py-2.5 transition-colors duration-150 hover:bg-[#02456d]/8"
                                   disabled={!local || local.llm.provider === 'local'}
                                   onClick={() => {
                                     if (uploadInput.current) {
@@ -1422,15 +1423,12 @@ export function ChatDialog({
                                     }
                                   }}
                                 >
-                                  <Icon size={16} animateOnHover />
+                                  <Icon size={16} />
                                   {label}
                                 </button>
+                                </AnimateIcon>
                               ))}
-                              <small>
-                                Upload lab reports, prescriptions, multi-page PDFs, or skin, eye,
-                                mouth, and nail photos (up to 12 photos/pages, 15 MB max per file).
-                                Sent to the model with this turn only. Avoid identifiers.
-                              </small>
+                              <small>Photos, PDFs &amp; reports · up to 12 files, 15 MB max</small>
                             </div>
                           }
                         </div>
