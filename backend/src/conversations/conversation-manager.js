@@ -381,7 +381,8 @@ export function createConversations({
             /\b(?:prescriptions?|medicines?|medications?|tablets?|capsules?|syrups?|strips?|rx|dose|dosage)\b/iu.test(text);
           const labUpload =
             /\b(?:blood|cbc|hemoglobin|haemoglobin|lab|laboratory|diagnostic|pathology|test results?)\b/iu.test(uploadText);
-          if (options.attachments.length && medicineUpload) {
+          if (options.attachments.length && medicineUpload &&
+              (!labUpload || /\b(?:prescriptions?|strips?|tablets?|capsules?|syrups?|rx)\b/iu.test(text))) {
             context.attachmentReview = true;
             // Extract only possible product names, then consult the existing reviewed lookup.
             // The temporary scan is never appended to conversation history.

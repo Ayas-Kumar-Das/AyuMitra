@@ -57,6 +57,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState('');
   const [submitted, setSubmitted] = useState('');
+  const [submittedAttachmentKind, setSubmittedAttachmentKind] = useState<'document' | 'photo' | 'mixed' | undefined>();
   const [submittedThumbnails, setSubmittedThumbnails] = useState<string[]>([]);
   const [pending, setPending] = useState<'start' | 'send' | 'end' | null>(null);
   const [partial, setPartial] = useState('');
@@ -165,6 +166,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
       setTurns(restored);
       setDraft('');
       setSubmitted('');
+    setSubmittedAttachmentKind(undefined);
       setPartial('');
       setExpired(false);
       setRestartRequired(true);
@@ -242,6 +244,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     setDraft(saved.draft);
     setPartial('');
     setSubmitted('');
+    setSubmittedAttachmentKind(undefined);
     setProblem(null);
     setExpired(false);
     setRestartRequired(false);
@@ -294,6 +297,9 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
       currentSession.current.module === session.module;
     const thumbnails =
       attachments?.flatMap((item) => (item.thumbnail ? [item.thumbnail] : [])) ?? [];
+    const documents = attachments?.some(item => item.kind === 'text' || item.isDocument || item.sourceType === 'document');
+    const photos = attachments?.some(item => item.kind === 'image' && !item.isDocument && item.sourceType !== 'document');
+    setSubmittedAttachmentKind(documents && photos ? 'mixed' : documents ? 'document' : photos ? 'photo' : undefined);
     setSubmittedThumbnails(thumbnails);
     setSubmitted(content);
     setDraft('');
@@ -488,6 +494,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     pending,
     submitted,
     submittedThumbnails,
+    submittedAttachmentKind,
     partial,
     problem,
     clear,

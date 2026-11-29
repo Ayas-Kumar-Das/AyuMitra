@@ -1,5 +1,5 @@
 // Validates the public lab fields returned by a model before chat can display them.
-// Only known measurement names and bounded values are accepted; identifiers are excluded.
+// Only clean clinical measurement names and bounded values are accepted; identifiers are excluded.
 import { z } from 'zod';
 import { ApiError } from '../routes/api-error.js';
 import { validateReply } from './reply-validation.js';
@@ -49,10 +49,8 @@ export function validateLabMarkers(input) {
     );
   for (const row of parsed.data) {
     if (
-      !/^(?:hemoglobin|haemoglobin|hba1c|tsh|platelet(?: count)?|creatinine|cholesterol|glucose|wbc|rbc|bilirubin|ferritin|sodium|potassium|calcium|vitamin [bd]\d*|ldl|hdl|triglycerides|alt|ast|egfr|urea|hematocrit|haematocrit|mcv|mch|mchc|rdw|esr|crp|t3|t4|free t3|free t4|neutrophils|lymphocytes|monocytes|eosinophils|basophils|white blood cell count|red blood cell count)$/iu.test(
-        row.name.trim(),
-      ) ||
-      /https?:|@|\b(?:patient|passport|aadhaar|phone|address|lab id|doctor|dr\.)\b/iu.test(
+      !/^[\p{L}\p{N} ()/.%\-]{2,60}$/u.test(row.name.trim()) ||
+      /https?:|@|\b(?:patient name|patient id|passport|aadhaar|aadhar|phone|address|lab id|uhid|mrn)\b|\bdr\.\s*\p{L}+|\b\d{10,12}\b/iu.test(
         Object.values(row).join(' '),
       )
     ) {

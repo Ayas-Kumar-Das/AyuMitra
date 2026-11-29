@@ -1178,7 +1178,11 @@ export function ChatDialog({
                         className="ayu-message thinking-message inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl w-fit"
                         role="status"
                       >
-                        {actualModule === 'tann' && conversation.submittedThumbnails?.length ? 'Analyzing image with clinical vision model…' : 'Thinking'}
+                        {actualModule === 'tann' && conversation.submittedAttachmentKind
+                          ? conversation.submittedAttachmentKind === 'document' ? 'Reviewing uploaded report…'
+                            : conversation.submittedAttachmentKind === 'mixed' ? 'Reviewing uploaded reports and photos…'
+                            : 'Analyzing image with clinical vision model…'
+                          : 'Thinking'}
                         {!noMotion && (
                           <span className="inline-flex items-center" aria-hidden="true">
                             {actualModule === 'tann' ? (

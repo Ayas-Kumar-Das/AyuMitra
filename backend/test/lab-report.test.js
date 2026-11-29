@@ -190,3 +190,11 @@ test('PDF report explanations accept omitted optional evidence metadata', async 
   assert.deepEqual(result.labMarkers, []);
   assert.match(result.text, /Synthetic report explanation/);
 });
+
+test('Indian clinical panel names and doctor review guidance pass validation', () => {
+  for (const name of ['SGOT', 'SGPT', 'Total Bilirubin', 'PCV', 'Uric Acid', 'Vitamin B12', 'A/G Ratio', '25-OH Vitamin D'])
+    assert.equal(validateLabMarkers([{ ...marker, name, plainMeaning: 'Review with your doctor.' }])[0].name, name);
+  assert.doesNotThrow(() => validateLabMarkers([{ ...marker, plainMeaning: 'Consult a doctor for review.' }]));
+  for (const plainMeaning of ['Patient name: Example', 'Dr. Example', 'UHID: 123456', '9876543210'])
+    assert.throws(() => validateLabMarkers([{ ...marker, plainMeaning }]), {code:'response_blocked'});
+});
