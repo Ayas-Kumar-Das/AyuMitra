@@ -246,3 +246,40 @@ test('regional dictation fills the draft with no automatic chat send or TTS', as
   expect(await page.evaluate(() => (window as any).chatSends)).toBe(0);
   expect(await page.evaluate(() => (window as any).detectedLanguage)).toBe('od-IN');
 });
+
+
+test('reusable speech audio keeps one metering graph across turns and stops animation cleanly', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const load = (path: string) => import(/* @vite-ignore */ path);
+    const { mediaPlayback } = await load('/src/features/speech/playback.ts');
+    let sources = 0, closed = 0, suspended = 0, resumes = 0;
+    Object.defineProperty(window, 'AudioContext', { configurable: true, value: class {
+      destination = {}; state = 'running';
+      createAnalyser() { return { fftSize: 256, connect() {}, getByteTimeDomainData(samples: Uint8Array) { samples.fill(150); } }; }
+      createMediaElementSource() { sources++; return { connect() {} }; }
+      async resume() { resumes++; }
+      async suspend() { suspended++; }
+      async close() { closed++; }
+    } });
+    const audio = new Audio(); let paused = false;
+    Object.defineProperty(audio, 'paused', { get: () => paused });
+    audio.play = async () => { paused = false; audio.dispatchEvent(new Event('playing')); };
+    audio.pause = () => { paused = true; audio.dispatchEvent(new Event('pause')); };
+    audio.load = () => {};
+    const levels: number[] = [];
+    const blob = new Blob(['synthetic'], { type: 'audio/mpeg' });
+    for (let i = 0; i < 2; i++) {
+      const player = mediaPlayback(blob, () => {}, () => {}, (level: number) => levels.push(level), audio);
+      await player.play(); await new Promise((resolve) => setTimeout(resolve, 65)); player.stop();
+    }
+    const samplesAfterStop = levels.length;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    return { sources, closed, suspended, resumes, peak: Math.max(...levels),
+      last: levels.at(-1), samplesAfterStop, samplesFinally: levels.length };
+  });
+  expect(result.sources).toBe(1); expect(result.closed).toBe(0);
+  expect(result.suspended).toBe(2); expect(result.resumes).toBeGreaterThanOrEqual(2);
+  expect(result.peak).toBeGreaterThan(0); expect(result.last).toBe(0);
+  expect(result.samplesFinally).toBe(result.samplesAfterStop);
+});

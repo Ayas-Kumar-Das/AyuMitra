@@ -327,3 +327,18 @@ test('synthesis recovers the detected speech language when reply locale is auto'
   assert.equal(calls[1].body.speaker, 'priya');
   assert.match(calls[1].body.text, /\p{Script=Oriya}/u);
 });
+
+
+test('Odia markers avoid ambiguous Hindi words and Hindi speech uses native-script prompts', async () => {
+  const { languageFor, buildMessages } = await import('../src/conversations/model-messages.js');
+  assert.equal(languageFor('jara batao', 'auto'), 'hinglish');
+  for (const text of ['jara', 'au', 'kana']) assert.notEqual(languageFor(text, 'auto'), 'od');
+  for (const text of ['mora', 'heuchi', 'mundabindha', 'jhadapada', 'parisra', 'tanti', 'poduchi',
+    'bindhuchi', 'karibi', 'petare', 'kasta', 'aaji', 'tike', 'asubidha', 'bujhiparuni'])
+    assert.equal(languageFor(text, 'auto'), 'od');
+  const messages = buildMessages({ module: 'mann', language: 'hinglish', text: 'jara batao', history: [],
+    context: { detectedLanguageCode: 'hi-IN' }, maxBytes: 5000 });
+  assert.match(messages[0].content, /Devanagari/);
+  assert.match(messages[0].content, /retain English words in a code-mixed utterance/);
+  assert.doesNotMatch(messages[0].content, /Use natural Hinglish in Latin script/);
+});

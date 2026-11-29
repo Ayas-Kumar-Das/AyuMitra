@@ -8,10 +8,32 @@ import { followDefaultAudioOutput } from '../../services/audio-devices';
 
 // Unlock one reusable media element during the user's voice-start gesture.
 let voiceAudio: HTMLAudioElement | undefined;
+// A media element can have only one Web Audio source, so keep its graph across turns.
+const outputGraphs = new WeakMap<HTMLAudioElement, { context: AudioContext; analyser: AnalyserNode }>();
+function outputGraph(audio: HTMLAudioElement) {
+  const existing = outputGraphs.get(audio);
+  if (existing) return existing;
+  const context = new AudioContext();
+  try {
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 256;
+    context.createMediaElementSource(audio).connect(analyser);
+    analyser.connect(context.destination);
+    const graph = { context, analyser };
+    outputGraphs.set(audio, graph);
+    return graph;
+  } catch (error) {
+    void context.close().catch(() => {});
+    throw error;
+  }
+}
 export function unlockVoicePlayback() {
   if (typeof Audio === 'undefined') return;
   voiceAudio ??= new Audio();
   voiceAudio.setAttribute('playsinline', '');
+  if (window.AudioContext) {
+    try { void outputGraph(voiceAudio).context.resume().catch(() => {}); } catch { /* Keep native media playback available. */ }
+  }
   voiceAudio.src = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
   void voiceAudio.play().then(() => voiceAudio?.pause()).catch(() => {});
 }
@@ -113,19 +135,15 @@ export function mediaPlayback(
   let context: AudioContext | undefined,
     analyser: AnalyserNode | undefined,
     frame = 0;
+  let smoothedLevel = 0;
   // Audio from this local Blob can be measured without uploading it anywhere.
-  if (onLevel && window.AudioContext && !reusableAudio) {
+  if (onLevel && window.AudioContext) {
     try {
-      context = new AudioContext();
-      analyser = context.createAnalyser();
-      analyser.fftSize = 256;
-      context.createMediaElementSource(audio).connect(analyser);
-      analyser.connect(context.destination);
+      ({ context, analyser } = outputGraph(audio));
     } catch {
-      void context?.close().catch(() => {});
       context = undefined;
       analyser = undefined;
-      audio = new Audio(url);
+      // Reuse the unlocked element even if this browser cannot attach an analyser.
     }
   }
   const samples = new Uint8Array(256);
@@ -133,15 +151,9 @@ export function mediaPlayback(
   const measure = () => {
     if (!analyser || audio.paused) return;
     analyser.getByteTimeDomainData(samples);
-    onLevel?.(
-      Math.min(
-        1,
-        Math.sqrt(
-          samples.reduce((sum, value) => sum + ((value - 128) / 128) ** 2, 0) /
-            samples.length,
-        ) * 5,
-      ),
-    );
+    const rms = Math.sqrt(samples.reduce((sum, value) => sum + ((value - 128) / 128) ** 2, 0) / samples.length);
+    smoothedLevel += (Math.min(1, rms * 5) - smoothedLevel) * 0.25;
+    onLevel?.(smoothedLevel);
     frame = requestAnimationFrame(measure);
   };
   const play = async () => {
@@ -161,16 +173,19 @@ export function mediaPlayback(
   };
   audio.onpause = () => {
     cancelAnimationFrame(frame);
+    smoothedLevel = 0;
     onLevel?.(0);
     if (!audio.ended) notify('Paused');
   };
   audio.onended = () => {
     cancelAnimationFrame(frame);
+    smoothedLevel = 0;
     onLevel?.(0);
     notify('Finished');
   };
   audio.onerror = () => {
     cancelAnimationFrame(frame);
+    smoothedLevel = 0;
     onLevel?.(0);
     onError();
   };
@@ -186,7 +201,9 @@ export function mediaPlayback(
       audio.load();
       cancelAnimationFrame(frame);
       onLevel?.(0);
-      void context?.close().catch(() => {});
+      // Keep the reusable element's source alive; closing it would silence later turns.
+      if (reusableAudio) void context?.suspend().catch(() => {});
+      else void context?.close().catch(() => {});
       URL.revokeObjectURL(url);
     },
   };

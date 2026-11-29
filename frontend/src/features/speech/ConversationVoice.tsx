@@ -239,6 +239,10 @@ function LocalConversationVoice({
       if (!controller.signal.aborted)
         setError('Playback failed. Try an installed browser voice.');
     };
+    const detectedLocale = detectedSpeechLanguage.current;
+    const replyLocale = ({ en: 'en-IN', hi: 'hi-IN', hinglish: 'hi-IN', od: 'od-IN', 'od-Latn': 'od-IN', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN', mr: 'mr-IN', gu: 'gu-IN', kn: 'kn-IN', ml: 'ml-IN', pa: 'pa-IN' } as Record<string, string>)[reply.language];
+    const synthesisLocale = ['en', 'auto'].includes(reply.language) && detectedLocale
+      ? detectedLocale : replyLocale || detectedLocale || 'en-IN';
     const hindi = ['hi', 'hinglish', 'hi-Latn'].includes(reply.language);
     const odia = reply.language === 'od';
     try {
@@ -257,7 +261,7 @@ function LocalConversationVoice({
         try {
           const response = await localSpeech('synthesize', JSON.stringify({
             module, text: reply.text, voice: persona, languageCode: detectedSpeechLanguage.current,
-            locale: ({ en: 'en-IN', hi: 'hi-IN', hinglish: 'hi-IN', od: 'od-IN', 'od-Latn': 'od-IN', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN', mr: 'mr-IN', gu: 'gu-IN', kn: 'kn-IN', ml: 'ml-IN', pa: 'pa-IN' } as Record<string, string>)[reply.language] || detectedSpeechLanguage.current || 'en-IN',
+            locale: synthesisLocale,
           }), 'application/json', controller.signal, true);
           const audio = await response.blob();
           controller.signal.throwIfAborted();
@@ -266,7 +270,7 @@ function LocalConversationVoice({
           controller.signal.throwIfAborted();
           setError('Cloud playback unavailable. Using an installed browser voice.');
           // Keep the normal player controls and cleanup for the browser fallback below.
-          const fallback = voices.find((voice) => voice.lang.split('-')[0].toLowerCase() === browserSpeechLanguage(reply.language).split('-')[0]);
+          const fallback = voices.find((voice) => voice.lang.split('-')[0].toLowerCase() === browserSpeechLanguage(synthesisLocale).split('-')[0]);
           if (!fallback) throw failure;
           player.current = browserPlayback(reply.text, fallback, change, fail, rate / 165, setOutputLevel);
         }

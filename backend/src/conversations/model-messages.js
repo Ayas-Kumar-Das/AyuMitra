@@ -81,7 +81,7 @@ export function languageFor(text, preferred, previousLanguage) {
   )
     return 'auto';
   if (
-    /\b(?:mora|heuchi|mundabindha|jhadapada|parisra|tanti|poduchi|bindhuchi|karibi|petare|kasta|jara|thanda|aaji|aji|kana|tike|au)\b/i.test(text) &&
+    /\b(?:mora|heuchi|mundabindha|jhadapada|parisra|tanti|poduchi|bindhuchi|karibi|petare|kasta|aaji|tike|asubidha|bujhiparuni)\b/i.test(text) &&
     !/\p{Script=Oriya}/u.test(text)
   )
     return 'od';
@@ -90,7 +90,7 @@ export function languageFor(text, preferred, previousLanguage) {
     return /[a-z]{3,}/i.test(text) ? 'hinglish' : 'hi';
   if (/\bhinglish\b/i.test(text)) return 'hinglish';
   if (
-    /\b(?:mujhe|mera|meri|bahut|nhi|nahi|yaar|karu|bhi|samajh|kya|kaise|raha|rahi|hai|hain|samjhao|samjha|baat|aaj|chalo|theek|bina|marzi|kisi|tareeqa|tarika|hone|karna|karne|dard|paet|pet|bukhar|ulti|goli|dawa|khana|mann|thoda|zyada|jaldi|abhi)\b/i.test(
+    /\b(?:mujhe|mera|meri|bahut|nhi|nahi|jara|batao|yaar|karu|bhi|samajh|kya|kaise|raha|rahi|hai|hain|samjhao|samjha|baat|aaj|chalo|theek|bina|marzi|kisi|tareeqa|tarika|hone|karna|karne|dard|paet|pet|bukhar|ulti|goli|dawa|khana|mann|thoda|zyada|jaldi|abhi)\b/i.test(
       text,
     )
   )
@@ -178,7 +178,9 @@ export function buildMessages({
       : '';
   const replyLanguage =
     module === 'mann' && language === 'hinglish'
-      ? 'Use natural Hinglish in Latin script. Prefer tum or aap as natural.'
+      ? (context.detectedLanguageCode === 'hi-IN'
+          ? 'Use Devanagari for Hindi words in Hinglish speech, keeping ordinary English words as spoken. Prefer tum or aap as natural.'
+          : 'Use natural Hinglish in Latin script. Prefer tum or aap as natural.')
       : (replyInstructions[language] ?? '');
   const assistantInstruction =
     ' ' +
