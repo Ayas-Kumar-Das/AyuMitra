@@ -62,3 +62,10 @@ test('photo explanation lists actual uploads without handwriting or empty profil
  assert.deepEqual(info.lookedAt,['Your question','Your uploaded photo']);
  assert.doesNotMatch(JSON.stringify(info.featureImportance),/handwriting|Saved conditions|allergies factored/);
 });
+
+test('explanation disclosure requires supporting evidence or clinical context', () => {
+  const base = { language: 'en', text: 'How long?', retrievalText: 'How long?', context: {}, sources: [], cited: new Set() };
+  assert.equal(replyExplainability(base).hasSupportingContext, false);
+  assert.equal(replyExplainability({ ...base, context: { labMarkers: [{ name: 'Hemoglobin', status: 'out_of_range' }] } }).hasSupportingContext, true);
+  assert.equal(replyExplainability({ ...base, sources: [{ id: 'fever', title: 'Fever guideline', excerpt: 'Seek care for warning signs.' }] }).hasSupportingContext, true);
+});

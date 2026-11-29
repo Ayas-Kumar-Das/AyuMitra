@@ -70,6 +70,7 @@ export interface Citation {
   documentId?: string;
 }
 export interface ReplyExplainability {
+  hasSupportingContext?: boolean;
   lookedAt?: string[];
   visionScreening?: {
     model: string;

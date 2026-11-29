@@ -25,7 +25,14 @@ export function replyExplainability({
       },
     ];
   });
+  const hasSupportingContext = Boolean(
+    ((!openingTriage && !clarificationOnly) && sources.length) || context.visionScreening?.topPredictions?.length ||
+    context.labMarkers?.length || context.medications?.length ||
+    profileHints?.ageGroup ||
+    ['conditions', 'allergies', 'medications'].some((key) => profileHints?.[key]?.length)
+  );
   return {
+    hasSupportingContext,
     ...(context.visionScreening ? { visionScreening: context.visionScreening } : {}),
     mode:
       openingTriage || clarificationOnly
