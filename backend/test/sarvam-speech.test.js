@@ -282,3 +282,48 @@ test('Indic speech tags remove conflicting Latin-script instructions for both as
     assert.doesNotMatch(messages[0].content, /Use natural Hinglish in Latin script|Write conversational (?:Hindi|Odia) using Latin letters/);
   }
 });
+
+
+test('mixed Romanized Odia resolves to native Odia and reaches both assistant prompts', async () => {
+  const { languageFor, buildMessages } = await import('../src/conversations/model-messages.js');
+  const { createConversations } = await import('../src/conversations/conversation-manager.js');
+  const text = 'Hi Ayutan, aji antare tike pain heuchi au munda bi bindhuchi, kana karibi?';
+  assert.equal(languageFor(text, 'auto'), 'od');
+  assert.equal(languageFor(text, 'en-IN'), 'od');
+  assert.equal(languageFor('Odia in English letters please', 'auto'), 'od-Latn');
+  assert.equal(languageFor('Please use Romanized Odia', 'od-IN'), 'od-Latn');
+  for (const module of ['tann', 'mann']) for (const hint of ['auto', 'en-IN']) {
+    let sent;
+    const service = createConversations({
+      store: { profile: async () => ({ kind: 'self', details: { age: 30 } }) },
+      retrieve: async () => ({ sources: [] }),
+      generate: async (request) => { sent = request.messages; return { text: 'ଅସୁବିଧା ହେଉଛି। ଟିକେ ବିଶ୍ରାମ ନିଅ।', status: 'complete' }; },
+    });
+    const session = await service.start('fixture', { module, mode: 'temporary', profileId: 'p', language: 'auto' });
+    const reply = await service.send('fixture', session.id, { text }, { language: hint });
+    assert.equal(reply.language, 'od');
+    assert.equal(JSON.parse(sent.at(-1).content).context.detectedLanguageCode, 'od-IN');
+    assert.match(sent[0].content, /Reply in Odia using native Odia script/);
+    assert.doesNotMatch(sent[0].content, /Write conversational Odia using Latin letters/);
+  }
+  const explicit = buildMessages({ module: 'mann', language: 'od-Latn', text: 'Please use Romanized Odia',
+    context: { detectedLanguageCode: 'od-IN' }, history: [], maxBytes: 12000 });
+  assert.match(explicit[0].content, /Write conversational Odia using Latin letters/);
+  assert.doesNotMatch(explicit[0].content, /Detected speech language for this turn/);
+});
+
+test('synthesis recovers the detected speech language when reply locale is auto', async () => {
+  const calls = [];
+  const tts = createSarvamTts({ env, fetcher: async (url, options) => {
+    const body = JSON.parse(options.body); calls.push({ url, body });
+    if (url.endsWith('/transliterate')) return Response.json({ transliterated_text: 'ଓଡ଼ିଆରେ କଥା ହେବା।' });
+    return Response.json({ audios: [Buffer.from('ID3test').toString('base64')] });
+  } });
+  await tts({ text: 'Odia re katha heba tebe!', locale: 'auto', languageCode: 'od-IN', voice: 'female' });
+  assert.ok(calls[0].url.endsWith('/transliterate'));
+  assert.equal(calls[0].body.target_language_code, 'od-IN');
+  assert.equal(calls[1].body.language_code, 'od-IN');
+  assert.equal(calls[1].body.model, 'bulbul:v3');
+  assert.equal(calls[1].body.speaker, 'priya');
+  assert.match(calls[1].body.text, /\p{Script=Oriya}/u);
+});

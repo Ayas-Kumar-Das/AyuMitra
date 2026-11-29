@@ -329,7 +329,7 @@ export function createPreviewApi({
           if (!body || !['tann', 'mann'].includes(body.module) || typeof body.text !== 'string' ||
               body.text.length > 12000 || !['masculine', 'feminine', 'male', 'female'].includes(body.voice || 'masculine'))
             throw new ApiError(400, 'invalid_phrase', 'Use a supported assistant and voice with a short reply.');
-          const audio = await synthesize({ text: body.text, locale: body.locale || 'en-IN',
+          const audio = await synthesize({ text: body.text, locale: body.locale || 'auto', languageCode: body.languageCode,
             voice: body.voice, module: body.module, signal: controller.signal });
           response.setHeader('Content-Type', 'audio/mpeg');
           return response.end(audio);

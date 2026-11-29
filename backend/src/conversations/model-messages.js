@@ -46,7 +46,11 @@ const replyInstructions = {
     'Write conversational Odia using Latin letters. Use two or three short sentences.',
 };
 
+// Romanized Odia is an explicit display choice, never the automatic speech default.
+export const requestsRomanOdia = (text) => /\b(?:romani[sz]ed odia|odia in english letters)\b/i.test(text);
+
 export function languageFor(text, preferred, previousLanguage) {
+  if (requestsRomanOdia(text)) return 'od-Latn';
   if (preferred && preferred !== 'auto') {
     const canonical = canonicalLanguage(preferred);
     // Indic speech tags select native script; English hints can still reveal code-mixing.
@@ -77,10 +81,10 @@ export function languageFor(text, preferred, previousLanguage) {
   )
     return 'auto';
   if (
-    /\b(?:mora|heuchi|mundabindha|jhadapada|parisra|tanti|poduchi)\b/i.test(text) &&
+    /\b(?:mora|heuchi|mundabindha|jhadapada|parisra|tanti|poduchi|bindhuchi|karibi|petare|kasta|jara|thanda|aaji|aji|kana|tike|au)\b/i.test(text) &&
     !/\p{Script=Oriya}/u.test(text)
   )
-    return 'od-Latn';
+    return 'od';
   if (/\p{Script=Oriya}/u.test(text)) return 'od';
   if (/\p{Script=Devanagari}/u.test(text))
     return /[a-z]{3,}/i.test(text) ? 'hinglish' : 'hi';
@@ -108,7 +112,7 @@ export function buildMessages({
   allowUserProfileContext = false,
 }) {
   // Speech metadata wins over legacy Latin-script reply labels for this turn.
-  if (regionalCodes.includes(context.detectedLanguageCode) && context.detectedLanguageCode !== 'en-IN')
+  if (!requestsRomanOdia(text) && regionalCodes.includes(context.detectedLanguageCode) && context.detectedLanguageCode !== 'en-IN')
     language = canonicalLanguage(context.detectedLanguageCode);
   // Provider permission narrows data use without replacing either assistant's personality.
   // Small configured budgets retain the behavioral rules while omitting long examples.
@@ -198,8 +202,9 @@ export function buildMessages({
     (context.uploadKind
       ? '\nFirst identify each upload modality. For an unrelated everyday gallery photo (scenery, object, pet or random screenshot), or a photo too blurry to show medical text or a visible skin, eye, oral or nail concern, politely say it may have been uploaded by mistake and invite a symptom photo or report. Never force a clinical interpretation from classifier labels. Phone photos of internal X-ray, CT, MRI or ultrasound films cannot be safely interpreted online: explain this simply and ask for the written radiologist report or doctor review. For mixed reports, prescriptions and photos, organize key findings, changes over time only when dates support them, safe next steps and questions for the doctor in warm everyday language. Keep attachment positions distinct and never transfer a finding or medicine name from one image to another. Do not invent missing pages or unreadable values.'
       : '') +
-    (regionalCodes.includes(context.detectedLanguageCode)
+    (!requestsRomanOdia(text) && regionalCodes.includes(context.detectedLanguageCode)
       ? '\nDetected speech language for this turn: ' + context.detectedLanguageCode +
+        (context.detectedLanguageCode === 'od-IN' ? '. Reply in Odia using native Odia script (ଓଡ଼ିଆ), never Romanized transliteration; keep ordinary English words like painkiller naturally.' : '') +
         '. Reply in that language, writing Indic words in their native script, never Romanized transliteration; retain English words in a code-mixed utterance. Match the speaker’s register; reference language does not override it.'
       : '') +
     (context.photoInstructions ? '\n' + context.photoInstructions : '') +

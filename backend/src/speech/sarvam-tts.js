@@ -20,7 +20,7 @@ export function trimSpokenText(input, limit = 600) {
 }
 
 export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
-  return async ({ text, locale = 'en-IN', voice = 'masculine', module = 'tann', signal }) => {
+  return async ({ text, locale = 'auto', languageCode, voice = 'masculine', module = 'tann', signal }) => {
     if (!sarvamSelected(env)) throw new ApiError(503, 'tts_unavailable', 'Sarvam playback is unavailable. Use browser playback.');
     if (typeof text !== 'string' || !text.trim() || text.length > 12000)
       throw new ApiError(400, 'invalid_phrase', 'Use a safe reply without dosing instructions or links.');
@@ -28,7 +28,8 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
     if (hasBlockedReplyContent(spoken)) throw new ApiError(400, 'invalid_phrase', 'Use a safe reply without dosing instructions.');
     if (!spoken) throw new ApiError(400, 'invalid_phrase', 'Enter readable speech text.');
     const mapped = sarvamLanguage(locale);
-    const language = sarvamLanguages.includes(mapped) && mapped !== 'unknown' ? mapped : 'en-IN';
+    const hint = sarvamLanguages.includes(languageCode) && languageCode !== 'unknown' ? languageCode : 'en-IN';
+    const language = sarvamLanguages.includes(mapped) && mapped !== 'unknown' ? mapped : hint;
     const configuredModel = env.SARVAM_TTS_MODEL || 'bulbul:v4-flash';
     // V4 has no native Odia/Malayalam persona; use the full-language v3 model.
     const model = ['od-IN', 'ml-IN'].includes(language) && ['bulbul:v4-flash', 'bulbul:v3'].includes(configuredModel)
@@ -54,7 +55,7 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
       const nativeLetters = [...spoken].filter((letter) => script?.test(letter)).length;
       const latinLetters = (spoken.match(/\p{Script=Latin}/gu) || []).length;
       // Convert Romanized replies only; native text and English-only playback need no extra call.
-      if (language !== 'en-IN' && latinLetters > nativeLetters) {
+      if (language !== 'en-IN' && latinLetters > 0 && (nativeLetters === 0 || latinLetters > nativeLetters)) {
         try {
           const response = await fetcher('https://api.sarvam.ai/transliterate', {
             method: 'POST', redirect: 'error',

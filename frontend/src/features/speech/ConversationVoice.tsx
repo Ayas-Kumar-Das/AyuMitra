@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom';
 import { Mic, MicOff } from 'lucide-react';
 import { Pause, Play, Square } from '../../components/animate-ui/icons/AnimatedIcons';
 import { ApiError, type Module, type Persona, type Reply } from '../../services/api';
-import { localSpeech, type LocalStatus } from '../../services/temporaryChatClient';
+import { localSpeech, speechLanguageHint, type LocalStatus } from '../../services/temporaryChatClient';
 import {
   browserPlayback,
   installedVoices,
@@ -80,6 +80,7 @@ function LocalConversationVoice({
   const player = useRef<Playback | null>(null);
   const recorder = useRef<Awaited<ReturnType<typeof startRecording>> | null>(null);
   const lastPlayed = useRef(turn?.id);
+  const detectedSpeechLanguage = useRef<string | undefined>(undefined);
   function clear() {
     active.current?.abort();
     active.current = null;
@@ -134,6 +135,7 @@ function LocalConversationVoice({
         )
       ).json();
       controller.signal.throwIfAborted();
+      detectedSpeechLanguage.current = speechLanguageHint(data.languageCode ?? data.language);
       const text = (data.transcript ?? data.text)?.trim();
       if (!text) {
         if (!compact) {
@@ -254,8 +256,8 @@ function LocalConversationVoice({
         if (!consent) throw new Error('Allow external processing before speech playback.');
         try {
           const response = await localSpeech('synthesize', JSON.stringify({
-            module, text: reply.text, voice: persona,
-            locale: ({ en: 'en-IN', hi: 'hi-IN', hinglish: 'hi-IN', od: 'od-IN', 'od-Latn': 'od-IN', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN', mr: 'mr-IN', gu: 'gu-IN', kn: 'kn-IN', ml: 'ml-IN', pa: 'pa-IN' } as Record<string, string>)[reply.language] || 'en-IN',
+            module, text: reply.text, voice: persona, languageCode: detectedSpeechLanguage.current,
+            locale: ({ en: 'en-IN', hi: 'hi-IN', hinglish: 'hi-IN', od: 'od-IN', 'od-Latn': 'od-IN', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN', mr: 'mr-IN', gu: 'gu-IN', kn: 'kn-IN', ml: 'ml-IN', pa: 'pa-IN' } as Record<string, string>)[reply.language] || detectedSpeechLanguage.current || 'en-IN',
           }), 'application/json', controller.signal, true);
           const audio = await response.blob();
           controller.signal.throwIfAborted();

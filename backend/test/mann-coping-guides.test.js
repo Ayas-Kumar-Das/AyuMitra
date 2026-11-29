@@ -12,7 +12,7 @@ test('Mann prompts preserve respectful language, consent, and quiet memory',()=>
  assert.match(system,/Ask permission before giving any steps/);
  assert.match(system,/Never mention them during greetings or unrelated topics/);
  for(const [text, code] of [['বাংলা','bn'],['தமிழ்','ta'],['తెలుగు','te'],['ગુજરાતી','gu'],['ಕನ್ನಡ','kn'],['മലയാളം','ml'],['ਪੰਜਾਬੀ','pa']])assert.equal(languageFor(text,'auto'),code);
- assert.equal(languageFor('mora katha heuchi','auto'),'od-Latn');
+ assert.equal(languageFor('mora katha heuchi','auto'),'od');
  assert.deepEqual(relevantMemory([
   {module:'tann',kind:'summary',content:'private Tann'},
   ...['boss','exams','home','older'].map(content=>({module:'mann',kind:'summary',content})),

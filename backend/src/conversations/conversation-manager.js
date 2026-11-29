@@ -272,7 +272,8 @@ export function createConversations({
         );
         if (prepared) text = prepared.text;
         const context = {};
-        const speechLanguage = turnLanguage;
+        // Inferred Odia needs the same native-script instruction as a detected STT tag.
+        const speechLanguage = language === 'od' ? 'od-IN' : language === 'od-Latn' ? undefined : turnLanguage;
         if (regionalCodes.includes(speechLanguage))
           context.detectedLanguageCode = speechLanguage;
         // Classify each gallery photo independently. Rendered PDF pages are documents,
