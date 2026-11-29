@@ -760,11 +760,6 @@ function AppContent() {
               !local?.llm.tann &&
               !local?.llm.mann
             }
-            onStarter={(module, text) => {
-              void openLocal(module, false).then(() => {
-                (module === 'tann' ? tannLocal : mannLocal).setDraft(text);
-              });
-            }}
             onChat={startChat}
             onVoice={
               anonymousLocal &&

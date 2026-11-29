@@ -415,24 +415,36 @@
 }
 
 
-/* Sample questions open editable drafts; voice stays beside the scene controls. */
-.voice-starters {
-  position:absolute; bottom:3.2rem; left:50%; transform:translateX(-50%);
-  width:min(92%,48rem); z-index:4; text-align:center;
+/* Keep the setup notice separate from the glass voice controls. */
+.hero-demo-notice {
+  position: absolute;
+  bottom: 3.2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, 48rem);
+  z-index: 4;
+  text-align: center;
+  font-size: .8rem;
 }
-.voice-starters > p {font-size:.8rem;margin-bottom:.5rem;}
+/* GlassSurface already draws the rim; avoid a second inset outline. */
+.direct-talk-actions .glass-surface .hero-button::before { content: none; }
 .direct-talk-actions .hero-button {display:flex;align-items:center;justify-content:center;}
 .direct-talk-actions .glass-surface:last-child .hero-button {width:100%;min-width:0;}
 @media(max-width:640px) {
-  .voice-starters {bottom:3rem;}
-  .voice-starters button {max-width:100%;font-size:.65rem;padding:.4rem .6rem;}
+  .hero-demo-notice { bottom: 3rem; }
+  .hero .hero-controls {
+    flex-direction: column;
+    align-items: center;
+  }
   .hero .hero-controls .talk-position {
-    position:absolute!important;left:auto!important;right:1rem!important;
-    top:auto!important;bottom:.5rem;width:max-content!important;transform:none;
+    position: relative !important;
+    inset: auto !important;
+    width: max-content !important;
+    transform: none;
   }
   .direct-talk-actions > .clean-tooltip-anchor:first-child,
   .direct-talk-actions > .clean-tooltip-anchor:first-child .glass-surface {width:44px!important;min-width:44px!important;}
-  .direct-talk-actions > .clean-tooltip-anchor:last-child,
+  .direct-talk-actions > .glass-surface,
   .direct-talk-actions .glass-surface:last-child {width:140px!important;}
   .direct-talk-actions .glass-surface:last-child .hero-button {font-size:.8rem;}
 }

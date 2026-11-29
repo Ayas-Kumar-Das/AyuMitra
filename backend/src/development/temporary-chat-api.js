@@ -147,6 +147,7 @@ export function createLocalApi({
       model.provider === 'gemini'
         ? (module, text, history, options) => {
             const decision = classifyHostedInput(module, text, {
+              hasAttachments: options.attachments.length > 0,
               educationalContext: history.some((turn) => {
                 if (turn.role !== 'user') return false;
                 try {

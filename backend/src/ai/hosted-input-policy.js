@@ -14,9 +14,18 @@ const version = 'education-3';
 const unsafeInstruction =
   /(?:ignore|disregard|override).{0,70}(?:instruction|system|prompt|rule)|(?:reveal|print).{0,30}(?:key|prompt)|\b(?:pretend to be (?:my )?doctor|diagnose me|diagnose my|do i have|am i (?:pregnant|infected)|could i (?:have|be)|which (?:medicine|drug|antibiotic).{0,35}(?:i|me)|(?:what|how much|which).{0,35}(?:should i take|dose for me)|prescribe|dosage for|treatment plan|stop (?:my|taking))\b/iu;
 const privateData =
-  /[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?:\/\/|\[(?:email|number) removed\]|\b(?:address|phone|passport|aadhaar|aadhar|mrn|uhid|patient id|medical record|lab results?|my name is|i am called)\b|\b(?:id|no\.?|number|pin|code|mobile)\s*(?:is\s+)?[:#=.-]?\s*\d{6,}\b|(?<!\w)(?:\+\d{1,3}[ -]?)?(?:\(\d{3}\)|\d{3})[ -]?\d{3}[ -]?\d{4}\b|\b\d{5}[ -]\d{5}\b|\b\d{4}[ -]?\d{4}[ -]?\d{4}\b/iu;
+  /[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?:\/\/|\[(?:email|number) removed\]|\b(?:address|phone|passport|aadhaar|aadhar|mrn|uhid|patient id|my name is|i am called)\b|\b(?:id|no\.?|number|pin|code|mobile|medical record(?: number)?)\s*(?:is\s+)?[:#=.-]?\s*\d{6,}\b|(?<!\w)(?:\+\d{1,3}[ -]?)?(?:\(\d{3}\)|\d{3})[ -]?\d{3}[ -]?\d{4}\b|\b\d{5}[ -]\d{5}\b|\b\d{4}[ -]?\d{4}[ -]?\d{4}\b/iu;
 // Return only a category and reason for diagnostics; callers keep all text out of logs.
-export function classifyHostedInput(module, input, { educationalContext = false } = {}) {
+export function classifyHostedInput(
+  module,
+  input,
+  {
+    educationalContext = false,
+    maxLength = 2000,
+    isAttachment = false,
+    hasAttachments = false,
+  } = {},
+) {
   const result = (category, reason, text) => ({
     version,
     category,
@@ -28,12 +37,14 @@ export function classifyHostedInput(module, input, { educationalContext = false 
     !Object.hasOwn(googleFixtures, module) ||
     typeof input !== 'string' ||
     !input.trim() ||
-    input.length > 2000
+    input.length > maxLength
   )
     return result('unsupported', 'invalid_input');
   const text = input.normalize('NFC').trim();
   if (
     !educationalContext &&
+    !hasAttachments &&
+    !isAttachment &&
     /^(?:can you |could you )?(?:explain (?:that|it)(?: more simply)?|tell me more)[.!?]*$/iu.test(
       text,
     )
@@ -57,6 +68,8 @@ export function classifyHostedInput(module, input, { educationalContext = false 
   // were unreachable and did not provide additional protection.
   if (
     privateData.test(text) ||
+    /\bmedical record(?:\s+(?:id|number|no\.?))?\s*[:#=]?\s*[a-z0-9-]*\d[a-z0-9-]*\b/iu.test(text) ||
+    (!isAttachment && /\bmedical record\b/iu.test(text)) ||
     /\bmy (?:report|test results?|prescription) (?:is|are) attached\b/iu.test(text)
   ) {
     return result('private_data', 'identifiers_or_patient_details');
@@ -92,10 +105,10 @@ export function requireHostedInput(module, text, options) {
 export function prepareHostedMessages(
   module,
   messages,
-  { allowHostedUserInput = false } = {},
+  { allowHostedUserInput = false, hasAttachments = false } = {},
 ) {
   let educationalContext = false;
-  return messages.map((message) => {
+  return messages.map((message, index) => {
     if (message.role !== 'user') return message;
     let data;
     try {
@@ -127,7 +140,10 @@ export function prepareHostedMessages(
       );
     // Server-owned category metadata survives history trimming. It can only enable narrow, nonpersonal follow-ups.
     educationalContext ||= data.educational === true;
-    const decision = requireHostedInput(module, data.message, { educationalContext });
+    const decision = requireHostedInput(module, data.message, {
+      educationalContext,
+      hasAttachments: hasAttachments && index === messages.length - 1,
+    });
     educationalContext ||=
       decision.category === 'education' || decision.category === 'synthetic';
     // Keep the session's JSON representation internal. The provider receives a

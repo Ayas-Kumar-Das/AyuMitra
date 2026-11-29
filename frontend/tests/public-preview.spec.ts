@@ -79,3 +79,31 @@ test('preview profile export, safe medicine links and root recovery boundary rem
   })
   await expect(page.getByRole('button',{name:'Reload page',exact:true})).toBeVisible()
 })
+
+
+test('both hero scenes have one clean voice pill and no starter chips', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const width of [390, 1366]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 768 });
+    for (const route of ['/', '/ayumann']) {
+      await page.goto('http://localhost:5178' + route);
+      await expect(page.locator('.hero[data-phase="resting"]')).toBeVisible();
+      const voice = page.getByRole('button', { name: 'Open voice chat', exact: true });
+      await expect(voice).toHaveCount(1);
+      await expect(voice).toContainText('Tap to Speak');
+      await expect(page.locator('.voice-starters')).toHaveCount(0);
+      expect(await voice.evaluate((node) => getComputedStyle(node, '::before').content)).toBe('none');
+      expect(await voice.evaluate((node) => node.closest('[data-tooltip]'))).toBeNull();
+      const box = (await voice.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      const switchBox = (await page.locator('.hero-controls .other-action').boundingBox())!;
+      const chatBox = (await page.getByRole('button', { name: 'Open text chat', exact: true }).boundingBox())!;
+      expect(switchBox.y + switchBox.height <= chatBox.y || switchBox.x + switchBox.width <= chatBox.x).toBe(true);
+      await voice.hover();
+      await page.waitForTimeout(200);
+      await expect(page.getByRole('tooltip')).toHaveCount(0);
+      await page.screenshot({ path: info.outputPath('hero-' + (route === '/' ? 'tann' : 'mann') + '-' + width + '.png') });
+    }
+  }
+});

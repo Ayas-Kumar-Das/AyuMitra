@@ -7,6 +7,7 @@ export interface ChatAttachment {
   id: string;
   name: string;
   kind: 'text' | 'image';
+  sourceType?: 'photo' | 'document';
   text?: string;
   mimeType?: string;
   data?: string;
@@ -57,6 +58,8 @@ export async function readChatAttachment(file: File): Promise<ChatAttachment[]> 
       id: crypto.randomUUID(),
       name: name + suffix,
       kind: 'image',
+      // Carry only the file category, never a potentially identifying filename.
+      sourceType: suffix ? 'document' : 'photo',
       mimeType: 'image/jpeg',
       data,
       thumbnail: thumbnail.length <= 30000 ? thumbnail : undefined,

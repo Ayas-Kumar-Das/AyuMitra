@@ -64,3 +64,59 @@ test('attachment scan cross-checks names and adds public attribution while block
  assert.ok(reply.explainability.safetyChecks.some(row=>row.rule==='Prescription / scan visual safety guardrail'));
  assert.throws(()=>validateReply('Take 2 tablets.'),{code:'response_blocked'});
 });
+
+
+test('lab document text accepts 4500 characters while preserving identifier and size checks', async () => {
+  const { classifyHostedInput } = await import('../src/ai/hosted-input-policy.js');
+  const text = 'Lab Results\nMedical Record\nHemoglobin 9.8 g/dL\n'.padEnd(4500, ' ');
+  const report = { kind: 'text', text: text.trimEnd() + 'x'.repeat(4500 - text.trimEnd().length) };
+  assert.equal(validateAttachments([report], 'tann', true)[0].text.length, 4500);
+  assert.equal(classifyHostedInput('tann', report.text).allowed, false);
+  assert.equal(classifyHostedInput('tann', 'Lab Results: Hemoglobin').allowed, true);
+  assert.equal(classifyHostedInput('tann', 'medical record').allowed, false);
+  for (const identifier of ['patient id: private', 'name@example.test', 'medical record number: 123456', 'medical record: AB123']) {
+    assert.throws(() => validateAttachments([{ ...report, text: identifier }], 'tann', true), {
+      code: 'private_data_restricted',
+    });
+  }
+});
+
+test('attachment context permits clarification only on the current hosted turn', async () => {
+  const { requireHostedInput, prepareHostedMessages } = await import('../src/ai/hosted-input-policy.js');
+  assert.throws(() => requireHostedInput('tann', 'explain that'));
+  assert.doesNotThrow(() => requireHostedInput('tann', 'explain that', { hasAttachments: true }));
+  assert.doesNotThrow(() => requireHostedInput('tann', 'what is in this report', { hasAttachments: true }));
+  const user = { role: 'user', content: JSON.stringify({ message: 'explain that', context: {} }) };
+  assert.equal(prepareHostedMessages('tann', [user], { hasAttachments: true })[0].content, 'explain that');
+  assert.throws(() => prepareHostedMessages('tann', [user, { role: 'assistant', content: 'Earlier reply' }, user], { hasAttachments: true }));
+});
+
+test('blood reports bypass medicine extraction and scanned documents bypass ONNX', async () => {
+  const { createConversations } = await import('../src/conversations/conversation-manager.js');
+  for (const [text, attachment] of [
+    ['Explain this blood report', { kind: 'text', text: 'Lab Results: Hemoglobin 9.8 g/dL' }],
+    ['What is this?', { kind: 'image', mimeType: 'image/jpeg', data: '/9j/', sourceType: 'document' }],
+    ['Explain this medicine', { kind: 'image', mimeType: 'image/jpeg', data: '/9j/' }],
+  ]) {
+    const requests = [];
+    let classifications = 0;
+    const service = createConversations({
+      store: { profile: async () => ({ kind: 'self', details: { age: 30 } }) },
+      medicationLookup: async () => [],
+      classifyImage: async () => { classifications++; return { ok: false, predictions: [] }; },
+      generate: async (request) => {
+        requests.push(request);
+        return { text: request.messages[0].content.startsWith('Read only') ? '[]' : 'Synthetic educational explanation.', status: 'complete' };
+      },
+    });
+    const session = await service.start('fixture', { module: 'tann', mode: 'temporary', profileId: 'p' });
+    const reply = await service.send('fixture', session.id, { text }, {}, { externalConsent: true, attachments: [attachment] });
+    assert.equal(classifications, 0);
+    if (text === 'Explain this medicine') assert.equal(requests.length, 2);
+    else {
+      assert.equal(requests.length, 1);
+      assert.doesNotMatch(JSON.stringify(requests), /Unclear handwriting or unverified medicine names/);
+      assert.ok(!reply.explainability.safetyChecks.some((row) => row.rule === 'Prescription / scan visual safety guardrail'));
+    }
+  }
+});

@@ -162,6 +162,7 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
           );
         // Recheck history and adult profile permission at the transport boundary; strip structured user wrappers.
         const prepared = prepareHostedMessages(module, messages, {
+          hasAttachments: attachments.length > 0,
           allowHostedUserInput:
             previewProfilePermission === true ||
             (env.AYU_ALLOW_HOSTED_USER_INPUT === 'true' && env.NODE_ENV !== 'production'),

@@ -509,8 +509,11 @@ export function createPreviewApi({
         now,
         store: { profile: async () => profile },
         medicationLookup: (text) => getMedicineSearch().medicationContext(text),
-        prepareTurn: (module, text, prior) =>
-          requireHostedInput(module, text, { educationalContext: prior.length > 0 }),
+        prepareTurn: (module, text, prior, options) =>
+          requireHostedInput(module, text, {
+            educationalContext: prior.length > 0,
+            hasAttachments: options.attachments.length > 0,
+          }),
         retrieve,
         generate: (request) =>
           getModel().generate({

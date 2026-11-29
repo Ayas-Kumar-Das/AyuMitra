@@ -269,10 +269,12 @@ export function createConversations({
         const context = {};
         const photo =
           session.module === 'tann' &&
-          !/\b(?:report|prescription|scan|x.?ray|ultrasound|ct|mri|lab|strip|tablet|document)\b/iu.test(
+          !/\b(?:report|prescription|medicine|medication|capsule|syrup|rx|dose|dosage|blood|cbc|hemoglobin|scan|x.?ray|ultrasound|ct|mri|lab|strip|tablet|document)\b/iu.test(
             text,
           )
-            ? options.attachments.find((item) => item.kind === 'image')
+            ? options.attachments.find(
+                (item) => item.kind === 'image' && item.sourceType !== 'document',
+              )
             : undefined;
         if (options.attachments.length && session.module === 'tann')
           context.uploadKind = photo ? 'photo' : 'report';
@@ -347,7 +349,18 @@ export function createConversations({
             })
             .join(' ');
           context.medications = await medicationLookup(previous + ' ' + text);
-          if (options.attachments.length && !photo) {
+          // Only prescriptions need a separate medicine-name reading pass. Lab reports
+          // go straight to the report explanation, without handwriting warnings.
+          const attachmentText = options.attachments
+            .filter((item) => item.kind === 'text')
+            .map((item) => item.text)
+            .join(' ');
+          const uploadText = text + ' ' + attachmentText;
+          const medicineUpload =
+            /\b(?:prescription|medicine|medication|tablet|capsule|syrup|strip|rx|dose|dosage)\b/iu.test(uploadText);
+          const labUpload =
+            /\b(?:blood|cbc|hemoglobin|haemoglobin|lab|laboratory|diagnostic|pathology|test results?)\b/iu.test(uploadText);
+          if (options.attachments.length && !photo && medicineUpload && !labUpload) {
             context.attachmentReview = true;
             // Extract only possible product names, then consult the existing reviewed lookup.
             // The temporary scan is never appended to conversation history.

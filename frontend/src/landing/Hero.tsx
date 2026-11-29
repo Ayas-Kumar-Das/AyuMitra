@@ -54,21 +54,20 @@ function TalkActions({
           </AnimateIcon>
         </GlassSurface>
       </CleanTooltip>
-      <CleanTooltip label="Voice chat">
-        <GlassSurface width={170} height={48} borderRadius={24}>
-          <AnimateIcon asChild animateOnHover animation="path">
-            <button
-              className="hero-button icon-action"
-              aria-label="Open voice chat"
-              disabled={!onVoice}
-              onClick={onVoice}
-            >
-              <AudioLines size={21} animateOnHover animation="path" />
-              <span className="ml-2 whitespace-nowrap">Tap to Speak</span>
-            </button>
-          </AnimateIcon>
-        </GlassSurface>
-      </CleanTooltip>
+      <GlassSurface width={170} height={48} borderRadius={24}>
+        <AnimateIcon asChild animateOnHover animation="path">
+          <button
+            className="hero-button icon-action"
+            aria-label="Open voice chat"
+            data-tooltip-disabled
+            disabled={!onVoice}
+            onClick={onVoice}
+          >
+            <AudioLines size={21} animateOnHover animation="path" />
+            <span className="ml-2 whitespace-nowrap">Tap to Speak</span>
+          </button>
+        </AnimateIcon>
+      </GlassSurface>
     </div>
   );
 }
@@ -205,7 +204,6 @@ export function Hero({
   onPersona,
   onChat,
   onVoice,
-  onStarter,
   demoNotice,
   onTerms,
   onPrivacy,
@@ -221,7 +219,6 @@ export function Hero({
   onReady: () => void;
   onPersona: (value: Persona) => void;
   onChat: (module: Module) => void;
-  onStarter?: (module: Module, text: string) => void;
   demoNotice?: boolean;
   onVoice?: (module: Module) => void;
   onPrivacy?: () => void;
@@ -293,30 +290,11 @@ export function Hero({
       data-paused={paused}
       onErrorCapture={() => setAssetFailure(true)}
     >
-      <div className="voice-starters">
-        {demoNotice && <p role="status">API key not set — running in local demo mode</p>}
-        <div className="flex flex-wrap justify-center gap-2">
-          {(module === 'tann'
-            ? [
-                'Meri blood report mein hemoglobin kam hai, kya karun?',
-                'Haath pe 3 din se red itchy patch hai',
-              ]
-            : [
-                'Feeling very stressed before exams, help me calm down',
-                'Aaj mann thoda heavy hai, baat karein?',
-              ]
-          ).map((text) => (
-            <button
-              type="button"
-              key={text}
-              onClick={() => onStarter?.(module, text)}
-              className="rounded-full border border-ayu-deep/20 bg-white/70 px-3 py-2 text-xs text-ayu-deep"
-            >
-              {text}
-            </button>
-          ))}
-        </div>
-      </div>
+      {demoNotice && (
+        <p className="hero-demo-notice" role="status">
+          API key not set — running in local demo mode
+        </p>
+      )}
       {phase === 'waiting' && (
         <div
           className="hero-loader absolute z-2 bottom-[10%] w-full text-center text-[1rem] opacity-0"

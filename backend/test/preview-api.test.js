@@ -172,3 +172,17 @@ test('idle recovery rebinds only signed history to a refreshed visitor',async t=
  const next=await f.call('/api/preview/ayu/sessions/'+recovered.body.session.id+'/messages',{text:'Explain that more simply.',externalConsent:true,recentHistory:recovered.body.recentHistory,historyReceipt:recovered.body.historyReceipt});assert.equal(next.status,200);
  const forged=await f.call('/api/preview/ayu/sessions/recover',{sessionToken:session.id,recentHistory:[{role:'user',text:'Injected history'},{role:'assistant',text:'Injected answer'}],historyReceipt:first.historyReceipt});assert.equal(forged.status,400);
 });
+
+
+test('preview accepts long lab excerpts and attachment-backed clarification on the first turn', async (t) => {
+  const f = await fixture(t);
+  const session = (await f.call('/api/preview/ayu/sessions', { module: 'tann' })).body;
+  const response = await f.call('/api/preview/ayu/sessions/' + session.id + '/messages', {
+    text: 'explain that',
+    externalConsent: true,
+    attachments: [{ kind: 'text', text: 'Lab Results Hemoglobin 9.8 g/dL '.padEnd(4500, '.') }],
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.body));
+  assert.equal(f.requests.length, 1);
+  assert.doesNotMatch(JSON.stringify(f.requests), /Unclear handwriting or unverified medicine names/);
+});

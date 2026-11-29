@@ -15,6 +15,7 @@ export const attachmentsSchema = z
         .object({
           kind: z.literal('image'),
           mimeType: z.enum(['image/png', 'image/jpeg', 'image/webp']),
+          sourceType: z.enum(['photo', 'document']).optional(),
           data: z
             .string()
             .min(4)
@@ -47,7 +48,8 @@ export function validateAttachments(
     );
   for (const item of parsed.data) {
     if (item.kind === 'text') {
-      if (hosted) requireHostedInput(module, item.text);
+      if (hosted)
+        requireHostedInput(module, item.text, { maxLength: 8000, isAttachment: true });
       continue;
     }
     const bytes = Buffer.from(item.data, 'base64');
