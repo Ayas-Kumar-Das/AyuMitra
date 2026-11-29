@@ -267,22 +267,34 @@ export function createConversations({
         );
         if (prepared) text = prepared.text;
         const context = {};
-        const photo =
-          session.module === 'tann' &&
-          !/\b(?:report|prescription|medicine|medication|capsule|syrup|rx|dose|dosage|blood|cbc|hemoglobin|scan|x.?ray|ultrasound|ct|mri|lab|strip|tablet|document)\b/iu.test(
-            text,
-          )
-            ? options.attachments.find(
-                (item) => item.kind === 'image' && item.sourceType !== 'document',
-              )
-            : undefined;
+        // Classify each gallery photo independently. Rendered PDF pages are documents,
+        // even when the same turn also includes a skin, eye, mouth or nail photo.
+        const photos = session.module === 'tann'
+          ? options.attachments.flatMap((item, index) =>
+              item.kind === 'image' && !item.isDocument && item.sourceType !== 'document'
+                ? [{ item, attachmentIndex: index + 1 }]
+                : [],
+            )
+          : [];
+        const hasDocuments = options.attachments.some((item) =>
+          item.kind === 'text' || item.isDocument || item.sourceType === 'document',
+        );
         if (options.attachments.length && session.module === 'tann')
-          context.uploadKind = photo ? 'photo' : 'report';
-        const visionTask = photo
-          ? Promise.resolve()
-              .then(() => classifyImage(Buffer.from(photo.data, 'base64')))
-              .catch(() => ({ ok: false, predictions: [] }))
-          : Promise.resolve(null);
+          context.uploadKind = photos.length ? (hasDocuments ? 'mixed' : 'photo') : 'report';
+        const visionTask = (async () => {
+          const matches = [];
+          // Sequential inference keeps twelve-photo batches from competing for model memory.
+          for (const { item, attachmentIndex } of photos) {
+            try {
+              const result = await classifyImage(Buffer.from(item.data, 'base64'));
+              if (result?.ok && result.predictions?.[0]?.confidence >= 0.45)
+                matches.push({ ...result, attachmentIndex });
+            } catch {
+              // A failed optional visual match must not discard the other uploads.
+            }
+          }
+          return matches;
+        })();
         const authorizedProfile = isMinor
           ? undefined
           : permittedUserProfile(
@@ -357,10 +369,10 @@ export function createConversations({
             .join(' ');
           const uploadText = text + ' ' + attachmentText;
           const medicineUpload =
-            /\b(?:prescription|medicine|medication|tablet|capsule|syrup|strip|rx|dose|dosage)\b/iu.test(uploadText);
+            /\b(?:prescriptions?|medicines?|medications?|tablets?|capsules?|syrups?|strips?|rx|dose|dosage)\b/iu.test(text);
           const labUpload =
             /\b(?:blood|cbc|hemoglobin|haemoglobin|lab|laboratory|diagnostic|pathology|test results?)\b/iu.test(uploadText);
-          if (options.attachments.length && !photo && medicineUpload && !labUpload) {
+          if (options.attachments.length && medicineUpload) {
             context.attachmentReview = true;
             // Extract only possible product names, then consult the existing reviewed lookup.
             // The temporary scan is never appended to conversation history.
@@ -412,7 +424,9 @@ export function createConversations({
             context.medications = [...context.medications, ...verified].slice(0, 3);
             context.attachmentReview = verified.length
               ? 'Medicine names cross-checked against available guides'
-              : 'Unclear handwriting or unverified medicine names require confirmation';
+              : labUpload
+                  ? 'No medicine name was verified; explain only the printed report findings.'
+                  : 'Unclear handwriting or unverified medicine names require confirmation';
           }
         }
         const symptomPattern =
@@ -567,8 +581,9 @@ export function createConversations({
                   : coping.action === 'clarify'
                     ? 'Briefly explain what the offered exercise involves without giving steps. Wait for clear permission.'
                     : 'Listen and respond. Do not start or offer an exercise this turn.';
-        const vision = await visionTask;
-        if (vision?.ok && vision.predictions?.[0]?.confidence >= 0.25) {
+        const visualMatches = await visionTask;
+        const vision = visualMatches[0];
+        if (vision) {
           context.visionScreening = {
             model: 'EfficientNet-B0 (4-Domain: Skin, Eye, Oral, Nail)',
             inferenceMs: vision.inferenceMs,
@@ -583,9 +598,14 @@ export function createConversations({
               })),
           };
           context.visualGuidance =
-            'Custom 4-Domain EfficientNet-B0 Vision Screening: top visual similarities, never diagnoses or calibrated medical probabilities. Verify consistency and image modality first. Retinal/dermoscopy training labels do not establish findings in ordinary phone photos. Disregard mismatches. When appropriate discuss three non-diagnostic possibilities, safe self-care and red flags. Never prescribe topical steroids, antibiotics or eye drops.';
+            'Custom 4-Domain EfficientNet-B0 Vision Screening: top visual similarities, never diagnoses or calibrated medical probabilities. Verify consistency and image modality first. Retinal/dermoscopy training labels do not establish findings in ordinary phone photos. Disregard mismatches. When appropriate discuss three non-diagnostic possibilities, safe self-care and red flags. Never prescribe topical steroids, antibiotics or eye drops.' +
+            '\nPer-photo matches (attachment positions, not diagnoses): ' +
+            JSON.stringify(visualMatches.map((match) => ({
+              attachmentIndex: match.attachmentIndex,
+              predictions: match.predictions.slice(0, 3),
+            })));
         }
-        if (photo)
+        if (photos.length)
           context.photoInstructions =
             'Write warmly and calmly in everyday language familiar in India. Explain any medical term beside it. For a visible symptom photo, use short bullets under What it could be (three supportable possibilities, why they look similar, no diagnosis), Simple safe care right now (gentle cleaning, avoid scratching, suitable loose clothing, no unprescribed steroid, antibiotic or antifungal creams or eye drops), When to see a doctor (spreading, pus, severe pain, fever or no improvement in 7–10 days), then one helpful question. Do not invent three possibilities if the photo is unclear; ask for clarification.';
         const assembleTurn = () => {

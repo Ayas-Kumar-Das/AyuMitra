@@ -32,7 +32,7 @@ test('image and PDF attachments are removable and travel with only their selecte
  await expect(page.getByRole('button',{name:'Remove attachment synthetic.pdf'})).toBeVisible()
  await page.screenshot({path:info.outputPath('attachment-chip.png')})
  await page.getByRole('textbox',{name:'Message',exact:true}).fill('Explain the attached excerpt.');await page.getByRole('button',{name:'Send message',exact:true}).click();await expect(page.locator('.ayu-message')).toContainText('Synthetic attachment answer.')
- expect(bodies[0].attachments[0]).toEqual({kind:'text',text:expect.stringContaining('Synthetic public education excerpt.')})
+ expect(bodies[0].attachments[0]).toEqual({kind:'image',mimeType:'image/jpeg',data:expect.any(String),sourceType:'document',isDocument:true})
  await expect(page.locator('.attachment-previews')).toHaveCount(0)
  await page.getByRole('textbox',{name:'Message',exact:true}).fill('Thank you');await page.getByRole('button',{name:'Send message',exact:true}).click();await expect.poll(()=>bodies.length).toBe(2);expect(bodies[1].attachments).toEqual([])
  expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain('Synthetic public education excerpt.')

@@ -4,7 +4,7 @@ import {validateAttachments} from '../src/ai/chat-attachments.js';
 import {generateChatWithGemini} from '../src/ai/providers/gemini.js';
 test('attachments reject malformed bytes, too much text, identifiers and missing consent',()=>{
  assert.throws(()=>validateAttachments([{kind:'text',text:'Synthetic excerpt'}],'tann',false),{code:'consent_required'});
- assert.throws(()=>validateAttachments([{kind:'text',text:'a'.repeat(8001)}],'tann',true),{code:'invalid_attachment'});
+ assert.throws(()=>validateAttachments([{kind:'text',text:'a'.repeat(60001)}],'tann',true),{code:'invalid_attachment'});
  assert.throws(()=>validateAttachments([{kind:'image',mimeType:'image/png',data:'YWJjZA=='}],'tann',true),{code:'invalid_attachment'});
  assert.throws(()=>validateAttachments([{kind:'text',text:'phone 9999999999'}],'tann',true),{code:'private_data_restricted'});
  assert.equal(validateAttachments([{kind:'text',text:'Synthetic educational excerpt.'}],'mann',true).length,1);
@@ -26,7 +26,7 @@ test('clarifying-only follow-ups omit public source metadata while guidance keep
 });
 
 test('camera image ceiling supports both assistants and still requires consent',()=>{
- const bytes=Buffer.alloc(1.5*1024*1024);
+ const bytes=Buffer.alloc(260*1024);
  bytes.set([255,216,255]);
  const image={kind:'image',mimeType:'image/jpeg',data:bytes.toString('base64')};
  for(const module of ['tann','mann']){
@@ -96,6 +96,7 @@ test('blood reports bypass medicine extraction and scanned documents bypass ONNX
   for (const [text, attachment] of [
     ['Explain this blood report', { kind: 'text', text: 'Lab Results: Hemoglobin 9.8 g/dL' }],
     ['What is this?', { kind: 'image', mimeType: 'image/jpeg', data: '/9j/', sourceType: 'document' }],
+    ['Explain these findings', { kind: 'text', text: 'Prescription: synthetic medicine name' }],
     ['Explain this medicine', { kind: 'image', mimeType: 'image/jpeg', data: '/9j/' }],
   ]) {
     const requests = [];
@@ -111,7 +112,7 @@ test('blood reports bypass medicine extraction and scanned documents bypass ONNX
     });
     const session = await service.start('fixture', { module: 'tann', mode: 'temporary', profileId: 'p' });
     const reply = await service.send('fixture', session.id, { text }, {}, { externalConsent: true, attachments: [attachment] });
-    assert.equal(classifications, 0);
+    assert.equal(classifications, text === 'Explain this medicine' ? 1 : 0);
     if (text === 'Explain this medicine') assert.equal(requests.length, 2);
     else {
       assert.equal(requests.length, 1);
@@ -119,4 +120,64 @@ test('blood reports bypass medicine extraction and scanned documents bypass ONNX
       assert.ok(!reply.explainability.safetyChecks.some((row) => row.rule === 'Prescription / scan visual safety guardrail'));
     }
   }
+});
+
+
+test('twelve attachments and full 60000-character reports stay bounded and consented', () => {
+  const image = { kind: 'image', mimeType: 'image/jpeg', data: '/9j/', isDocument: true };
+  assert.equal(validateAttachments(Array.from({ length: 12 }, () => image), 'tann', true).length, 12);
+  assert.throws(() => validateAttachments(Array.from({ length: 13 }, () => image), 'tann', true), { code: 'invalid_attachment' });
+  const text = 'Lab Results Hemoglobin 9.8 g/dL '.padEnd(60000, '.');
+  assert.equal(validateAttachments([{ kind: 'text', text }], 'tann', true)[0].text.length, 60000);
+  assert.throws(() => validateAttachments([{ kind: 'text', text: text + '.' }], 'tann', true), { code: 'invalid_attachment' });
+  assert.throws(() => validateAttachments([image], 'tann', false), { code: 'consent_required' });
+  const bytes = Buffer.alloc(260 * 1024); bytes.set([255, 216, 255]);
+  assert.throws(() => validateAttachments(Array.from({ length: 12 }, () => ({ ...image, data: bytes.toString('base64') })), 'tann', true), { code: 'attachment_limit' });
+});
+
+test('mixed batches classify each non-document photo and retain only confident matches', async () => {
+  const { createConversations } = await import('../src/conversations/conversation-manager.js');
+  const requests = [], classified = [];
+  const service = createConversations({
+    store: { profile: async () => ({ kind: 'self', details: { age: 30 } }) },
+    medicationLookup: async () => [],
+    classifyImage: async (bytes) => {
+      classified.push(bytes.length);
+      return { ok: true, classCount: 25, inferenceMs: 5,
+        predictions: [{ domain: 'Skin', condition: 'Synthetic visual possibility', confidence: classified.length === 1 ? 0.44 : 0.8 }] };
+    },
+    generate: async (request) => { requests.push(request); return { text: 'Synthetic educational explanation.', status: 'complete' }; },
+  });
+  const image = { kind: 'image', mimeType: 'image/jpeg', data: '/9j/' };
+  const session = await service.start('fixture', { module: 'tann', mode: 'temporary', profileId: 'p' });
+  const reply = await service.send('fixture', session.id, { text: 'Explain these reports and skin photos' }, {}, {
+    externalConsent: true,
+    attachments: [{ ...image, isDocument: true }, { kind: 'text', text: 'Lab Results: Hemoglobin 9.8 g/dL' }, image, image],
+  });
+  assert.equal(classified.length, 2);
+  assert.equal(requests.length, 1);
+  const prompt = requests[0].messages[0].content;
+  assert.match(prompt, /attachmentIndex.*4/);
+  assert.doesNotMatch(prompt, /attachmentIndex.*3/);
+  assert.doesNotMatch(prompt, /Unclear handwriting or unverified medicine names/);
+  assert.match(prompt, /unrelated everyday gallery photo/);
+  assert.match(prompt, /internal X-ray, CT, MRI or ultrasound/);
+  assert.match(prompt, /changes over time only when dates support them/);
+  assert.equal(reply.explainability.visionScreening.topPredictions[0].confidence, 0.8);
+});
+
+test('unconfident gallery photos get no screening claims or unsolicited medicine scan', async () => {
+  const { createConversations } = await import('../src/conversations/conversation-manager.js');
+  let calls = 0;
+  const service = createConversations({
+    store: { profile: async () => ({ kind: 'self', details: { age: 30 } }) },
+    classifyImage: async () => ({ ok: true, predictions: [{ domain: 'Skin', condition: 'Synthetic', confidence: 0.44 }] }),
+    generate: async () => { calls++; return { text: 'Synthetic clarification.', status: 'complete' }; },
+  });
+  const session = await service.start('fixture', { module: 'tann', mode: 'temporary', profileId: 'p' });
+  const reply = await service.send('fixture', session.id, { text: 'What is this?' }, {}, {
+    externalConsent: true, attachments: [{ kind: 'image', mimeType: 'image/jpeg', data: '/9j/' }],
+  });
+  assert.equal(calls, 1);
+  assert.equal(reply.explainability.visionScreening, undefined);
 });

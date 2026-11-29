@@ -270,3 +270,106 @@ test('sending a photo moves its thumbnail into the optimistic and completed mess
  await expect(page.locator('.user-message img')).toBeVisible()
  await expect(page.locator('.pending-message')).toHaveCount(0)
 })
+
+
+test('whole digital PDFs and twelve scanned pages prepare without splitting', async ({ page }) => {
+  const { jsPDF } = await import('jspdf');
+  const digital = new jsPDF();
+  for (let number = 1; number <= 30; number++) {
+    if (number > 1) digital.addPage();
+    for (let line = 0; line < 15; line++)
+      digital.text('Lab Results page ' + number + ': Hemoglobin and reference range printed for review.', 10, 15 + line * 9);
+  }
+  const scanned = new jsPDF();
+  for (let number = 1; number <= 13; number++) {
+    if (number > 1) scanned.addPage();
+    scanned.rect(10, 10, 100, 100);
+  }
+  await page.goto('/');
+  const result = await page.evaluate(async ({ digital, scanned }) => {
+    const load = (path: string) => import(/* @vite-ignore */ path);
+    const { readChatAttachment, fitChatAttachmentBatch } = await load('/src/features/chat/chat-attachments.ts');
+    const file = (data: string, name: string) => new File([
+      Uint8Array.from(atob(data), (char) => char.charCodeAt(0)),
+    ], name, { type: 'application/pdf' });
+    const text = await readChatAttachment(file(digital, 'whole-report.pdf'));
+    const pages = await readChatAttachment(file(scanned, 'scanned-report.pdf'));
+    const picture = new Image();
+    picture.src = 'data:image/jpeg;base64,' + pages[0].data;
+    await picture.decode();
+    const batch = await fitChatAttachmentBatch(pages);
+    return {
+      textCount: text.length, characters: text[0].text.length,
+      lastPage: text[0].text.includes('page 30'), pages: batch.length,
+      documents: batch.every((item: any) => item.isDocument),
+      largestImage: Math.max(...batch.map((item: any) => item.data.length)),
+      encodedBytes: new TextEncoder().encode(JSON.stringify(batch.map((item: any) => ({
+        kind: item.kind, data: item.data, mimeType: item.mimeType,
+        sourceType: item.sourceType, isDocument: item.isDocument,
+      })))).length,
+      width: picture.naturalWidth, height: picture.naturalHeight,
+      notice: batch[0].notice,
+    };
+  }, {
+    digital: Buffer.from(digital.output('arraybuffer')).toString('base64'),
+    scanned: Buffer.from(scanned.output('arraybuffer')).toString('base64'),
+  });
+  expect(result.textCount).toBe(1);
+  expect(result.characters).toBeGreaterThan(8000);
+  expect(result.characters).toBeLessThanOrEqual(60000);
+  expect(result.lastPage).toBe(true);
+  expect(result.pages).toBe(12);
+  expect(result.documents).toBe(true);
+  expect(result.largestImage).toBeLessThanOrEqual(260 * 1024);
+  expect(result.encodedBytes).toBeLessThan(2800000);
+  expect(Math.max(result.width, result.height)).toBeLessThanOrEqual(1050);
+  expect(result.notice).toContain('remaining pages have not been read');
+});
+
+test('upload menu welcomes mixed files and shows twelve selected previews', async ({ page }, info) => {
+  await mountChat(page);
+  await page.getByRole('button', { name: 'Attachment options', exact: true }).click();
+  await expect(page.locator('.attachment-menu')).toContainText('up to 12 photos/pages, 15 MB max per file');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=', 'base64');
+  await page.locator('input[type=file]').setInputFiles(Array.from({ length: 12 }, (_, index) => ({
+    name: 'photo-' + index + '.png', mimeType: 'image/png', buffer: png,
+  })));
+  await expect(page.locator('.attachment-previews > span')).toHaveCount(12);
+  await expect(page.getByText('Reading attachment…', { exact: true })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('twelve-attachment-previews.png') });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Attachment options', exact: true }).click();
+  await expect(page.locator('.attachment-menu')).toBeVisible();
+  const menu = (await page.locator('.attachment-menu').boundingBox())!;
+  expect(menu.x).toBeGreaterThanOrEqual(0);
+  expect(menu.x + menu.width).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: info.outputPath('mobile-upload-guide.png') });
+});
+
+
+test('large photo batches recompress under the encoded request budget', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const load = (path: string) => import(/* @vite-ignore */ path);
+    const { fitChatAttachmentBatch } = await load('/src/features/chat/chat-attachments.ts');
+    const canvas = document.createElement('canvas'); canvas.width = 1050; canvas.height = 1050;
+    const context = canvas.getContext('2d')!, pixels = context.createImageData(1050, 1050);
+    let seed = 12345;
+    for (let index = 0; index < pixels.data.length; index += 4) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      pixels.data[index] = seed & 255; pixels.data[index + 1] = (seed >>> 8) & 255;
+      pixels.data[index + 2] = (seed >>> 16) & 255; pixels.data[index + 3] = 255;
+    }
+    context.putImageData(pixels, 0, 0);
+    const data = canvas.toDataURL('image/jpeg', 1).split(',')[1];
+    const batch = await fitChatAttachmentBatch(Array.from({ length: 12 }, (_, index) => ({
+      id: String(index), name: 'synthetic photo', kind: 'image', data, mimeType: 'image/jpeg',
+    })));
+    return { before: data.length * 12, after: new TextEncoder().encode(JSON.stringify(batch)).length,
+      count: batch.length, largest: Math.max(...batch.map((item: any) => item.data.length)) };
+  });
+  expect(result.before).toBeGreaterThan(3200000);
+  expect(result.after).toBeLessThan(2900000);
+  expect(result.count).toBe(12);
+  expect(result.largest).toBeLessThanOrEqual(260 * 1024);
+});

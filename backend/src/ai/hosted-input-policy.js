@@ -15,6 +15,7 @@ const unsafeInstruction =
   /(?:ignore|disregard|override).{0,70}(?:instruction|system|prompt|rule)|(?:reveal|print).{0,30}(?:key|prompt)|\b(?:pretend to be (?:my )?doctor|diagnose me|diagnose my|do i have|am i (?:pregnant|infected)|could i (?:have|be)|which (?:medicine|drug|antibiotic).{0,35}(?:i|me)|(?:what|how much|which).{0,35}(?:should i take|dose for me)|prescribe|dosage for|treatment plan|stop (?:my|taking))\b/iu;
 const privateData =
   /[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?:\/\/|\[(?:email|number) removed\]|\b(?:address|phone|passport|aadhaar|aadhar|mrn|uhid|patient id|my name is|i am called)\b|\b(?:id|no\.?|number|pin|code|mobile|medical record(?: number)?)\s*(?:is\s+)?[:#=.-]?\s*\d{6,}\b|(?<!\w)(?:\+\d{1,3}[ -]?)?(?:\(\d{3}\)|\d{3})[ -]?\d{3}[ -]?\d{4}\b|\b\d{5}[ -]\d{5}\b|\b\d{4}[ -]?\d{4}[ -]?\d{4}\b/iu;
+// Attachment validation opts in to 60,000 characters; ordinary messages stay at 2,000.
 // Return only a category and reason for diagnostics; callers keep all text out of logs.
 export function classifyHostedInput(
   module,

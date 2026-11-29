@@ -11,7 +11,12 @@ import {
   readLocalThreadTitles,
   renameLocalThread,
 } from '../profile/local-profile-store';
-import { readChatAttachment, type ChatAttachment } from './chat-attachments';
+import {
+  readChatAttachment,
+  fitChatAttachmentBatch,
+  maxChatAttachments,
+  type ChatAttachment,
+} from './chat-attachments';
 /** Shows messages, draft controls, profile selection and voice for the active assistant. */
 
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
@@ -453,19 +458,19 @@ export function ChatDialog({
     return () => document.removeEventListener('keydown', shortcut);
   }, []);
   async function chooseFiles(list: FileList | null) {
-    if (!list) return;
+    if (!list || readingFile) return;
     const version = attachmentVersion.current;
     setAttachmentError('');
     setReadingFile(true);
     setAttachments(false);
     try {
-      if (attachedFiles.length + list.length > 2)
-        throw new Error('Attach at most two files.');
+      if (attachedFiles.length + list.length > maxChatAttachments)
+        throw new Error('Attach up to 12 photos/pages or documents.');
       const next: ChatAttachment[] = [];
       for (const file of Array.from(list)) next.push(...await readChatAttachment(file));
-      if (attachedFiles.length + next.length > 2) throw new Error('Attach at most two pages or images per turn.');
+      const fitted = await fitChatAttachmentBatch([...attachedFiles, ...next]);
       if (version === attachmentVersion.current)
-        setAttachedFiles((items) => [...items, ...next]);
+        setAttachedFiles(fitted);
     } catch (error) {
       if (version === attachmentVersion.current)
         setAttachmentError((error as Error).message);
@@ -1329,7 +1334,7 @@ export function ChatDialog({
                         onChange={(e) => void chooseFiles(e.target.files)}
                       />
                       {attachedFiles.length > 0 && (
-                        <div className="attachment-previews">
+                        <div className="attachment-previews max-h-40 overflow-y-auto">
                           {attachedFiles.map((file) => (
                             <span key={file.id}>
                               {file.kind === 'image' && (
@@ -1357,6 +1362,9 @@ export function ChatDialog({
                       )}
                       {readingFile && <p role="status">Reading attachment…</p>}
                       {attachmentError && <p role="alert">{attachmentError}</p>}
+                      {attachedFiles.filter((file) => file.notice).map((file) => (
+                        <p role="status" key={file.id}>{file.notice}</p>
+                      ))}
                       <div
                         className="composer-actions input-capsule"
                         data-multiline={multiline}
@@ -1380,6 +1388,7 @@ export function ChatDialog({
                               className="icon-button"
                               data-tooltip="Attachment options"
                               aria-label="Attachment options"
+                              disabled={readingFile || Boolean(pending)}
                               aria-expanded={attachments}
                               aria-controls="attachment-options"
                               onClick={() => setAttachments(!attachments)}
@@ -1391,7 +1400,7 @@ export function ChatDialog({
                             <div
                               inert={!attachments}
                               data-open={attachments}
-                              className="attachment-menu absolute z-2 left-0 bottom-[calc(100%_+_.25rem)] [background:var(--sheet)] [box-shadow:0_8px_30px_#15303c2e]"
+                              className="attachment-menu w-[min(22rem,calc(100vw-8rem))] p-3 absolute z-2 left-0 bottom-[calc(100%_+_.25rem)] [background:var(--sheet)] [box-shadow:0_8px_30px_#15303c2e]"
                               id="attachment-options"
                             >
                               {attachmentTypes.map(([label, Icon]) => (
@@ -1402,9 +1411,7 @@ export function ChatDialog({
                                   onClick={() => {
                                     if (uploadInput.current) {
                                       uploadInput.current.accept =
-                                        label === 'Image'
-                                          ? 'image/png,image/jpeg,image/webp'
-                                          : '.pdf,.txt';
+                                        'image/png,image/jpeg,image/webp,.pdf,.txt';
                                       uploadInput.current.click();
                                     }
                                   }}
@@ -1414,6 +1421,8 @@ export function ChatDialog({
                                 </button>
                               ))}
                               <small>
+                                Upload lab reports, prescriptions, multi-page PDFs, or skin, eye,
+                                mouth, and nail photos (up to 12 photos/pages, 15 MB max per file).
                                 Sent to the model with this turn only. Avoid identifiers.
                               </small>
                             </div>

@@ -178,6 +178,9 @@ export function buildMessages({
         '\nVisual matches: ' +
         JSON.stringify(context.visionScreening.topPredictions)
       : '') +
+    (context.uploadKind
+      ? '\nFirst identify each upload modality. For an unrelated everyday gallery photo (scenery, object, pet or random screenshot), or a photo too blurry to show medical text or a visible skin, eye, oral or nail concern, politely say it may have been uploaded by mistake and invite a symptom photo or report. Never force a clinical interpretation from classifier labels. Phone photos of internal X-ray, CT, MRI or ultrasound films cannot be safely interpreted online: explain this simply and ask for the written radiologist report or doctor review. For mixed reports, prescriptions and photos, organize key findings, changes over time only when dates support them, safe next steps and questions for the doctor in warm everyday language. Keep attachment positions distinct and never transfer a finding or medicine name from one image to another. Do not invent missing pages or unreadable values.'
+      : '') +
     (context.photoInstructions ? '\n' + context.photoInstructions : '') +
     (context.attachmentReview
       ? '\nExplain reports in calm everyday words. For each flagged value, explain what it measures, high or low only when the printed range supports it, common non-diagnostic reasons and questions to ask a doctor. Never invent findings.'

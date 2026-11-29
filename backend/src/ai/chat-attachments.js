@@ -9,23 +9,24 @@ export const attachmentsSchema = z
   .array(
     z.discriminatedUnion('kind', [
       z
-        .object({ kind: z.literal('text'), text: z.string().trim().min(1).max(8000) })
+        .object({ kind: z.literal('text'), text: z.string().trim().min(1).max(60000) })
         .strict(),
       z
         .object({
           kind: z.literal('image'),
           mimeType: z.enum(['image/png', 'image/jpeg', 'image/webp']),
           sourceType: z.enum(['photo', 'document']).optional(),
+          isDocument: z.boolean().optional(),
           data: z
             .string()
             .min(4)
-            .max(2097152)
+            .max(354988)
             .regex(/^[A-Za-z0-9+/]*={0,2}$/),
         })
         .strict(),
     ]),
   )
-  .max(2)
+  .max(12)
   .default([]);
 export function validateAttachments(
   input,
@@ -38,7 +39,7 @@ export function validateAttachments(
     throw new ApiError(
       400,
       'invalid_attachment',
-      'Use up to two supported attachments, at most 1.5 MB per image and 8,000 extracted characters per document.',
+      'Use up to 12 supported photos/pages or documents, at most 260 KB per image and 60,000 extracted characters per document.',
     );
   if (parsed.data.length && !externalConsent)
     throw new ApiError(
@@ -46,10 +47,18 @@ export function validateAttachments(
       'consent_required',
       'Allow external processing before sending attachments.',
     );
+  // Count encoded JSON bytes, including base64 expansion, not just image bytes.
+  // Leave room for history and profile context inside the existing 3.2 MB request limit.
+  if (Buffer.byteLength(JSON.stringify(parsed.data)) > 2900000)
+    throw new ApiError(
+      413,
+      'attachment_limit',
+      'The combined upload is too large. Use a smaller image batch.',
+    );
   for (const item of parsed.data) {
     if (item.kind === 'text') {
       if (hosted)
-        requireHostedInput(module, item.text, { maxLength: 8000, isAttachment: true });
+        requireHostedInput(module, item.text, { maxLength: 60000, isAttachment: true });
       continue;
     }
     const bytes = Buffer.from(item.data, 'base64');
@@ -61,7 +70,7 @@ export function validateAttachments(
         bytes.toString('ascii', 0, 4) === 'RIFF' &&
         bytes.toString('ascii', 8, 12) === 'WEBP';
     if (
-      bytes.length > 1.5 * 1024 * 1024 ||
+      bytes.length > 260 * 1024 ||
       !(item.mimeType === 'image/png'
         ? png
         : item.mimeType === 'image/jpeg'

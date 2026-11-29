@@ -47,9 +47,11 @@ export function replyExplainability({
       'Your question',
       ...(context.uploadKind
         ? [
-            context.uploadKind === 'photo'
-              ? 'Your uploaded photo'
-              : 'Your uploaded lab report / prescription',
+            context.uploadKind === 'mixed'
+              ? 'Your uploaded reports and photos'
+              : context.uploadKind === 'photo'
+                ? 'Your uploaded photo'
+                : 'Your uploaded lab report / prescription',
           ]
         : []),
       ...(profileHints &&

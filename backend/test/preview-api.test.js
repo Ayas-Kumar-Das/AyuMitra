@@ -186,3 +186,22 @@ test('preview accepts long lab excerpts and attachment-backed clarification on t
   assert.equal(f.requests.length, 1);
   assert.doesNotMatch(JSON.stringify(f.requests), /Unclear handwriting or unverified medicine names/);
 });
+
+
+test('preview accepts a full-length report and a twelve-page request below its body limit', async (t) => {
+  const f = await fixture(t);
+  for (const attachments of [
+    [{ kind: 'text', text: 'Lab Results: Hemoglobin '.padEnd(60000, '.') }],
+    Array.from({ length: 12 }, () => ({
+      kind: 'image', mimeType: 'image/jpeg', isDocument: true,
+      data: Buffer.concat([Buffer.from([255, 216, 255]), Buffer.alloc(140000)]).toString('base64'),
+    })),
+  ]) {
+    const session = (await f.call('/api/preview/ayu/sessions', { module: 'tann' })).body;
+    const result = await f.call('/api/preview/ayu/sessions/' + session.id + '/messages', {
+      text: 'Explain these lab reports', externalConsent: true, attachments,
+    });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.equal(f.requests.at(-1).attachments.length, attachments.length);
+  }
+});

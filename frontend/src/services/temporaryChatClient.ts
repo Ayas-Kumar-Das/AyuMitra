@@ -227,7 +227,7 @@ export function createLocalConversationClient(
       const options = post({
         attachments: attachments?.map((a) =>
           a.kind === 'image'
-            ? { kind: a.kind, mimeType: a.mimeType, data: a.data, sourceType: a.sourceType }
+            ? { kind: a.kind, mimeType: a.mimeType, data: a.data, sourceType: a.sourceType, isDocument: a.isDocument }
             : { kind: a.kind, text: a.text },
         ),
         ...(previewDemo
