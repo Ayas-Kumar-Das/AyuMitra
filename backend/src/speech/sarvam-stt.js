@@ -1,3 +1,4 @@
+import { indicativeSpeechCode } from '../conversations/regional-languages.js';
 // Transcribes bounded WAV recordings for AyuTann and AyuMann using Sarvam's REST API.
 // Audio stays in memory and is sent only after the speech route has checked consent.
 import { ApiError } from '../routes/api-error.js';
@@ -31,8 +32,9 @@ export function createSarvamStt({ env = process.env, fetcher = fetch } = {}) {
       if (typeof result.transcript !== 'string' || result.transcript.length > 8000)
         throw new ApiError(502, 'stt_unavailable', 'Sarvam returned an invalid transcript.');
       const transcript = cleanWhisperTranscript(result.transcript);
-      const detected = sarvamLanguages.includes(result.language_code) && result.language_code !== 'unknown'
+      const reported = sarvamLanguages.includes(result.language_code) && result.language_code !== 'unknown'
         ? result.language_code : null;
+      const detected = !reported || reported === 'en-IN' ? indicativeSpeechCode(transcript) ?? reported : reported;
       return { text: transcript, transcript, language: detected, languageCode: detected,
         provider: 'sarvam', model };
     } catch (error) {

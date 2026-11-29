@@ -1,4 +1,4 @@
-import { canonicalLanguage, regionalNames, regionalScript, regionalCodes } from './regional-languages.js';
+import { canonicalLanguage, indicativeSpeechCode, regionalNames, regionalScript, regionalCodes } from './regional-languages.js';
 // Builds what the model reads for AyuTann and AyuMann, including each assistant's role,
 // language rules and permitted context. The conversation manager calls it before asking the
 // model to answer.
@@ -80,21 +80,15 @@ export function languageFor(text, preferred, previousLanguage) {
     )
   )
     return 'auto';
-  if (
-    /\b(?:mora|heuchi|mundabindha|jhadapada|parisra|tanti|poduchi|bindhuchi|karibi|petare|kasta|aaji|tike|asubidha|bujhiparuni)\b/i.test(text) &&
-    !/\p{Script=Oriya}/u.test(text)
-  )
-    return 'od';
-  if (/\p{Script=Oriya}/u.test(text)) return 'od';
-  if (/\p{Script=Devanagari}/u.test(text))
-    return /[a-z]{3,}/i.test(text) ? 'hinglish' : 'hi';
-  if (/\bhinglish\b/i.test(text)) return 'hinglish';
+  const indic = indicativeSpeechCode(text);
+  if (indic) return canonicalLanguage(indic);
+  if (/\bhinglish\b/i.test(text)) return 'hi';
   if (
     /\b(?:mujhe|mera|meri|bahut|nhi|nahi|jara|batao|yaar|karu|bhi|samajh|kya|kaise|raha|rahi|hai|hain|samjhao|samjha|baat|aaj|chalo|theek|bina|marzi|kisi|tareeqa|tarika|hone|karna|karne|dard|paet|pet|bukhar|ulti|goli|dawa|khana|mann|thoda|zyada|jaldi|abhi)\b/i.test(
       text,
     )
   )
-    return 'hinglish';
+    return 'hi';
   return previousLanguage === 'hinglish' ? 'hinglish' : 'en';
 }
 
@@ -180,7 +174,7 @@ export function buildMessages({
     module === 'mann' && language === 'hinglish'
       ? (context.detectedLanguageCode === 'hi-IN'
           ? 'Use Devanagari for Hindi words in Hinglish speech, keeping ordinary English words as spoken. Prefer tum or aap as natural.'
-          : 'Use natural Hinglish in Latin script. Prefer tum or aap as natural.')
+          : 'Use natural Hinglish with Hindi words in Devanagari. Prefer tum or aap as natural.')
       : (replyInstructions[language] ?? '');
   const assistantInstruction =
     ' ' +
@@ -214,6 +208,14 @@ export function buildMessages({
       ? '\nExplain reports in calm everyday words. For each flagged value, explain what it measures, high or low only when the printed range supports it, common non-diagnostic reasons and questions to ask a doctor. Never invent findings.'
       : '') +
     evidenceInstruction;
+  const nativeLanguage = language === 'hinglish' ? 'hi' : language;
+  const scriptRule = nativeLanguage === 'od'
+    ? '\nCRITICAL SCRIPT RULE: Write the entire reply in native Odia Unicode (ଓଡ଼ିଆ). Never romanize Odia or invent words. Keep only brand or medicine names such as Pan-D in English.'
+    : nativeLanguage === 'hi'
+      ? '\nCRITICAL SCRIPT RULE: Write in natural conversational Hindi in Devanagari (हिन्दी). Never reply in English only or romanize Hindi. Keep necessary English names and loanwords naturally.'
+      : nativeLanguage !== 'en' && Object.hasOwn(regionalNames, nativeLanguage)
+        ? '\nCRITICAL SCRIPT RULE: Write the reply in native Unicode script for ' + regionalNames[nativeLanguage] + '. Never romanize it. Preserve necessary English names.'
+        : '';
   const messages = [
     {
       role: 'system',
@@ -223,7 +225,7 @@ export function buildMessages({
         angerGuidance +
         ' ' +
         conversationalExpression +
-        assistantInstruction,
+        assistantInstruction + scriptRule,
     },
     { role: 'user', content: JSON.stringify({ language, message: text, context }) },
   ];
@@ -236,7 +238,7 @@ export function buildMessages({
     messages[0].content =
       shared +
       ' Never echo profanity, lecture, scold, demand respect or dismiss anger. Drop defensiveness, listen and focus on their concern. Refuse coercion calmly; check safety for victims.' +
-      assistantInstruction;
+      assistantInstruction + scriptRule;
   }
   for (let index = history.length - 2; index >= 0; index -= 2) {
     messages.splice(1, 0, ...history.slice(index, index + 2));

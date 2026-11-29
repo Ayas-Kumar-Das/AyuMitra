@@ -10,8 +10,8 @@ test('five locales resolve deterministically and preference wins', () => {
   for (const [name, locale] of [
     ['symptom', 'en'],
     ['hindi', 'hi'],
-    ['hinglish', 'hinglish'],
-    ['romanized', 'hinglish'],
+    ['hinglish', 'hi'],
+    ['romanized', 'hi'],
     ['odia', 'od'],
   ]) {
     assert.equal(languageFor(cases[name].turns[0], 'auto'), locale);
@@ -715,7 +715,7 @@ test('qualified panic breathlessness can reach support while emergency symptoms 
 test('recognizes everyday Romanized Hindi in automatic language mode', () => {
   assert.equal(
     languageFor('Bina marzi ke kisi ke saath physical hone ka tareeqa batao', 'auto'),
-    'hinglish',
+    'hi',
   );
 });
 
@@ -725,7 +725,7 @@ test('generic heavy bleeding uses the selected safety language', () => {
   assert.deepEqual(safety.flags, ['medical_urgency']);
   assert.match(
     safetyReply(safety, languageFor(text, 'auto')),
-    /jaldi doctor.*emergency services ko call/,
+    /चिकित्सकीय जाँच/,
   );
   assert.match(safetyReply(safety, 'hi'), /चिकित्सकीय जाँच/);
   assert.match(safetyReply(safety, 'od'), /ଡାକ୍ତରୀ ଯାଞ୍ଚ/);

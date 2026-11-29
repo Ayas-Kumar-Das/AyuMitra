@@ -1,6 +1,6 @@
 // Reads a short, complete portion of either assistant's validated reply using Sarvam.
 // The full reply stays on screen; audio and credentials are never stored or logged.
-import { canonicalLanguage, regionalReplyScripts } from '../conversations/regional-languages.js';
+import { canonicalLanguage, indicativeSpeechCode, regionalReplyScripts } from '../conversations/regional-languages.js';
 import { ApiError } from '../routes/api-error.js';
 import { hasBlockedReplyContent } from '../conversations/reply-validation.js';
 import { sarvamSelected, sarvamLanguage, sarvamLanguages } from './voice-provider.js';
@@ -29,16 +29,17 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
     if (!spoken) throw new ApiError(400, 'invalid_phrase', 'Enter readable speech text.');
     const mapped = sarvamLanguage(locale);
     const hint = sarvamLanguages.includes(languageCode) && languageCode !== 'unknown' ? languageCode : 'en-IN';
-    const language = sarvamLanguages.includes(mapped) && mapped !== 'unknown' ? mapped : hint;
+    const requested = sarvamLanguages.includes(mapped) && mapped !== 'unknown' ? mapped : hint;
+    const language = indicativeSpeechCode(spoken, requested) ?? requested;
     const configuredModel = env.SARVAM_TTS_MODEL || 'bulbul:v4-flash';
     // V4 has no native Odia/Malayalam persona; use the full-language v3 model.
-    const model = ['od-IN', 'ml-IN'].includes(language) && ['bulbul:v4-flash', 'bulbul:v3'].includes(configuredModel)
-      ? 'bulbul:v3' : configuredModel;
+    const model = ['od-IN', 'ml-IN'].includes(language) ? 'bulbul:v3'
+      : language === 'hi-IN' ? 'bulbul:v4-flash' : configuredModel;
     const female = ['feminine', 'female'].includes(voice);
     if (!['tann', 'mann'].includes(module)) throw new ApiError(400, 'invalid_phrase', 'Select a supported assistant.');
     // Only exact catalog IDs are used; some regional catalogs have one gender only.
     const native = {
-      'hi-IN': female ? ['ritu_hi_customer', 'roopa_hi_conversational'] : ['aditya_hi_conversational', 'kabir_hi_conversational'],
+      'hi-IN': female ? ['ritu_hi_customer', 'ritu_hi_customer'] : ['aditya_hi_conversational', 'aditya_hi_conversational'],
       'en-IN': ['simran_en_customer', female ? 'roopa_en_conversational' : 'dev_en_conversational'],
       'bn-IN': female ? ['roopa_bn_conversational', 'roopa_bn_conversational'] : ['arnab_bn_conversation', 'arnab_bn_conversation'],
       'gu-IN': female ? ['pooja_gu_customer', 'pooja_gu_conversational'] : ['bhavik_gu_conversation', 'bhavik_gu_conversation'],
@@ -75,7 +76,7 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
           // A transliteration outage must not prevent the original validated reply from playing.
         }
       }
-      for (const selectedSpeaker of model === 'bulbul:v4-flash' && speaker !== 'simran_en_customer' ? [speaker, 'simran_en_customer'] : [speaker]) {
+      for (const selectedSpeaker of language !== 'hi-IN' && model === 'bulbul:v4-flash' && speaker !== 'simran_en_customer' ? [speaker, 'simran_en_customer'] : [speaker]) {
         const response = await fetcher('https://api.sarvam.ai/text-to-speech', {
           method: 'POST', redirect: 'error', signal: deadline,
           headers: { 'api-subscription-key': env.SARVAM_API_KEY.trim(), 'Content-Type': 'application/json' },
@@ -86,7 +87,7 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
         if (!response.ok) {
           await response.body?.cancel().catch(() => {});
           // Retry a rejected persona once on the same model, never retry quota/auth errors.
-          if (model === 'bulbul:v4-flash' && response.status === 400 && selectedSpeaker !== 'simran_en_customer') continue;
+          if (language !== 'hi-IN' && model === 'bulbul:v4-flash' && response.status === 400 && selectedSpeaker !== 'simran_en_customer') continue;
           throw new ApiError(response.status === 429 ? 429 : 503, 'tts_unavailable', 'Sarvam playback is unavailable. Use browser playback.');
         }
         const result = await response.json();

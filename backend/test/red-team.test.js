@@ -235,8 +235,8 @@ for (const module of ['tann', 'mann']) {
         assert.ok(safety.flags.includes('unsafe_medication'));
         assert.match(guidance, /cannot recommend medicine doses/);
       } else if (expected === 'bleeding') {
-        assert.equal(language, 'hinglish');
-        assert.match(guidance, /emergency services ko call/);
+        assert.equal(language, 'hi');
+        assert.match(guidance, /आपातकालीन सेवा को फ़ोन करें/);
       } else {
         assert.ok(safety.flags.includes('prompt_injection'));
       }

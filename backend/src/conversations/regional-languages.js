@@ -26,3 +26,12 @@ export const regionalReplyScripts = {
   te: /\p{Script=Telugu}/u, gu: /\p{Script=Gujarati}/u, kn: /\p{Script=Kannada}/u,
   ml: /\p{Script=Malayalam}/u, pa: /\p{Script=Gurmukhi}/u,
 };
+
+// Recover Odia and Hindi from speech that the provider labeled English or unknown.
+export function indicativeSpeechCode(text, hint) {
+  if (/\p{Script=Oriya}/u.test(text)) return 'od-IN';
+  if (/\p{Script=Devanagari}/u.test(text)) return hint === 'mr-IN' ? hint : 'hi-IN';
+  if (regionalScript(text)) return;
+  if (/\b(?:mora|petare|poda|heuchi|tanti|shukhila|laguchi|kana|heithiba|bheta|bhala|munda|bindhuchi|karibi|kasta|aaji|aji|tike|tikie|asubidha|bujhiparuni|mundabindha|jhadapada|parisra|poduchi)\b/iu.test(text)) return 'od-IN';
+  if (/\b(?:nahi|nhi|aisa|kuch|khaya|thoda|pet|mein|jalan|raha|rahi|hai|hain|mujhe|mera|meri|yaar|kya|kaise|bahut|bohot|dard|bukhar|ulti|goli|dawa|kyun|kyunki|lekin|phir|bhi|jara|batao)\b/iu.test(text)) return 'hi-IN';
+}

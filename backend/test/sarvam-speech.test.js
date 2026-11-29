@@ -161,7 +161,7 @@ test('native speech and its language hint reach Gemini while RAG receives Englis
     assert.match(outgoing[0].content, /native script, never Romanized transliteration/);
     assert.equal(result.language, code.slice(0, -3));
   }
-  assert.equal(languageFor('mujhe thoda stress hai', 'en-IN'), 'hinglish');
+  assert.equal(languageFor('mujhe thoda stress hai', 'en-IN'), 'hi');
   assert.equal(languageFor('Hello', 'en-IN', 'hinglish'), 'en');
   for (const [text, language] of [['বাংলা কথা', 'bn'], ['தமிழ்', 'ta'], ['తెలుగు', 'te'], ['ગુજરાતી', 'gu'], ['ಕನ್ನಡ', 'kn'], ['മലയാളം', 'ml'], ['ਪੰਜਾਬੀ', 'pa']])
     assert.equal(languageFor(text, 'auto'), language);
@@ -331,8 +331,8 @@ test('synthesis recovers the detected speech language when reply locale is auto'
 
 test('Odia markers avoid ambiguous Hindi words and Hindi speech uses native-script prompts', async () => {
   const { languageFor, buildMessages } = await import('../src/conversations/model-messages.js');
-  assert.equal(languageFor('jara batao', 'auto'), 'hinglish');
-  for (const text of ['jara', 'au', 'kana']) assert.notEqual(languageFor(text, 'auto'), 'od');
+  assert.equal(languageFor('jara batao', 'auto'), 'hi');
+  for (const text of ['jara', 'au']) assert.notEqual(languageFor(text, 'auto'), 'od');
   for (const text of ['mora', 'heuchi', 'mundabindha', 'jhadapada', 'parisra', 'tanti', 'poduchi',
     'bindhuchi', 'karibi', 'petare', 'kasta', 'aaji', 'tike', 'asubidha', 'bujhiparuni'])
     assert.equal(languageFor(text, 'auto'), 'od');
@@ -341,4 +341,29 @@ test('Odia markers avoid ambiguous Hindi words and Hindi speech uses native-scri
   assert.match(messages[0].content, /Devanagari/);
   assert.match(messages[0].content, /retain English words in a code-mixed utterance/);
   assert.doesNotMatch(messages[0].content, /Use natural Hinglish in Latin script/);
+});
+
+test('mislabelled Odia and Hindi speech keeps native script through synthesis', async () => {
+  const { buildMessages, languageFor } = await import('../src/conversations/model-messages.js');
+  for (const [input, code, native, model, female, male] of [
+    ['Aji petare bahuta poda poda feel heuchi...', 'od-IN', 'ଓଡ଼ିଆ କଥା।', 'bulbul:v3', 'priya', 'shubh'],
+    ['Nahi, aisa main kuch toh khaya nahi tha ajeeb...', 'hi-IN', 'हिन्दी में बात करें।', 'bulbul:v4-flash', 'ritu_hi_customer', 'aditya_hi_conversational'],
+  ]) {
+    const stt = createSarvamStt({ env, fetcher: async () =>
+      Response.json({ transcript: input, language_code: 'en-IN' }) });
+    const { transcript, languageCode } = await stt({ audio: wav() });
+    assert.equal(languageCode, code);
+    const [system] = buildMessages({ module: 'mann', language: languageFor(transcript, languageCode),
+      history: [], text: transcript, context: { detectedLanguageCode: languageCode }, maxBytes: 5000 });
+    assert.ok(system.content.split('CRITICAL SCRIPT RULE:').at(-1).includes(native.split(' ')[0]));
+    for (const [voice, speaker] of [['female', female], ['male', male]]) {
+      const tts = createSarvamTts({ env, fetcher: async (url, options) => {
+        const body = JSON.parse(options.body);
+        if (url.endsWith('/transliterate')) return Response.json({ transliterated_text: native });
+        assert.deepEqual([body.language_code, body.model, body.speaker, body.text], [code, model, speaker, native]);
+        return Response.json({ audios: [Buffer.from('ID3test').toString('base64')] });
+      } });
+      await tts({ text: transcript, locale: 'en-IN', voice, module: 'mann' });
+    }
+  }
 });
