@@ -181,16 +181,17 @@ test('voice replaces welcome content with orb-ui bars and exits cleanly',async({
   await expect(page.getByRole('heading',{name:'What would you like to understand?'})).toBeVisible()
 })
 
-test('visualizer module failure stays inside voice recovery and preserves the conversation',async({page})=>{
+test('visualizer failure preserves working voice controls and the conversation',async({page})=>{
   await page.route('**/src/features/speech/VoiceOrb.tsx*',route=>route.fulfill({contentType:'application/javascript',body:'throw new Error("Synthetic visualizer failure")'}))
   await mountChat(page)
   await page.getByRole('textbox',{name:'Message',exact:true}).fill('Preserved conversation')
   await page.getByRole('button',{name:'Send message'}).click()
   await expect(page.locator('.ayu-message')).toContainText('Synthetic answer for Preserved conversation')
   await page.getByRole('button',{name:'Voice chat',exact:true}).click()
-  await expect(page.getByRole('alert')).toContainText('Your chat and draft are still here')
+  await expect(page.locator('.voice-bars-orb')).toBeVisible()
+  await expect(page.getByRole('region',{name:'Voice controls'})).toBeVisible()
   await expect(page.getByRole('dialog')).toBeVisible()
-  await page.getByRole('button',{name:'Return to text chat'}).click()
+  await page.getByRole('button',{name:'End voice call'}).click()
   await expect(page.locator('.ayu-message')).toContainText('Synthetic answer for Preserved conversation')
   await expect(page.getByRole('textbox',{name:'Message',exact:true})).toBeVisible()
 })

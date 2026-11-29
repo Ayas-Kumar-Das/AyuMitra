@@ -7,6 +7,7 @@ import { VoiceGenderButton } from '../voice/VoiceGenderButton';
  */
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { VoiceOrbBoundary } from './VoiceStageBoundary';
 import { Mic, MicOff } from 'lucide-react';
 import { Square } from '../../components/animate-ui/icons/AnimatedIcons';
 import { useMicrophoneLevel } from './microphone-level';
@@ -209,6 +210,7 @@ export function BrowserConversationVoice({
   const pausing = phase === 'Listening' || phase === 'Speaking';
   const content = (
     <div className="voice-stage" aria-label="Voice conversation">
+      <VoiceOrbBoundary>
       <Suspense fallback={<div className="voice-bars-orb" />}>
         <VoiceOrb
           state={state}
@@ -217,6 +219,7 @@ export function BrowserConversationVoice({
           }
         />
       </Suspense>
+      </VoiceOrbBoundary>
       <p role="status" className="voice-stage-caption">
         {error ||
           (phase === 'Thinking'
@@ -262,5 +265,5 @@ export function BrowserConversationVoice({
       </section>
     </div>
   );
-  return stage ? createPortal(content, stage) : content;
+  return stage ? createPortal(content, stage) : null;
 }

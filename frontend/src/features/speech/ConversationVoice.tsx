@@ -20,6 +20,7 @@ import {
 } from './playback';
 import { startRecording } from './recording';
 import { BrowserConversationVoice } from './BrowserConversationVoice';
+import { VoiceOrbBoundary } from './VoiceStageBoundary';
 
 const VoiceOrb = lazy(() =>
   import('./VoiceOrb').then((module) => ({ default: module.VoiceOrb })),
@@ -500,6 +501,7 @@ function LocalConversationVoice({
     );
   const content = (
     <div className="voice-stage" aria-label="Voice conversation">
+      <VoiceOrbBoundary>
       <Suspense fallback={<div className="voice-bars-orb" />}>
         <VoiceOrb
           state={orbState}
@@ -512,6 +514,7 @@ function LocalConversationVoice({
           }
         />
       </Suspense>
+      </VoiceOrbBoundary>
       <p role="status" className="voice-stage-caption">
         {status}
         {recording && deviceNotice && ' · ' + deviceNotice}
@@ -520,5 +523,5 @@ function LocalConversationVoice({
       {controls}
     </div>
   );
-  return stage ? createPortal(content, stage) : content;
+  return stage ? createPortal(content, stage) : null;
 }
