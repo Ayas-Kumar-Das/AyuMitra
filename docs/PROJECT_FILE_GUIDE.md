@@ -390,3 +390,5 @@ The existing dictation router and local/preview speech routes delegate to these 
 [regional-languages.js](../backend/src/conversations/regional-languages.js) owns the eleven regional language codes, display names and native-script checks shared by speech routes, prompt building and reply validation. Sarvam returns the original transcript and detected speech code; ConversationVoice preserves that hint through ChatDialog while keeping compact Dictate text-only. The conversation manager retains the original model message and enriches only clinical retrieval with recognized English concepts, including throat-complaint idioms. The existing RAG gates, specialist exclusions, citation IDs and provider credentials remain unchanged.
 
 - `backend/src/speech/recorded-audio.js`: checks bounded WAV/WebM/MP4/Ogg recordings before Sarvam transcription; legacy providers still require validated PCM WAV.
+
+- `backend/src/speech/sarvam-tts.js` converts predominantly Romanized Indic replies before playback and selects Bulbul v3 for Odia/Malayalam; other supported languages keep catalog-verified v4 personas.

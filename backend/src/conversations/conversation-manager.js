@@ -211,8 +211,9 @@ export function createConversations({
       session.busy = true;
       try {
         const profile = found(await store.profile(account, session.profileId));
-        const turnLanguage = session.language && session.language !== 'auto'
-          ? session.language : settings.language;
+        const detectedIndic = regionalCodes.includes(settings.language) && settings.language !== 'en-IN';
+        const turnLanguage = detectedIndic ? settings.language
+          : session.language && session.language !== 'auto' ? session.language : settings.language;
         const language = languageFor(
           text,
           turnLanguage,

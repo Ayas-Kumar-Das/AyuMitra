@@ -139,6 +139,7 @@ test('native speech and its language hint reach Gemini while RAG receives Englis
   for (const [text, code, reply] of [
     ['aaji sakalu tanti poduchi', 'od-IN', 'ଗଳାରେ ଅସୁବିଧା ହେଉଛି।'],
     ['गले में दर्द है', 'hi-IN', 'गले में तकलीफ है।'],
+    ['gale mein dard hai', 'hi-IN', 'गले में तकलीफ है।'],
   ]) {
     let searched, messages;
     const service = createConversations({
@@ -146,7 +147,7 @@ test('native speech and its language hint reach Gemini while RAG receives Englis
       retrieve: async (_module, query) => { searched = query; return { sources: [] }; },
       generate: async (request) => { messages = request.messages; return { text: reply, status: 'complete' }; },
     });
-    const session = await service.start('fixture', { module: 'tann', mode: 'temporary', profileId: 'p', language: 'auto' });
+    const session = await service.start('fixture', { module: 'tann', mode: 'temporary', profileId: 'p', language: 'en' });
     const result = await service.send('fixture', session.id, { text }, { language: code });
     assert.match(searched, /sore throat/);
     assert.ok(searched.includes(text));
@@ -192,13 +193,13 @@ test('Bulbul routes native catalog personas, preserves v4 on fallback and strips
   const expected = { 'bn-IN': 'roopa_bn_conversational', 'ta-IN': 'gokul_ta_narration',
     'te-IN': 'kavitha_te_conversation', 'mr-IN': 'ishita_mr_conversational',
     'gu-IN': 'pooja_gu_customer', 'kn-IN': 'chaitra_kn_conversation',
-    'pa-IN': 'anand_pa_customer', 'od-IN': 'simran_en_customer',
-    'ml-IN': 'simran_en_customer', 'en-IN': 'simran_en_customer', 'hi-IN': 'ritu_hi_customer' };
+    'pa-IN': 'anand_pa_customer', 'od-IN': 'priya',
+    'ml-IN': 'priya', 'en-IN': 'simran_en_customer', 'hi-IN': 'ritu_hi_customer' };
   for (const [locale, speaker] of Object.entries(expected)) {
     await tts({ text: '**Rest** [1].', locale, voice: 'female' });
     const body = sent.at(-1);
     assert.equal(body.speaker, speaker); assert.equal(body.language_code, locale);
-    assert.equal(body.output_audio_codec, 'mp3'); assert.equal(body.model, 'bulbul:v4-flash');
+    assert.equal(body.output_audio_codec, 'mp3'); assert.equal(body.model, ['od-IN', 'ml-IN'].includes(locale) ? 'bulbul:v3' : 'bulbul:v4-flash');
     assert.equal(body.text, 'Rest .'); assert.equal(body.target_language_code, undefined);
   }
   await tts({ text: 'Rest. https://example.com', locale: 'fr-FR' });
@@ -216,4 +217,68 @@ test('Sarvam preserves an audio Blob MIME type and rejects invalid compressed co
   await stt({ audio: wav() });
   for (const mimeType of ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg'])
     await assert.rejects(stt({ audio: Buffer.from('not audio'), mimeType }), { code: 'invalid_audio' });
+});
+
+
+test('Romanized Odia and Hindi are transliterated before bounded native-script synthesis', async () => {
+  for (const [locale, input, native] of [
+    ['od-IN', 'Namaskara! Tuma gala kemiti achhi?', 'ନମସ୍କାର! ତୁମ ଗଳା କେମିତି ଅଛି?'],
+    ['hi-IN', 'Subah se gale mein dard hai.', 'सुबह से गले में दर्द है।'],
+  ]) {
+    const calls = [];
+    const tts = createSarvamTts({ env, fetcher: async (url, options) => {
+      const body = JSON.parse(options.body); calls.push({ url, body });
+      if (url.endsWith('/transliterate')) {
+        assert.equal(options.headers['api-subscription-key'], 'synthetic');
+        assert.deepEqual(body, { input, source_language_code: 'en-IN', target_language_code: locale, spoken_form: true });
+        return Response.json({ transliterated_text: native });
+      }
+      assert.equal(body.text, native); assert.ok(body.text.length <= 600);
+      return Response.json({ audios: [Buffer.from('ID3test').toString('base64')] });
+    } });
+    await tts({ text: input, locale });
+    assert.equal(calls.length, 2);
+    calls.length = 0;
+    await tts({ text: native, locale });
+    assert.equal(calls.length, 1); assert.ok(calls[0].url.endsWith('/text-to-speech'));
+  }
+});
+
+test('transliteration failures preserve validated text and Odia/Malayalam use v3 gender voices', async () => {
+  for (const locale of ['od-IN', 'ml-IN']) for (const voice of ['female', 'male'])
+    for (const configured of [undefined, 'bulbul:v3', 'bulbul:v4-flash']) {
+      let sent;
+      const tts = createSarvamTts({ env: { ...env, SARVAM_TTS_MODEL: configured }, fetcher: async (url, options) => {
+        if (url.endsWith('/transliterate')) return Response.json({}, { status: 503 });
+        sent = JSON.parse(options.body);
+        return Response.json({ audios: [Buffer.from('ID3test').toString('base64')] });
+      } });
+      await tts({ text: 'Namaskara.', locale, voice });
+      assert.equal(sent.text, 'Namaskara.'); assert.equal(sent.model, 'bulbul:v3');
+      assert.equal(sent.speaker, voice === 'female' ? 'priya' : 'shubh');
+    }
+  for (const result of [{ transliterated_text: '' }, { transliterated_text: 'Take 2 tablets. दवा' }, { transliterated_text: 'Latin only' }]) {
+    let spoken;
+    const tts = createSarvamTts({ env, fetcher: async (url, options) => {
+      if (url.endsWith('/transliterate')) return Response.json(result);
+      spoken = JSON.parse(options.body).text;
+      return Response.json({ audios: [Buffer.from('ID3test').toString('base64')] });
+    } });
+    await tts({ text: 'Namaste.', locale: 'hi-IN' }); assert.equal(spoken, 'Namaste.');
+  }
+});
+
+test('Indic speech tags remove conflicting Latin-script instructions for both assistants', async () => {
+  const { languageFor, buildMessages } = await import('../src/conversations/model-messages.js');
+  for (const module of ['tann', 'mann']) for (const [code, legacy, text, expected] of [
+    ['od-IN', 'od-Latn', 'aaji sakalu tanti poduchi', 'od'],
+    ['hi-IN', 'hinglish', 'mujhe thoda stress hai', 'hi'],
+  ]) {
+    assert.equal(languageFor(text, code, legacy), expected);
+    const messages = buildMessages({ module, language: legacy, text, history: [],
+      context: { detectedLanguageCode: code }, maxBytes: 5000 });
+    assert.equal(JSON.parse(messages.at(-1).content).language, expected);
+    assert.match(messages[0].content, /native script, never Romanized transliteration/);
+    assert.doesNotMatch(messages[0].content, /Use natural Hinglish in Latin script|Write conversational (?:Hindi|Odia) using Latin letters/);
+  }
 });

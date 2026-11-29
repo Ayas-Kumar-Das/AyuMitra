@@ -49,8 +49,8 @@ const replyInstructions = {
 export function languageFor(text, preferred, previousLanguage) {
   if (preferred && preferred !== 'auto') {
     const canonical = canonicalLanguage(preferred);
-    // Dominant speech tags are hints; preserve visible native/code-mixed wording.
-    if (regionalCodes.includes(preferred) && ['en', 'hi'].includes(canonical)) {
+    // Indic speech tags select native script; English hints can still reveal code-mixing.
+    if (regionalCodes.includes(preferred) && canonical === 'en') {
       const inferred = languageFor(text, 'auto');
       if (inferred !== 'en') return inferred;
     }
@@ -107,6 +107,9 @@ export function buildMessages({
   allowPrivateContext = false,
   allowUserProfileContext = false,
 }) {
+  // Speech metadata wins over legacy Latin-script reply labels for this turn.
+  if (regionalCodes.includes(context.detectedLanguageCode) && context.detectedLanguageCode !== 'en-IN')
+    language = canonicalLanguage(context.detectedLanguageCode);
   // Provider permission narrows data use without replacing either assistant's personality.
   // Small configured budgets retain the behavioral rules while omitting long examples.
   // Use a shorter instruction set when the request has less space.
