@@ -1,3 +1,4 @@
+import { voiceProvider, sarvamSelected, geminiLiveSelected } from '../speech/voice-provider.js';
 // Handles local development chat and speech requests for both assistants. It connects the browser to in-memory sessions, model access and clinical search.
 
 import { validateReply } from '../conversations/reply-validation.js';
@@ -340,10 +341,12 @@ export function createLocalApi({
             method: retrieval.method ?? 'three-note fallback',
           },
           voice: {
+            provider: voiceProvider(env),
+            sarvam: voiceEnabled && sarvamSelected(env),
             live: Object.fromEntries(
               ['tann', 'mann'].map((module) => [
                 module,
-                env.AYU_DEV_GEMINI_LIVE === 'true' &&
+                geminiLiveSelected(env) && env.AYU_DEV_GEMINI_LIVE === 'true' &&
                   env.GEMINI_FREE_TIER_CONFIRMED === 'true' &&
                   Boolean(
                     env['GEMINI_API_KEY_' + module.toUpperCase()] || env.GEMINI_API_KEY,
@@ -355,7 +358,7 @@ export function createLocalApi({
             sttByModule,
             localSttByModule,
             localStt: localSttByModule.tann || localSttByModule.mann,
-            model: sttModel,
+            model: sarvamSelected(env) ? (env.SARVAM_STT_MODEL || 'saaras:v4') : sttModel,
             localTts: voiceEnabled && localTtsConfigured(env),
             edge:
               voiceEnabled &&

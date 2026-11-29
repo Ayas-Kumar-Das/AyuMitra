@@ -6,23 +6,38 @@
 import { ApiError } from '../routes/api-error.js';
 import { createGroqStt, groqSttConfigured, sttLanguages } from './groq-stt.js';
 import { createGeminiStt, geminiSttConfigured } from './gemini-stt.js';
+import { createSarvamStt } from './sarvam-stt.js';
+import { voiceProvider, sarvamLanguage, sarvamLanguages } from './voice-provider.js';
 import { inspectWav, maxAudioBytes } from './wav.js';
 
 export function createDictation({
   env,
   groq = createGroqStt({ env }),
   gemini = createGeminiStt({ env }),
+  sarvam = createSarvamStt({ env }),
 }) {
-  const available = (module) =>
-    groqSttConfigured(env, module) || geminiSttConfigured(env, module);
+  const available = (module) => voiceProvider(env, module) !== 'browser';
   return {
     available,
+    provider: (module) => voiceProvider(env, module),
     async transcribe(input) {
+      const selected = env.VOICE_PROVIDER || 'auto';
+      const primary = voiceProvider(env, input.module);
+      if (primary === 'browser')
+        throw new ApiError(503, 'stt_unavailable', 'Cloud dictation is unavailable. Use browser dictation.');
+      if (primary === 'sarvam') {
+        try { return await sarvam(input); }
+        catch (error) {
+          input.signal?.throwIfAborted();
+          if (![429, 502, 503, 504].includes(error.status)) throw error;
+          if (!groqSttConfigured(env, input.module) && !geminiSttConfigured(env, input.module)) throw error;
+        }
+      }
       const groqReady = groqSttConfigured(env, input.module);
       const geminiReady = geminiSttConfigured(env, input.module);
       if (!groqReady && !geminiReady)
         throw new ApiError(503, 'stt_unavailable', 'Cloud dictation is unavailable.');
-      const preferGemini = geminiReady && (input.language === 'od' || !groqReady);
+      const preferGemini = geminiReady && (selected === 'gemini' || (selected !== 'groq' && (['od', 'od-IN', 'or-IN'].includes(input.language) || !groqReady)));
       try {
         return await (preferGemini ? gemini : groq)(input);
       } catch (error) {
@@ -54,7 +69,7 @@ export async function transcribeRequest(
   const module = url.searchParams.get('module') ?? undefined;
   if (
     request.headers['content-type']?.split(';')[0].trim() !== 'audio/wav' ||
-    !sttLanguages.includes(language) ||
+    !(sttLanguages.includes(language) || sarvamLanguages.includes(sarvamLanguage(language))) ||
     ((requireModule || module !== undefined) && !['tann', 'mann'].includes(module))
   ) {
     throw new ApiError(

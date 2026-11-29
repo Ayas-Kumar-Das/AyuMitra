@@ -44,6 +44,8 @@ export interface LocalStatus {
     method: string;
   };
   voice: {
+    provider?: 'sarvam' | 'groq' | 'gemini' | 'browser';
+    sarvam?: boolean;
     live?: Partial<Record<Module, boolean>>;
     enabled: boolean;
     stt: boolean;

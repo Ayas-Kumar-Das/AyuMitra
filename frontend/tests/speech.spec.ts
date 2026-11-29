@@ -155,3 +155,50 @@ test('selects Edge voices, plays fixture audio, resumes the same audio and handl
   await dialog.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(dialog.getByRole('alert')).toContainText('Edge TTS is unavailable')
 })
+
+
+test('Sarvam reply playback uses the cloud endpoint and falls back to a browser voice', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/api/dev/ayu/speech/synthesize', async (route) => {
+    requests++;
+    const body = route.request().postDataJSON();
+    expect(body.module).toBe('mann'); expect(body.voice).toBe('masculine');
+    expect(route.request().headers()['x-ayu-speech-consent']).toBe('1');
+    await route.fulfill({ status: requests === 1 ? 200 : 503,
+      contentType: requests === 1 ? 'audio/wav' : 'application/json',
+      body: requests === 1 ? testAudio(1) : JSON.stringify({ error: { code: 'tts_unavailable', message: 'Synthetic outage' } }),
+    });
+  });
+  await page.goto('/');
+  await page.evaluate(async () => {
+    const load = (path: string) => import(/* @vite-ignore */ path);
+    const rm = await load('/node_modules/.vite/deps/react.js'), R = rm.default ?? rm;
+    const cm = await load('/node_modules/.vite/deps/react-dom_client.js'), { createRoot } = cm.default ?? cm;
+    const { ConversationVoice } = await load('/src/features/speech/ConversationVoice.tsx');
+    (window as any).cloudAudioPlays = 0; (window as any).browserAudioPlays = 0;
+    HTMLMediaElement.prototype.play = async function () {
+      (window as any).cloudAudioPlays++; this.dispatchEvent(new Event('playing'));
+    };
+    HTMLMediaElement.prototype.pause = function () {};
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      getVoices: () => [{ name: 'Synthetic voice', lang: 'en-IN', localService: true }],
+      speak: (utterance: any) => { (window as any).browserAudioPlays++; utterance.onstart?.(); },
+      cancel() {}, paused: false,
+    } });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: class { constructor(public text: string) {} } });
+    const host = document.createElement('div'); document.body.replaceChildren(host);
+    const root = createRoot(host);
+    (window as any).renderSarvamReply = (id: number) => root.render(R.createElement(ConversationVoice, {
+      capability: { enabled: true, stt: false, sarvam: true, edge: false, browserPlayback: true },
+      module: 'mann', persona: 'masculine', consent: true, setDraft() {}, pending: false,
+      turn: { id, reply: { text: 'Synthetic complete reply.', language: 'en', status: 'complete' } },
+    }));
+    (window as any).renderSarvamReply(0);
+  });
+  await expect(page.getByRole('region', { name: 'Voice controls' })).toBeVisible();
+  await page.evaluate(() => (window as any).renderSarvamReply(1));
+  await expect.poll(() => page.evaluate(() => (window as any).cloudAudioPlays)).toBe(1);
+  await page.evaluate(() => (window as any).renderSarvamReply(2));
+  await expect.poll(() => page.evaluate(() => (window as any).browserAudioPlays)).toBe(1);
+  expect(requests).toBe(2);
+});

@@ -1,0 +1,133 @@
+// Verifies Sarvam request shapes and provider selection without using speech credits.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { createSarvamStt } from '../src/speech/sarvam-stt.js';
+import { createSarvamTts, trimSpokenText } from '../src/speech/sarvam-tts.js';
+import { createDictation } from '../src/speech/dictation.js';
+import { voiceProvider, geminiLiveSelected } from '../src/speech/voice-provider.js';
+import { createVoiceLive } from '../src/routes/voice-live.js';
+import { createPreviewApi } from '../src/preview/preview-api.js';
+
+function wav() {
+  const audio = Buffer.alloc(32044);
+  audio.write('RIFF'); audio.writeUInt32LE(audio.length - 8, 4); audio.write('WAVEfmt ', 8);
+  audio.writeUInt32LE(16, 16); audio.writeUInt16LE(1, 20); audio.writeUInt16LE(1, 22);
+  audio.writeUInt32LE(16000, 24); audio.writeUInt32LE(32000, 28);
+  audio.writeUInt16LE(2, 32); audio.writeUInt16LE(16, 34); audio.write('data', 36);
+  audio.writeUInt32LE(32000, 40); return audio;
+}
+const env = { SARVAM_API_KEY: 'synthetic', VOICE_PROVIDER: 'sarvam',
+  GROQ_API_KEY_TANN: 'synthetic-tann', GROQ_API_KEY_MANN: 'synthetic-mann', GROQ_FREE_TIER_CONFIRMED: 'true',
+  GEMINI_API_KEY_TANN: 'synthetic-tann', GEMINI_API_KEY_MANN: 'synthetic-mann', GEMINI_FREE_TIER_CONFIRMED: 'true' };
+
+test('Saaras v4 uses multipart, correct Indic language tags and original-language transcription', async () => {
+  let calls = 0;
+  const stt = createSarvamStt({ env, fetcher: async (url, options) => {
+    assert.equal(url, 'https://api.sarvam.ai/speech-to-text');
+    assert.equal(options.headers['api-subscription-key'], 'synthetic');
+    assert.equal(options.body.get('model'), 'saaras:v4');
+    assert.equal(options.body.get('mode'), 'transcribe');
+    assert.equal(options.body.get('file').type, 'audio/wav');
+    assert.equal(options.body.get('language_code'), ['unknown', 'en-IN', 'hi-IN', 'od-IN', 'bn-IN', 'ta-IN', 'te-IN'][calls++]);
+    return Response.json({ transcript: 'Synthetic transcript', language_code: 'en-IN' });
+  } });
+  for (const language of ['auto', 'en', 'hi', 'od', 'bn', 'ta', 'te'])
+    assert.equal((await stt({ audio: wav(), language })).provider, 'sarvam');
+  await assert.rejects(stt({ audio: Buffer.from('invalid') }));
+});
+
+test('explicit voice providers isolate routes, auto prefers Sarvam, and keyless Docker uses browser', async () => {
+  for (const provider of ['sarvam', 'groq', 'gemini', 'auto']) {
+    const calls = [];
+    const router = createDictation({ env: { ...env, VOICE_PROVIDER: provider },
+      sarvam: async () => { calls.push('sarvam'); return {}; },
+      groq: async () => { calls.push('groq'); return {}; },
+      gemini: async () => { calls.push('gemini'); return {}; },
+    });
+    await router.transcribe({ module: 'mann', language: 'en' });
+    assert.deepEqual(calls, [provider === 'auto' ? 'sarvam' : provider]);
+  }
+  assert.equal(voiceProvider({ VOICE_PROVIDER: 'sarvam' }), 'browser');
+  assert.equal(createDictation({ env: {} }).available('tann'), false);
+  assert.equal(voiceProvider({ ...env, SARVAM_API_KEY: '' }), 'groq');
+  assert.equal(geminiLiveSelected(env), false);
+  assert.equal(geminiLiveSelected({ SARVAM_API_KEY: 'synthetic' }), false);
+  assert.equal(geminiLiveSelected({ ...env, VOICE_PROVIDER: 'gemini' }), true);
+  assert.equal(createVoiceLive({ env: { ...env, AYU_DEV_GEMINI_LIVE: 'true' } }).available('tann'), false);
+  const fallback = createDictation({ env, sarvam: async () => { throw Object.assign(new Error(), { status: 429 }); }, groq: async () => ({ provider: 'groq' }) });
+  assert.equal((await fallback.transcribe({ module: 'tann', language: 'en' })).provider, 'groq');
+});
+
+test('Bulbul v4 Flash uses model-specific voices, sentence trimming, and bounded WAV audio', async () => {
+  let sent;
+  const tts = createSarvamTts({ env, fetcher: async (url, options) => {
+    assert.equal(url, 'https://api.sarvam.ai/text-to-speech');
+    sent = JSON.parse(options.body);
+    return Response.json({ audios: [wav().toString('base64')] });
+  } });
+  const text = 'A complete first sentence. ' + 'Another complete sentence. '.repeat(40);
+  const audio = await tts({ text, locale: 'hi-IN', voice: 'feminine' });
+  assert.deepEqual(audio, wav());
+  assert.equal(sent.model, 'bulbul:v4-flash');
+  assert.equal(sent.speaker, 'simran_hi_conversation');
+  assert.equal(sent.language_code, 'hi-IN');
+  assert.ok(sent.text.length <= 600);
+  assert.match(sent.text, /\.$/);
+  assert.equal(trimSpokenText('**Hello** [ref:abc]'), 'Hello');
+  assert.ok(trimSpokenText('x'.repeat(1000)).length <= 600);
+  await assert.rejects(tts({ text: 'Take 2 tablets.' }), { code: 'invalid_phrase' });
+  await assert.rejects(createSarvamTts({ env: {} })({ text: 'Hello.' }), { code: 'tts_unavailable' });
+});
+
+test('Bulbul retries only unsupported model/speaker errors with the v3 voice catalog', async () => {
+  const models = [];
+  const tts = createSarvamTts({ env, fetcher: async (_url, options) => {
+    const body = JSON.parse(options.body); models.push([body.model, body.speaker]);
+    return models.length === 1 ? Response.json({ error: { message: 'Unsupported model' } }, { status: 400 })
+      : Response.json({ audios: [wav().toString('base64')] });
+  } });
+  await tts({ text: 'Hello.', voice: 'feminine' });
+  assert.deepEqual(models, [['bulbul:v4-flash', 'simran_enhi_companion'], ['bulbul:v3', 'simran']]);
+  let calls = 0;
+  await assert.rejects(createSarvamTts({ env, fetcher: async () => {
+    calls++; return Response.json({}, { status: 429 });
+  } })({ text: 'Hello.' }));
+  assert.equal(calls, 1);
+});
+
+test('preview synthesis enforces consent and reports provider readiness without exposing keys', async (t) => {
+  let calls = 0;
+  const api = createPreviewApi({ env: { ...env, AYU_PREVIEW_DEMO: 'true', AYU_PREVIEW_SESSION_SECRET: 'a'.repeat(64) },
+    retrieval: { count: 0, close() {} }, synthesize: async () => { calls++; return wav(); } });
+  const server = createServer((request, response) => api.handle(request, response));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.close(); api.close(); });
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const status = await (await fetch(base + '/api/preview/ayu/status', { headers: { 'X-Ayu-Preview': '1' } })).json();
+  assert.equal(status.voice.model, 'saaras:v4');
+  assert.equal(status.voice.provider, 'sarvam'); assert.equal(status.voice.sarvam, true);
+  assert.equal(status.voice.live.tann, false); assert.equal(status.voice.sttByModule.mann, true);
+  assert.ok(!JSON.stringify(status).includes('synthetic-tann'));
+  const headers = { 'X-Ayu-Preview': '1', 'Content-Type': 'application/json' };
+  const body = JSON.stringify({ module: 'tann', text: 'Hello.', voice: 'masculine' });
+  assert.equal((await fetch(base + '/api/preview/ayu/speech/synthesize', { method: 'POST', headers, body })).status, 403);
+  const response = await fetch(base + '/api/preview/ayu/speech/synthesize', { method: 'POST', headers: { ...headers, 'X-Ayu-Speech-Consent': '1' }, body });
+  assert.equal(response.status, 200); assert.equal(response.headers.get('content-type'), 'audio/wav'); assert.equal(calls, 1);
+});
+
+
+test('authorized loopback Sarvam playback accepts explicit speech consent without a synthetic claim', async (t) => {
+  const { createSpeechApi } = await import('../src/speech/speech-test-api.js');
+  let calls = 0;
+  const handler = createSpeechApi({ enabled: true, env: { ...env, SPEECH_TEST_MODE: 'true' },
+    authorize: () => true, sarvamTts: async () => { calls++; return wav(); } });
+  const server = createServer(handler);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const response = await fetch('http://127.0.0.1:' + server.address().port + '/api/dev/speech/synthesize', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Ayu-Speech-Consent': '1' },
+    body: JSON.stringify({ text: 'Synthetic reply.', locale: 'od-IN', voice: 'masculine' }),
+  });
+  assert.equal(response.status, 200); assert.equal(calls, 1);
+});

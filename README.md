@@ -46,3 +46,21 @@ The keyless screen shows “API key not set — running in local demo mode”. E
 Optional setup: copy .env.example to .env, fill module-specific Gemini/Groq keys, and enable only the relevant confirmed-free and hosted-input gates in docker-compose.yml's forwarded list. Do not place backend secrets in VITE_ variables. `docker compose down` stops the containers. The generated container session secret lasts for the lifetime of the backend process; restarts invalidate temporary sessions.
 
 The container entrypoint is backend/src/container-server.js. Existing Vercel routes and build/start scripts are preserved. Container syntax and keyless startup were checked locally without Docker; an actual Linux image build remains an evaluator-side check.
+
+
+## Select the speech provider
+
+Set server-side `VOICE_PROVIDER=sarvam` and `SARVAM_API_KEY` to use Saaras v4 dictation and Bulbul v4 Flash playback for both assistants. The default model IDs are `saaras:v4` and `bulbul:v4-flash`; the four template variables appear in both environment examples. No browser bundle receives the subscription key. This uses native Node fetch, so no Sarvam SDK or Python installation is required.
+
+- `sarvam`: use Sarvam when its key is set; without it, use the existing gated Groq/Gemini transcription adapters. Recoverable Sarvam transcription outages can also use those adapters.
+- `groq`: select Groq dictation with the existing per-assistant keys and free-tier confirmation. Existing Gemini error recovery remains gated.
+- `gemini`: select Gemini dictation and permit existing Gemini Live sessions under their original configuration gates.
+- `auto` (also the behavior when unset): prefer Sarvam when configured; otherwise retain the existing Groq/Gemini language-aware routing. With no keys, cloud dictation is unavailable and the UI offers browser speech where supported. Explicit Groq/Gemini choices never silently select Sarvam.
+
+Preview routes are `POST /api/preview/ayu/speech/transcribe?module=tann|mann&language=auto|en|hi|od|bn|ta|te` (bounded WAV) and `POST /api/preview/ayu/speech/synthesize` (JSON with `module`, `text`, `locale`, `voice`). Both require the existing preview and external-speech consent headers and use existing request limits. Playback keeps the full text card but sends at most 600 cleaned characters, ending at the last complete sentence when available; unpunctuated long text ends at a word boundary with an ellipsis. Unsupported Bulbul v4 model/speaker responses may retry v3 with its own speaker IDs; quota/auth failures do not trigger that legacy retry. Browser playback remains the fallback when cloud playback fails.
+
+Local development also retains `AYU_DEV_ENABLE_VOICE=true` and the loopback speech authorization checks. Set the four Sarvam variables in Vercel's server environment to activate it there; copying the template does not configure a live account. Compose remains keyless by default and unchanged: to opt into Sarvam in a container, explicitly forward those variables using a Compose override or `docker compose run --service-ports -e SARVAM_API_KEY -e VOICE_PROVIDER backend` with the variables already set in the host environment.
+
+Sarvam tests use mocked requests and browser audio; no real speaker quality, accent accuracy or latency is claimed. Credits are account-dependent: a 600-character cap reduces usage but does not guarantee 85–100 exchanges, free service or a fixed cost. No billing or plan settings are changed.
+
+Official request and speaker references: [Saaras STT](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe), [Bulbul TTS](https://docs.sarvam.ai/api-reference/text-to-speech/convert), and [documentation index](https://docs.sarvam.ai/llms.txt).

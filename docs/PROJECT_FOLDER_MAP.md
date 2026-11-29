@@ -110,3 +110,6 @@ Browser speech adapters live in `frontend/src/services/browserSpeech.ts`; browse
 `backend/src/knowledge/` now includes shared clinical search rules, offline sync/export helpers and the serverless Neon reader. The additive schema remains in `backend/migrations/`; the CLI remains in `backend/src/scripts/`. Raw data and the persistent SQLite path are unchanged. `scripts/verify-live-knowledge.js` checks the deployed citation path.
 
 Transient attachment boundaries: `frontend/src/features/chat/chat-attachments.ts` handles browser extraction; `backend/src/ai/chat-attachments.js` handles validation; Gemini formatting remains under `backend/src/ai/providers/`. Preview continuity stays with the existing temporary chat client and signed preview API. `frontend/src/components/CleanTooltip.tsx` owns the reusable tooltip and top-layer renderer. Custom button artwork and the new favicon live in `frontend/public/`.
+
+
+Sarvam's optional voice layer lives beside the existing adapters in `backend/src/speech/`: `sarvam-stt.js`, `sarvam-tts.js`, and `voice-provider.js`. Regression coverage is in `backend/test/sarvam-speech.test.js`; the existing frontend speech test covers cloud playback and browser recovery. No existing provider files were moved or removed.

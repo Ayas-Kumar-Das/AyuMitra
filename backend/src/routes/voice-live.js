@@ -1,3 +1,4 @@
+import { geminiLiveSelected } from '../speech/voice-provider.js';
 // Creates short-lived credentials for AyuTann and AyuMann to talk with Gemini Live. It also
 // checks access to the clinical guideline and medicine tools available to AyuTann during a
 // call.
@@ -80,7 +81,7 @@ export function createVoiceLive({
   const keyFor = (module) =>
     env['GEMINI_API_KEY_' + module.toUpperCase()]?.trim() || env.GEMINI_API_KEY?.trim();
   const available = (module) =>
-    enabled && env.GEMINI_FREE_TIER_CONFIRMED === 'true' && Boolean(keyFor(module));
+    enabled && geminiLiveSelected(env) && env.GEMINI_FREE_TIER_CONFIRMED === 'true' && Boolean(keyFor(module));
   const issueToken =
     mint ??
     ((apiKey, config) => {

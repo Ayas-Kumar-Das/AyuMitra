@@ -114,3 +114,10 @@ A **local test profile** is a simulated identity stored in this browser, not an 
 - **Ephemeral token**: A single-use, short-lived credential that lets the browser connect to Google Live without receiving a server API key.
 - **AudioWorklet and PCM**: A browser audio processor turns microphone frames into raw 16-bit mono samples. Ayu sends them at 16 kHz and plays returned samples at 24 kHz.
 - **Barge-in**: A Live interruption event stops the audio already scheduled to play when the user starts speaking again.
+
+
+## Selectable Sarvam speech
+
+- **Saaras v4**: Sarvam's transcription model, which turns a short recording into text in its original language.
+- **Bulbul v4 Flash**: Sarvam's speech model, which turns a bounded portion of the displayed reply into audio. A speaker ID belongs to a particular model version.
+- **Voice provider switch**: The server's `VOICE_PROVIDER` setting selects speech services without changing the chat model or sharing API keys with the browser.

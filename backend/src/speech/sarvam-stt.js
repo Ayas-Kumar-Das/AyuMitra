@@ -1,0 +1,40 @@
+// Transcribes bounded WAV recordings for AyuTann and AyuMann using Sarvam's REST API.
+// Audio stays in memory and is sent only after the speech route has checked consent.
+import { ApiError } from '../routes/api-error.js';
+import { inspectWav } from './wav.js';
+import { cleanWhisperTranscript } from './groq-stt.js';
+import { sarvamSelected, sarvamLanguage, sarvamLanguages } from './voice-provider.js';
+
+export function createSarvamStt({ env = process.env, fetcher = fetch } = {}) {
+  return async ({ audio, language = 'auto', signal }) => {
+    if (!sarvamSelected(env)) throw new ApiError(503, 'stt_unavailable', 'Sarvam dictation is not configured.');
+    const languageCode = sarvamLanguage(language);
+    if (!sarvamLanguages.includes(languageCode)) throw new ApiError(400, 'invalid_audio', 'Unsupported speech language.');
+    const model = env.SARVAM_STT_MODEL || 'saaras:v4';
+    const form = new FormData();
+    form.set('file', new Blob([inspectWav(audio).audio], { type: 'audio/wav' }), 'speech.wav');
+    form.set('model', model);
+    form.set('mode', 'transcribe');
+    form.set('language_code', languageCode);
+    try {
+      const response = await fetcher('https://api.sarvam.ai/speech-to-text', {
+        method: 'POST', redirect: 'error', body: form,
+        headers: { 'api-subscription-key': env.SARVAM_API_KEY.trim() },
+        signal: AbortSignal.any([AbortSignal.timeout(15000), ...(signal ? [signal] : [])]),
+      });
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => {});
+        throw new ApiError([401, 403, 429].includes(response.status) ? response.status : 503, 'stt_unavailable', 'Sarvam dictation is unavailable. Try again or choose another provider.');
+      }
+      const result = await response.json();
+      if (typeof result.transcript !== 'string' || result.transcript.length > 8000)
+        throw new ApiError(502, 'stt_unavailable', 'Sarvam returned an invalid transcript.');
+      return { text: cleanWhisperTranscript(result.transcript), language: result.language_code,
+        provider: 'sarvam', model };
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (error instanceof ApiError) throw error;
+      throw new ApiError(503, 'stt_unavailable', 'Sarvam dictation could not connect.');
+    }
+  };
+}

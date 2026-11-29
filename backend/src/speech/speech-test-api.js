@@ -1,3 +1,5 @@
+import { createSarvamTts } from './sarvam-tts.js';
+import { sarvamSelected } from './voice-provider.js';
 // Handles local speech testing and development voice requests for both assistants. It checks
 // access and request limits before passing recordings or test phrases to speech adapters.
 
@@ -24,6 +26,7 @@ export function createSpeechApi({
   rejectSilence = false,
   stt = createGroqStt({ env }),
   tts = createEdgeTts({ env }),
+  sarvamTts = createSarvamTts({ env }),
   localTts = createLocalLanguageTts(env),
   now = Date.now,
 } = {}) {
@@ -99,7 +102,7 @@ export function createSpeechApi({
         request.headers['x-ayu-synthetic'] !== 'true' &&
         !(
           authorize &&
-          path.endsWith('/transcribe') &&
+          (path.endsWith('/transcribe') || (sarvamSelected(env) && path.endsWith('/synthesize'))) &&
           request.headers['x-ayu-speech-consent'] === '1'
         )
       ) {
@@ -170,6 +173,13 @@ export function createSpeechApi({
           locale: data.locale,
           signal: abort.signal,
         });
+        response.setHeader('Content-Type', 'audio/wav');
+        response.end(audio);
+        return;
+      }
+      if (sarvamSelected(env)) {
+        const audio = await sarvamTts({ text, locale: data.locale,
+          voice: data.voice, signal: abort.signal });
         response.setHeader('Content-Type', 'audio/wav');
         response.end(audio);
         return;

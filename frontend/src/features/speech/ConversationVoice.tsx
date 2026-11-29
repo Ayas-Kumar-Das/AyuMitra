@@ -240,7 +240,7 @@ function LocalConversationVoice({
     const hindi = ['hi', 'hinglish', 'hi-Latn'].includes(reply.language);
     const odia = reply.language === 'od';
     try {
-      if (reply.language === 'od-Latn')
+      if (reply.language === 'od-Latn' && !capability.sarvam)
         throw new Error(
           'Romanized Odia playback is unavailable. Select Odia script to use an Odia voice.',
         );
@@ -250,7 +250,25 @@ function LocalConversationVoice({
       const local =
         capability.localTts && (odia || hindi) && engine === 'browser' && !native;
       // Edge has no configured Odia voice. Keep Odia playback on the device.
-      if (local) {
+      if (capability.sarvam) {
+        if (!consent) throw new Error('Allow external processing before speech playback.');
+        try {
+          const response = await localSpeech('synthesize', JSON.stringify({
+            module, text: reply.text, voice: persona,
+            locale: ({ en: 'en-IN', hi: 'hi-IN', hinglish: 'hi-IN', od: 'od-IN', 'od-Latn': 'od-IN', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN' } as Record<string, string>)[reply.language] || 'en-IN',
+          }), 'application/json', controller.signal, true);
+          const audio = await response.blob();
+          controller.signal.throwIfAborted();
+          player.current = mediaPlayback(audio, change, fail, setOutputLevel);
+        } catch (failure) {
+          controller.signal.throwIfAborted();
+          setError('Cloud playback unavailable. Using an installed browser voice.');
+          // Keep the normal player controls and cleanup for the browser fallback below.
+          const fallback = voices.find((voice) => voice.lang.startsWith(odia ? 'or' : hindi ? 'hi' : 'en'));
+          if (!fallback) throw failure;
+          player.current = browserPlayback(reply.text, fallback, change, fail, rate / 165, setOutputLevel);
+        }
+      } else if (local) {
         const response = await localSpeech(
           'synthesize',
           JSON.stringify({

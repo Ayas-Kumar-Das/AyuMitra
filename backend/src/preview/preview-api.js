@@ -1,3 +1,5 @@
+import { createSarvamTts } from '../speech/sarvam-tts.js';
+import { voiceProvider, sarvamSelected } from '../speech/voice-provider.js';
 import { getVisionClassifierStatus } from '../vision/local-vision-classifier.js';
 // Handles public preview requests for AyuTann and AyuMann, including text chat and dictation.
 // It checks requests before handing them to the conversation or speech services, and restores
@@ -98,6 +100,7 @@ export function createPreviewApi({
   clinicalRetrieval,
   background,
   dictation = createDictation({ env }),
+  synthesize = createSarvamTts({ env }),
 } = {}) {
   let signer, notes, provider, medicineSearch, medicineGuides, clinical;
   const buckets = new Map();
@@ -315,6 +318,22 @@ export function createPreviewApi({
         request.headers['x-ayu-development'] !== '1'
       )
         throw new ApiError(403, 'preview_origin', 'Use the AyuMitra preview client.');
+      if (url.pathname === scope + '/speech/synthesize' && request.method === 'POST') {
+        if (request.headers['x-ayu-preview'] !== '1' || request.headers['x-ayu-speech-consent'] !== '1')
+          throw new ApiError(403, 'consent_required', 'Allow external speech processing first.');
+        if (activeDictation >= 2) throw new ApiError(429, 'speech_limit', 'Speech is busy. Try again.');
+        activeDictation++;
+        try {
+          const body = await readJson(request);
+          if (!body || !['tann', 'mann'].includes(body.module) || typeof body.text !== 'string' ||
+              body.text.length > 12000 || !['masculine', 'feminine', 'male', 'female'].includes(body.voice || 'masculine'))
+            throw new ApiError(400, 'invalid_phrase', 'Use a supported assistant and voice with a short reply.');
+          const audio = await synthesize({ text: body.text, locale: body.locale || 'en-IN',
+            voice: body.voice, signal: controller.signal });
+          response.setHeader('Content-Type', 'audio/wav');
+          return response.end(audio);
+        } finally { activeDictation--; }
+      }
       if (url.pathname === scope + '/speech/transcribe' && request.method === 'POST') {
         if (request.headers['x-ayu-preview'] !== '1')
           throw new ApiError(403, 'preview_origin', 'Use the AyuMitra preview client.');
@@ -380,6 +399,8 @@ export function createPreviewApi({
           },
           rag,
           voice: {
+            provider: voiceProvider(env),
+            sarvam: sarvamSelected(env),
             live: {
               tann: voiceLive.available('tann') && origin === publicVoiceOrigin,
               mann: voiceLive.available('mann') && origin === publicVoiceOrigin,
@@ -390,7 +411,7 @@ export function createPreviewApi({
             localStt: false,
             edge: false,
             browserPlayback: true,
-            model: 'Cloud dictation',
+            model: sarvamSelected(env) ? (env.SARVAM_STT_MODEL || 'saaras:v4') : 'Cloud dictation',
           },
         });
       }
