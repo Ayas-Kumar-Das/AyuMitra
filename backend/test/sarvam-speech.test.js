@@ -230,7 +230,7 @@ test('Romanized Odia and Hindi are transliterated before bounded native-script s
       const body = JSON.parse(options.body); calls.push({ url, body });
       if (url.endsWith('/transliterate')) {
         assert.equal(options.headers['api-subscription-key'], 'synthetic');
-        assert.deepEqual(body, { input, source_language_code: 'en-IN', target_language_code: locale, spoken_form: true });
+        assert.deepEqual(body, { input, source_language_code: 'en-IN', target_language_code: locale, spoken_form: false });
         return Response.json({ transliterated_text: native });
       }
       assert.equal(body.text, native); assert.ok(body.text.length <= 600);
@@ -332,7 +332,7 @@ test('synthesis recovers the detected speech language when reply locale is auto'
 test('Odia markers avoid ambiguous Hindi words and Hindi speech uses native-script prompts', async () => {
   const { languageFor, buildMessages } = await import('../src/conversations/model-messages.js');
   assert.equal(languageFor('jara batao', 'auto'), 'hi');
-  for (const text of ['jara', 'au']) assert.notEqual(languageFor(text, 'auto'), 'od');
+  for (const text of ['au']) assert.notEqual(languageFor(text, 'auto'), 'od');
   for (const text of ['mora', 'heuchi', 'mundabindha', 'jhadapada', 'parisra', 'tanti', 'poduchi',
     'bindhuchi', 'karibi', 'petare', 'kasta', 'aaji', 'tike', 'asubidha', 'bujhiparuni'])
     assert.equal(languageFor(text, 'auto'), 'od');
@@ -366,4 +366,30 @@ test('mislabelled Odia and Hindi speech keeps native script through synthesis', 
       await tts({ text: transcript, locale: 'en-IN', voice, module: 'mann' });
     }
   }
+});
+
+test('consecutive Romanized Odia turns normalize STT to native script', async () => {
+  const { indicativeSpeechCode } = await import('../src/conversations/regional-languages.js');
+  assert.equal(indicativeSpeechCode('jara mujhe batao kya hai'), 'hi-IN');
+  for (const word of ['kichi', 'ebe', 'emiti', 'peta', 'sangare', 'katuchi', 'hata', 'tuma', 'apana', 'jara', 'thanda'])
+    assert.equal(indicativeSpeechCode(word), 'od-IN');
+  for (const input of ['Kichi asthma ebe ta emiti...', 'Tuma sangare ebe peta katuchi']) {
+    let conversions = 0;
+    const stt = createSarvamStt({ env, fetcher: async (url, options) => {
+      if (url.endsWith('/speech-to-text')) return Response.json({ transcript: input, language_code: 'en-IN' });
+      conversions++;
+      assert.deepEqual(JSON.parse(options.body), { input, source_language_code: 'en-IN', target_language_code: 'od-IN', spoken_form: true });
+      return Response.json({ transliterated_text: 'ଏବେ ପେଟ କାଟୁଛି।' });
+    } });
+    const result = await stt({ audio: wav() });
+    assert.equal(result.languageCode, 'od-IN');
+    assert.equal(result.transcript, 'ଏବେ ପେଟ କାଟୁଛି।');
+    assert.equal(result.text, result.transcript);
+    assert.equal(conversions, 1);
+  }
+  const fallback = createSarvamStt({ env, fetcher: async (url) => {
+    if (url.endsWith('/speech-to-text')) return Response.json({ transcript: 'Kichi ebe emiti', language_code: 'unknown' });
+    throw new Error('Synthetic outage');
+  } });
+  assert.equal((await fallback({ audio: wav() })).transcript, 'Kichi ebe emiti');
 });

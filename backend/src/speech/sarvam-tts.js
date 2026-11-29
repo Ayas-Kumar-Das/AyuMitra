@@ -62,7 +62,7 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
             method: 'POST', redirect: 'error',
             signal: AbortSignal.any([deadline, AbortSignal.timeout(2500)]),
             headers: { 'api-subscription-key': env.SARVAM_API_KEY.trim(), 'Content-Type': 'application/json' },
-            body: JSON.stringify({ input: spoken, source_language_code: 'en-IN', target_language_code: language, spoken_form: true }),
+            body: JSON.stringify({ input: spoken, source_language_code: 'en-IN', target_language_code: language, spoken_form: false }),
           });
           if (response.ok) {
             const result = await response.json();
