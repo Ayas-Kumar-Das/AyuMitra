@@ -1,6 +1,6 @@
 // Reads a short, complete portion of either assistant's validated reply using Sarvam.
 // The full reply stays on screen; audio and credentials are never stored or logged.
-import { canonicalLanguage, indicativeSpeechCode, regionalReplyScripts } from '../conversations/regional-languages.js';
+import { romanToNative, canonicalLanguage, indicativeSpeechCode, regionalReplyScripts } from '../conversations/regional-languages.js';
 import { ApiError } from '../routes/api-error.js';
 import { hasBlockedReplyContent } from '../conversations/reply-validation.js';
 import { sarvamSelected, sarvamLanguage, sarvamLanguages } from './voice-provider.js';
@@ -76,6 +76,8 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
           // A transliteration outage must not prevent the original validated reply from playing.
         }
       }
+      if (['od-IN', 'hi-IN'].includes(language) && !script.test(spoken))
+        spoken = trimSpokenText(romanToNative(spoken, language));
       for (const selectedSpeaker of language !== 'hi-IN' && model === 'bulbul:v4-flash' && speaker !== 'simran_en_customer' ? [speaker, 'simran_en_customer'] : [speaker]) {
         const response = await fetcher('https://api.sarvam.ai/text-to-speech', {
           method: 'POST', redirect: 'error', signal: deadline,

@@ -33,6 +33,9 @@ test('clinical Neon schema and retrieval keep imports idempotent and search read
   const rows=await retrieval.searchAsync('tann','dengue warning signs',{externalConsent:true});
   assert.equal(rows[0].id,'dengue-0');assert.ok(rows[0].similarity>0.99);assert.equal(rows[0].storage,'neon');assert.equal(rows[0].page,1);assert.ok(rows.every(row=>!row.title.includes('Abortion')));assert.ok(rows.length<=4);
   await retrieval.searchAsync('tann','dengue warning signs',{externalConsent:true});assert.equal(embedded,1);
+  assert.ok(rows.every(row=>row.similarity>=0.68));
+  const low=createNeonKnowledgeSearch({env,sql,embeddings:{enabled:true,query:async()=>vectorBlob(unit(2))}});
+  assert.deepEqual(await low.searchAsync('tann','dengue warning signs',{externalConsent:true}),[]);low.close();
   const stats=await retrieval.stats();assert.equal(stats.passages,203);assert.equal(stats.vectors,203);
   assert.deepEqual(await retrieval.searchAsync('mann','novel phrasing',{externalConsent:true}),[]);assert.equal(embedded,1);retrieval.close();
  });

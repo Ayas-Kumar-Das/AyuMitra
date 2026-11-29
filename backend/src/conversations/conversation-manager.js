@@ -217,7 +217,7 @@ export function createConversations({
         const language = languageFor(
           text,
           turnLanguage,
-          session.module === 'mann' ? session.replyLanguage : undefined,
+          session.replyLanguage,
         );
         const isMinor =
           options.minorMode === true ||
@@ -470,9 +470,14 @@ export function createConversations({
           session.history.length >= 2 &&
           !changesTopic &&
           text.length <= 180 &&
-          /[?？]\s*$/u.test(session.history.at(-1).content)
+          !/^(?:hi|hello|hey|thanks|thank you|namaste)\b/iu.test(text)
         ) {
-          const prior = JSON.parse(session.history.at(-2).content).message;
+          const prior = session.history.filter(item => item.role === 'user').map(item => {
+            try { return JSON.parse(item.content).message; } catch { return ''; }
+          }).filter(value => typeof value === 'string' && (symptomPattern.test(value) || /\b(?:iron|anemia|anaemia|diet|throat|cold)\b/iu.test(value))).at(-1) ??
+            session.history.filter(item => item.role === 'user').map(item => {
+              try { return JSON.parse(item.content).message; } catch { return item.content; }
+            }).at(-1);
           if (typeof prior === 'string' && prior.trim()) {
             const symptom = prior.match(symptomPattern)?.[0];
             if (!symptom || !new RegExp('\\b' + symptom + '\\b', 'iu').test(text))

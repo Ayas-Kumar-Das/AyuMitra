@@ -336,7 +336,7 @@ export function createNeonKnowledgeSearch({
           WHERE p.hosted_approved AND p.document_slug=ANY($4::text[]) AND p.embedding_model=$5 AND p.embedding_dimension=768
             AND ($3::real[] IS NOT NULL OR p.search_tsv @@ query.words OR p.search_tsv @@ query.concepts))
           SELECT *,CASE WHEN $3::real[] IS NULL THEN lexical ELSE 0.75*greatest(0,similarity)+0.25*least(1,lexical*12) END AS score
-          FROM ranked WHERE similarity>=0.56 OR lexical>0 ORDER BY score DESC,passage_id LIMIT 48`,
+          FROM ranked WHERE similarity>=0.68 OR lexical>0 ORDER BY score DESC,passage_id LIMIT 48`,
           [
             question,
             expansion,
@@ -393,11 +393,12 @@ export function createNeonKnowledgeSearch({
                   'menstruation',
                 ].includes(value),
             );
+          if (vector && (Number(row.similarity) < 0.68 || overlap.length === 0)) continue;
           const corroborated = topic || overlap.length > 0;
           if (
             overlap.length < 2 &&
             !(topic && overlap.length > 0) &&
-            !(corroborated && Number(row.similarity) >= 0.56)
+            !(corroborated && Number(row.similarity) >= 0.68)
           )
             continue;
           candidates.push({

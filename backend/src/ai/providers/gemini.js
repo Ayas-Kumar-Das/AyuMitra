@@ -36,7 +36,7 @@ export async function generateChatWithGemini({
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:`;
   // Hosted Gemma 4 accepts systemInstruction and MINIMAL/HIGH thinking levels.
   const generationConfig = {
-    temperature: module === 'mann' ? 0.9 : 0.35,
+    temperature: module === 'mann' ? 0.65 : 0.35,
     topP: module === 'mann' ? 0.95 : 0.85,
     maxOutputTokens: module === 'mann' ? Math.min(outputTokens, 360) : outputTokens,
     thinkingConfig: { thinkingLevel: 'MINIMAL' },

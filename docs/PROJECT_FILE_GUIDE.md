@@ -400,3 +400,5 @@ The existing dictation router and local/preview speech routes delegate to these 
 - `frontend/tests/explainability.spec.ts` verifies contextual explanation visibility, source excerpts and mobile layout.
 
 - `backend/src/ai/attachment-redaction.js` removes labeled report identifiers and contact details before hosted upload validation. Browser document extraction applies the same patterns before transport.
+
+- Regional speech helpers include a deterministic phonetic script fallback for Sarvam conversion outages. Ambiguous Roman spellings still require native-speaker quality checks.

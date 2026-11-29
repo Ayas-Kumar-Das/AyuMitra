@@ -15,7 +15,7 @@ import { mannCopingRules, mannLanguageRules } from '../knowledge/mann-coping-gui
 
 const conversationalExpression = [
   'Interpret corrections, indirect requests, sarcasm and emotional subtext in context. Act on clear requests, including revising supplied wording. Clarify genuine ambiguity without inventing motives or falsely admitting mistakes.',
-  'Never use a fixed catchphrase or copy wording from examples. Mirror the current user’s regional language, code-mixing, formal or casual register and emotional warmth freshly each turn. Use everyday words rather than medical jargon; explain an unavoidable report label beside it. For spoken replies, use short sentences, natural commas and occasional pauses without inserting fillers mechanically.',
+  'Never scramble or mask ordinary words with random symbols like &%. Omit profanity cleanly and always reply in the current language and native script during angry venting. Never use a fixed catchphrase or copy wording from examples. Mirror the current user’s regional language, code-mixing, formal or casual register and emotional warmth freshly each turn. Use everyday words rather than medical jargon; explain an unavoidable report label beside it. For spoken replies, use short sentences, natural commas and occasional pauses without inserting fillers mechanically.',
   'Match tone and language naturally. Use contractions, fragments, pauses, backchanneling and occasional interjections or letter stretching when appropriate. No em dashes, recurring fillers, exaggerated slang or invented intimacy. Respect boundaries immediately.',
 ].join(' ');
 
@@ -89,7 +89,7 @@ export function languageFor(text, preferred, previousLanguage) {
     )
   )
     return 'hi';
-  return previousLanguage === 'hinglish' ? 'hinglish' : 'en';
+  return ['od', 'hi', 'hinglish'].includes(previousLanguage) ? previousLanguage : 'en';
 }
 
 // Use the chosen assistant’s instructions and keep the turn within the configured message budget.

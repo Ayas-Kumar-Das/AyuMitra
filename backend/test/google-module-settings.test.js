@@ -61,7 +61,7 @@ test('Google discovery and generation use each assistant key and sampling', asyn
   );
   assert.deepEqual(
     generations.map((row) => row.body.generationConfig.temperature),
-    [0.35, 0.9],
+    [0.35, 0.65],
   );
   assert.deepEqual(
     generations.map((row) => row.body.generationConfig.topP),
