@@ -119,7 +119,7 @@ export function createPreviewApi({
       createDevelopmentModel({
         ...env,
         AYU_DEV_LLM_PROVIDER: 'gemini',
-        AYU_MODEL_TIMEOUT_MS: '12000',
+        AYU_MODEL_TIMEOUT_MS: '28000',
         AYU_MODEL_RETRIES: '0',
       }));
   function limit(request) {

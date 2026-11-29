@@ -198,3 +198,14 @@ test('Indian clinical panel names and doctor review guidance pass validation', (
   for (const plainMeaning of ['Patient name: Example', 'Dr. Example', 'UHID: 123456', '9876543210'])
     assert.throws(() => validateLabMarkers([{ ...marker, plainMeaning }]), {code:'response_blocked'});
 });
+
+test('wordy lab explanations and reference ranges are bounded before validation', () => {
+  const plainMeaning = 'This marker describes the printed laboratory reading. '.repeat(12);
+  const referenceRange = 'See the printed lab reference interval. '.repeat(5);
+  const original = { ...marker, plainMeaning, referenceRange };
+  const [result] = validateLabMarkers([original]);
+  assert.equal(result.plainMeaning, plainMeaning.slice(0, 400));
+  assert.equal(result.referenceRange, referenceRange.slice(0, 100));
+  assert.equal(original.plainMeaning, plainMeaning);
+  assert.throws(() => validateLabMarkers([{ ...marker, plainMeaning: 123 }]), {code:'response_blocked'});
+});

@@ -37,10 +37,21 @@ export function reportTurn(text, attachments = []) {
   );
 }
 export function validateLabMarkers(input) {
+  // Bound optional explanatory text before schema validation without changing field types.
+  const normalized = Array.isArray(input) ? input.map((item) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
+    return {
+      ...item,
+      plainMeaning: typeof item.plainMeaning === 'string'
+        ? item.plainMeaning.slice(0, 400) : item.plainMeaning,
+      referenceRange: typeof item.referenceRange === 'string'
+        ? item.referenceRange.slice(0, 100) : item.referenceRange,
+    };
+  }) : input;
   const parsed = z
     .array(marker)
     .max(30)
-    .safeParse(input ?? []);
+    .safeParse(normalized ?? []);
   if (!parsed.success)
     throw new ApiError(
       502,
