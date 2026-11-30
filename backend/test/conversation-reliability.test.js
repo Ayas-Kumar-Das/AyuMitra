@@ -95,7 +95,7 @@ test('Romanized Hindi self-harm wording produces a localized deterministic reply
   assert.match(safetyReply(safety, 'od'), /^ଆପଣ/u);
 });
 
-test('Odia report answers cannot use Latin-only text even when other JSON fields use Odia', async () => {
+test('Odia script recovery checks the answer even when other JSON fields use Odia', async () => {
   const text = 'kichi ghara nuskha bateiba ki sardi thik karibaku?';
   const language = languageFor(text, 'auto');
   const built = buildMessages({ module: 'tann', language, text, history: [], context: {}, maxBytes: 12000 });
@@ -106,18 +106,37 @@ test('Odia report answers cannot use Latin-only text even when other JSON fields
   const fallback = createGoogleFallback(async (request) => {
     attempted.push(request.modelConfig.model);
     assert.equal(request.onDelta, undefined);
-    return { text: attempted.length < 3
+    return { text: attempted.length === 1
       ? JSON.stringify({ answer: 'Jhadu tarji dardhana.', otherField: 'ଓଡ଼ିଆ' })
       : JSON.stringify({ answer: 'ଓଡ଼ିଆରେ ଉତ୍ତର।' }) };
   });
   assert.match((await fallback.generate({ module: 'tann', messages, onDelta: assert.fail })).text, /ଉତ୍ତର/u);
   assert.equal(attempted[0], attempted[1]);
-  assert.notEqual(attempted[1], attempted[2]);
+  assert.equal(attempted.length, 2);
   const romanized = buildMessages({
     module: 'tann', language: 'od', text: 'Please use Romanized Odia', history: [], context: {}, maxBytes: 12000,
   });
   assert.doesNotMatch(romanized[0].content, /CRITICAL SCRIPT RULE/);
   assert.doesNotMatch(prepareHostedMessages('tann', romanized).at(-1).content, /Reply strictly in native Odia/);
+});
+
+test('failed script recovery keeps the original answer and structured metadata', async () => {
+  const original = { answer: 'Review the printed result.', citations: ['fixture'], labMarkers: [] };
+  for (const recovery of [
+    () => ({ text: 'Still in English.' }),
+    () => { throw new Error('Translation request failed'); },
+  ]) {
+    const messages = prepareHostedMessages('tann', [
+      { role: 'system', content: 'Explain the report.' },
+      { role: 'user', content: JSON.stringify({ language: 'od', message: 'Explain this report', context: {} }) },
+    ]);
+    const fallback = createGoogleFallback(async ({ stream }) =>
+      stream ? { text: JSON.stringify(original) } : recovery(),
+    );
+    const result = await fallback.generate({ module: 'tann', messages });
+    assert.equal(result.scriptFallback, true);
+    assert.deepEqual(JSON.parse(result.text), original);
+  }
 });
 
 

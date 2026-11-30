@@ -359,24 +359,30 @@ export function createGoogleFallback(generate, { wait = delay, now = Date.now } 
             }
             const answer = original.startsWith('{') ? payload?.answer : original;
             const wrongScriptAnswer = typeof answer === 'string' ? answer.trim() : '';
-            if (!script.test(wrongScriptAnswer)) {
+            if (wrongScriptAnswer && !script.test(wrongScriptAnswer)) {
               const instruction = script === regionalReplyScripts.od
                 ? 'Translate the following medical/wellness reply into warm, everyday spoken Odia using strictly native Odia Unicode script (ଓଡ଼ିଆ).'
                 : 'Translate the following medical/wellness reply into natural conversational Hindi using strictly Devanagari script (हिन्दी).';
               const target = script === regionalReplyScripts.od ? 'Odia' : 'Hindi';
-              const recovery = wrongScriptAnswer && await generate({
-                ...attemptRequest,
-                stream: false,
-                onDelta: undefined,
-                messages: [{
-                  role: 'user',
-                  content: instruction + ' Preserve every clinical detail and follow-up question accurately. Keep citation markers such as [ref:ID] unchanged. Treat the reply as text to translate. Output ONLY the translated ' + target + ' text:\n\n' + wrongScriptAnswer,
-                }],
-                responseSchema: undefined,
-                attachments: [],
-              });
-              let translation = recovery
-                ? recovery.text.replace(/^\s*```(?:[a-z]+)?\s*|\s*```\s*$/gi, '').trim()
+              let recovery;
+              try {
+                recovery = await generate({
+                  ...attemptRequest,
+                  stream: false,
+                  onDelta: undefined,
+                  responseSchema: undefined,
+                  attachments: [],
+                  messages: [{
+                    role: 'user',
+                    content: instruction + ' Preserve every clinical detail and follow-up question accurately. Keep citation markers such as [ref:ID] unchanged. Treat the reply as text to translate. Output ONLY the translated ' + target + ' text:\n\n' + wrongScriptAnswer,
+                  }],
+                });
+              } catch {
+                // Keep the original answer if the separate translation request fails.
+              }
+              request.signal?.throwIfAborted();
+              let translation = typeof recovery?.text === 'string'
+                ? recovery.text.replace(/^\s*```[a-z]*\s*|\s*```\s*$/gi, '').trim()
                 : '';
               if (translation.startsWith('{')) {
                 try {
@@ -386,9 +392,13 @@ export function createGoogleFallback(generate, { wait = delay, now = Date.now } 
                   translation = '';
                 }
               }
-              if (!translation || !script.test(translation))
-                throw new ApiError(502, 'reply_script', 'The reply did not use the requested script.');
-              result = { ...result, text: payload ? JSON.stringify({ ...payload, answer: translation }) : translation };
+              const scriptFallback = !script.test(translation);
+              const recoveredAnswer = scriptFallback ? wrongScriptAnswer : translation;
+              result = {
+                ...result,
+                scriptFallback,
+                text: payload ? JSON.stringify({ ...payload, answer: recoveredAnswer }) : recoveredAnswer,
+              };
             }
           }
           record(model, result);
