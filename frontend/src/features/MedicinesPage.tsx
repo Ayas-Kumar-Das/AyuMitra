@@ -269,7 +269,7 @@ export default function MedicinesPage({ back }: { back: string }) {
                     )}
                     <div>
                       <h2>{guide.name}</h2>
-                      <p>{guide.compositionSubtitle ?? guide.genericName}</p>
+                      {(guide.compositionSubtitle ?? guide.genericName)?.trim().toLowerCase()!==guide.name.trim().toLowerCase()&&<p>{guide.compositionSubtitle ?? guide.genericName}</p>}
                       <div className="medicine-patient-badges">
                         {guide.therapeuticCategory && (
                           <span>{guide.therapeuticCategory}</span>
@@ -341,7 +341,7 @@ export default function MedicinesPage({ back }: { back: string }) {
                     + Check with another medicine
                   </button>
                   {guide.status !== 'reviewed-summary' && (
-                    <p>
+                    <p className="medicine-dataset-note">
                       {guide.status === 'guide-unavailable'
                         ? 'Uses not confirmed.'
                         : guide.status === 'catalog-summary'

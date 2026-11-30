@@ -1,6 +1,7 @@
 // Shows complete purpose-first guide cards. Compact screens expand one section
 // at a time; long source text remains readable without mini-pagination.
 import { useEffect, useState } from 'react';
+import {motion,useReducedMotion} from 'motion/react';
 import { ChevronDown } from 'lucide-react';
 import { safeWebUrl } from '../services/safe-web-url';
 import type { Medicine } from '../services/api';
@@ -23,6 +24,7 @@ function GuideCard({
   registry,
   prescription,
   strength,
+  index,
 }: {
   title: string;
   items: string[];
@@ -34,11 +36,13 @@ function GuideCard({
   registry?: string;
   prescription?: Medicine['prescriptionCategory'];
   strength?: string;
+  index: number;
 }) {
+  const reduced=useReducedMotion();
   const referenceUrl = safeWebUrl(reference),
     registryUrl = safeWebUrl(registry);
   return (
-    <article className="medicine-guide-card" data-open={!compact || open}>
+    <motion.article className="medicine-guide-card" data-open={!compact || open} initial={reduced?false:{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.22,delay:reduced?0:index*.04,ease:'easeOut'}}>
       <h3>
         {compact ? (
           <button type="button" onClick={onToggle} aria-expanded={open}>
@@ -87,7 +91,7 @@ function GuideCard({
           )}
         </div>
       )}
-    </article>
+    </motion.article>
   );
 }
 export function MedicineGuideCards({ medicine }: { medicine: Medicine }) {
@@ -139,7 +143,8 @@ export function MedicineGuideCards({ medicine }: { medicine: Medicine }) {
     <div className="medicine-guide-grid" data-compact={compact}>
       {cards.map((card, index) => (
         <GuideCard
-          key={card.title}
+          key={medicine.id+':'+card.title}
+          index={index}
           {...card}
           compact={compact}
           open={open === index}

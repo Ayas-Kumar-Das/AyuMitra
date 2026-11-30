@@ -1,5 +1,7 @@
 // Compares confirmed ingredient names from selected medicine guides, without recommending combinations.
 // The Medicines page keeps up to three selections while users search for another product.
+import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
+import {X} from 'lucide-react';
 import type { Medicine } from '../services/api';
 const ingredients = (medicine: Medicine) =>
   (medicine.activeIngredients ?? medicine.genericName.split('+'))
@@ -17,6 +19,7 @@ export function MedicineComparison({
   medicines: Medicine[];
   onRemove: (id: Medicine['id']) => void;
 }) {
+  const reduced=useReducedMotion();
   const shared = medicines.flatMap((left, index) =>
     medicines.slice(index + 1).flatMap((right) => {
       const salts = ingredients(left).filter((name) => ingredients(right).includes(name));
@@ -35,10 +38,11 @@ export function MedicineComparison({
         whether a combination is safe.
       </p>
       <div className="medicine-comparison-items">
+        <AnimatePresence initial={false}>
         {medicines.map((medicine) => (
-          <article key={medicine.id}>
+          <motion.article key={medicine.id} initial={reduced?false:{opacity:0,y:6}} animate={{opacity:1,y:0}} exit={reduced?undefined:{opacity:0,y:-4}} transition={{duration:reduced?0:.2,ease:'easeOut'}}>
             <h3>{medicine.name}</h3>
-            <p>{medicine.genericName}</p>
+            {medicine.genericName.trim().toLowerCase()!==medicine.name.trim().toLowerCase()&&<p>{medicine.genericName}</p>}
             {medicine.habitForming && (
               <p className="medicine-habit-warning">
                 Can become addictive — take only as prescribed. Do not stop suddenly.
@@ -47,14 +51,15 @@ export function MedicineComparison({
             <p>{medicine.precautions}</p>
             <button
               type="button"
-              className="secondary"
+              className="medicine-comparison-remove"
               onClick={() => onRemove(medicine.id)}
               aria-label={`Remove ${medicine.name} from comparison`}
             >
-              Remove
+              <X size={15}/>
             </button>
-          </article>
+          </motion.article>
         ))}
+        </AnimatePresence>
       </div>
       <div role="status">
         {shared.map((note) => (
