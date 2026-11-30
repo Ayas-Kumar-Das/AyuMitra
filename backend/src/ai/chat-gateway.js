@@ -11,6 +11,7 @@ import { generateChatWithGemini } from './providers/gemini.js';
 import { generateChatWithGroq } from './providers/groq.js';
 import { setTimeout as delay } from 'node:timers/promises';
 import { openGoogleStream } from './google-stream.js';
+import { regionalReplyScripts } from '../conversations/regional-languages.js';
 
 export const googlePriority = Object.freeze([
   'gemini-3.5-flash-lite',
@@ -304,6 +305,7 @@ export function createGoogleFallback(generate, { wait = delay, now = Date.now } 
     'provider_unavailable',
     'provider_timeout',
     'stream_interrupted',
+    'reply_script',
   ]);
   return {
     diagnostics: () => diagnostics.slice(),
@@ -332,14 +334,28 @@ export function createGoogleFallback(generate, { wait = delay, now = Date.now } 
         request.signal?.throwIfAborted();
         attempts.push({ model, reason: attempts.at(-1)?.error });
         try {
-          const instructions = [request.messages[0]?.content, request.messages.at(-1)?.content].join(' ');
-          const script = /CRITICAL SCRIPT RULE:.*Odia|Reply strictly in native Odia/u.test(instructions)
-            ? /\p{Script=Oriya}/u : /CRITICAL SCRIPT RULE:.*Hindi|Reply in natural conversational Hindi/u.test(instructions)
-              ? /\p{Script=Devanagari}/u : null;
+          const system = request.messages[0]?.content ?? '';
+          const current = request.messages.at(-1)?.content ?? '';
+          const script = /^CRITICAL SCRIPT RULE: .*native Odia Unicode/mu.test(system) ||
+            current.startsWith('[Reply strictly in native Odia script')
+            ? regionalReplyScripts.od
+            : /^CRITICAL SCRIPT RULE: .*Hindi in Devanagari/mu.test(system) ||
+              current.startsWith('[Reply in natural conversational Hindi')
+              ? regionalReplyScripts.hi : null;
           const attemptRequest = { ...request, modelConfig: { provider: 'gemini', model }, stream: true,
             onDelta: script ? undefined : onDelta && ((text) => { onDelta(text); disclosed = true; }) };
           let result = await generate(attemptRequest);
-          const answer = (value) => { try { return JSON.parse(value).answer ?? value; } catch { return value; } };
+          const answer = (value) => {
+            const text = value.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, '');
+            if (!text.trimStart().startsWith('{')) return text;
+            // Check the answer itself, even when optional report fields were truncated.
+            const field = text.match(/"answer"\s*:\s*("(?:[^"\\]|\\.)*")/u);
+            try {
+              return field ? JSON.parse(field[1]) : '';
+            } catch {
+              return '';
+            }
+          };
           if (script && !script.test(answer(result.text))) {
             result = await generate({ ...attemptRequest, messages: request.messages.map((row, i) =>
               i === 0 ? { ...row, content: row.content + '\nRewrite this reply entirely in the requested native Unicode script.' } : row) });

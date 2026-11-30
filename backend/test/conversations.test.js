@@ -534,7 +534,7 @@ test('health prompts prioritize pregnancy and pediatric medicine safety in both 
       module: 'tann',
       language: 'en',
       history: [],
-      text: 'Is this medicine safe?',
+      text: 'Is this medicine safe during pregnancy?',
       context: {},
       maxBytes,
     });
@@ -846,5 +846,23 @@ test('both assistants avoid profanity and lectures in full and compact text prom
       assert.match(system.content, /Refuse coercion calmly/);
       if (maxBytes === 12000) assert.match(system.content, /farak nahi padta/);
     }
+  }
+});
+
+test('adult CBC prompts omit the medicine opening and respect third-person framing', () => {
+  for (const maxBytes of [5000, 12000]) {
+    const options = { module: 'tann', language: 'en', text: 'Explain my father’s CBC results.', context: {}, maxBytes };
+    const [system] = buildMessages({ ...options, history: [] });
+    assert.doesNotMatch(system.content, /pediatrician or OB-GYN/);
+    assert.match(system.content, /discuss that person using they, unko or tanku/);
+    const [followUp] = buildMessages({
+      ...options,
+      text: 'What about the medicine?',
+      history: [
+        { role: 'user', content: JSON.stringify({ message: 'Can my child use this medicine?' }) },
+        { role: 'assistant', content: 'Please clarify which medicine.' },
+      ],
+    });
+    assert.match(followUp.content, /pediatrician or OB-GYN/);
   }
 });

@@ -2,6 +2,18 @@
 
 Use VS Code search to find a filename here. Paths start at the project root. Shared files serve both assistants or the project as a whole.
 
+## Agent engineering skills
+
+The Matt Pocock collection is installed as `mattpocock-skills@mattpocock` version 1.3.2. Its local marketplace source is `.agents/plugins/mattpocock-skills/`, a Git checkout of [mattpocock/skills](https://github.com/mattpocock/skills) at revision `255351f0a1d3a3a1b6fcf87200c1110f5e8c5777`. This dedicated folder keeps upstream material together. Codex registers the marketplace and enables its installed copy at user scope, so it also applies to other projects.
+
+| File or folder | What it does | Status |
+|---|---|---|
+| [Upstream README](../.agents/plugins/mattpocock-skills/README.md) | Describes the collection and its usage. | Installed |
+| [Marketplace manifest](../.agents/plugins/mattpocock-skills/.claude-plugin/marketplace.json) | Names the marketplace and plugin for Codex installation. | Registered |
+| [Skills](../.agents/plugins/mattpocock-skills/skills/) | Holds 39 skill instructions and supporting materials. | Installed |
+
+The upstream per-repository `setup-matt-pocock-skills` questionnaire has not been run. It configures issue tracking, labels and document destinations when requested. Restart Codex or start a fresh session to load the installed plugin. To update this local source, run `git -C .agents/plugins/mattpocock-skills pull --ff-only`, then reinstall with `codex plugin add mattpocock-skills@mattpocock`.
+
 For a live demo, see the [teacher and judge walkthrough](JUDGE_WALKTHROUGH.md) for spoken answers and the main functions to show.
 
 ## Frontend screens and shared controls

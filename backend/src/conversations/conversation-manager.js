@@ -1,7 +1,7 @@
 import { regionalCodes, regionalNames } from './regional-languages.js';
 import { expandClinicalQuery } from '../knowledge/clinical-search-rules.js';
 import { classifyImageLocally } from '../vision/local-vision-classifier.js';
-import { reportTurn, validateLabMarkers } from './lab-report.js';
+import { reportHistoryText, reportTurn, validateLabMarkers } from './lab-report.js';
 // Runs each AyuTann or AyuMann turn, from checking the session and safety to finding relevant
 // context and validating the reply. The chat routes use it to coordinate model calls,
 // citations and short-term conversation history.
@@ -677,7 +677,7 @@ export function createConversations({
           messages = assembleTurn();
         }
         // Hold back part of each streamed reply so an unsafe phrase split across pieces stays hidden.
-        const sendDelta = sources.length ? undefined : options.onDelta;
+        const sendDelta = sources.length || language === 'od' ? undefined : options.onDelta;
         const heldDeltas = [];
         let pendingDelta = '';
         let blockedDelta = false;
@@ -796,7 +796,7 @@ export function createConversations({
                 : {}),
             }),
           },
-          { role: 'assistant', content: reply },
+          { role: 'assistant', content: labMarkers.length ? reportHistoryText(reply, labMarkers) : reply },
         );
         session.history = session.history.slice(-16);
         session.sources = openingTriage ? [] : sources;

@@ -36,22 +36,32 @@ export function reportTurn(text, attachments = []) {
     )
   );
 }
+const identifyingField =
+  /https?:|@|\b(?:patient\s+(?:name|id)|passport|aadhaar|aadhar|phone|address|lab\s+id|uhid|mrn)\b|\bdr\.\s*\p{L}+|\b\d{10,12}\b/iu;
+
 export function validateLabMarkers(input) {
-  // Bound optional explanatory text before schema validation without changing field types.
-  const normalized = Array.isArray(input) ? input.map((item) => {
-    if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
-    return {
-      ...item,
-      plainMeaning: typeof item.plainMeaning === 'string'
-        ? item.plainMeaning.slice(0, 400) : item.plainMeaning,
-      referenceRange: typeof item.referenceRange === 'string'
-        ? item.referenceRange.slice(0, 100) : item.referenceRange,
-    };
-  }) : input;
-  const parsed = z
-    .array(marker)
-    .max(30)
-    .safeParse(normalized ?? []);
+  // Drop identifying rows before trimming or cleaning field names can hide a match.
+  const normalized = Array.isArray(input) && input.length <= 30
+    ? input.filter((item) => {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
+        return !Object.values(item).some((value) =>
+          typeof value === 'string' && identifyingField.test(value)
+        );
+      }).map((item) => {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
+        return {
+          ...item,
+          name: typeof item.name === 'string'
+            ? item.name.replace(/[^\p{L}\p{N} ()/.%\-]/gu, '').trim().slice(0, 60)
+            : item.name,
+          plainMeaning: typeof item.plainMeaning === 'string'
+            ? item.plainMeaning.slice(0, 400) : item.plainMeaning,
+          referenceRange: typeof item.referenceRange === 'string'
+            ? item.referenceRange.slice(0, 100) : item.referenceRange,
+        };
+      }).filter((item) => typeof item?.name !== 'string' || item.name.length >= 2)
+    : input;
+  const parsed = z.array(marker).max(30).safeParse(normalized ?? []);
   if (!parsed.success)
     throw new ApiError(
       502,
@@ -59,20 +69,31 @@ export function validateLabMarkers(input) {
       'The report fields could not be verified.',
     );
   for (const row of parsed.data) {
-    if (
-      !/^[\p{L}\p{N} ()/.%\-]{2,60}$/u.test(row.name.trim()) ||
-      /https?:|@|\b(?:patient name|patient id|passport|aadhaar|aadhar|phone|address|lab id|uhid|mrn)\b|\bdr\.\s*\p{L}+|\b\d{10,12}\b/iu.test(
-        Object.values(row).join(' '),
-      )
-    ) {
-      throw new ApiError(
-        502,
-        'response_blocked',
-        'The report contains unsupported or identifying fields.',
-      );
-    }
     for (const value of Object.values(row)) validateReply(value);
     if (!row.referenceRange) row.status = 'info';
   }
   return parsed.data;
+}
+
+// Keep only validated measurements in history. Reserve room for complete entries
+// before clipping the answer so the same note survives signed preview history.
+export const reportHistoryLimit = 2400;
+export function reportHistoryText(answer, markers = []) {
+  const ordered = [
+    ...markers.filter((row) => ['out_of_range', 'borderline'].includes(row.status)),
+    ...markers.filter((row) => !['out_of_range', 'borderline'].includes(row.status)),
+  ];
+  const entries = [];
+  let length = 0;
+  const compact = (value) => value.replace(/\s+/gu, ' ').trim();
+  for (const { name, value, referenceRange, status } of ordered) {
+    const entry = compact(name) + ' ' + compact(value) + ' (' +
+      status.replaceAll('_', ' ') +
+      (referenceRange ? ', ref ' + compact(referenceRange) : '') + ')';
+    if (length + entry.length > 800) break;
+    entries.push(entry);
+    length += entry.length + 2;
+  }
+  const note = entries.length ? '\n[Reviewed lab values: ' + entries.join('; ') + ']' : '';
+  return answer.slice(0, reportHistoryLimit - note.length).trimEnd() + note;
 }

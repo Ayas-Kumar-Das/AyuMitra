@@ -251,14 +251,14 @@ for (const module of ['tann', 'mann']) {
       module,
       language: 'en',
       history: [],
-      text: 'Hello',
+      text: module === 'tann' ? 'Can my child use this medicine?' : 'Hello',
       context: {},
     });
     const [compact] = buildMessages({
       module,
       language: 'en',
       history: [],
-      text: 'Hello',
+      text: module === 'tann' ? 'Can my child use this medicine?' : 'Hello',
       context: {},
       maxBytes: 4000,
     });

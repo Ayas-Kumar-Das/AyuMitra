@@ -60,6 +60,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
   const [submitted, setSubmitted] = useState('');
   const [submittedAttachmentKind, setSubmittedAttachmentKind] = useState<'document' | 'photo' | 'mixed' | undefined>();
   const [submittedThumbnails, setSubmittedThumbnails] = useState<string[]>([]);
+  const [submittedDocuments, setSubmittedDocuments] = useState<NonNullable<Turn['documents']>>([]);
   const [pending, setPending] = useState<'start' | 'send' | 'end' | null>(null);
   const [partial, setPartial] = useState('');
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -168,7 +169,9 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
       setTurns(restored);
       setDraft('');
       setSubmitted('');
-    setSubmittedAttachmentKind(undefined);
+      setSubmittedAttachmentKind(undefined);
+      setSubmittedThumbnails([]);
+      setSubmittedDocuments([]);
       setPartial('');
       setExpired(false);
       setRestartRequired(true);
@@ -247,6 +250,8 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     setPartial('');
     setSubmitted('');
     setSubmittedAttachmentKind(undefined);
+    setSubmittedThumbnails([]);
+    setSubmittedDocuments([]);
     setProblem(null);
     setExpired(false);
     setRestartRequired(false);
@@ -307,6 +312,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
       items.findIndex(row => (row.fileId ?? row.id) === (item.fileId ?? item.id)) === index
     ).map(item => ({ name: item.originalName ?? item.name, pageCount: item.pageCount })) ?? [];
     setSubmittedThumbnails(thumbnails);
+    setSubmittedDocuments(documents);
     setSubmitted(content);
     setDraft('');
     setPending('send');
@@ -516,6 +522,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     pending,
     submitted,
     submittedThumbnails,
+    submittedDocuments,
     submittedAttachmentKind,
     partial,
     problem,

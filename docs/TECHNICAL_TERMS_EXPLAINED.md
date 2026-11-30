@@ -2,6 +2,8 @@
 
 | Term | What it means in AyuMitra |
 |---|---|
+| Agent skill | Instructions an AI coding agent can use for a particular task, such as reviewing code. |
+| Plugin marketplace | A source of installable agent plugins. The Matt Pocock source lives in `.agents/plugins/mattpocock-skills/`. |
 | Frontend | The website seen in the browser, including both assistant screens. |
 | Backend | The program that checks requests, handles sessions and connects to data and models. |
 | API | An agreed way for programs to request work. The website uses an API to start a chat. |

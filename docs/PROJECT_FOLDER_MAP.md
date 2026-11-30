@@ -2,6 +2,9 @@
 
 ```text
 AyuMitra/
+  .agents/
+    plugins/
+      mattpocock-skills/    Local Matt Pocock marketplace source and engineering skills
   frontend/
     src/
       app/                 Main application and preferences

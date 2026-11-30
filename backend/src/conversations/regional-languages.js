@@ -32,7 +32,13 @@ export function indicativeSpeechCode(text, hint) {
   if (/\p{Script=Oriya}/u.test(text)) return 'od-IN';
   if (/\p{Script=Devanagari}/u.test(text)) return hint === 'mr-IN' ? hint : 'hi-IN';
   if (regionalScript(text)) return;
-  if (/\b(?:khaila|bele|banti|au|deha|laguni|heithaipare|paani|piuchi|dina|khaini|mun|semane|sodili|asileni|chaadidele|jinsa|anibaku|jaithili|dekhili|thileni|padi|thilaa|nuskha|batantu|luvan|luna|kichi|ebe|emiti|peta|sangare|katuchi|hata|tuma|apana|mora|petare|poda|heuchi|tanti|shukhila|laguchi|kana|heithiba|bheta|bhala|munda|bindhuchi|karibi|kasta|aaji|aji|tike|tikie|asubidha|bujhiparuni|mundabindha|jhadapada|parisra|poduchi)\b/iu.test(text)) return 'od-IN';
-  if (/\b(?:jara|thanda)\b/iu.test(text) && !/\b(?:batao|nahi|hai|ho|raha|rahi|mein|kya|tum|aap|mujhe)\b/iu.test(text)) return 'od-IN';
-  if (/\b(?:sakahaari|shakahari|khana|bol|kaun|konsa|kaunsa|wala|wali|wale|bataiye|bataye|aur|rhi|han|haan|ji|accha|acha|theek|thik|sharir|sardi|khansi|gala|pareshan|kapde|fek|fenk|ho|tum|aap|nahi|nhi|aisa|kuch|khaya|thoda|pet|mein|jalan|raha|rahi|hai|hain|mujhe|mera|meri|yaar|kya|kaise|bahut|bohot|dard|bukhar|ulti|goli|dawa|kyun|kyunki|lekin|phir|bhi|jara|batao)\b/iu.test(text)) return 'hi-IN';
+  if (/\b(?:khaila|bele|banti|sabu|chalichi|dinaru|ghara|karibaku|tame|tume|kahila|seita|pacharuchi|asibe|heiba|kemiti|tahele|jauchi|thika|deha|laguni|heithaipare|paani|piuchi|dina|khaini|mun|semane|sodili|asileni|chaadidele|jinsa|anibaku|jaithili|dekhili|thileni|padi|thilaa|batantu|luvan|luna|kichi|ebe|emiti|peta|sangare|katuchi|hata|tuma|apana|mora|petare|poda|heuchi|tanti|shukhila|laguchi|kana|heithiba|bheta|bhala|munda|bindhuchi|karibi|kasta|aaji|aji|tike|tikie|asubidha|bujhiparuni|mundabindha|jhadapada|parisra|poduchi)\b/iu.test(text)) return 'od-IN';
+  // Shared words like "na", "bhi" and "thik" cannot identify Odia on their own.
+  // Weigh them alongside Odia cues before falling through to Hindi.
+  const odiaCue = /\b(?:au|kn)\b/iu.test(text);
+  const sharedCue = /\b(?:bhi|naa?|samasya|dekha|thik|nuskha|jara|thanda)\b/iu.test(text);
+  const hindiCue = /\b(?:batao|nahi|hai|ho|raha|rahi|mein|kya|tum|aap|mujhe|unko|inhe|unhe)\b/iu.test(text);
+  if (!hindiCue && (odiaCue || (sharedCue && hint === 'od-IN'))) return 'od-IN';
+  if (/\b(?:jara|thanda)\b/iu.test(text) && !hindiCue) return 'od-IN';
+  if (/\b(?:sakahaari|shakahari|khana|bol|kaun|konsa|kaunsa|wala|wali|wale|bataiye|bataye|aur|rhi|han|haan|ji|accha|acha|theek|thik|sharir|sardi|khansi|gala|pareshan|kapde|fek|fenk|ho|tum|aap|nahi|nhi|aisa|kuch|khaya|thoda|pet|mein|jalan|raha|rahi|hai|hain|mujhe|mera|meri|yaar|kya|kaise|bahut|bohot|dard|bukhar|ulti|goli|dawa|kyun|kyunki|lekin|phir|bhi|jara|batao|unko|inhe|unhe|ilaj|kab|khudko|hoga)\b/iu.test(text)) return 'hi-IN';
 }

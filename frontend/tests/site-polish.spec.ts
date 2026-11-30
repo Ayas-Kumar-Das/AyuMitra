@@ -46,3 +46,44 @@ test('preview cookie rotation transparently recovers verified history before ret
  for(const [question,answer]of [['First question.','First answer.'],['Continue the explanation.','Recovered answer.']]){await page.getByRole('textbox',{name:'Message',exact:true}).fill(question);await page.getByRole('button',{name:'Send message'}).click();await expect(page.getByText(answer,{exact:true}).first()).toBeVisible()}
  expect(recovered).toBe(true);expect(oldAttempts).toBe(2);expect(newAttempts).toBe(1);await expect(page.getByText(/another preview session/i)).toHaveCount(0)
 })
+
+test('pending document shows its filename and routine report reasoning omits the emergency notice', async ({ page }) => {
+  let release: () => void = () => {};
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/api/dev/ayu/sessions/*/messages', async (route) => {
+    await pending;
+    await route.fulfill({
+      contentType: 'application/x-ndjson',
+      body: JSON.stringify({ reply: {
+        text: 'The uploaded report contains an HCT measurement.',
+        status: 'complete',
+        language: 'en',
+        explainability: {
+          hasSupportingContext: true,
+          languageLabel: 'English',
+          featureImportance: [{ factor: 'Lab markers', detail: 'HCT' }],
+          safetyChecks: [{ rule: 'Safety screening', status: 'Passed' }],
+        },
+      } }) + '\n',
+    });
+  });
+  try {
+    await chatFixture(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByLabel('Choose chat attachment').setInputFiles({
+      name: 'synthetic-cbc.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('CBC report HCT 36.5%, reference range 37.0–54.0%.'),
+    });
+    await expect(page.getByRole('button', { name: 'Remove attachment synthetic-cbc.txt' })).toBeVisible();
+    await page.getByRole('textbox', { name: 'Message', exact: true }).fill('Explain the uploaded report.');
+    await page.getByRole('button', { name: 'Send message', exact: true }).click();
+    await expect(page.locator('.pending-message')).toContainText('synthetic-cbc.txt');
+    await expect(page.locator('.thinking-message')).toContainText('Reviewing synthetic-cbc.txt…');
+  } finally {
+    release();
+  }
+  await page.getByRole('button', { name: 'Sources & reasoning' }).click();
+  await expect(page.locator('.sources-panel')).toContainText('HCT');
+  await expect(page.locator('.sources-panel')).not.toContainText('call 112');
+});

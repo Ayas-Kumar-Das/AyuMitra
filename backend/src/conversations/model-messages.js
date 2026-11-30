@@ -7,6 +7,7 @@ import {
   angerGuidance,
   assistantScope,
   medicineFirstSentence,
+  mentionsPregnancyOrChildren,
 } from './assistant-scope.js';
 import { mannCopingRules, mannLanguageRules } from '../knowledge/mann-coping-guides.js';
 /** Builds model messages for AyuTann and AyuMann from their separate instructions,
@@ -58,7 +59,7 @@ export function languageFor(text, preferred, previousLanguage) {
       const inferred = languageFor(text, 'auto');
       if (inferred !== 'en') return inferred;
     }
-    return canonical;
+    return canonical === 'od-Latn' ? 'od' : canonical;
   }
   const scriptLanguage = regionalScript(text);
   if (scriptLanguage) return scriptLanguage;
@@ -80,11 +81,11 @@ export function languageFor(text, preferred, previousLanguage) {
     )
   )
     return 'auto';
-  const indic = indicativeSpeechCode(text);
+  const indic = indicativeSpeechCode(text, previousLanguage === 'od' ? 'od-IN' : undefined);
   if (indic) return canonicalLanguage(indic);
   if (/\bhinglish\b/i.test(text)) return 'hi';
   if (
-    /\b(?:mujhe|mera|meri|bahut|nhi|nahi|jara|batao|yaar|karu|bhi|samajh|kya|kaise|raha|rahi|hai|hain|samjhao|samjha|baat|aaj|chalo|theek|bina|marzi|kisi|tareeqa|tarika|hone|karna|karne|dard|paet|pet|bukhar|ulti|goli|dawa|khana|mann|thoda|zyada|jaldi|abhi)\b/i.test(
+    /\b(?:mujhe|mera|meri|bahut|nhi|nahi|jara|batao|yaar|karu|bhi|samajh|kya|kaise|raha|rahi|hai|hain|samjhao|samjha|baat|aaj|chalo|theek|bina|marzi|kisi|tareeqa|tarika|hone|karna|karne|dard|paet|pet|bukhar|ulti|goli|dawa|khana|mann|thoda|zyada|jaldi|abhi|unko|inhe|unhe|ilaj|kyun|kab|khudko|hoga)\b/i.test(
       text,
     )
   )
@@ -105,6 +106,8 @@ export function buildMessages({
   allowPrivateContext = false,
   allowUserProfileContext = false,
 }) {
+  if (requestsRomanOdia(text)) language = 'od-Latn';
+  else if (language === 'od-Latn') language = 'od';
   // Speech metadata wins over legacy Latin-script reply labels for this turn.
   if (!requestsRomanOdia(text) && regionalCodes.includes(context.detectedLanguageCode) && context.detectedLanguageCode !== 'en-IN')
     language = canonicalLanguage(context.detectedLanguageCode);
@@ -117,8 +120,23 @@ export function buildMessages({
       : module === 'tann' && maxBytes <= 5000
         ? 'AyuTann gives approachable health education. Cite only supporting evidence and leave triage uncited. Answer in 2–3 short sentences, avoiding repeated explanations and jargon. Say serious warning signs and specific infections. Preserve the original meaning, uncertainty, negations and urgency. Offer safe habits for mild symptoms without promising prevention. Persistent symptoms, recurring or heavy bleeding and warning signs warrant care. Consider age, allergies and existing advice.'
         : modules[module];
+  const needsMedicineOpening = module === 'tann' && (
+    mentionsPregnancyOrChildren(text) ||
+    history.slice(-4).some((turn) => {
+      if (turn.role !== 'user') return false;
+      try {
+        return mentionsPregnancyOrChildren(JSON.parse(turn.content)?.message ?? '');
+      } catch {
+        return mentionsPregnancyOrChildren(turn.content);
+      }
+    })
+  );
+  const patientFraming = module === 'tann'
+    ? ' If the user refers to someone else (the person, unko, tanku, my father, my friend), discuss that person using they, unko or tanku as appropriate. Do not assume the user has the symptoms.'
+    : '';
   const moduleInstruction =
-    (module === 'tann' ? medicineFirstSentence + ' ' : '') +
+    (needsMedicineOpening ? medicineFirstSentence + ' ' : '') +
+    patientFraming + ' ' +
     persona +
     (educationalOnly
       ? ' Adult demo for education and fiction. Do not ask for personal health details or records. Keep follow-ups general.'

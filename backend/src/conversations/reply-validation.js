@@ -1,4 +1,4 @@
-import { regionalReplyScripts } from './regional-languages.js';
+import { canonicalLanguage, regionalReplyScripts } from './regional-languages.js';
 // Checks generated replies for problems such as unverified links, dosing instructions and
 // repeated text. The conversation manager uses it for both assistants and can also check a
 // reply against specific AyuTann guidance.
@@ -51,6 +51,17 @@ export function validateReply(text, sources = [], question, explicitLanguage) {
       'The model did not reliably reflect the retrieved CDC guidance. The reply was discarded.',
     );
   }
+  const language = canonicalLanguage(explicitLanguage);
+  const script = Object.hasOwn(regionalReplyScripts, language)
+    ? regionalReplyScripts[language]
+    : ['od-Latn', 'hi-Latn'].includes(language) ? /\p{Script=Latin}/u : null;
+  if (script && (language === 'od' || /\p{L}/u.test(text)) && !script.test(text)) {
+    throw new ApiError(
+      502,
+      'reply_script',
+      'The reply did not use the selected writing system. Retry in this chat or choose another reply language.',
+    );
+  }
   if (question) {
     const wordsIn = (value) =>
       value
@@ -63,15 +74,6 @@ export function validateReply(text, sources = [], question, explicitLanguage) {
         502,
         'response_blocked',
         'The model repeated the prompt. The reply was discarded.',
-      );
-    }
-    const script = regionalReplyScripts[explicitLanguage] ??
-      (['od-Latn', 'hi-Latn'].includes(explicitLanguage) ? /\p{Script=Latin}/u : null);
-    if (script && words.length && !words.some((word) => script.test(word))) {
-      throw new ApiError(
-        502,
-        'reply_script',
-        'The reply did not use the selected writing system. Retry in this chat or choose another reply language.',
       );
     }
     // Check consecutive repeated phrases only on completed replies.

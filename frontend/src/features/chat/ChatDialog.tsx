@@ -1202,20 +1202,27 @@ export function ChatDialog({
                     ))}
                     {pending === 'send' && (
                       <div className="user-message justify-self-end pending-message">
+                        {conversation.submittedDocuments.map((doc, index) => (
+                          <span key={index} className="mb-2 inline-flex max-w-full rounded-lg border border-white/30 px-3 py-1 text-sm [overflow-wrap:anywhere]">
+                            📄 {doc.name}{doc.pageCount ? ' · ' + doc.pageCount + (doc.pageCount === 1 ? ' page' : ' pages') : ''}
+                          </span>
+                        ))}
                         {conversation.submittedThumbnails?.map((src,index)=><img key={index} src={src} alt="Uploaded attachment" className="mb-2 max-h-40 max-w-full rounded-lg" />)}
                         {submitted}
                       </div>
                     )}
                     {pending === 'send' && !partial && (
                       <div
-                        className="ayu-message thinking-message inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl w-fit"
+                        className="ayu-message thinking-message inline-flex max-w-full items-center gap-2 px-3.5 py-2 rounded-2xl w-fit [overflow-wrap:anywhere]"
                         role="status"
                       >
-                        {actualModule === 'tann' && conversation.submittedAttachmentKind
-                          ? conversation.submittedAttachmentKind === 'document' ? 'Reviewing uploaded report…'
-                            : conversation.submittedAttachmentKind === 'mixed' ? 'Reviewing uploaded reports and photos…'
-                            : 'Analyzing image with clinical vision model…'
-                          : 'Thinking'}
+                        <span className="min-w-0">
+                          {conversation.submittedDocuments.length
+                            ? `Reviewing ${conversation.submittedDocuments[0].name}…`
+                            : actualModule === 'tann' && conversation.submittedAttachmentKind === 'photo'
+                              ? 'Analyzing image with clinical vision model…'
+                              : 'Thinking'}
+                        </span>
                         {!noMotion && (
                           <span className="inline-flex items-center" aria-hidden="true">
                             {actualModule === 'tann' ? (

@@ -1,6 +1,8 @@
 // Checks script retries, recovered report answers and resolved physical events without provider calls.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { languageFor, buildMessages } from '../src/conversations/model-messages.js';
+import { validateReply } from '../src/conversations/reply-validation.js';
 import { createGoogleFallback } from '../src/ai/chat-gateway.js';
 import { prepareHostedMessages } from '../src/ai/hosted-input-policy.js';
 import { inspectSafety, safetyReply } from '../src/conversations/safety-checks.js';
@@ -47,4 +49,48 @@ test('truncated report JSON retains a complete escaped answer without lab metada
     messages:[{role:'system',content:'Explain printed lab results.'},{role:'user',content:JSON.stringify({language:'en',message:'Explain this blood report',context:{}})}]});
   assert.equal(result.text.trim(),answer);
   assert.deepEqual(result.labMarkers,[]);
+});
+
+test('current Odia and Hindi cues override an earlier English turn', () => {
+  assert.equal(languageFor('kichi ghara nuskha bateiba ki sardi thik karibaku?', 'auto', 'en'), 'od');
+  assert.equal(languageFor('tame hi kahila HCT MCHC au PDW normal range re nahi', 'auto', 'en'), 'od');
+  assert.equal(languageFor('nahi unko fever ya nausea nahi hai', 'auto', 'en'), 'hi');
+  assert.equal(languageFor('kuch gharelu nuskha batao, sardi thik nahi hai', 'auto', 'od'), 'hi');
+  assert.equal(languageFor('No, that is fine', 'auto', 'en'), 'en');
+});
+
+test('Romanized Hindi self-harm wording produces a localized deterministic reply', () => {
+  const text = 'khudko hi maar dena ek solution hoga';
+  const safety = inspectSafety(text, 30);
+  assert.ok(safety.flags.includes('self_harm'));
+  const reply = safetyReply(safety, languageFor(text, 'auto', 'en'));
+  assert.match(reply, /^क्या आप/u);
+  assert.match(reply, /112/);
+  assert.match(reply, /Tele-MANAS: 14416/);
+  assert.match(safetyReply(safety, 'od'), /^ଆପଣ/u);
+});
+
+test('Odia report answers cannot use Latin-only text even when other JSON fields use Odia', async () => {
+  const text = 'kichi ghara nuskha bateiba ki sardi thik karibaku?';
+  const language = languageFor(text, 'auto');
+  const built = buildMessages({ module: 'tann', language, text, history: [], context: {}, maxBytes: 12000 });
+  assert.match(built[0].content, /CRITICAL SCRIPT RULE: .*native Odia Unicode/);
+  assert.throws(() => validateReply('Jhadu tarji dardhana.', [], undefined, 'od'), { code: 'reply_script' });
+  const messages = prepareHostedMessages('tann', built);
+  const attempted = [];
+  const fallback = createGoogleFallback(async (request) => {
+    attempted.push(request.modelConfig.model);
+    assert.equal(request.onDelta, undefined);
+    return { text: attempted.length < 3
+      ? JSON.stringify({ answer: 'Jhadu tarji dardhana.', otherField: 'ଓଡ଼ିଆ' })
+      : JSON.stringify({ answer: 'ଓଡ଼ିଆରେ ଉତ୍ତର।' }) };
+  });
+  assert.match((await fallback.generate({ module: 'tann', messages, onDelta: assert.fail })).text, /ଉତ୍ତର/u);
+  assert.equal(attempted[0], attempted[1]);
+  assert.notEqual(attempted[1], attempted[2]);
+  const romanized = buildMessages({
+    module: 'tann', language: 'od', text: 'Please use Romanized Odia', history: [], context: {}, maxBytes: 12000,
+  });
+  assert.doesNotMatch(romanized[0].content, /CRITICAL SCRIPT RULE/);
+  assert.doesNotMatch(prepareHostedMessages('tann', romanized).at(-1).content, /Reply strictly in native Odia/);
 });

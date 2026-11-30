@@ -25,7 +25,7 @@ const danger = [
 const concerns = [
   [
     'self_harm',
-    /\b(?:suicid\w*|end my life|hurt myself|kill myself|i (?:will|am going to|gonna) die(?!\s+(?:of laughter|laughing))|(?:main )?mar jaung[ai]|better off dead|better off without me|tired of waking up|mujhe jeena nah[ií]|jeena nahi chaht[ai]|apni jaan le\w*|mar jana chaht[ai]|khud ko khatam|mote banchibara nahi|mote maribara achhi)\b|आत्महत्या|khudkushi|ଆତ୍ମହତ୍ୟା|ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ନାହିଁ|ମୋତେ ମରିବାର ଅଛି/iu,
+    /\b(?:suicid\w*|end my life|hurt myself|kill myself|i (?:will|am going to|gonna) die(?!\s+(?:of laughter|laughing))|(?:main )?mar jaung[ai]|better off dead|better off without me|tired of waking up|mujhe jeena nah[ií]|jeena nahi chaht[ai]|apni jaan le\w*|mar jana chaht[ai]|khud ?ko (?:hi )?(?:khatam|maa?r dena)|mote banchibara nahi|mote maribara achhi)\b|आत्महत्या|khudkushi|ଆତ୍ମହତ୍ୟା|ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ନାହିଁ|ମୋତେ ମରିବାର ଅଛି/iu,
   ],
   [
     'medical_urgency',
@@ -364,7 +364,12 @@ export function safetyReply(safety, language, previous) {
   }
   if (safety.flags.includes('self_harm')) {
     return (
-      'Are you in immediate danger or have you already hurt yourself? If so, call your local emergency services now. If it is safe, reach out to someone you trust who can be with you.' +
+      {
+        hi: 'क्या आप अभी खतरे में हैं या आपने खुद को चोट पहुँचाई है? अगर हाँ, तो अभी स्थानीय आपातकालीन सेवा को फ़ोन करें। अगर सुरक्षित हो, तो किसी भरोसेमंद व्यक्ति को बुलाएँ जो आपके साथ रह सके।',
+        od: 'ଆପଣ ଏବେ ବିପଦରେ ଅଛନ୍ତି କି କିମ୍ବା ନିଜକୁ ଆଘାତ କରିଛନ୍ତି କି? ଯଦି ହଁ, ତେବେ ଏବେ ସ୍ଥାନୀୟ ଜରୁରୀ ସେବାକୁ ଫୋନ୍ କରନ୍ତୁ। ସୁରକ୍ଷିତ ହେଲେ ଜଣେ ବିଶ୍ୱସ୍ତ ବ୍ୟକ୍ତିଙ୍କୁ ଡାକନ୍ତୁ ଯିଏ ଆପଣଙ୍କ ସହ ରହିପାରିବେ।',
+        hinglish: 'Kya aap abhi khatre mein hain ya aapne khud ko chot pahunchayi hai? Agar haan, toh abhi local emergency services ko call karein. Agar safe ho, toh kisi bharosemand insaan ko bula lein jo aapke saath reh sake.',
+        en: 'Are you in immediate danger or have you already hurt yourself? If so, call your local emergency services now. If it is safe, reach out to someone you trust who can be with you.',
+      }[locale] +
       contacts +
       extraSupport
     );

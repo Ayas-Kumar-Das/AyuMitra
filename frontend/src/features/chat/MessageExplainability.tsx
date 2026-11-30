@@ -108,7 +108,9 @@ export function MessageExplainability({ reply }: { reply: Reply }) {
   const meaningful = info.hasSupportingContext ?? Boolean(
     evidence.length || predictions.length || reply.labMarkers?.length || factors.length
   );
-  if (!meaningful) return null;
+  const showEmergencyNotice = reply.status === 'safety_response' ||
+    info.safetyChecks?.some((row) => /emergency|urgent|red flag/i.test(row.rule));
+  if (!meaningful && !showEmergencyNotice) return null;
   return (
     <div className="message-sources max-w-[min(62ch,_100%)] min-w-0 text-ayu-deep">
       <button type="button" className="sources-toggle min-h-[36px] px-3 py-1 text-sm"
@@ -132,7 +134,12 @@ export function MessageExplainability({ reply }: { reply: Reply }) {
             source.page ? 'Page ' + source.page : undefined].filter(Boolean).join(' · ')}</p>
           <blockquote className="m-0 text-sm">{source.excerpt}</blockquote>
         </section>)}
-        <p className="text-xs">For severe breathing trouble, fainting or uncontrolled bleeding, seek emergency care. In India, call 112.</p>
+        {showEmergencyNotice && (
+          <p className="text-xs">
+            For severe breathing trouble, fainting or uncontrolled bleeding, seek emergency
+            care. In India, call 112.
+          </p>
+        )}
       </div>
     </div>
   );

@@ -5,13 +5,14 @@ import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {createPreviewApi} from '../src/preview/preview-api.js';
 
-async function fixture(t,overrides={},clinicalRetrieval,medicineCatalog){
+async function fixture(t,overrides={},clinicalRetrieval,medicineCatalog,reportReply){
   const requests=[];
   let time=Date.now();
   const env={AYU_PREVIEW_DEMO:'true',AYU_PREVIEW_SESSION_SECRET:randomBytes(32).toString('hex'),AYU_ALLOW_HOSTED_USER_INPUT:'true',
     AYU_DEV_GOOGLE_SYNTHETIC:'true',GEMINI_FREE_TIER_CONFIRMED:'true',GEMINI_API_KEY_TANN:'synthetic-fixture',GEMINI_API_KEY_MANN:'synthetic-fixture',...overrides};
   const model={generate:async request=>{
     requests.push(request);
+    if (reportReply && request.attachments?.length) return reportReply;
     request.onDelta?.('Synthetic ');request.onDelta?.('stream fixture.');
     const previous=request.messages.filter(message=>message.role==='assistant');
     return {text:(previous.length?'Synthetic follow-up fixture.':'Synthetic first-turn fixture.')+(request.evidenceIds?.length?' [ref:'+request.evidenceIds[0]+']':''),provider:'gemini',model:'synthetic-test-only',status:'complete',usage:null};
@@ -71,7 +72,7 @@ test('both assistants retain verified history through cold starts without stored
       assert.equal(result.status,200);
       assert.equal(result.body.text,turn?'Synthetic follow-up fixture.':'Synthetic first-turn fixture.');
       history=result.body.recentHistory;historyReceipt=result.body.historyReceipt;
-      assert.ok(history.length<=16);assert.ok(history.every(message=>message.text.length<=2000));
+      assert.ok(history.length<=16);assert.ok(history.every(message=>message.text.length<=(message.role==='assistant'?2400:2000)));
       const outbound=JSON.stringify(f.requests.at(-1).messages);assert.doesNotMatch(outbound,/never@example|Synthetic owner/);
       if(module==='mann')assert.doesNotMatch(outbound,/Penicillin allergy|Synthetic medicine|User identity context|userProfileContext/);
       else assert.match(outbound,/Penicillin allergy/);
@@ -205,4 +206,39 @@ test('preview accepts a full-length report and a twelve-page request below its b
     assert.equal(result.status, 200, JSON.stringify(result.body));
     assert.equal(f.requests.at(-1).attachments.length, attachments.length);
   }
+});
+
+test('signed preview history keeps validated report values across a fresh instance', async (t) => {
+  const f = await fixture(t, {}, undefined, undefined, {
+    text: 'The printed blood report contains flagged values. ' +
+      Array.from({ length: 160 }, (_, index) =>
+        'Fixture entry ' + String.fromCharCode(97 + Math.floor(index / 26), 97 + index % 26)
+      ).join('. '),
+    status: 'complete',
+    labMarkers: [{
+      name: 'HCT', value: '36.5%', referenceRange: '37.0–54.0%',
+      status: 'out_of_range', plainMeaning: 'The share of blood made up of red cells.',
+    }, {
+      name: 'Patient Name', value: 'Fixture Person', referenceRange: '',
+      status: 'info', plainMeaning: 'Not a measurement.',
+    }],
+  });
+  const session = (await f.call('/api/preview/ayu/sessions', { module: 'tann' })).body;
+  const path = '/api/preview/ayu/sessions/' + session.id + '/messages';
+  const report = await f.call(path, {
+    text: 'Explain the blood report', externalConsent: true,
+    attachments: [{ kind: 'text', text: 'CBC report HCT 36.5% reference 37.0–54.0%' }],
+  });
+  assert.equal(report.status, 200, JSON.stringify(report.body));
+  assert.doesNotMatch(report.body.text, /Reviewed lab values/);
+  const restored = report.body.recentHistory.at(-1).text;
+  assert.ok(restored.length > 2000 && restored.length <= 2400);
+  assert.match(restored, /Reviewed lab values: HCT 36.5%/);
+  assert.doesNotMatch(restored, /Fixture Person/);
+  const followUp = await f.call(path, {
+    text: 'How to improve the ones not in normal range?', externalConsent: true,
+    recentHistory: report.body.recentHistory, historyReceipt: report.body.historyReceipt,
+  });
+  assert.equal(followUp.status, 200, JSON.stringify(followUp.body));
+  assert.equal(f.requests.at(-1).messages.find((message) => message.role === 'assistant').content, restored);
 });

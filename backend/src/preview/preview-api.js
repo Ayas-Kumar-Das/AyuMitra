@@ -16,6 +16,7 @@ import { attachmentsSchema, validateAttachments } from '../ai/chat-attachments.j
 import { randomUUID, createHash } from 'node:crypto';
 import { z } from 'zod';
 import { ApiError } from '../routes/api-error.js';
+import { reportHistoryLimit, reportHistoryText } from '../conversations/lab-report.js';
 import { createConversations } from '../conversations/conversation-manager.js';
 import { userProfileSchema } from '../conversations/user-profile-context.js';
 import { validateReply } from '../conversations/reply-validation.js';
@@ -38,9 +39,10 @@ const recentSchema = z
     z
       .object({
         role: z.enum(['user', 'assistant']),
-        text: z.string().trim().min(1).max(2000),
+        text: z.string().trim().min(1).max(reportHistoryLimit),
       })
-      .strict(),
+      .strict()
+      .refine((turn) => turn.role === 'assistant' || turn.text.length <= 2000),
   )
   .max(16);
 const messageSchema = z
@@ -584,7 +586,7 @@ export function createPreviewApi({
           : [
               ...history,
               { role: 'user', text: body.text },
-              { role: 'assistant', text: reply.text.slice(0, 2000) },
+              { role: 'assistant', text: reportHistoryText(reply.text, reply.labMarkers) },
             ].slice(-16);
       const historyReceipt = getSigner().sign('history', {
         session: session.id,
