@@ -305,7 +305,6 @@ export function createGoogleFallback(generate, { wait = delay, now = Date.now } 
     'provider_unavailable',
     'provider_timeout',
     'stream_interrupted',
-    'reply_script',
   ]);
   return {
     diagnostics: () => diagnostics.slice(),
@@ -392,11 +391,9 @@ export function createGoogleFallback(generate, { wait = delay, now = Date.now } 
                   translation = '';
                 }
               }
-              const scriptFallback = !script.test(translation);
-              const recoveredAnswer = scriptFallback ? wrongScriptAnswer : translation;
+              const recoveredAnswer = script.test(translation) ? translation : wrongScriptAnswer;
               result = {
                 ...result,
-                scriptFallback,
                 text: payload ? JSON.stringify({ ...payload, answer: recoveredAnswer }) : recoveredAnswer,
               };
             }

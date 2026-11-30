@@ -767,14 +767,7 @@ export function createConversations({
                     part,
                   )),
             );
-        validateReply?.(
-          reply,
-          sources,
-          text,
-          !result.scriptFallback && (['od', 'hi'].includes(language) || settings.language !== 'auto')
-            ? language
-            : undefined,
-        );
+        validateReply?.(reply, sources, text);
         found(sessions.get(id) === session && session.expiresAt > now());
         if (!blockedDelta) for (const fragment of heldDeltas) sendDelta(fragment);
         if (coping) {

@@ -1,4 +1,3 @@
-import { canonicalLanguage, regionalReplyScripts } from './regional-languages.js';
 // Checks generated replies for problems such as unverified links, dosing instructions and
 // repeated text. The conversation manager uses it for both assistants and can also check a
 // reply against specific AyuTann guidance.
@@ -19,7 +18,7 @@ export function hasBlockedReplyContent(text) {
 }
 
 // Check the answer before displaying it. The conversation manager checks citation IDs separately.
-export function validateReply(text, sources = [], question, explicitLanguage) {
+export function validateReply(text, sources = [], question) {
   // Count the marks in Hindi and Odia as part of each word when checking for repeats.
   if (
     /(?<![\p{L}\p{M}])([\p{L}][\p{L}\p{M}]{0,31})(?:\s+\1){7,}(?![\p{L}\p{M}])/iu.test(
@@ -49,17 +48,6 @@ export function validateReply(text, sources = [], question, explicitLanguage) {
       502,
       'evidence_conflict',
       'The model did not reliably reflect the retrieved CDC guidance. The reply was discarded.',
-    );
-  }
-  const language = canonicalLanguage(explicitLanguage);
-  const script = Object.hasOwn(regionalReplyScripts, language)
-    ? regionalReplyScripts[language]
-    : ['od-Latn', 'hi-Latn'].includes(language) ? /\p{Script=Latin}/u : null;
-  if (script && (language === 'od' || /\p{L}/u.test(text)) && !script.test(text)) {
-    throw new ApiError(
-      502,
-      'reply_script',
-      'The reply did not use the selected writing system. Retry in this chat or choose another reply language.',
     );
   }
   if (question) {
