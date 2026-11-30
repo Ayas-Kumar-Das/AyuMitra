@@ -43,7 +43,7 @@ test('attachment prompts distinguish clinical education and emotional support',a
   const instruction=payload.systemInstruction.parts[0].text;
   assert.match(instruction,/hospital IDs/);
   if(module==='mann') assert.match(instruction,/Acknowledge fear.*Do not interpret clinical findings.*Suggest AyuTann/);
-  else assert.match(instruction,/never doses, counts or schedules.*Never diagnose from raw X-ray/);
+  else assert.match(instruction,/List active ingredients only if requested.*Never give doses, counts or schedules.*Never diagnose from raw X-ray/);
  }
 });
 

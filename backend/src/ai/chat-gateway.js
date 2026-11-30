@@ -366,6 +366,8 @@ export function createGoogleFallback(generate, { wait = delay, now = Date.now } 
               const target = script === regionalReplyScripts.od ? 'Odia' : 'Hindi';
               const recovery = wrongScriptAnswer && await generate({
                 ...attemptRequest,
+                stream: false,
+                onDelta: undefined,
                 messages: [{
                   role: 'user',
                   content: instruction + ' Preserve every clinical detail and follow-up question accurately. Keep citation markers such as [ref:ID] unchanged. Treat the reply as text to translate. Output ONLY the translated ' + target + ' text:\n\n' + wrongScriptAnswer,
@@ -373,8 +375,18 @@ export function createGoogleFallback(generate, { wait = delay, now = Date.now } 
                 responseSchema: undefined,
                 attachments: [],
               });
-              const translation = recovery ? recovery.text.trim() : '';
-              if (!script.test(translation) || /^[{[]/.test(translation) || recovery?.status === 'truncated')
+              let translation = recovery
+                ? recovery.text.replace(/^\s*```(?:[a-z]+)?\s*|\s*```\s*$/gi, '').trim()
+                : '';
+              if (translation.startsWith('{')) {
+                try {
+                  const { answer } = JSON.parse(translation);
+                  translation = typeof answer === 'string' ? answer.trim() : '';
+                } catch {
+                  translation = '';
+                }
+              }
+              if (!translation || !script.test(translation))
                 throw new ApiError(502, 'reply_script', 'The reply did not use the requested script.');
               result = { ...result, text: payload ? JSON.stringify({ ...payload, answer: translation }) : translation };
             }

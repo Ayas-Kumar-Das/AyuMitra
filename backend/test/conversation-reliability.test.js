@@ -39,11 +39,14 @@ test('hosted native-script directives survive transport and wrong-script output 
         assert.ok(request.messages[0].content.includes(native));
         assert.match(request.messages[0].content, /I hear you/);
         assert.doesNotMatch(request.messages[0].content, /earlier English/);
+        assert.equal(request.stream, false);
+        assert.equal(request.onDelta, undefined);
         assert.equal(request.responseSchema, undefined);
         assert.deepEqual(request.attachments, []);
       }
       const firstReply = structured ? JSON.stringify(original) : original.answer;
-      return {text:calls === 1 ? firstReply : sample, model:request.modelConfig.model, status:'complete'};
+      const wrapped = '```json\n' + JSON.stringify({ answer: sample }) + '\n```';
+      return {text:calls === 1 ? firstReply : wrapped, model:request.modelConfig.model, status:'complete'};
     });
     const result = await fallback.generate({
       module: 'mann', messages, attachments: [{ kind: 'text', text: 'Fixture document' }],
@@ -75,6 +78,8 @@ test('current Odia and Hindi cues override an earlier English turn', () => {
   assert.equal(languageFor('kichi ghara nuskha bateiba ki sardi thik karibaku?', 'auto', 'en'), 'od');
   assert.equal(languageFor('tame hi kahila HCT MCHC au PDW normal range re nahi', 'auto', 'en'), 'od');
   assert.equal(languageFor('nahi unko fever ya nausea nahi hai', 'auto', 'en'), 'hi');
+  assert.equal(languageFor('iske baare mai btao', 'auto', 'en'), 'hi');
+  assert.equal(languageFor('ye jyada problematic nhi hai to? kuch jyada pain nhi hai wese', 'auto', 'en'), 'hi');
   assert.equal(languageFor('kuch gharelu nuskha batao, sardi thik nahi hai', 'auto', 'od'), 'hi');
   assert.equal(languageFor('No, that is fine', 'auto', 'en'), 'en');
 });
@@ -138,7 +143,14 @@ test('Gemini transport sends the isolated translation and retains structured rep
       models: [{ name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: ['generateContent'] }],
     });
     payloads.push(JSON.parse(options.body));
-    const text = payloads.length === 1 ? JSON.stringify(original) : translation;
+    if (payloads.length === 2) {
+      assert.match(_url, /:generateContent$/);
+      return Response.json({
+        candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '```\n' + translation + '\n```' }] } }],
+      });
+    }
+    assert.match(_url, /:streamGenerateContent/);
+    const text = JSON.stringify(original);
     return new Response('data: ' + JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text }] } }] }) + '\n\n',
       { headers: { 'Content-Type': 'text/event-stream' } });
   });

@@ -854,7 +854,13 @@ test('adult CBC prompts omit the medicine opening and respect third-person frami
     const options = { module: 'tann', language: 'en', text: 'Explain my father’s CBC results.', context: {}, maxBytes };
     const [system] = buildMessages({ ...options, history: [] });
     assert.doesNotMatch(system.content, /pediatrician or OB-GYN/);
-    assert.match(system.content, /are they, they are or do they in English.*never is they.*kya unhe or unko.*se or tanku/);
+    assert.match(system.content, /Use are they, they are or do they/);
+    assert.doesNotMatch(system.content, /kya unhe or unko|Use se or tanku/);
+    for (const [language, expected] of [['hi', 'kya unhe or unko'], ['od', 'se or tanku']]) {
+      const [localized] = buildMessages({ ...options, language, history: [] });
+      assert.ok(localized.content.includes('Use ' + expected));
+      assert.doesNotMatch(localized.content, /Use are they, they are or do they/);
+    }
     const [followUp] = buildMessages({
       ...options,
       text: 'What about the medicine?',
@@ -877,5 +883,7 @@ test('Odia upload prompts ask for everyday speech and explanations beyond labels
     assert.match(system.content, /natural everyday spoken Odia.*natural pauses.*Avoid stiff Sanskritized/);
     assert.match(system.content, /go beyond repeating labels or numbers.*what each flagged test measures.*verified prescribed medicine does in the body/);
     assert.match(system.content, /reasons for borderline values.*two or three practical questions/);
+    assert.match(system.content, /Avoid textbook jargon.*omit chemical salt lists unless the user asks for ingredients/);
+    assert.match(system.content, /plain roles for verified medicines.*simple everyday care tips/);
   }
 });

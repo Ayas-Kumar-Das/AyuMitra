@@ -6,7 +6,7 @@
  */
 import { useId, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { BookOpen, ExternalLink } from '../../components/animate-ui/icons/AnimatedIcons';
+import { BookOpen } from '../../components/animate-ui/icons/AnimatedIcons';
 import type { Module, Reply } from '../../services/api';
 import { citedSources, referenceLink } from './reply-references';
 
@@ -71,7 +71,6 @@ export function MessageSources({
                     className="inline-flex items-center gap-1.5 rounded-full border border-[#02456d]/20 bg-[#f4f7f8] px-3 py-1 text-xs font-medium text-[#02456d] no-underline hover:bg-[#e5eef2]"
                   >
                     {link.label}
-                    <ExternalLink size={12} />
                   </a>
                 )}
               </li>

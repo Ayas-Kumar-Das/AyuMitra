@@ -85,7 +85,7 @@ export function languageFor(text, preferred, previousLanguage) {
   if (indic) return canonicalLanguage(indic);
   if (/\bhinglish\b/i.test(text)) return 'hi';
   if (
-    /\b(?:mujhe|mera|meri|bahut|nhi|nahi|jara|batao|yaar|karu|bhi|samajh|kya|kaise|raha|rahi|hai|hain|samjhao|samjha|baat|aaj|chalo|theek|bina|marzi|kisi|tareeqa|tarika|hone|karna|karne|dard|paet|pet|bukhar|ulti|goli|dawa|khana|mann|thoda|zyada|jaldi|abhi|unko|inhe|unhe|ilaj|kyun|kab|khudko|hoga)\b/i.test(
+    /\b(?:mujhe|mera|meri|bahut|nhi|nahi|jara|batao|yaar|karu|bhi|samajh|kya|kaise|raha|rahi|hai|hain|samjhao|samjha|baat|aaj|chalo|theek|bina|marzi|kisi|tareeqa|tarika|hone|karna|karne|dard|paet|pet|bukhar|ulti|goli|dawa|khana|mann|thoda|zyada|jaldi|abhi|unko|inhe|unhe|ilaj|kyun|kab|khudko|hoga|iske|iska|iski|baare|bare|mai|mein|btao|bataiye|kuch|koi|aise|waise|wese|unki|unke|dikha|dekho|pehle|baad|lag|rha|rhe|rhi|hu|hoon|ho)\b/i.test(
       text,
     )
   )
@@ -134,8 +134,15 @@ export function buildMessages({
       }
     })
   );
+  const nativeLanguage = language === 'hinglish' ? 'hi' : language;
+  const thirdPersonExamples = {
+    en: ' Use are they, they are or do they. Never write is they.',
+    hi: ' Use kya unhe or unko, written in Devanagari when the reply calls for it.',
+    od: ' Use se or tanku, written in Odia script when the reply calls for it.',
+  };
   const patientFraming = module === 'tann'
-    ? ' If the user refers to someone else (the person, unko, tanku, my father, my friend), keep the third-person perspective and use natural grammar: are they, they are or do they in English (never is they); kya unhe or unko in Hindi; se or tanku in Odia. Do not assume the user has the symptoms.'
+    ? ' If the user refers to someone else, keep that third-person perspective. Use natural grammar and pronouns only in the active reply language. Do not assume the user has the symptoms.' +
+      (thirdPersonExamples[nativeLanguage] ?? '')
     : '';
   const moduleInstruction =
     (needsMedicineOpening ? medicineFirstSentence + ' ' : '') +
@@ -226,10 +233,9 @@ export function buildMessages({
       : '') +
     (context.photoInstructions ? '\n' + context.photoInstructions : '') +
     (module === 'tann' && (context.uploadKind || context.attachmentReview)
-      ? '\nFor uploaded reports, prescriptions or medical photos, go beyond repeating labels or numbers. In plain, reassuring everyday words, explain what each flagged test measures or each verified prescribed medicine does in the body. Explain plausible common reasons for borderline values as possibilities, without assuming a diagnosis or dismissing serious findings. Call a value high or low only when its printed range or flag supports it. Offer two or three practical questions the patient can ask their doctor. Give enough detail to be helpful even if this takes more than two or three sentences. Keep the limits on unreadable findings, unverified medicines and diagnosis from photos.'
+      ? '\nFor uploaded reports, prescriptions or medical photos, go beyond repeating labels or numbers. In plain, reassuring everyday words, explain what each flagged test measures or each verified prescribed medicine does in the body. Explain plausible common reasons for borderline values as possibilities, without assuming a diagnosis or dismissing serious findings. Call a value high or low only when its printed range or flag supports it. Explain things as warmly and patiently as a family doctor would to a non-medical person. Avoid textbook jargon such as clinical correlation or erythrocyte sedimentation, and omit chemical salt lists unless the user asks for ingredients. Use plain roles for verified medicines, such as drops that soothe dryness, and do not guess a medicine’s purpose. Suggest simple everyday care tips when relevant and supported, such as avoiding eye rubbing and sharing towels when discussing a potentially contagious eye problem. Offer two or three practical questions the patient can ask their doctor. Give enough detail to be helpful even if this takes more than two or three sentences. Keep the limits on unreadable findings, unverified medicines and diagnosis from photos.'
       : '') +
     evidenceInstruction;
-  const nativeLanguage = language === 'hinglish' ? 'hi' : language;
   const scriptRule = nativeLanguage === 'od'
     ? '\nCRITICAL SCRIPT RULE: Write the entire reply in native Odia Unicode (ଓଡ଼ିଆ). Never romanize Odia or invent words. Keep only brand or medicine names such as Pan-D in English.'
     : nativeLanguage === 'hi'

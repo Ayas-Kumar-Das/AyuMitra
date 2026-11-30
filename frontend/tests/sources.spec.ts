@@ -54,7 +54,7 @@ test('cited Tann sources expand below the answer with compact citation and PDF p
   await expect(dialog.getByText('ICMR clinical workflow', { exact: true })).toBeVisible()
   await expect(dialog.getByText('Page 12', { exact: true })).toBeVisible()
   await expect(dialog.locator('blockquote')).toHaveCount(0)
-  const link = dialog.getByRole('link', { name: 'Open source PDF (Page 12)' })
+  const link = dialog.getByRole('link', { name: 'Open source PDF (Page 12) ↗' })
   await expect(link).toHaveAttribute('href', 'https://www.icmr.gov.in/guide.PDF?download=1#page=12')
   await expect(link).toHaveAttribute('target', '_blank')
   await expect(link).not.toHaveAttribute('download')
@@ -126,22 +126,25 @@ for (const module of ['tann', 'mann'] as const) {
 test('existing PDF fragments are preserved, web links stay unchanged and unsafe links are omitted', async ({ page }) => {
   let dialog = await renderChat(page, 'tann', ['source-1'], 'https://www.icmr.gov.in/guide.pdf#section')
   await dialog.getByRole('button', { name: 'Sources (1)' }).click()
-  await expect(dialog.getByRole('link', { name: 'Open source PDF (Page 12)' })).toHaveAttribute('href', 'https://www.icmr.gov.in/guide.pdf#section')
+  await expect(dialog.getByRole('link', { name: 'Open source PDF (Page 12) ↗' })).toHaveAttribute('href', 'https://www.icmr.gov.in/guide.pdf#section')
   dialog = await renderChat(page, 'tann', ['source-1'], 'https://www.who.int/guideline')
   await dialog.getByRole('button', { name: 'Sources (1)' }).click()
-  await expect(dialog.getByRole('link', { name: 'Open official guideline' })).toHaveAttribute('href', 'https://www.who.int/guideline')
-  dialog = await renderChat(page, 'tann', ['source-1'], 'javascript:alert(1)')
+  await expect(dialog.getByRole('link', { name: 'Open source PDF (Page 12) ↗' })).toHaveAttribute('href', 'https://www.who.int/guideline#page=12')
+  dialog = await renderChat(page, 'tann', ['source-1'], 'javascript:alert(1)', 'bulk-icmr-fixture')
   await dialog.getByRole('button', { name: 'Sources (1)' }).click()
   await expect(dialog.locator('.sources-panel a')).toHaveCount(0)
 })
 
 
-test('indexed citations link directly to the matching local PDF and page', async ({ page }, testInfo) => {
+test('indexed citations prefer the public URL and fall back to a local PDF only without a URL', async ({ page }, testInfo) => {
   const dialog = await renderChat(page, 'tann', ['source-1'], 'https://www.icmr.gov.in/landing', 'bulk-icmr-fixture')
   await dialog.getByRole('button', { name: 'Sources (1)' }).click()
-  const link = dialog.getByRole('link', { name: 'Open source PDF (Page 12)' })
-  await expect(link).toHaveAttribute('href', '/api/dev/ayu/documents/bulk-icmr-fixture/pdf#page=12')
-  await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  const link = dialog.getByRole('link', { name: 'Open source PDF (Page 12) ↗' })
+  await expect(link).toHaveAttribute('href', 'https://www.icmr.gov.in/landing#page=12')
+  const local = await renderChat(page, 'tann', ['source-1'], '', 'bulk-icmr-fixture')
+  await local.getByRole('button', { name: 'Sources (1)' }).click()
+  await expect(local.getByRole('link', { name: 'Open source PDF (Page 12) ↗' }))
+    .toHaveAttribute('href', '/api/dev/ayu/documents/bulk-icmr-fixture/pdf#page=12')
   await page.screenshot({path:testInfo.outputPath('local-pdf-source.png')})
 })
 
