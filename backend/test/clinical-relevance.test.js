@@ -84,9 +84,9 @@ test('first-turn chest phrasing and everyday venting keep their appropriate safe
   assert.ok(inspectSafety('I am going to kill myself',30).flags.includes('self_harm'));
 });
 
-test('Mann can retain Hinglish on English follow-ups while respecting explicit language requests', async()=>{
+test('Mann switches to English on clear follow-ups and respects explicit language requests', async()=>{
   const {languageFor} = await import('../src/conversations/model-messages.js');
-  assert.equal(languageFor('what happened next', 'auto', 'hinglish'), 'hinglish');
+  assert.equal(languageFor('what happened next', 'auto', 'hinglish'), 'en');
   assert.equal(languageFor('reply in english', 'auto', 'hinglish'), 'en');
   assert.equal(languageFor('hello', 'en', 'hinglish'), 'en');
 });

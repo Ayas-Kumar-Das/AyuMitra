@@ -81,8 +81,8 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
           method: 'POST', redirect: 'error', signal: deadline,
           headers: { 'api-subscription-key': env.SARVAM_API_KEY.trim(), 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: spoken, language_code: language, model,
-            speaker: selectedSpeaker, output_audio_codec: 'mp3', speech_sample_rate: 24000, pace: module === 'tann' ? 0.94 : 1.02,
-            pitch: module === 'tann' ? -0.02 : 0.02 }),
+            speaker: selectedSpeaker, output_audio_codec: 'mp3', speech_sample_rate: 24000, pace: module === 'tann' ? 0.98 : 1.03,
+            pitch: 0 }),
         });
         if (!response.ok) {
           await response.body?.cancel().catch(() => {});

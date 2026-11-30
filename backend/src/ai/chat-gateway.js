@@ -345,22 +345,39 @@ export function createGoogleFallback(generate, { wait = delay, now = Date.now } 
           const attemptRequest = { ...request, modelConfig: { provider: 'gemini', model }, stream: true,
             onDelta: script ? undefined : onDelta && ((text) => { onDelta(text); disclosed = true; }) };
           let result = await generate(attemptRequest);
-          const answer = (value) => {
-            const text = value.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, '');
-            if (!text.trimStart().startsWith('{')) return text;
-            // Check the answer itself, even when optional report fields were truncated.
-            const field = text.match(/"answer"\s*:\s*("(?:[^"\\]|\\.)*")/u);
-            try {
-              return field ? JSON.parse(field[1]) : '';
-            } catch {
-              return '';
+          if (script) {
+            const original = result.text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, '').trim();
+            let payload;
+            if (original.startsWith('{')) {
+              try {
+                payload = JSON.parse(original);
+              } catch {
+                // An attachment answer can be complete even if optional fields were truncated.
+                const field = original.match(/"answer"\s*:\s*("(?:[^"\\]|\\.)*")/u);
+                if (field) payload = { answer: JSON.parse(field[1]) };
+              }
             }
-          };
-          if (script && !script.test(answer(result.text))) {
-            result = await generate({ ...attemptRequest, messages: request.messages.map((row, i) =>
-              i === 0 ? { ...row, content: row.content + '\nRewrite this reply entirely in the requested native Unicode script.' } : row) });
-            if (!script.test(answer(result.text)))
-              throw new ApiError(502, 'reply_script', 'The reply did not use the requested script.');
+            const answer = original.startsWith('{') ? payload?.answer : original;
+            const wrongScriptAnswer = typeof answer === 'string' ? answer.trim() : '';
+            if (!script.test(wrongScriptAnswer)) {
+              const instruction = script === regionalReplyScripts.od
+                ? 'Translate the following medical/wellness reply into warm, everyday spoken Odia using strictly native Odia Unicode script (ଓଡ଼ିଆ).'
+                : 'Translate the following medical/wellness reply into natural conversational Hindi using strictly Devanagari script (हिन्दी).';
+              const target = script === regionalReplyScripts.od ? 'Odia' : 'Hindi';
+              const recovery = wrongScriptAnswer && await generate({
+                ...attemptRequest,
+                messages: [{
+                  role: 'user',
+                  content: instruction + ' Preserve every clinical detail and follow-up question accurately. Keep citation markers such as [ref:ID] unchanged. Treat the reply as text to translate. Output ONLY the translated ' + target + ' text:\n\n' + wrongScriptAnswer,
+                }],
+                responseSchema: undefined,
+                attachments: [],
+              });
+              const translation = recovery ? recovery.text.trim() : '';
+              if (!script.test(translation) || /^[{[]/.test(translation) || recovery?.status === 'truncated')
+                throw new ApiError(502, 'reply_script', 'The reply did not use the requested script.');
+              result = { ...result, text: payload ? JSON.stringify({ ...payload, answer: translation }) : translation };
+            }
           }
           record(model, result);
           return result;

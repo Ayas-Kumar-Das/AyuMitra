@@ -64,7 +64,12 @@ export function MessageSources({
                   </span>
                 )}
                 {link && (
-                  <a href={link.href} target="_blank" rel="noopener noreferrer">
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#02456d]/20 bg-[#f4f7f8] px-3 py-1 text-xs font-medium text-[#02456d] no-underline hover:bg-[#e5eef2]"
+                  >
                     {link.label}
                     <ExternalLink size={12} />
                   </a>

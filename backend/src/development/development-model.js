@@ -191,8 +191,9 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
               properties: {
                 answer: {
                   type: 'string',
-                  description:
-                    'A warm, reassuring acknowledgment in plain everyday words, followed by 1–2 gentle specific narrowing questions rather than a checklist with no unexplained medical jargon, ending with a specific narrowing question or low-risk comfort check only where processing permission allows. Never use generic escalation offers.',
+                  description: report
+                    ? 'Explain the findings in plain everyday language, including what they can mean and practical questions to ask a doctor. Do not diagnose or invent findings.'
+                    : 'A warm, reassuring acknowledgment in plain everyday words, followed by 1–2 gentle specific narrowing questions rather than a checklist with no unexplained medical jargon, ending with a specific narrowing question or low-risk comfort check only where processing permission allows. Never use generic escalation offers.',
                 },
                 ...(report ? { labMarkers: labMarkerJsonSchema } : {}),
                 citations: {

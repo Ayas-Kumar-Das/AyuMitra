@@ -78,12 +78,36 @@ test('pending document shows its filename and routine report reasoning omits the
     await expect(page.getByRole('button', { name: 'Remove attachment synthetic-cbc.txt' })).toBeVisible();
     await page.getByRole('textbox', { name: 'Message', exact: true }).fill('Explain the uploaded report.');
     await page.getByRole('button', { name: 'Send message', exact: true }).click();
+    await expect(page.locator('.chat-welcome')).toHaveCount(0);
     await expect(page.locator('.pending-message')).toContainText('synthetic-cbc.txt');
+    await expect(page.locator('.pending-message')).toHaveCSS('flex-direction', 'column');
     await expect(page.locator('.thinking-message')).toContainText('Reviewing synthetic-cbc.txt…');
   } finally {
     release();
   }
+  await expect(page.locator('.chat-turn .user-message')).toHaveCSS('flex-direction', 'column');
+  await expect(page.getByRole('button', { name: 'Save takeaway' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Sources & reasoning' }).click();
   await expect(page.locator('.sources-panel')).toContainText('HCT');
   await expect(page.locator('.sources-panel')).not.toContainText('call 112');
+});
+
+
+test('local chat retries one connection failure with the original turn ID', async ({ page }) => {
+  const turnIds: string[] = [];
+  await page.route('**/api/dev/ayu/sessions/*/messages', async (route) => {
+    turnIds.push(route.request().postDataJSON().turnId);
+    if (turnIds.length === 1) return route.abort('failed');
+    await route.fulfill({
+      contentType: 'application/x-ndjson',
+      body: JSON.stringify({ reply: { text: 'Recovered answer.', status: 'complete', language: 'en' } }) + '\n',
+    });
+  });
+  await chatFixture(page);
+  await page.getByRole('textbox', { name: 'Message', exact: true }).fill('Please explain the result.');
+  await page.getByRole('button', { name: 'Send message', exact: true }).click();
+  await expect(page.locator('.chat-turn .ayu-message')).toContainText('Recovered answer.');
+  expect(turnIds).toHaveLength(2);
+  expect(turnIds[0]).toBeTruthy();
+  expect(turnIds[1]).toBe(turnIds[0]);
 });

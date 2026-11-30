@@ -1066,10 +1066,10 @@ export function ChatDialog({
                         available.
                       </p>
                     )}
-                    {!turns.length && (
+                    {!turns.length && pending !== 'send' && (
                       <div className="chat-welcome p-[.25rem_0]">
                         <AnimatePresence initial={false}>
-                          {isTemporaryChat && pending !== 'send' && (
+                          {isTemporaryChat && (
                             <motion.p
                               key="temporary-status"
                               className="temporary-chat-status"
@@ -1132,7 +1132,7 @@ export function ChatDialog({
                     )}
                     {turns.map((turn) => (
                       <div className="chat-turn grid" key={turn.id}>
-                        <div className="user-message justify-self-end">
+                        <div className="user-message justify-self-end flex flex-col items-start gap-1.5">
                           <span className="sr-only">You</span>
                           {turn.documents?.map((document, index) => <span key={index} className="mb-2 inline-flex rounded-lg border border-white/30 px-3 py-1 text-sm">📄 {document.name}{document.pageCount ? ' · ' + document.pageCount + ' pages' : ''}</span>)}
                           {turn.thumbnails?.map((src,index)=><img key={index} src={src} alt="Uploaded attachment" className="mb-2 max-h-40 max-w-full rounded-lg" />)}
@@ -1151,7 +1151,7 @@ export function ChatDialog({
                           )}
                           {actualModule === 'tann' &&
                             onSaveTakeaway &&
-                            (citedSources(turn.reply).length > 0 || (turn.reply.labMarkers?.length ?? 0) > 0 || cleanReplyText(turn.reply.text).length >= 160) &&
+                            (citedSources(turn.reply).length > 0 || (turn.reply.labMarkers?.length ?? 0) > 0 || cleanReplyText(turn.reply.text).length >= 340) &&
                             turn.reply.status !== 'safety_response' && (
                               <button
                                 className="save-takeaway"
@@ -1201,7 +1201,7 @@ export function ChatDialog({
                       </div>
                     ))}
                     {pending === 'send' && (
-                      <div className="user-message justify-self-end pending-message">
+                      <div className="user-message justify-self-end flex flex-col items-start gap-1.5 pending-message">
                         {conversation.submittedDocuments.map((doc, index) => (
                           <span key={index} className="mb-2 inline-flex max-w-full rounded-lg border border-white/30 px-3 py-1 text-sm [overflow-wrap:anywhere]">
                             📄 {doc.name}{doc.pageCount ? ' · ' + doc.pageCount + (doc.pageCount === 1 ? ' page' : ' pages') : ''}

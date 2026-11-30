@@ -24,13 +24,33 @@ test('hosted native-script directives survive transport and wrong-script output 
       { role:'user', content:JSON.stringify({language, message:'I feel stressed', context:{}}) },
     ]);
     assert.ok(messages.at(-1).content.includes(native));
+    messages.splice(1, 0,
+      { role: 'user', content: 'An earlier English question.' },
+      { role: 'assistant', content: 'An earlier English answer.' },
+    );
+    const structured = language === 'od';
+    const original = { answer: 'I hear you.', citations: ['fixture'], labMarkers: [] };
     let calls = 0;
     const fallback = createGoogleFallback(async request => {
       calls++;
-      if (calls === 2) assert.match(request.messages[0].content, /native Unicode/);
-      return {text:calls === 1 ? 'I hear you.' : sample, model:request.modelConfig.model, status:'complete'};
+      if (calls === 2) {
+        assert.equal(request.messages.length, 1);
+        assert.equal(request.messages[0].role, 'user');
+        assert.ok(request.messages[0].content.includes(native));
+        assert.match(request.messages[0].content, /I hear you/);
+        assert.doesNotMatch(request.messages[0].content, /earlier English/);
+        assert.equal(request.responseSchema, undefined);
+        assert.deepEqual(request.attachments, []);
+      }
+      const firstReply = structured ? JSON.stringify(original) : original.answer;
+      return {text:calls === 1 ? firstReply : sample, model:request.modelConfig.model, status:'complete'};
     });
-    assert.equal((await fallback.generate({module:'mann',messages})).text,sample);
+    const result = await fallback.generate({
+      module: 'mann', messages, attachments: [{ kind: 'text', text: 'Fixture document' }],
+      responseSchema: structured ? { type: 'object' } : undefined,
+    });
+    if (structured) assert.deepEqual(JSON.parse(result.text), { ...original, answer: sample });
+    else assert.equal(result.text, sample);
     assert.equal(calls,2);
   }
 });
@@ -93,4 +113,50 @@ test('Odia report answers cannot use Latin-only text even when other JSON fields
   });
   assert.doesNotMatch(romanized[0].content, /CRITICAL SCRIPT RULE/);
   assert.doesNotMatch(prepareHostedMessages('tann', romanized).at(-1).content, /Reply strictly in native Odia/);
+});
+
+
+test('clear English follow-ups switch away from Odia and Hindi in automatic mode', () => {
+  const odia = languageFor('ମୋର ଆଜି ବହୁତ ତଣ୍ଟି ପୋଡୁଛି', 'auto');
+  assert.equal(odia, 'od');
+  assert.equal(languageFor('no i havent taken any medicine', 'auto', odia), 'en');
+  for (const previous of ['od', 'hi', 'hinglish']) {
+    assert.equal(languageFor('not really, can you tell me how to improve the ones not in normal range?', 'auto', previous), 'en');
+  }
+  assert.equal(languageFor('Take care', 'auto', odia), 'od');
+  assert.equal(languageFor('no i havent taken any medicine', 'od', odia), 'od');
+});
+
+test('Gemini transport sends the isolated translation and retains structured report data', async () => {
+  const original = { answer: 'Review the printed value with a doctor.', citations: [], labMarkers: [] };
+  const translation = 'छपे हुए नतीजे पर डॉक्टर से बात करें।';
+  const payloads = [];
+  const model = createDevelopmentModel({
+    GEMINI_API_KEY_TANN: 'fixture', GEMINI_FREE_TIER_CONFIRMED: 'true', AYU_DEV_GOOGLE_SYNTHETIC: 'true',
+  }, async (_url, options) => {
+    if (!options.method) return Response.json({
+      models: [{ name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: ['generateContent'] }],
+    });
+    payloads.push(JSON.parse(options.body));
+    const text = payloads.length === 1 ? JSON.stringify(original) : translation;
+    return new Response('data: ' + JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text }] } }] }) + '\n\n',
+      { headers: { 'Content-Type': 'text/event-stream' } });
+  });
+  const result = await model.generate({
+    module: 'tann',
+    attachments: [{ kind: 'text', text: 'Hemoglobin 9.8 g/dL' }],
+    messages: [
+      { role: 'system', content: 'Explain printed results.' },
+      { role: 'user', content: JSON.stringify({ language: 'hi', message: 'Explain this blood report', context: {} }) },
+    ],
+  });
+  assert.equal(result.text.trim(), translation);
+  assert.deepEqual(result.labMarkers, []);
+  const recovery = payloads[1];
+  assert.equal(payloads.length, 2);
+  assert.equal(recovery.systemInstruction, undefined);
+  assert.equal(recovery.generationConfig.responseJsonSchema, undefined);
+  assert.equal(recovery.contents.length, 1);
+  assert.equal(recovery.contents[0].parts.length, 1);
+  assert.match(recovery.contents[0].parts[0].text, /Review the printed value with a doctor/);
 });

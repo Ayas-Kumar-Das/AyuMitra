@@ -247,7 +247,7 @@ export function createLocalConversationClient(
         text,
         externalConsent,
         language,
-        turnId,
+        turnId: turnId ?? crypto.randomUUID(),
         minorMode: supplied.minorMode,
         ...(profile ? { userProfileContext: profile } : {}),
       });
@@ -257,9 +257,24 @@ export function createLocalConversationClient(
           signal,
           headers: { ...options.headers, Accept: 'application/x-ndjson' },
         });
+      let retriedConnection = false;
+      const sendWithRetry = async () => {
+        try {
+          return await send();
+        } catch (error) {
+          if (
+            retriedConnection || signal.aborted ||
+            !(error instanceof ApiError) || error.code !== 'connection'
+          ) throw error;
+          retriedConnection = true;
+          await new Promise<void>((resolve) => setTimeout(resolve, 350));
+          signal.throwIfAborted();
+          return send();
+        }
+      };
       let response: Response;
       try {
-        response = await send();
+        response = await sendWithRetry();
       } catch (error) {
         if (
           !previewDemo ||
@@ -290,7 +305,7 @@ export function createLocalConversationClient(
             historyReceipt: recovered.historyReceipt,
           }),
         );
-        response = await send();
+        response = await sendWithRetry();
       }
       if (!response.body)
         throw new ApiError(502, 'invalid_response', 'The model returned no stream.');

@@ -35,7 +35,7 @@ export function referenceLink(url?: string | null, page?: number, documentId?: s
         encodeURIComponent(documentId) +
         '/pdf' +
         (hasPage ? '#page=' + page : ''),
-      label: hasPage ? 'Open PDF at Page ' + page : 'Open PDF',
+      label: hasPage ? 'Open source PDF (Page ' + page + ')' : 'Open official guideline',
     };
   }
   if (!url) return null;
@@ -47,7 +47,7 @@ export function referenceLink(url?: string | null, page?: number, documentId?: s
     if (pdf && hasPage && !target.hash) target.hash = 'page=' + page;
     return {
       href: target.href,
-      label: pdf && hasPage ? 'Open PDF at Page ' + page : 'View Official Guideline',
+      label: pdf && hasPage ? 'Open source PDF (Page ' + page + ')' : 'Open official guideline',
     };
   } catch {
     return null;

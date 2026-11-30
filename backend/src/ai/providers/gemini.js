@@ -32,7 +32,8 @@ export async function generateChatWithGemini({
   responseSchema,
   attachments = [],
 }) {
-  const [system, ...turns] = messages;
+  const system = messages[0]?.role === 'system' ? messages[0] : undefined;
+  const turns = system ? messages.slice(1) : messages;
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:`;
   // Hosted Gemma 4 accepts systemInstruction and MINIMAL/HIGH thinking levels.
   const generationConfig = {
@@ -51,7 +52,7 @@ export async function generateChatWithGemini({
     safetySettings: [
       { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_ONLY_HIGH' },
     ],
-    systemInstruction: {
+    ...(system ? { systemInstruction: {
       parts: [
         {
           text:
@@ -66,7 +67,7 @@ export async function generateChatWithGemini({
               : ''),
         },
       ],
-    },
+    } } : {}),
     contents: turns.map(({ role, content }, index) => ({
       role: role === 'assistant' ? 'model' : 'user',
       parts: [

@@ -854,7 +854,7 @@ test('adult CBC prompts omit the medicine opening and respect third-person frami
     const options = { module: 'tann', language: 'en', text: 'Explain my father’s CBC results.', context: {}, maxBytes };
     const [system] = buildMessages({ ...options, history: [] });
     assert.doesNotMatch(system.content, /pediatrician or OB-GYN/);
-    assert.match(system.content, /discuss that person using they, unko or tanku/);
+    assert.match(system.content, /are they, they are or do they in English.*never is they.*kya unhe or unko.*se or tanku/);
     const [followUp] = buildMessages({
       ...options,
       text: 'What about the medicine?',
@@ -864,5 +864,18 @@ test('adult CBC prompts omit the medicine opening and respect third-person frami
       ],
     });
     assert.match(followUp.content, /pediatrician or OB-GYN/);
+  }
+});
+
+
+test('Odia upload prompts ask for everyday speech and explanations beyond labels', () => {
+  for (const uploadKind of ['report', 'photo', 'mixed']) {
+    const [system] = buildMessages({
+      module: 'tann', language: 'od', text: 'ଏହାକୁ ବୁଝାଅ', history: [],
+      context: { uploadKind }, maxBytes: 5000,
+    });
+    assert.match(system.content, /natural everyday spoken Odia.*natural pauses.*Avoid stiff Sanskritized/);
+    assert.match(system.content, /go beyond repeating labels or numbers.*what each flagged test measures.*verified prescribed medicine does in the body/);
+    assert.match(system.content, /reasons for borderline values.*two or three practical questions/);
   }
 });

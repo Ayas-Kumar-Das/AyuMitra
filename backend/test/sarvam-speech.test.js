@@ -180,8 +180,8 @@ test('Bulbul personas and pacing distinguish the assistants without changing spo
   } });
   for (const module of ['tann', 'mann']) await tts({ module, text: 'Hello.', locale: 'en-IN', voice: 'masculine' });
   assert.notEqual(sent[0].speaker, sent[1].speaker);
-  assert.equal(sent[0].pace, 0.94); assert.equal(sent[1].pace, 1.02);
-  assert.notEqual(sent[0].pitch, sent[1].pitch);
+  assert.equal(sent[0].pace, 0.98); assert.equal(sent[1].pace, 1.03);
+  assert.deepEqual(sent.map((body) => body.pitch), [0, 0]);
 });
 
 
