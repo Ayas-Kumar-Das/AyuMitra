@@ -1,5 +1,5 @@
 # Build dependencies without copying local credentials or private data.
-FROM node:24-bookworm-slim
+FROM node:22-bookworm-slim
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY backend/package.json backend/package.json

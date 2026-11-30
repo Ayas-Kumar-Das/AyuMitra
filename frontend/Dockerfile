@@ -1,5 +1,5 @@
 # Build the same frontend and serve it with same-origin API forwarding.
-FROM node:24-bookworm-slim AS build
+FROM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY backend/package.json backend/package.json
