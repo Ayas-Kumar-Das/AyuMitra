@@ -104,13 +104,29 @@ export function MedicineGuideCards({ medicine }: { medicine: Medicine }) {
   useEffect(() => setOpen(0), [medicine.id, medicine.name]);
   const cards = [
     {
-      title: 'What it is used for',
+      title: 'What this medicine does',
       items: [medicine.uses],
       strength: compactStrengths(medicine.strengthNote),
-      prescription: medicine.prescriptionCategory,
+    },
+    {
+      title: 'How & when to take it',
+      items: [
+        medicine.howToTake ??
+          'Follow the exact product label and your doctor or pharmacist. Do not guess a dose.',
+      ],
     },
     { title: 'Possible side effects', items: medicine.sideEffects, list: true },
-    { title: 'Things to keep in mind', items: [medicine.precautions] },
+    {
+      title: 'What to keep in mind',
+      items: [
+        medicine.precautions,
+        ...(medicine.habitForming
+          ? [
+              'Can become addictive — take only as prescribed. Ask your doctor before stopping; tapering may be needed.',
+            ]
+          : []),
+      ],
+    },
     {
       title: 'When to get urgent help',
       items: medicine.urgentSigns ?? ['For severe symptoms, seek urgent medical advice.'],

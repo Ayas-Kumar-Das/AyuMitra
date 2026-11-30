@@ -1,7 +1,6 @@
 // Matches medicine brands to active ingredients and joins them to patient-friendly guides. The
 // Medicines page uses the grouped results, and AyuTann chat can use reviewed details for a
 // medicine the user mentions.
-
 /** Bridges exact Indian catalog compositions to public patient education.
  * Unknown ingredients remain explicitly incomplete; an available brand mapping
  * is not evidence for invented uses, interactions or legal schedule status.
@@ -22,8 +21,17 @@ import {
   brandExampleTitle,
   groupVariations,
 } from './medicine-search-groups.js';
+import {
+  activeIngredients,
+  normalizedIngredient,
+  plainMedicineLanguage,
+  howToTake,
+  therapeuticCategory,
+  sameIngredients,
+  withDuplicateIngredients,
+} from './plain-medicine-language.js';
 const saltAliases = {
-  'acetaminophen': 'paracetamol',
+  acetaminophen: 'paracetamol',
   'metformin hydrochloride': 'metformin',
   'cetirizine hydrochloride': 'cetirizine',
   'cetirizine dihydrochloride': 'cetirizine',
@@ -39,9 +47,8 @@ const saltAliases = {
 };
 const ingredientKey = (value) => {
   const key = normalizeMedicine(value);
-  return saltAliases[key] ?? key;
+  return normalizedIngredient(saltAliases[key] ?? key);
 };
-
 export function createPatientMedicineSearch({
   env = process.env,
   catalog = createIndianMedicineCatalog({ env }),
@@ -58,6 +65,11 @@ export function createPatientMedicineSearch({
       ...guide,
       name,
       ...formulationDetails(name, composition, guide.genericName ?? composition),
+      strengthNote: groupVariations([{ name, salt_composition: composition }])
+        .strengthNote,
+      howToTake: guide.howToTake ?? howToTake(name, composition, guide.habitForming),
+      habitForming: guide.habitForming === true,
+      activeIngredients: activeIngredients(composition),
     };
   }
   // Match the catalog ingredients against reviewed guides and flag incomplete coverage.
@@ -67,6 +79,9 @@ export function createPatientMedicineSearch({
     const cache = store();
     const local = cache.allGuides().find(
       (guide) =>
+        ['reviewed-summary', 'source-grounded-summary', 'label-excerpt'].includes(
+          guide.status,
+        ) &&
         ingredientNames(guide.genericName ?? guide.name)
           .map(ingredientKey)
           .sort()
@@ -82,15 +97,22 @@ export function createPatientMedicineSearch({
           return {
             ingredient: name,
             guide:
-              known ?? (external && names.length <= 2 ? await cache.lookup(name) : null),
+              known ?? (external && names.length <= 4 ? await cache.lookup(name) : null),
           };
         }),
       );
-      const known = components.filter(
-          (item) => item.guide?.status === 'reviewed-summary',
+      const known = components.filter((item) =>
+          ['reviewed-summary', 'source-grounded-summary', 'label-excerpt'].includes(
+            item.guide?.status,
+          ),
         ),
         missing = components
-          .filter((item) => item.guide?.status !== 'reviewed-summary')
+          .filter(
+            (item) =>
+              !['reviewed-summary', 'source-grounded-summary', 'label-excerpt'].includes(
+                item.guide?.status,
+              ),
+          )
           .map((item) => item.ingredient);
       if (names.length > 4) missing.push(...names.slice(4));
       if (names.length === 1 && known.length === 1) guide = known[0].guide;
@@ -158,11 +180,53 @@ export function createPatientMedicineSearch({
       id: 'catalog-' + normalizeMedicine(row.name).replaceAll(' ', '-'),
       catalogComposition: row.salt_composition,
       catalogSource: 'public.indian_medicines',
+      howToTake: howToTake(row.name, row.salt_composition, row.habit_forming === true),
+      habitForming: row.habit_forming === true,
+      therapeuticCategory: therapeuticCategory(row.therapeutic_class),
+      imageUrl: /^https:\/\//i.test(row.image_url ?? '') ? row.image_url : undefined,
       guideCoverage:
         guide.guideCoverage ??
         (guide.status === 'reviewed-summary' ? 'ingredient-guide' : 'unreviewed-label'),
       formulationUnconfirmed: false,
     };
+    if (
+      !local &&
+      (row.catalog_uses || row.catalog_side_effects) &&
+      !['reviewed-summary', 'source-grounded-summary', 'label-excerpt'].includes(
+        guide.status,
+      )
+    ) {
+      result.uses = row.catalog_uses
+        ? plainMedicineLanguage(row.catalog_uses)
+        : result.uses;
+      result.sideEffects = row.catalog_side_effects
+        ? [plainMedicineLanguage(row.catalog_side_effects)]
+        : result.sideEffects;
+      result.status = 'catalog-summary';
+      result.guideCoverage = 'catalog-summary';
+      result.sourceUrl =
+        'https://www.kaggle.com/datasets/shudhanshusingh/az-medicine-dataset-of-india';
+      result.precautions +=
+        ' Dataset summary; check the current product leaflet and pharmacist. This is not an interaction or prescribing assessment.';
+    }
+    if (result.habitForming)
+      result.precautions +=
+        ' Can become addictive — take only as prescribed. Do not stop suddenly; ask your doctor about tapering.';
+    if (Array.isArray(row.substitutes) && row.substitutes.length) {
+      const names = row.substitutes.slice(0, 5);
+      const exact = catalog.exactProducts
+        ? await catalog.exactProducts(names)
+        : (await Promise.all(names.map((name) => catalog.search(name)))).flat();
+      result.verifiedSubstitutes = row.substitutes
+        .slice(0, 5)
+        .filter((name) =>
+          exact.some(
+            (alternative) =>
+              normalizeMedicine(alternative.name) === normalizeMedicine(name) &&
+              sameIngredients(row.salt_composition, alternative.salt_composition),
+          ),
+        );
+    }
     // Retain the exact product name only. Never alias a whole family to one
     // strength/combination. Unverified guide records cannot become reviewed facts.
     if (external) cache.saveGuide({ ...result, aliases: [row.name] });
@@ -282,6 +346,13 @@ export function createPatientMedicineSearch({
       return {
         ...guide,
         ...groupVariations(matching),
+        habitForming:
+          matching.some((row) => row.habit_forming === true) || guide.habitForming,
+        howToTake: howToTake(
+          group.row.name,
+          group.row.salt_composition,
+          matching.some((row) => row.habit_forming === true),
+        ),
         id: 'ingredients-' + group.key,
         name: ingredientTitle
           ? (generic.genericName ?? generic.name)
@@ -327,7 +398,8 @@ export function createPatientMedicineSearch({
       const local = guides
         ? guides.medicationContext(text)
         : reportedMedicationContext(text);
-      if (!catalog.configured) return local;
+      if (!catalog.configured)
+        return withDuplicateIngredients(local.map((guide) => decorate(guide)));
       const words = await catalog.brandWords(),
         candidates = [],
         seen = new Set();
@@ -439,6 +511,9 @@ export function createPatientMedicineSearch({
               precautions: guide.precautions,
               urgentSigns: guide.urgentSigns,
               strengthNote: guide.strengthNote,
+              habitForming: guide.habitForming,
+              therapeuticCategory: guide.therapeuticCategory,
+              howToTake: guide.howToTake,
               sourceUrl: guide.sourceUrl,
               guideCoverage: guide.guideCoverage,
               formulationUnconfirmed:
@@ -447,17 +522,21 @@ export function createPatientMedicineSearch({
           }),
         )
       ).filter(Boolean);
-      return [
-        ...resolved,
-        ...local.filter(
-          (item) =>
-            !resolved.some(
-              (row) =>
-                normalizeMedicine(row.reportedName) ===
-                normalizeMedicine(item.reportedName ?? item.name),
+      return withDuplicateIngredients(
+        [
+          ...resolved,
+          ...local
+            .map((guide) => decorate(guide))
+            .filter(
+              (item) =>
+                !resolved.some(
+                  (row) =>
+                    normalizeMedicine(row.reportedName) ===
+                    normalizeMedicine(item.reportedName ?? item.name),
+                ),
             ),
-        ),
-      ].slice(0, 3);
+        ].slice(0, 3),
+      );
     },
   };
 }
@@ -465,7 +544,6 @@ let service;
 export const patientMedicineSearch = () => (service ??= createPatientMedicineSearch());
 export const reportedMedicationContextAsync = async (text) =>
   patientMedicineSearch().medicationContext(text);
-
 // A visual name is an unverified candidate. Spelling suggestions require confirmation.
 let attachmentGuides;
 export async function attachmentMedicineSuggestions(name) {

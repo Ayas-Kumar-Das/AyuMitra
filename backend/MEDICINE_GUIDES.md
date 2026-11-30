@@ -1,3 +1,5 @@
+> Current catalog replacement and patient UI: see [Medicine catalog upgrade](../docs/MEDICINE_CATALOG_UPGRADE.md). Earlier measurements below describe the legacy catalog and are historical.
+
 # Patient-first medicine guides
 
 ## Active ingredient grouping and bounded dropdown — final verification

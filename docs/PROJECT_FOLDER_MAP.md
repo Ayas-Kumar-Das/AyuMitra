@@ -118,3 +118,11 @@ Sarvam's optional voice layer lives beside the existing adapters in `backend/src
 Regional speech/language definitions live in `backend/src/conversations/regional-languages.js`; speech adapters and conversation validation share them. No provider files, routes or persistent datasets were moved.
 
 - `backend/src/speech/recorded-audio.js`: checks bounded WAV/WebM/MP4/Ogg recordings before Sarvam transcription; legacy providers still require validated PCM WAV.
+
+## Patient catalog additions
+
+- `backend/src/medicines/plain-medicine-language.js`: shared patient wording and ingredient identity.
+- `backend/src/medicines/medicine-import-data.js`: public dataset normalization and enrichment.
+- `backend/migrations/006_patient_medicine_catalog.sql`: patient catalog replacement schema.
+- `frontend/src/features/MedicineComparison.tsx`: up-to-three medicine ingredient comparison.
+- `docs/MEDICINE_CATALOG_UPGRADE.md`: verified import provenance and safety limits.

@@ -155,7 +155,7 @@ export function buildMessages({
         (context.medications?.length
           ? '\n[User-reported medication context: ' +
             JSON.stringify(context.medications) +
-            ']\nThese are unverified user-reported names and public educational guides, not proof of current use. Match symptoms cautiously, preserve warnings, and do not infer dose or formulation. '
+            ']\nThese are unverified user-reported names and public educational guides, not proof of current use. Match symptoms cautiously, preserve warnings, and do not infer dose or formulation. If duplicateIngredients is non-empty, clearly explain that the named medicines share those ingredients and taking both can accidentally double a dose. Never treat this as a complete interaction or safety check. '
           : '')
       : '';
   const mannRules =

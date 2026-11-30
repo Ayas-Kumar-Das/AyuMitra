@@ -406,3 +406,7 @@ The existing dictation router and local/preview speech routes delegate to these 
 - `backend/test/conversation-reliability.test.js` covers native-script retry, recovered report JSON and resolved fainting. Sent document badges persist locally without retaining PDF page thumbnails.
 
 Composer attachments are grouped by source file inside the message capsule, with a horizontal tray and overflow navigation. Single-thread deletion is owned by deleteLocalThread in the local profile store and removeThread in useConversation; deleting the active thread starts an empty session and removes the selected archive and title.
+
+## Patient-first medicine upgrade
+
+`backend/src/medicines/plain-medicine-language.js` explains source terms and ingredient identities. `medicine-import-data.js` merges validated public catalog rows. `backend/migrations/006_patient_medicine_catalog.sql` defines the replacement patient catalog, applied only by the importer. `frontend/src/features/MedicineComparison.tsx` compares shared ingredients without asserting combination safety. See [catalog architecture](MEDICINE_CATALOG_UPGRADE.md).

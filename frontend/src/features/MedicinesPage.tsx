@@ -9,13 +9,15 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { errorText, publicApi, type Medicine } from '../services/api';
 import { usePopoverDismiss } from '../hooks/usePopoverDismiss';
-import { MedicineGuideCards, compactStrengths } from './MedicineGuideCards';
+import { MedicineGuideCards } from './MedicineGuideCards';
+import { MedicineComparison } from './MedicineComparison';
 import { MedicineExplore, commonMedicineSuggestions } from './MedicineExplore';
 
 export default function MedicinesPage({ back }: { back: string }) {
   const [input, setInput] = useState(''),
     [query, setQuery] = useState(''),
     [attempt, setAttempt] = useState(0);
+  const [comparison, setComparison] = useState<Medicine[]>([]);
   const [resolvedQuery, setResolvedQuery] = useState('');
   const [didYouMean, setDidYouMean] = useState<string[]>([]);
   const [results, setResults] = useState<Medicine[]>([]),
@@ -231,6 +233,14 @@ export default function MedicinesPage({ back }: { back: string }) {
             )}
           </div>
         )}
+        {comparison.length > 0 && (
+          <MedicineComparison
+            medicines={comparison}
+            onRemove={(id) =>
+              setComparison((items) => items.filter((item) => item.id !== id))
+            }
+          />
+        )}
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             className="medicine-view"
@@ -243,36 +253,104 @@ export default function MedicinesPage({ back }: { back: string }) {
             {guide ? (
               <>
                 <div className="medicine-guide-title">
-                  <h2>{guide.name}</h2>
-                  <p>
-                    {compactStrengths(
-                      guide.compositionSubtitle ??
-                        guide.catalogComposition ??
-                        guide.genericName,
+                  <div className="medicine-product-heading">
+                    {guide.imageUrl && (
+                      <img
+                        key={guide.imageUrl}
+                        className="medicine-pack-photo"
+                        src={guide.imageUrl}
+                        alt={`${guide.name} pack`}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        onError={(event) => {
+                          event.currentTarget.hidden = true;
+                        }}
+                      />
                     )}
-                  </p>
-                  {!!guide.brandExamples?.length && (
+                    <div>
+                      <h2>{guide.name}</h2>
+                      <p>{guide.compositionSubtitle ?? guide.genericName}</p>
+                      <div className="medicine-patient-badges">
+                        {guide.therapeuticCategory && (
+                          <span>{guide.therapeuticCategory}</span>
+                        )}
+                        {guide.prescriptionCategory !== 'unverified' &&
+                          guide.prescriptionCategory && (
+                            <span>
+                              {guide.prescriptionCategory === 'prescription'
+                                ? 'Prescription medicine'
+                                : 'Common OTC'}
+                            </span>
+                          )}
+                        {guide.habitForming && (
+                          <span className="medicine-habit-warning">
+                            Can become addictive — take only as prescribed
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  {!!(
+                    guide.brandExamples?.length || guide.verifiedSubstitutes?.length
+                  ) && (
                     <div
                       className="medicine-brand-strip"
-                      aria-label="Matching Indian brand names"
+                      aria-label="Same-ingredient Indian brands"
                     >
-                      <span>Common Indian brand names</span>
+                      <span>Same-ingredient Indian brands</span>
                       <ul>
-                        {guide.brandExamples.map((name) => (
+                        {[
+                          ...new Set([
+                            ...(guide.brandExamples ?? []),
+                            ...(guide.verifiedSubstitutes ?? []),
+                          ]),
+                        ].map((name) => (
                           <li key={name}>{name}</li>
                         ))}
                       </ul>
+                      <p>
+                        Same active ingredient — confirm strength with your pharmacist
+                        before switching.
+                      </p>
                     </div>
                   )}
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={
+                      comparison.length >= 3 ||
+                      comparison.some(
+                        (item) =>
+                          item.name === guide.name &&
+                          item.catalogName === guide.catalogName,
+                      )
+                    }
+                    onClick={() =>
+                      setComparison((items) =>
+                        [
+                          ...items,
+                          {
+                            ...guide,
+                            id:
+                              String(guide.id) + ':' + (guide.catalogName ?? guide.name),
+                          },
+                        ].slice(0, 3),
+                      )
+                    }
+                  >
+                    + Check with another medicine
+                  </button>
                   {guide.status !== 'reviewed-summary' && (
                     <p>
                       {guide.status === 'guide-unavailable'
                         ? 'Uses not confirmed.'
-                        : guide.status === 'ingredient-references'
-                          ? 'Ingredient information; full combination not confirmed.'
-                          : guide.status === 'source-grounded-summary'
-                            ? 'Simplified label; review pending.'
-                            : 'Label excerpt; review pending.'}
+                        : guide.status === 'catalog-summary'
+                          ? 'Public dataset summary — check the current pack and pharmacist.'
+                          : guide.status === 'ingredient-references'
+                            ? 'Ingredient information; full combination not confirmed.'
+                            : guide.status === 'source-grounded-summary'
+                              ? 'Simplified label; review pending.'
+                              : 'Label excerpt; review pending.'}
                     </p>
                   )}
                 </div>

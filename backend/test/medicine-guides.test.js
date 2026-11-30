@@ -14,7 +14,7 @@ test('offline Pan-D punctuation variants have direct uses and concise strength c
     );
     for (const rows of guides) {
       assert.equal(rows[0].name, 'Pan-D');
-      assert.match(rows[0].uses, /Relieves heartburn and acid reflux/);
+      assert.match(rows[0].uses, /Relieves Acidity or stomach burning and acid reflux/);
       assert.doesNotMatch(
         rows[0].uses,
         /Combination suitability|A verified patient-friendly/,
@@ -384,12 +384,175 @@ test('Tann receives medication context across turns; Mann does not', async () =>
 
 test('offers reviewed alias spellings without resolving a mistyped medicine', async () => {
   const guides = createMedicineGuides({ path: ':memory:', env: {} });
-  const { createPatientMedicineSearch } = await import(
-    '../src/medicines/patient-medicine-search.js'
-  );
+  const { createPatientMedicineSearch } =
+    await import('../src/medicines/patient-medicine-search.js');
   const search = createPatientMedicineSearch({ guides, env: {}, externalLookup: false });
   const results = await search.search('Combiflan');
   assert.equal(results.length, 0);
   assert.deepEqual(results.didYouMean, ['Combiflam']);
   assert.equal((await search.search('Xombiflam')).didYouMean, undefined);
+});
+
+// Public enrichment must preserve ingredient identity and omit commercial fields.
+import {
+  plainMedicineLanguage,
+  normalizedIngredient,
+  usIngredientName,
+} from '../src/medicines/plain-medicine-language.js';
+import {
+  buildMedicineEnrichment,
+  patientMedicineRow,
+} from '../src/medicines/medicine-import-data.js';
+import { createPatientMedicineSearch } from '../src/medicines/patient-medicine-search.js';
+
+test('plain language remains stable through cache round trips and maps US spellings', () => {
+  assert.equal(plainMedicineLanguage('Nausea'), 'Feeling like vomiting (queasiness)');
+  assert.equal(plainMedicineLanguage('Loose stools'), 'Loose motion');
+  const text = plainMedicineLanguage('Nausea; Constipation; Allergic reaction');
+  assert.equal(plainMedicineLanguage(text), text);
+  assert.equal(usIngredientName('Salbutamol'), 'albuterol');
+  assert.equal(normalizedIngredient('Calcium carbonate'), 'calcium carbonate');
+  assert.equal(normalizedIngredient('Amoxycillin trihydrate'), 'amoxicillin');
+});
+test('Extensive enrichment requires matching ingredients and excludes commercial fields', () => {
+  const enrichment = buildMedicineEnrichment([
+    {
+      name: 'Example Tablet',
+      composition: 'Paracetamol',
+      image_url: 'https://example.org/pack.jpg',
+      uses: 'Pain',
+    },
+  ]);
+  const row = patientMedicineRow(
+    {
+      name: 'Example Tablet',
+      short_composition1: 'Paracetamol (500mg)',
+      'Habit Forming': 'Yes',
+      Consolidated_Side_Effects: 'Nausea; Loose stools',
+      price: '123',
+      manufacturer_name: 'Supplier',
+    },
+    enrichment,
+  );
+  assert.equal(row.habit_forming, true);
+  assert.equal(row.image_url, 'https://example.org/pack.jpg');
+  assert.match(row.catalog_side_effects, /Loose motion/);
+  for (const field of ['price', 'manufacturer', 'manufacturer_name', 'pack_size'])
+    assert.equal(field in row, false);
+  assert.equal(
+    patientMedicineRow(
+      { name: 'Example Tablet', short_composition1: 'Ibuprofen' },
+      enrichment,
+    ).image_url,
+    '',
+  );
+});
+test('four-salt catalog fallback has warnings, administration and verified alternatives', async () => {
+  const store = createMedicineGuides({ path: ':memory:', env: {}, seed: [] });
+  const composition =
+    'Salbutamol (2mg) + Guaifenesin (100mg) + Bromhexine (4mg) + Menthol (1mg)';
+  const row = {
+    name: 'Example Syrup',
+    salt_composition: composition,
+    habit_forming: true,
+    therapeutic_class: 'RESPIRATORY',
+    catalog_uses: 'Cough',
+    catalog_side_effects: 'Nausea',
+    substitutes: ['Same Syrup', 'Other Syrup'],
+  };
+  const catalog = {
+    configured: true,
+    status: 'ready',
+    search: async (name) =>
+      name === 'Same Syrup'
+        ? [{ name, salt_composition: composition }]
+        : name === 'Other Syrup'
+          ? [{ name, salt_composition: 'Paracetamol' }]
+          : [row],
+    matchingBrands: async () => [],
+  };
+  const service = createPatientMedicineSearch({
+    catalog,
+    guides: store,
+    externalLookup: false,
+  });
+  try {
+    const [guide] = await service.search('Example Syrup');
+    assert.equal(guide.status, 'catalog-summary');
+    assert.equal(guide.habitForming, true);
+    assert.match(guide.precautions, /Can become addictive/);
+    assert.match(guide.howToTake, /Shake/);
+    assert.deepEqual(guide.verifiedSubstitutes, ['Same Syrup']);
+    assert.doesNotMatch(guide.strengthNote, /100mg/);
+  } finally {
+    store.close();
+  }
+});
+test('medication context identifies duplicate paracetamol without approving a combination', async () => {
+  const store = createMedicineGuides({ path: ':memory:', env: {} });
+  try {
+    const service = createPatientMedicineSearch({
+      catalog: { configured: false },
+      guides: store,
+    });
+    const matches = await service.medicationContext(
+      'Can I take Dolo 650 and Combiflam together?',
+    );
+    assert.equal(matches.length, 2);
+    assert.ok(matches.every((row) => row.duplicateIngredients.includes('paracetamol')));
+    assert.match(matches[0].combinationNote, /does not verify/);
+  } finally {
+    store.close();
+  }
+});
+
+test('four ingredient external resolution uses US names without sending symptom text', async () => {
+  const calls = [];
+  const store = createMedicineGuides({
+    path: ':memory:',
+    env: {},
+    seed: [],
+    simplify: async () => null,
+    fetcher: async (url) => {
+      calls.push(url);
+      if (url.includes('rxnav')) return Response.json({ idGroup: {} });
+      const query = new URL(url).searchParams.get('search');
+      const ingredient = query.includes('albuterol')
+        ? 'albuterol'
+        : query.includes('guaifenesin')
+          ? 'guaifenesin'
+          : query.includes('bromhexine')
+            ? 'bromhexine'
+            : 'menthol';
+      return Response.json({
+        results: [
+          {
+            openfda: { generic_name: [ingredient] },
+            indications_and_usage: ['Public label education.'],
+            warnings: ['Ask your pharmacist.'],
+          },
+        ],
+      });
+    },
+  });
+  const row = {
+    name: 'Fixture Syrup',
+    salt_composition: 'Salbutamol + Guaifenesin + Bromhexine + Menthol',
+  };
+  try {
+    const service = createPatientMedicineSearch({
+      guides: store,
+      catalog: {
+        status: 'ready',
+        search: async () => [row],
+        matchingBrands: async () => [],
+      },
+    });
+    const [guide] = await service.search('Fixture Syrup');
+    assert.ok(calls.some((url) => url.includes('name=albuterol')));
+    assert.equal(calls.filter((url) => url.includes('api.fda.gov')).length, 4);
+    assert.equal(guide.sources.length, 4);
+  } finally {
+    store.close();
+  }
 });

@@ -3,7 +3,21 @@
 
 export type Module = 'tann' | 'mann';
 export type Persona = 'masculine' | 'feminine';
-export type Language = 'auto' | 'en' | 'hi' | 'hinglish' | 'hi-Latn' | 'od' | 'bn' | 'ta' | 'te' | 'mr' | 'gu' | 'kn' | 'ml' | 'pa';
+export type Language =
+  | 'auto'
+  | 'en'
+  | 'hi'
+  | 'hinglish'
+  | 'hi-Latn'
+  | 'od'
+  | 'bn'
+  | 'ta'
+  | 'te'
+  | 'mr'
+  | 'gu'
+  | 'kn'
+  | 'ml'
+  | 'pa';
 export type Mode = 'temporary' | 'normal';
 export type PrivateValue = 'unknown' | 'not_applicable' | 'prefer_not_to_say' | null;
 export interface Fact {
@@ -139,7 +153,14 @@ export interface Medicine {
     | 'label-excerpt'
     | 'source-grounded-summary'
     | 'ingredient-references'
-    | 'guide-unavailable';
+    | 'guide-unavailable'
+    | 'catalog-summary';
+  activeIngredients?: string[];
+  howToTake?: string;
+  habitForming?: boolean;
+  therapeuticCategory?: string;
+  verifiedSubstitutes?: string[];
+  imageUrl?: string;
   strengthNote?: string;
   prescriptionStatus?: string;
   prescriptionCategory?: 'prescription' | 'common-otc' | 'unverified';
@@ -385,9 +406,14 @@ export const languages: Record<Language, string> = {
   hinglish: 'Hinglish',
   'hi-Latn': 'Hindi in Latin script',
   od: 'ଓଡ଼ିଆ · Odia',
-  bn: 'বাংলা · Bengali', ta: 'தமிழ் · Tamil', te: 'తెలుగు · Telugu',
-  mr: 'मराठी · Marathi', gu: 'ગુજરાતી · Gujarati', kn: 'ಕನ್ನಡ · Kannada',
-  ml: 'മലയാളം · Malayalam', pa: 'ਪੰਜਾਬੀ · Punjabi',
+  bn: 'বাংলা · Bengali',
+  ta: 'தமிழ் · Tamil',
+  te: 'తెలుగు · Telugu',
+  mr: 'मराठी · Marathi',
+  gu: 'ગુજરાતી · Gujarati',
+  kn: 'ಕನ್ನಡ · Kannada',
+  ml: 'മലയാളം · Malayalam',
+  pa: 'ਪੰਜਾਬੀ · Punjabi',
 };
 
 export function errorText(error: unknown) {

@@ -5,6 +5,7 @@
  * not certify a package, formulation or clinical suitability. Brand families
  * with differing ingredients explicitly require a label check.
  */
+import { plainMedicineGuide } from './plain-medicine-language.js';
 const rows = [
   [
     'Aceclofenac',
@@ -129,3 +130,7 @@ export const indianHouseholdGuides = rows.map(
     status: 'reviewed-summary',
   }),
 );
+
+// Keep the standalone Indian guide export readable too.
+for (const guide of indianHouseholdGuides)
+  Object.assign(guide, plainMedicineGuide(guide));

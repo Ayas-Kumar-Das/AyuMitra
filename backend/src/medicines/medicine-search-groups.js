@@ -1,7 +1,6 @@
 // Groups medicine search results by active ingredients and keeps track of differences in form
 // and strength. Medicine Search uses that grouping to show distinct options without treating
 // all brands as interchangeable.
-
 /** Search groups share ingredient sets across strengths. Individual catalog
  * formulations remain attached so grouping never implies interchangeability. */
 import { ingredientNames } from './medicine-formulation.js';
@@ -129,23 +128,12 @@ export function groupVariations(rows) {
     ),
   }));
   const forms = [...new Set(rows.map((row) => medicineFormLabel(row.name)))];
-  const compositionSubtitle = sorted
-    .map(
-      (item) =>
-        item.name +
-        (item.strengths.length ? ' (' + item.strengths.join(' · ') + ')' : ''),
-    )
-    .join(' + ');
+  const compositionSubtitle = sorted.map((item) => item.name).join(' + ');
   return {
     compositionSubtitle,
     availableStrengths: sorted.length === 1 ? sorted[0].strengths : [],
     availableForms: forms,
-    strengthNote:
-      (sorted.length === 1 && sorted[0].strengths.length
-        ? sorted[0].strengths.join(' · ') + ' · '
-        : '') +
-      forms.join(' · ') +
-      '.',
+    strengthNote: 'Available as ' + forms.join(', ') + '.',
     formulations: [
       ...new Map(
         rows.map((row) => [

@@ -278,3 +278,53 @@
     }
   }
 }
+
+/* Patient metadata stays beside the medicine; comparisons remain readable on phones. */
+.medicine-product-heading {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.medicine-pack-photo {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  border-radius: 12px;
+}
+.medicine-patient-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+.medicine-patient-badges span {
+  padding: 0.35rem 0.65rem;
+  border-radius: 16px;
+  background: #e7f0ed;
+  color: #02456d;
+  font-size: 0.8rem;
+}
+.medicine-habit-warning,
+.medicine-patient-badges .medicine-habit-warning {
+  color: #78400d;
+  background: #fff0cd;
+  padding: 0.5rem;
+  border-radius: 8px;
+}
+.medicine-comparison {
+  padding-block: 1.5rem;
+  border-block: 1px solid #02456d26;
+  margin-block: 1rem;
+}
+.medicine-comparison-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 1.25rem;
+  margin-block: 1rem;
+}
+.medicine-comparison-items p {
+  max-width: 65ch;
+}
+.medicine-guide-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}

@@ -1,12 +1,16 @@
 // Finds and caches medicine guides for Medicine Search and AyuTann. Chat can read reviewed
 // summaries from the cache, while separately enabled searches can look up an unfamiliar
 // medicine name in public label services.
-
 /** Patient-guide cache and exact brand resolver. Only medicine names go to public
  * label services; symptom messages, profiles and API credentials never do.
  * SQLite is the offline cache; an existing migrated PostgreSQL table is mirrored
  * when configured. Provider failures return an honest unavailable result.
  */
+import {
+  plainMedicineGuide,
+  usIngredientName,
+  normalizedIngredient,
+} from './plain-medicine-language.js';
 import { DatabaseSync } from 'node:sqlite';
 import { readdirSync, createReadStream } from 'node:fs';
 import { join } from 'node:path';
@@ -16,7 +20,6 @@ import { fileURLToPath } from 'node:url';
 import { householdGuides } from './household-guides.js';
 import { createLabelSimplifier } from './simplify-drug-label.js';
 import { medicineSearchKey } from './medicine-search-groups.js';
-
 export const normalizeMedicine = (value) =>
   String(value)
     .normalize('NFKC')
@@ -39,6 +42,11 @@ const publicGuide = (guide) => {
   } = guide;
   const metadata = Object.fromEntries(
     [
+      'howToTake',
+      'habitForming',
+      'therapeuticCategory',
+      'verifiedSubstitutes',
+      'imageUrl',
       'strengthNote',
       'prescriptionStatus',
       'prescriptionCategory',
@@ -69,7 +77,6 @@ const publicGuide = (guide) => {
 const safeName = (name) =>
   typeof name === 'string' && name.length <= 100 && /^[\p{L}\p{N} +()./-]+$/u.test(name);
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 // Separate SQL migration keeps live schema changes reviewable. This module never
 // creates or alters a remote table automatically on a user's search request.
 const knowledgePath = fileURLToPath(
@@ -86,7 +93,6 @@ function oneEditApart(left, right) {
       ? left.slice(offset) === right.slice(offset + 1)
       : left.slice(offset + 1) === right.slice(offset);
 }
-
 export function createMedicineGuides({
   path = knowledgePath,
   env = process.env,
@@ -119,11 +125,11 @@ export function createMedicineGuides({
         row.id === guide.id ||
         (row.sourceUrl === guide.sourceUrl && row.uses === guide.uses),
     );
-    guide = {
+    guide = plainMedicineGuide({
       ...guide,
       genericName: guide.genericName ?? original?.genericName ?? guide.name,
       urgentSigns: guide.urgentSigns ?? original?.urgentSigns,
-    };
+    });
     for (const alias of guide.aliases ?? [guide.name]) {
       const key = normalizeMedicine(alias);
       cache.set(key, guide);
@@ -202,7 +208,7 @@ export function createMedicineGuides({
     try {
       const ids = await json(
         'https://rxnav.nlm.nih.gov/REST/rxcui.json?name=' +
-          encodeURIComponent(name) +
+          encodeURIComponent(usIngredientName(name)) +
           '&search=0',
       );
       const id = ids.idGroup?.rxnormId?.length === 1 ? ids.idGroup.rxnormId[0] : null;
@@ -244,7 +250,7 @@ export function createMedicineGuides({
         'openfda.brand_name.exact:' +
         JSON.stringify(name) +
         ' OR openfda.generic_name.exact:' +
-        JSON.stringify(name);
+        JSON.stringify(usIngredientName(name));
       const data = await json(
         'https://api.fda.gov/drug/label.json?search=' +
           encodeURIComponent(query) +
@@ -253,7 +259,7 @@ export function createMedicineGuides({
       const labels =
         data.results?.filter((row) =>
           [...(row.openfda?.brand_name ?? []), ...(row.openfda?.generic_name ?? [])].some(
-            (value) => normalizeMedicine(value) === normalizeMedicine(name),
+            (value) => normalizedIngredient(value) === normalizedIngredient(name),
           ),
         ) ?? [];
       if (
@@ -338,7 +344,11 @@ export function createMedicineGuides({
     allGuides: () => [
       ...new Map([...cache.values()].map((guide) => [guide.id, guide])).values(),
     ],
-    saveGuide: (guide) => remember(guide),
+    saveGuide: (guide) => {
+      const saved = remember(guide);
+      if (!readOnly) void mirror(saved);
+      return saved;
+    },
     cached: (name) => (cached(name) ? present(cached(name), name) : null),
     async lookup(name, { external = true } = {}) {
       if (!safeName(name)) return null;
@@ -510,7 +520,6 @@ export const reportedMedicationContext = (text) =>
   (
     defaultStore ?? (chatStore ??= createMedicineGuides({ readOnly: true, env: {} }))
   ).medicationContext(text);
-
 /** Finds only medicine-named CSVs under dataset folders, never unrelated patient datasets. */
 export function findMedicineCsvs(directory, depth = 0) {
   if (depth > 6) return [];

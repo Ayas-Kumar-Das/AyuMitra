@@ -279,13 +279,21 @@ Medicine coverage expansion: the active starter store now contains **52 ingredie
 
 ## Active Indian catalog-to-guide integration
 
-The existing Indian Medicine A–Z/Kaggle catalog (`public.indian_medicines`, 246,068 non-discontinued records verified in the medicine audit) now powers the patient search alongside the SQLite/optional PostgreSQL guide cache. Neon access is read-only: no import or production catalog migration was performed. Exact salts/strengths are linked to ingredient education; unknown or incomplete combinations are explicitly flagged and never given invented medical claims. Tann awaits the same bridge for locally recognized user-reported names, sending only recognized medicine terms to catalog searches. This is lookup/retrieval, not model training or a clinical RAG re-index. Full verified patient guides and legal schedule metadata are not available for every row. The Kaggle licence remains unverified for wider use. Strength/formulation notes, conservative handling categories and the official ABDM portal link do not certify registration or legal OTC status. [Architecture, measured results and limits](MEDICINE_GUIDES.md); `work/indian-medicine-catalog-verification.json` records live checks.
+The supplied Extensive A–Z Medicines Dataset of India replaces the legacy Indian
+catalog in `public.indian_medicines`. Verified on 30 November 2026: 248,442 active
+rows, 8,034 discontinued rows excluded, and 11,023 pack image URLs matched against
+the complete 11,825-row Hugging Face `dmedhi/indian-medicines` snapshot. The primary
+publisher is the Kaggle dataset author; enrichment publisher is `dmedhi`. Licensing,
+clinical review and legal prescription-schedule accuracy remain unverified. These
+are public catalog lookups, not clinical vector re-embedding or model training.
 
-
-Current medicine search presentation: read-only catalog queries now return at most six groups by exact normalized ingredient strengths, form and release type, with up to six real matching brand names per group. Punctuation variants such as pan-d/pan d/pand share a result. No catalog/data import, re-embedding, source hash change or training occurred. Sources and unavailable-guide boundaries remain unchanged; concise purpose-first copy and full cards replace repetitive text and mini-pagination. [Current verification](MEDICINE_GUIDES.md).
-
-
-Medicine suggestions now group by normalized ingredient set across observed strengths, stripping missing-strength tags. Exact catalog formulations remain separate metadata, so grouping does not assert interchangeability. Live checks confirm one Pantoprazole ingredient group with 20mg/40mg/80mg and recognizable catalog brands, plus generic titles for parac and azith. No dataset import, model training, clinical re-indexing or raw catalog change occurred. [Current behavior and verification](MEDICINE_GUIDES.md).
+The importer preserves the supplied raw archive, atomically replaces only the medicine
+table and excludes prices, manufacturer and pack-size fields. Public searches use
+bundled guides, gated exact RxNorm/openFDA references and an honestly labelled
+`catalog-summary` fallback. Same-ingredient brands and duplicate checks do not imply
+interchangeability or interaction safety. AyuTann receives recognized medicine names
+and duplicate ingredient warnings; symptom messages are not forwarded to public label
+APIs. [Import provenance, architecture and limits](../docs/MEDICINE_CATALOG_UPGRADE.md).
 
 ## Public serverless preview integration
 

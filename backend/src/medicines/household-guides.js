@@ -6,6 +6,7 @@
  * Exact aliases identify familiar products; variants and strengths are not interchangeable.
  * NHS references support ingredient education, not verification of Indian packaging.
  */
+import { plainMedicineGuide } from './plain-medicine-language.js';
 import { indianHouseholdGuides } from './indian-household-guides.js';
 const warning =
   'Get urgent help for trouble breathing, swelling of the face or throat, or a severe blistering rash.';
@@ -430,3 +431,6 @@ for (const guide of householdGuides) {
   guide.precautions = guide.precautions.replace(' ' + check, '');
   if (guide.name === 'Clotrimazole') guide.aliases.push('Candid');
 }
+
+// Normalize every bundled guide before either assistant reads it.
+for (const guide of householdGuides) Object.assign(guide, plainMedicineGuide(guide));

@@ -1,12 +1,12 @@
 // Looks up Indian brand names and their active ingredients in the existing medicine catalog.
 // Medicine Search and AyuTann use those read-only results to connect brand names with suitable
 // guides.
-
 /** Reads the existing Indian brand/salt catalog without changing Neon data.
  * Search terms are parameterized. A public brand-word dictionary lets chat find
  * medicine mentions locally instead of sending symptom messages to PostgreSQL.
  */
 import { neon } from '@neondatabase/serverless';
+import { sameIngredients } from './plain-medicine-language.js';
 import { ingredientNames } from './medicine-formulation.js';
 import { medicineSearchKey, ingredientSetKey } from './medicine-search-groups.js';
 export function createIndianMedicineCatalog({
@@ -37,6 +37,17 @@ export function createIndianMedicineCatalog({
     status = query ? 'not_checked' : 'not_configured';
   return {
     configured: Boolean(query),
+    async exactProducts(names) {
+      if (!query || !names.length) return [];
+      try {
+        return await query(
+          'SELECT name,salt_composition FROM public.indian_medicines WHERE lower(name)=ANY($1::text[]) LIMIT 100',
+          [[...new Set(names.map((name) => name.toLowerCase()))].slice(0, 30)],
+        );
+      } catch {
+        return [];
+      }
+    },
     get status() {
       return status;
     },
@@ -53,7 +64,14 @@ export function createIndianMedicineCatalog({
       }
       try {
         const rows = await query(
-          `SELECT name,salt_composition FROM public.indian_medicines
+          `SELECT name,salt_composition,
+          (to_jsonb(indian_medicines)->>'habit_forming')::boolean AS habit_forming,
+          to_jsonb(indian_medicines)->>'therapeutic_class' AS therapeutic_class,
+          to_jsonb(indian_medicines)->>'catalog_uses' AS catalog_uses,
+          to_jsonb(indian_medicines)->>'catalog_side_effects' AS catalog_side_effects,
+          to_jsonb(indian_medicines)->>'image_url' AS image_url,
+          to_jsonb(indian_medicines)->'substitutes' AS substitutes
+          FROM public.indian_medicines
           WHERE regexp_replace(lower(name),'[^a-z0-9]','','g') LIKE $1 OR regexp_replace(lower(salt_composition),'[^a-z0-9]','','g') LIKE $1
           ORDER BY CASE WHEN regexp_replace(lower(regexp_replace(name,'[[:space:]]+([0-9]|[Tt]ablet|[Cc]apsule|[Ss]uspension|[Ss]yrup|[Dd]rops|[Oo]ral|[Ii]njection|[Ii]nfusion|[Cc]ream|[Gg]el|[Oo]intment).*','','')),'[^a-z0-9]','','g')=$3 THEN 0
           WHEN regexp_replace(lower(name),'[^a-z0-9]','','g') LIKE $2 THEN 1 ELSE 2 END,
@@ -70,7 +88,16 @@ export function createIndianMedicineCatalog({
               )
               .map((row) => [
                 row.name + '|' + row.salt_composition,
-                { name: row.name, salt_composition: row.salt_composition },
+                {
+                  name: row.name,
+                  salt_composition: row.salt_composition,
+                  habit_forming: row.habit_forming === true,
+                  therapeutic_class: row.therapeutic_class,
+                  catalog_uses: row.catalog_uses,
+                  catalog_side_effects: row.catalog_side_effects,
+                  image_url: row.image_url,
+                  substitutes: row.substitutes,
+                },
               ]),
           ).values(),
         ];
@@ -163,37 +190,29 @@ export function createIndianMedicineCatalog({
         hit = brandCache.get(key);
       if (hit && hit.until > now()) return hit.rows;
       try {
-        const rows = await query(
-          `SELECT name,salt_composition FROM public.indian_medicines m WHERE
-        (SELECT string_agg(regexp_replace(lower(regexp_replace(part,'[(][^)]*[)]','','g')),'[^a-z0-9]','','g'),'+' ORDER BY regexp_replace(lower(regexp_replace(part,'[(][^)]*[)]','','g')),'[^a-z0-9]','','g')) FROM regexp_split_to_table(m.salt_composition,'[+]') AS part)=ANY($1::text[])
-        ORDER BY CASE WHEN regexp_replace(lower(regexp_replace(name,'[[:space:]]+([0-9]|[Tt]ablet|[Cc]apsule|[Ss]uspension|[Ss]yrup|[Dd]rops|[Oo]ral|[Ii]njection|[Ii]nfusion|[Cc]ream|[Gg]el|[Oo]intment).*','','')),'[^a-z0-9]','','g')=ANY($2::text[]) THEN 0 ELSE 1 END,
-        length(name),lower(name) LIMIT 600`,
-          [
-            keys,
-            [
-              'pand',
-              'pantocidd',
-              'pantopd',
-              'pansecd',
-              'pan',
-              'panpure',
-              'pantop',
-              'pantocid',
-              'dolo',
-              'crocin',
-              'calpol',
-              'pacimol',
-              'paracip',
-              'azee',
-              'azithral',
-              'cetzine',
-              'zyrtec',
-              'allegra',
-              'glycomet',
-              'telma',
-              'atorva',
-            ],
-          ],
+        const parameters = [];
+        const clauses = compositions
+          .map(
+            (composition) =>
+              '(' +
+              ingredientNames(composition)
+                .map((salt) => {
+                  parameters.push('%' + salt.replace(/[%_\\]/g, '') + '%');
+                  return `salt_composition ILIKE $${parameters.length}`;
+                })
+                .join(' AND ') +
+              ')',
+          )
+          .filter((clause) => clause !== '()');
+        if (!clauses.length) return [];
+        const candidates = await query(
+          `SELECT name,salt_composition FROM public.indian_medicines WHERE ${clauses.join(' OR ')} ORDER BY length(name),lower(name) LIMIT 1200`,
+          parameters,
+        );
+        const rows = candidates.filter((row) =>
+          compositions.some((composition) =>
+            sameIngredients(composition, row.salt_composition),
+          ),
         );
         brandCache.set(key, { rows, until: now() + 300000 });
         if (brandCache.size > 128) brandCache.delete(brandCache.keys().next().value);
