@@ -390,7 +390,7 @@ Container preview: `backend/src/container-server.js` supplies a temporary sessio
 | File | Responsibility | Assistant |
 | --- | --- | --- |
 | [sarvam-stt.js](../backend/src/speech/sarvam-stt.js) | Sends validated in-memory WAV clips to Saaras v4 using a backend subscription key. | Both |
-| [sarvam-tts.js](../backend/src/speech/sarvam-tts.js) | Reads a bounded complete-sentence excerpt with Bulbul, checks returned MP3 audio and routes Odia/Malayalam explicitly to v3. | Both |
+| [sarvam-tts.js](../backend/src/speech/sarvam-tts.js) | Reads a bounded complete-sentence excerpt with Bulbul, checks returned MP3 audio and tries v4-flash first for Odia (falling back to v3) and routes Malayalam to v3. | Both |
 | [voice-provider.js](../backend/src/speech/voice-provider.js) | Resolves the provider switch, language tags and Gemini Live availability without disclosing keys. | Both |
 | [sarvam-speech.test.js](../backend/test/sarvam-speech.test.js) | Mocks provider requests, consent, readiness, switching, sentence limits and keyless behavior. | Both |
 
@@ -403,7 +403,7 @@ The existing dictation router and local/preview speech routes delegate to these 
 
 - `backend/src/speech/recorded-audio.js`: checks bounded WAV/WebM/MP4/Ogg recordings before Sarvam transcription; legacy providers still require validated PCM WAV.
 
-- `backend/src/speech/sarvam-tts.js` converts predominantly Romanized Indic replies before playback and selects Bulbul v3 for Odia/Malayalam; other supported languages keep catalog-verified v4 personas.
+- `backend/src/speech/sarvam-tts.js` converts predominantly Romanized Indic replies before playback and tries Bulbul v4-flash first for Odia with v3 as fallback, uses v3 for Malayalam; other supported languages keep catalog-verified v4 personas.
 
 - `languageFor()` in `model-messages.js` picks the reply language per message: English letters give `hi-Latn` or `od-Latn` replies, native script gives native replies, and only a per-turn speech tag (for example `od-IN`) selects native script for voice. `ConversationVoice.tsx` retains per-turn STT language metadata for synthesis.
 

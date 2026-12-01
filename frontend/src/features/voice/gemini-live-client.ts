@@ -50,6 +50,8 @@ export function createGeminiLive(options: {
   const abort = new AbortController();
   const micWarmupMs = 250;
   const gate = createVoiceSilenceGate(2400, {
+    // Gemini Live handles its own turn-taking, so keep its original immediate speech start.
+    minimumSpeechMs: 0,
     minimumRms: 0.013,
     ambientMultiplier: 2.2,
     confirmFrames: 1,

@@ -6,6 +6,10 @@ export function createVoiceSilenceGate(
     ambientMultiplier = 2.5,
     confirmFrames = 2,
     calibrationMs = 400,
+    // A click, breath or the tail of Ayu's own voice can pass the loudness check for a few
+    // frames. Only this much loud sound counts as the user speaking, so such blips never end
+    // a turn and send an empty recording off to be transcribed.
+    minimumSpeechMs = 350,
   } = {},
 ) {
   const calibration: { rms: number; durationMs: number }[] = [];
@@ -13,10 +17,11 @@ export function createVoiceSilenceGate(
   let ambientRms = 0;
   let consecutive = 0;
   let silenceMs = 0;
+  let speechMs = 0;
   let wasSpeaking = false;
 
   function resetTurn() {
-    consecutive = silenceMs = 0;
+    consecutive = silenceMs = speechMs = 0;
     wasSpeaking = false;
   }
 
@@ -43,9 +48,16 @@ export function createVoiceSilenceGate(
       const above = rms > Math.max(minimumRms, ambientRms * ambientMultiplier);
       consecutive = above ? Math.min(confirmFrames, consecutive + 1) : 0;
       if (consecutive === confirmFrames) {
-        wasSpeaking = true;
+        speechMs += durationMs;
+        if (speechMs >= minimumSpeechMs) wasSpeaking = true;
         silenceMs = 0;
         return { pass: true, onset: false, ended: false };
+      }
+      // A short blip followed by quiet is forgotten rather than treated as a turn. Brief gaps
+      // between syllables (under 600 ms) keep counting towards the same utterance.
+      if (!wasSpeaking && !above && speechMs) {
+        silenceMs += durationMs;
+        if (silenceMs >= 600) speechMs = silenceMs = 0;
       }
       if (wasSpeaking && !above) {
         silenceMs += durationMs;

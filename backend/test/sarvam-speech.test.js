@@ -194,13 +194,13 @@ test('Bulbul routes native catalog personas, preserves v4 on fallback and strips
   const expected = { 'bn-IN': 'roopa_bn_conversational', 'ta-IN': 'gokul_ta_narration',
     'te-IN': 'kavitha_te_conversation', 'mr-IN': 'ishita_mr_conversational',
     'gu-IN': 'pooja_gu_customer', 'kn-IN': 'chaitra_kn_conversation',
-    'pa-IN': 'anand_pa_customer', 'od-IN': 'priya',
+    'pa-IN': 'anand_pa_customer', 'od-IN': 'ritu_hi_customer',
     'ml-IN': 'priya', 'en-IN': 'simran_en_customer', 'hi-IN': 'ritu_hi_customer' };
   for (const [locale, speaker] of Object.entries(expected)) {
     await tts({ text: '**Rest** [1].', locale, voice: 'female' });
     const body = sent.at(-1);
     assert.equal(body.speaker, speaker); assert.equal(body.language_code, locale);
-    assert.equal(body.output_audio_codec, 'mp3'); assert.equal(body.model, ['od-IN', 'ml-IN'].includes(locale) ? 'bulbul:v3' : 'bulbul:v4-flash');
+    assert.equal(body.output_audio_codec, 'mp3'); assert.equal(body.model, locale === 'ml-IN' ? 'bulbul:v3' : 'bulbul:v4-flash');
     assert.ok(body.text.length > 0); assert.equal(body.target_language_code, undefined);
   }
   await tts({ text: 'Rest. https://example.com', locale: 'fr-FR' });
@@ -245,13 +245,15 @@ test('Romanized Odia and Hindi are transliterated before bounded native-script s
   }
 });
 
-test('transliteration failures preserve validated text and Odia/Malayalam use v3 gender voices', async () => {
+test('transliteration failures preserve validated text; Malayalam and rejected Odia v4 use v3 gender voices', async () => {
   for (const locale of ['od-IN', 'ml-IN']) for (const voice of ['female', 'male'])
     for (const configured of [undefined, 'bulbul:v3', 'bulbul:v4-flash']) {
       let sent;
       const tts = createSarvamTts({ env: { ...env, SARVAM_TTS_MODEL: configured }, fetcher: async (url, options) => {
         if (url.endsWith('/transliterate')) return Response.json({}, { status: 503 });
         sent = JSON.parse(options.body);
+        // Odia tries v4-flash first; a rejection falls back to the v3 voices.
+        if (locale === 'od-IN' && sent.model === 'bulbul:v4-flash') return Response.json({}, { status: 400 });
         return Response.json({ audios: [Buffer.from('ID3test').toString('base64')] });
       } });
       await tts({ text: 'Namaskara.', locale, voice });
@@ -331,8 +333,8 @@ test('synthesis recovers the detected speech language when reply locale is auto'
   assert.ok(calls[0].url.endsWith('/transliterate'));
   assert.equal(calls[0].body.target_language_code, 'od-IN');
   assert.equal(calls[1].body.language_code, 'od-IN');
-  assert.equal(calls[1].body.model, 'bulbul:v3');
-  assert.equal(calls[1].body.speaker, 'priya');
+  assert.equal(calls[1].body.model, 'bulbul:v4-flash');
+  assert.equal(calls[1].body.speaker, 'ritu_hi_customer');
   assert.match(calls[1].body.text, /\p{Script=Oriya}/u);
 });
 
@@ -354,7 +356,7 @@ test('Odia markers avoid ambiguous Hindi words and Hindi speech uses native-scri
 test('mislabelled Odia and Hindi speech keeps native script through synthesis', async () => {
   const { buildMessages, languageFor } = await import('../src/conversations/model-messages.js');
   for (const [input, code, native, model, female, male] of [
-    ['Aji petare bahuta poda poda feel heuchi...', 'od-IN', 'ଓଡ଼ିଆ କଥା।', 'bulbul:v3', 'priya', 'shubh'],
+    ['Aji petare bahuta poda poda feel heuchi...', 'od-IN', 'ଓଡ଼ିଆ କଥା।', 'bulbul:v4-flash', 'ritu_hi_customer', 'aditya_hi_conversational'],
     ['Nahi, aisa main kuch toh khaya nahi tha ajeeb...', 'hi-IN', 'हिन्दी में बात करें।', 'bulbul:v4-flash', 'ritu_hi_customer', 'aditya_hi_conversational'],
   ]) {
     const stt = createSarvamStt({ env, fetcher: async (url) => url.endsWith('/transliterate') ? Response.json({transliterated_text:native}) :

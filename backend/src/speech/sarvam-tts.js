@@ -32,9 +32,10 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
     const requested = sarvamLanguages.includes(mapped) && mapped !== 'unknown' ? mapped : hint;
     const language = indicativeSpeechCode(spoken, requested) ?? requested;
     const configuredModel = env.SARVAM_TTS_MODEL || 'bulbul:v4-flash';
-    // V4 has no native Odia/Malayalam persona; use the full-language v3 model.
-    const model = ['od-IN', 'ml-IN'].includes(language) ? 'bulbul:v3'
-      : language === 'hi-IN' ? 'bulbul:v4-flash' : configuredModel;
+    // Malayalam stays on the full-language v3 model. Odia is supported by v4-flash with any
+    // persona (Sarvam docs) and sounds less robotic there; v3 remains its fallback below.
+    const model = language === 'ml-IN' ? 'bulbul:v3'
+      : ['hi-IN', 'od-IN'].includes(language) ? 'bulbul:v4-flash' : configuredModel;
     const female = ['feminine', 'female'].includes(voice);
     if (!['tann', 'mann'].includes(module)) throw new ApiError(400, 'invalid_phrase', 'Select a supported assistant.');
     // Only exact catalog IDs are used; some regional catalogs have one gender only.
@@ -49,7 +50,16 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
       'ta-IN': ['gokul_ta_narration', 'vijay_ta_narration'],
       'te-IN': ['kavitha_te_conversation', 'pooja_te_conversation'],
     };
-    const speaker = model === 'bulbul:v3' ? (female ? (['od-IN', 'ml-IN'].includes(language) ? 'priya' : 'simran') : 'shubh') : native[language][module === 'tann' ? 0 : 1];
+    const v3Speaker = female ? (['od-IN', 'ml-IN'].includes(language) ? 'priya' : 'simran') : 'shubh';
+    // Odia has no Odia-named v4 persona, so it uses the closest Indian conversational voice.
+    const speaker = model === 'bulbul:v3' ? v3Speaker
+      : native[language === 'od-IN' ? 'hi-IN' : language][module === 'tann' ? 0 : 1];
+    // Each attempt is [model, speaker]; a rejected persona moves to the next one.
+    const attempts = language === 'od-IN'
+      ? [[model, speaker], ['bulbul:v3', v3Speaker]]
+      : language !== 'hi-IN' && model === 'bulbul:v4-flash' && speaker !== 'simran_en_customer'
+        ? [[model, speaker], [model, 'simran_en_customer']]
+        : [[model, speaker]];
     const deadline = AbortSignal.any([AbortSignal.timeout(15000), ...(signal ? [signal] : [])]);
     try {
       const script = regionalReplyScripts[canonicalLanguage(language)];
@@ -76,18 +86,20 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
           // A transliteration outage must not prevent the original validated reply from playing.
         }
       }
-      for (const selectedSpeaker of language !== 'hi-IN' && model === 'bulbul:v4-flash' && speaker !== 'simran_en_customer' ? [speaker, 'simran_en_customer'] : [speaker]) {
+      for (const [index, [attemptModel, selectedSpeaker]] of attempts.entries()) {
         const response = await fetcher('https://api.sarvam.ai/text-to-speech', {
           method: 'POST', redirect: 'error', signal: deadline,
           headers: { 'api-subscription-key': env.SARVAM_API_KEY.trim(), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: spoken, language_code: language, model,
+          body: JSON.stringify({ text: spoken, language_code: language, model: attemptModel,
             speaker: selectedSpeaker, output_audio_codec: 'mp3', speech_sample_rate: 24000, pace: module === 'tann' ? 0.98 : 1.03,
-            pitch: 0 }),
+            pitch: 0,
+            // Reads numbers and dates naturally ("9.8" as spoken words) instead of digit by digit.
+            enable_preprocessing: true }),
         });
         if (!response.ok) {
           await response.body?.cancel().catch(() => {});
-          // Retry a rejected persona once on the same model, never retry quota/auth errors.
-          if (language !== 'hi-IN' && model === 'bulbul:v4-flash' && response.status === 400 && selectedSpeaker !== 'simran_en_customer') continue;
+          // Try the next persona or model once on a rejected request; never retry quota/auth errors.
+          if (response.status === 400 && index < attempts.length - 1) continue;
           throw new ApiError(response.status === 429 ? 429 : 503, 'tts_unavailable', 'Sarvam playback is unavailable. Use browser playback.');
         }
         const result = await response.json();

@@ -289,6 +289,11 @@ test('the voice gate calibrates noise and ends each speech turn once at its conf
    gate.sample(0.02,20)
    const first=gate.sample(0.065,20).pass
    const second=gate.sample(0.07,20).pass
+   // A 40 ms blip alone must not end a turn; real speech lasts at least 350 ms.
+   for(let time=20;time<delay;time+=20){
+    if(gate.sample(0.02,20).ended)throw new Error('blip ended a turn')
+   }
+   for(let time=0;time<400;time+=20)gate.sample(0.07,20)
    for(let time=20;time<delay;time+=20){
     if(gate.sample(0.02,20).ended)throw new Error('ended early')
    }

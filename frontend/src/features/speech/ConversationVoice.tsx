@@ -408,15 +408,17 @@ function LocalConversationVoice({
       ? 'Microphone transcription is unavailable'
       : paused || state === 'Paused'
         ? 'Paused'
-        : pending || ['Thinking', 'Transcribing'].includes(state)
+        : // The reply's audio is still being fetched while "Preparing playback"; show
+          // "Speaking…" only once sound actually starts.
+          pending || ['Thinking', 'Transcribing', 'Preparing playback'].includes(state)
           ? 'Thinking…'
-          : speaking || state === 'Preparing playback'
+          : speaking
             ? 'Speaking…'
             : recording
               ? 'Listening…'
               : state);
   const orbState =
-    pending || ['Thinking', 'Transcribing'].includes(state)
+    pending || ['Thinking', 'Transcribing', 'Preparing playback'].includes(state)
       ? 'thinking'
       : speaking
         ? 'speaking'

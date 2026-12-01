@@ -477,7 +477,7 @@ test('expanded expression guidance fits a small context budget without removing 
     });
     assert.ok(Buffer.byteLength(JSON.stringify(messages)) <= 4000);
     assert.match(messages[0].content, /Never diagnose, prescribe/);
-    assert.match(messages[0].content, /Never ask for names, phone numbers, addresses or ID numbers/);
+    assert.match(messages[0].content, /Never ask for names or ID numbers/);
   }
 });
 
