@@ -4,7 +4,7 @@
 
 This checkout was pushed to the private repository https://github.com/Ayas-Kumar-Das/AyuMitra and deployed at https://ayumitra-care.vercel.app on 22 November 2026. Vercel rejected the requested ayumitra.vercel.app alias as already in use; it is not assigned to this project in the accessible account. Import the repository into Vercel with the repository root as Root Directory. Use Node.js 24.x, `npm install --include=dev`, `npm run build:preview`, and output `frontend/dist`. Root workspaces and package-lock.json resolve both applications. `vercel.json` configures a Node catch-all function with a 60-second ceiling, API rewrites and SPA refreshes. The build script enables VITE_AYU_PREVIEW_DEMO for this build only. Ordinary `npm run build` preserves the non-preview build.
 
-The separate `api/[...route].js` handler never starts server.js or weakens localhost-only routes. Enable AYU_PREVIEW_DEMO on the server explicitly. Public routes are /health, /api/medicines/search, /api/v1/emergency-guidance /api/preview/ayu/*, and /api/voice/live-*. Account, database mutation, development document and speech routes are unavailable.
+The separate `api/[...route].js` handler never starts server.js or weakens localhost-only routes. Enable AYU_PREVIEW_DEMO on the server explicitly. Public routes are /health, /api/medicines/search, /api/medicines/suggest, /api/medicines/generic, /api/medicines/everyday, /api/v1/emergency-guidance /api/preview/ayu/*, and /api/voice/live-*. Account, database mutation, development document and speech routes are unavailable.
 
 ## Vercel environment settings
 

@@ -1,0 +1,492 @@
+/* Medicines page. Desktop fits one screen: the left rail holds search and everyday medicines,
+   the right panel holds one medicine with tabs. The medicine "label strip" (a sheet with a
+   perforated edge, like the foil on a tablet strip) is the page's single distinctive element;
+   everything else stays quiet so the information is easy to read. */
+@layer components {
+  .medicines-page {
+    --med-safe: #2f6b46;
+    --med-caution: #8a5a00;
+    --med-unsafe: var(--danger);
+    --med-foil: #e9e4d8;
+    display: grid;
+    grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr);
+    gap: 2rem;
+    /* Full screen height with the fixed header's space as padding (a top margin would collapse
+       into the page shell and push the whole page down). */
+    box-sizing: border-box;
+    height: 100dvh;
+    padding: calc(var(--header) + 1.25rem) clamp(1rem, 4vw, 3.5rem) 1.5rem;
+    max-width: 82rem;
+    margin-inline: auto;
+    color: var(--ink-deep);
+  }
+
+  /* Left rail */
+  .medicines-rail {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .medicines-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: max-content;
+    min-height: 44px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .medicines-title {
+    font-family: var(--display);
+    font-size: clamp(2.4rem, 3.6vw, 3.1rem);
+    line-height: 1;
+    margin: 0.25rem 0 0.5rem;
+  }
+  .medicines-lede {
+    color: var(--muted);
+    margin: 0 0 1rem;
+    max-width: 32ch;
+    line-height: 1.45;
+  }
+  .medicines-search {
+    position: relative;
+  }
+  .medicines-search input {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0 2.6rem 0 2.6rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--sheet);
+    color: var(--ink-deep);
+    font: inherit;
+  }
+  /* The page has its own clear button; hide the browser's built-in one. */
+  .medicines-search input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .medicines-search input:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .medicines-search-icon {
+    position: absolute;
+    left: 0.95rem;
+    top: 50%;
+    translate: 0 -50%;
+    color: var(--muted);
+  }
+  .medicines-clear {
+    position: absolute;
+    right: 0.35rem;
+    top: 50%;
+    translate: 0 -50%;
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+  }
+  .medicines-suggestions {
+    position: absolute;
+    z-index: 5;
+    inset: calc(100% + 0.4rem) 0 auto;
+    padding: 0.35rem;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--sheet);
+    box-shadow: 0 14px 34px rgb(9 46 69 / 0.14);
+  }
+  .medicines-suggestions-note {
+    margin: 0.25rem 0.7rem 0.35rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .medicines-suggestion {
+    display: grid;
+    width: 100%;
+    gap: 0.1rem;
+    padding: 0.55rem 0.75rem;
+    border: 0;
+    border-radius: 0.7rem;
+    background: transparent;
+    text-align: left;
+    color: inherit;
+  }
+  .medicines-suggestion[aria-selected='true'] {
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+  }
+  .medicines-suggestion-name {
+    font-weight: 600;
+  }
+  .medicines-suggestion-meta {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .medicines-empty-hint {
+    margin: 0.5rem 0.75rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .medicines-everyday {
+    margin-top: 1.4rem;
+    overflow-y: auto;
+    min-height: 0;
+    padding-right: 0.3rem;
+  }
+  .medicines-everyday section + section {
+    margin-top: 1rem;
+  }
+  .medicines-everyday h2 {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin: 0 0 0.35rem;
+  }
+  .medicines-everyday ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .medicines-everyday button {
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--sheet);
+    color: var(--ink);
+    font-size: 0.92rem;
+  }
+  .medicines-everyday button[aria-current='true'] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--sheet);
+  }
+
+  /* Right panel */
+  .medicines-panel {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .medicines-error {
+    margin: 0 0 0.75rem;
+    color: var(--danger);
+  }
+  .medicines-start {
+    margin: auto;
+    max-width: 34ch;
+    text-align: center;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .medicine-sheet {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
+    border-radius: 1.25rem;
+    background: var(--sheet);
+    border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+    overflow: hidden;
+  }
+
+  /* The label strip */
+  .medicine-strip {
+    position: relative;
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    gap: 1.25rem;
+    align-items: center;
+    padding: 1.25rem 1.5rem 1.35rem;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 22px, rgb(9 46 69 / 0.035) 22px 23px),
+      var(--med-foil);
+  }
+  .medicine-strip::after {
+    /* Perforation line, like the tear edge between tablets. */
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 6px;
+    background: radial-gradient(circle at 5px 6px, var(--sheet) 3px, transparent 3.5px) 0 0 / 14px 6px repeat-x;
+  }
+  .medicine-strip-image {
+    display: grid;
+    place-items: center;
+    width: 6.5rem;
+    aspect-ratio: 1;
+    border-radius: 1rem;
+    background: var(--sheet);
+    color: var(--muted);
+    overflow: hidden;
+  }
+  .medicine-strip-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .medicine-strip h2 {
+    font-family: var(--display);
+    font-size: clamp(2rem, 3vw, 2.6rem);
+    line-height: 1.05;
+    margin: 0;
+  }
+  .medicine-strip-sub {
+    margin: 0.3rem 0 0.6rem;
+    color: var(--muted);
+  }
+  .medicine-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.88rem;
+  }
+  .medicine-facts li {
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: var(--sheet);
+  }
+  .medicine-facts .is-warning {
+    background: color-mix(in srgb, var(--med-caution) 14%, var(--sheet));
+    color: var(--med-caution);
+  }
+
+  /* Tabs */
+  .medicine-tabs {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.6rem 1.25rem 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+    overflow-x: auto;
+  }
+  .medicine-tabs button {
+    position: relative;
+    min-height: 44px;
+    padding: 0 0.85rem;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    white-space: nowrap;
+  }
+  .medicine-tabs button[aria-selected='true'] {
+    color: var(--ink-deep);
+    font-weight: 600;
+  }
+  .medicine-tabs button[aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    inset: auto 0.6rem -1px;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--ink);
+  }
+  .medicine-tabs button:focus-visible,
+  .medicines-everyday button:focus-visible,
+  .medicines-suggestion:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .medicine-tabpanel {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 1.25rem 1.5rem 1.5rem;
+  }
+  .medicine-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+  }
+  .medicine-columns h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0 0 0.5rem;
+  }
+  .medicine-columns h3:not(:first-child) {
+    margin-top: 1.1rem;
+  }
+  .medicine-lead {
+    font-size: 1.08rem;
+    line-height: 1.5;
+    margin: 0 0 1rem;
+    max-width: 60ch;
+  }
+  .medicine-list {
+    margin: 0;
+    padding-left: 1.15rem;
+    line-height: 1.55;
+  }
+  .medicine-list li + li {
+    margin-top: 0.2rem;
+  }
+  .medicine-muted {
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.5;
+    margin: 0.6rem 0 0;
+  }
+  .medicine-aside {
+    padding: 1rem 1.1rem;
+    border-radius: 0.9rem;
+    background: color-mix(in srgb, var(--paper) 70%, var(--sheet));
+    line-height: 1.5;
+  }
+  .medicine-aside p {
+    margin: 0;
+  }
+  .medicine-detail summary {
+    cursor: pointer;
+    font-weight: 600;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  .medicine-detail[open] summary {
+    margin-bottom: 0.4rem;
+  }
+  .medicine-aside p + h3 {
+    margin-top: 1rem;
+  }
+  .medicine-food {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .medicine-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .medicine-chips li {
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--paper) 80%, var(--sheet));
+  }
+  .medicine-alert {
+    padding: 1rem 1.1rem;
+    border-radius: 0.9rem;
+    border-left: 4px solid var(--danger);
+    background: color-mix(in srgb, var(--danger) 7%, var(--sheet));
+    line-height: 1.5;
+  }
+  .medicine-alert p {
+    margin: 0;
+  }
+  .medicine-strengths div,
+  .medicine-safety div {
+    display: grid;
+    grid-template-columns: 8.5rem 1fr;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  }
+  .medicine-strengths,
+  .medicine-safety {
+    margin: 0;
+  }
+  .medicine-strengths dt,
+  .medicine-safety dt {
+    font-weight: 600;
+  }
+  .medicine-strengths dd,
+  .medicine-safety dd {
+    margin: 0;
+  }
+  .medicine-brands {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .medicine-brands li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
+  }
+  .medicine-brands span {
+    min-width: 0;
+  }
+  .medicine-brands small {
+    flex-shrink: 0;
+    color: var(--muted);
+    text-align: right;
+  }
+  .medicine-chips.is-small li {
+    padding: 0.15rem 0.55rem;
+    font-size: 0.9rem;
+  }
+  .medicine-tabpanel {
+    overflow-x: hidden;
+  }
+  .medicine-verdict {
+    font-weight: 600;
+  }
+  .medicine-verdict.is-safe {
+    color: var(--med-safe);
+  }
+  .medicine-verdict.is-caution {
+    color: var(--med-caution);
+  }
+  .medicine-verdict.is-unsafe {
+    color: var(--med-unsafe);
+  }
+  .medicine-note {
+    display: block;
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.45;
+    margin-top: 0.15rem;
+  }
+  .medicine-warning-text {
+    color: var(--med-caution);
+    font-weight: 600;
+    margin-top: 0.75rem !important;
+  }
+  .medicine-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 0.5rem !important;
+  }
+  .medicine-links a {
+    color: var(--ink);
+  }
+
+  /* Phones and narrow windows: stack and let the page scroll (mobile polish comes later). */
+  @media (max-width: 860px) {
+    .medicines-page {
+      grid-template-columns: 1fr;
+      height: auto;
+    }
+    .medicines-everyday {
+      overflow: visible;
+    }
+    .medicine-columns {
+      grid-template-columns: 1fr;
+    }
+    .medicine-strip {
+      grid-template-columns: 4.5rem 1fr;
+    }
+    .medicine-strip-image {
+      width: 4.5rem;
+    }
+  }
+}

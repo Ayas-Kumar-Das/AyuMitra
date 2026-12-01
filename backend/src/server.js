@@ -10,6 +10,8 @@ import { createAyuApi } from './routes/account-and-chat-api.js';
 import { ApiError } from './routes/api-error.js';
 import { createStore } from './accounts/account-store.js';
 import { createVoiceLive } from './routes/voice-live.js';
+import { medicineGenerics } from './medicines/medicine-generics.js';
+import { handleMedicineGenericRoute, medicineGenericPaths } from './routes/medicine-generic-routes.js';
 import { createSpeechApi } from './speech/speech-test-api.js';
 
 const host = '127.0.0.1';
@@ -116,6 +118,30 @@ const server = createServer(
 
       response.writeHead(405, { Allow: 'GET' });
       response.end(JSON.stringify({ error: 'Method not allowed' }));
+      return;
+    }
+
+    // Generic-first medicine search (suggestions, one medicine, home-screen list).
+    if (medicineGenericPaths.includes(pathname)) {
+      if (request.method !== 'GET') {
+        response.writeHead(405, { Allow: 'GET' });
+        response.end(JSON.stringify({ error: 'Method not allowed' }));
+        return;
+      }
+      try {
+        const body = await handleMedicineGenericRoute(
+          new URL(request.url, 'http://localhost'),
+          medicineGenerics(),
+        );
+        response.end(JSON.stringify(body));
+      } catch (error) {
+        response.writeHead(error.status ?? 503);
+        response.end(
+          JSON.stringify({
+            error: error.status ? error.message : 'Medicine search is temporarily unavailable.',
+          }),
+        );
+      }
       return;
     }
 

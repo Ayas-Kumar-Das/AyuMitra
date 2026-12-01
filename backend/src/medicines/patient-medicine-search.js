@@ -30,6 +30,7 @@ import {
   sameIngredients,
   withDuplicateIngredients,
 } from './plain-medicine-language.js';
+import { genericKey } from './medicine-generic-key.js';
 const saltAliases = {
   acetaminophen: 'paracetamol',
   'metformin hydrochloride': 'metformin',
@@ -54,8 +55,26 @@ export function createPatientMedicineSearch({
   catalog = createIndianMedicineCatalog({ env }),
   guides,
   externalLookup = true,
+  generics,
 } = {}) {
   const store = () => guides ?? medicineGuides();
+  // Adds the generic medicine library's compact facts (food timing, side effects, who should be
+  // careful) to each matched medicine for AyuTann. Loaded lazily to avoid a module cycle, and
+  // skipped quietly when the library is not connected.
+  async function withLibraryFacts(items) {
+    try {
+      const library = generics ?? (await import('./medicine-generics.js')).medicineGenerics();
+      if (!library.configured) return items;
+      const keyOf = (item) =>
+        genericKey(item.genericName ?? item.catalogComposition ?? item.name ?? '');
+      const facts = await library.chatFacts(items.map(keyOf));
+      return items.map((item) =>
+        facts.has(keyOf(item)) ? { ...item, library: facts.get(keyOf(item)) } : item,
+      );
+    } catch {
+      return items;
+    }
+  }
   function decorate(
     guide,
     name = guide.name,
@@ -450,6 +469,16 @@ export function createPatientMedicineSearch({
         'feeling',
         'doctor',
         'treatment',
+        // Everyday time words that are also brand names ("since morning" is not Morning Pill).
+        'morning',
+        'night',
+        'evening',
+        'afternoon',
+        'since',
+        'today',
+        'yesterday',
+        'daily',
+        'week',
       ]);
       for (const match of text.matchAll(/[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*/g)) {
         const token = match[0],
@@ -522,21 +551,20 @@ export function createPatientMedicineSearch({
           }),
         )
       ).filter(Boolean);
-      return withDuplicateIngredients(
-        [
-          ...resolved,
-          ...local
-            .map((guide) => decorate(guide))
-            .filter(
-              (item) =>
-                !resolved.some(
-                  (row) =>
-                    normalizeMedicine(row.reportedName) ===
-                    normalizeMedicine(item.reportedName ?? item.name),
-                ),
-            ),
-        ].slice(0, 3),
-      );
+      const combined = [
+        ...resolved,
+        ...local
+          .map((guide) => decorate(guide))
+          .filter(
+            (item) =>
+              !resolved.some(
+                (row) =>
+                  normalizeMedicine(row.reportedName) ===
+                  normalizeMedicine(item.reportedName ?? item.name),
+              ),
+          ),
+      ].slice(0, 3);
+      return withDuplicateIngredients(await withLibraryFacts(combined));
     },
   };
 }

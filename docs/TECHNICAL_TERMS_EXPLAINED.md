@@ -135,3 +135,7 @@ A **local test profile** is a simulated identity stored in this browser, not an 
 ## Medicine catalog terms
 
 **Catalog summary:** public dataset information presented as education, without claiming independent clinical review. **Normalized ingredient:** a common spelling used to match Indian/US ingredient names; it does not equate doses or release forms. **Duplicate-ingredient check:** identifies shared ingredients across selected products, but does not verify interaction safety. **Atomic replacement:** the database keeps the old table if ingestion fails before the import transaction commits.
+
+## Generic medicine
+
+A generic medicine here means one active-ingredient combination, whatever the brand. Dolo 650, Calpol and Crocin are brands of the generic Paracetamol. The **generic key** is the cleaned, sorted list of ingredient names (for example `domperidone+pantoprazole`) used to group brands and to search.

@@ -422,3 +422,13 @@ Composer attachments are grouped by source file inside the message capsule, with
 ## Patient-first medicine upgrade
 
 `backend/src/medicines/plain-medicine-language.js` explains source terms and ingredient identities. `medicine-import-data.js` merges validated public catalog rows. `backend/migrations/006_patient_medicine_catalog.sql` defines the replacement patient catalog, applied only by the importer. `frontend/src/features/MedicineComparison.tsx` compares shared ingredients without asserting combination safety. See [catalog architecture](MEDICINE_CATALOG_UPGRADE.md).
+
+## Generic-first Medicines page (1 December 2026)
+
+- `backend/src/medicines/medicine-generic-key.js` turns any ingredient spelling into one generic key ("Amoxicillin + Potassium Clavulanate" and "Amoxycillin + Clavulanic Acid" match).
+- `backend/src/scripts/import-medicine-generics.js` builds and loads `medicine_generics` and `medicine_search_lookup` from the A–Z and Netmeds datasets (see the [dataset README](../backend/DATASETS_README.md)).
+- `backend/src/medicines/medicine-generics.js` answers suggestions (one per generic, exact brand names win, typos within one or two letters), one medicine's details with the reviewed guide and official links, the everyday home list, and compact chat facts.
+- `backend/src/routes/medicine-generic-routes.js` serves `/api/medicines/suggest`, `/api/medicines/generic` and `/api/medicines/everyday` for both the preview handler and the local server.
+- `patient-medicine-search.js` adds those chat facts (food timing, common side effects, who should be careful, strengths sold) to medicines mentioned in AyuTann chat, and ignores time words such as "morning" as brand names.
+- `frontend/src/features/MedicinesPage.tsx` and `medicines-page.css` show the one-screen desktop page with the medicine label strip and tabs. The old `MedicineExplore`, `MedicineGuideCards` and `MedicineComparison` components were removed; `/api/medicines/search` remains for the profile typeahead and chat.
+- Tests: `backend/test/medicine-generics.test.js` and `frontend/tests/medicine-guides.spec.ts`.

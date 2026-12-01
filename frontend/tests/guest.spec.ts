@@ -91,33 +91,20 @@ test('visitor access, motion preference, public urgent guidance and focus return
   await expect(page.getByRole('button', { name: 'Open text chat' })).toBeFocused()
 })
 
-test('patient medicine guides hide catalog noise and recover from errors and empty results', async ({ page }) => {
+test('medicine search explains an unavailable library and recovers on the next search', async ({ page }) => {
   let calls = 0
-  await page.route('**/api/medicines/search?*', async route => {
-    if (++calls === 1) return route.fulfill({ status: 503, json: { error: 'Medicine search is temporarily unavailable.' } })
-    const q = new URL(route.request().url()).searchParams.get('q')
-    await route.fulfill({ json: { results: q?.toLowerCase().startsWith('para') ? [
-      { id: 10, name: 'Paracetamol', uses:'Helps ease pain and fever.',sideEffects:['Side effects are uncommon.'],precautions:'Check other products for the same ingredient.',sourceUrl:'https://www.nhs.uk/medicines/paracetamol-for-adults/',manufacturer: 'Catalog manufacturer', salt_composition: 'Catalog composition', pack_size: 'Catalog pack', price: '20.00' },
-    ] : [] } })
+  await page.route('**/api/medicines/everyday', route => route.fulfill({ json: { groups: [] } }))
+  await page.route('**/api/medicines/suggest?*', async route => {
+    if (++calls === 1) return route.fulfill({ status: 503, json: { error: { code: 'medicines_unavailable', message: 'The medicine library is not connected right now.' } } })
+    await route.fulfill({ json: { results: [{ key: 'paracetamol', name: 'Paracetamol', category: 'Pain relief', brandCount: 1916 }], fuzzy: false } })
   })
   await page.goto('/medicines')
   await expect(page.getByRole('heading', { name: 'Medicines', exact: true })).toBeVisible()
-  await page.getByRole('searchbox').fill('  para  ')
-  await expect(page.getByRole('alert')).toHaveText('Medicine search is temporarily unavailable.')
-  await page.getByRole('button', { name: 'Retry' }).click()
-  await page.getByRole('searchbox').click()
-  await expect(page.getByLabel('Medicine suggestions')).toBeVisible()
-  await page.getByRole('searchbox').press('Enter')
-  await expect(page.getByRole('heading', { name: 'Paracetamol' })).toBeVisible()
-  await expect(page.getByText('Helps ease pain and fever.')).toBeVisible()
-  await expect(page.getByText('Side effects are uncommon.')).toBeVisible()
-  await expect(page.getByText('Check other products for the same ingredient.')).toBeVisible()
-  await expect(page.getByText('Catalog composition')).toHaveCount(0)
-  await expect(page.getByText('Catalog manufacturer')).toHaveCount(0)
-  await expect(page.locator('.medicine-price')).toHaveCount(0)
-  await expect(page.getByRole('link',{name:'Official medicine reference'})).toHaveAttribute('rel','noopener noreferrer')
-  await page.getByRole('searchbox').fill('unmatched')
-  await expect(page.getByRole('status')).toContainText('No matches')
+  const search = page.getByRole('combobox', { name: 'Search medicines by brand or generic name' })
+  await search.fill('para')
+  await expect(page.getByText(/not connected right now|temporarily unavailable/)).toBeVisible()
+  await search.fill('parac')
+  await expect(page.getByRole('option', { name: /Paracetamol/ })).toBeVisible()
 })
 
 test('key guest surfaces pass automated WCAG A/AA checks', async ({ page }) => {

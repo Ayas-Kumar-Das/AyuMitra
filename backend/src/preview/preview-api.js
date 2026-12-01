@@ -30,6 +30,8 @@ import { createIndianMedicineCatalog } from '../medicines/indian-medicine-catalo
 import { createPreviewSigner } from './signed-preview-state.js';
 import { previewRequestOrigin } from './preview-request-origin.js';
 import { createNeonKnowledgeSearch } from '../knowledge/neon-knowledge-search.js';
+import { createMedicineGenerics } from '../medicines/medicine-generics.js';
+import { handleMedicineGenericRoute } from '../routes/medicine-generic-routes.js';
 
 const scope = '/api/preview/ayu',
   cookieName = 'ayu_preview_identity',
@@ -194,6 +196,7 @@ export function createPreviewApi({
       );
     return { turns: history, coping: receipt.coping };
   }
+  let medicineGenerics;
   function getMedicineSearch() {
     if (!medicineSearch) {
       // Public guides use only memory/read-only local cache. Catalog SQL is opt-in and read-only.
@@ -312,6 +315,14 @@ export function createPreviewApi({
           didYouMean: results.didYouMean,
           source: 'Patient medicine guides · official references',
         });
+      }
+      // Generic-first medicine search: public, read-only, no chat content involved.
+      if (request.method === 'GET') {
+        const medicineBody = await handleMedicineGenericRoute(
+          url,
+          (medicineGenerics ??= createMedicineGenerics({ env })),
+        );
+        if (medicineBody) return send(medicineBody);
       }
       if (!url.pathname.startsWith(scope + '/'))
         throw new ApiError(404, 'not_found', 'Route not found.');

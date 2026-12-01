@@ -73,6 +73,18 @@ The catalog describes Indian pharmaceutical products by name, manufacturer, ingr
 
 The project records identify the Kaggle-distributed input as `A_Z_medicines_dataset_of_India.csv`. The exact listing for the imported file, original authorship, release year, and license remain unverified. A matching catalog title is listed on Kaggle. [Kaggle catalog listing](https://www.kaggle.com/datasets/shudhanshusingh/az-medicine-dataset-of-india)
 
+### Generic medicine library (1 December 2026)
+
+**Status: imported into Neon production and used by the Medicines page and AyuTann chat.** `backend/src/scripts/import-medicine-generics.js` groups every brand by its active-ingredient combination (`medicine-generic-key.js`) and writes two tables in one transaction: `public.medicine_generics` (5,320 generics) and `public.medicine_search_lookup` (265,782 brand and generic names). `public.indian_medicines` is read for images but never modified.
+
+| Input | Publisher / source | Used for | Verified status |
+|---|---|---|---|
+| Extensive A–Z Medicines Dataset of India (`Extensive_A_Z_medicines_dataset_of_India.csv`, 256,476 rows; 248,442 not discontinued) | Kaggle-distributed scrape of an Indian pharmacy catalog; licence unverified | Brands, ingredients and strengths, uses, side effects, therapeutic class, habit-forming flag, brand popularity order | Imported |
+| Medicine Dataset (`medicines.csv`, 23,939 products, 6,378 generic names) | Scrape of Netmeds product pages; licence unverified | Directions without doses, food timing, warnings with verdicts (pregnancy, breastfeeding, driving, alcohol, kidney, liver, heart, children, older adults), how it works, serious-sign sentence | Imported for 1,624 generics; Netmeds image links are blocked off-site and not stored |
+| dmedhi/indian-medicines (Hugging Face, 11,825 rows) | Image links on the 1mg image host; no licence stated | Product images, already present as `indian_medicines.image_url` | 1,368 generics show a working image |
+
+Build rules: dose amounts, counts, schedules and maximum doses are removed from directions; food timing is stored only when product directions state it and at least 60% of that generic's products agree (341 generics); the Netmeds "Rx required" flag is not used because it is set on almost every product, including common over-the-counter medicines. No model was trained on these datasets. The raw CSV files stay outside Git; re-run the importer with `--az` and `--netmeds` paths and `--write` to rebuild.
+
 ### SYNAPSE v4
 
 *SYNAPSE: An Expert-Annotated Dataset of Symptoms and Demographics for Triage Recommendations* contains **130,637 synthetic profiles**. Each describes symptoms, demographic information, symptom duration, and source severity and triage labels. The original CSV and its validation report are stored locally. The profiles can help evaluate how AyuTann handles several symptoms at once and where urgency assessments need further review. The metadata records a discrepancy between the CSV and publisher description at the three-day duration boundary.

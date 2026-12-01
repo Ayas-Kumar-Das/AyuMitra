@@ -390,8 +390,68 @@ async function searchMedicines(q: string, signal: AbortSignal) {
   return response;
 }
 
+/** One generic medicine (an active-ingredient combination) with its brands and guidance. */
+export interface GenericWarning {
+  verdict: string;
+  note?: string;
+}
+export interface GenericMedicine {
+  key: string;
+  name: string;
+  ingredients: string[];
+  category: string | null;
+  uses: string[];
+  howItWorks: string | null;
+  howToTake: string[];
+  foodTiming: 'with or without food' | 'before food' | 'after food' | 'with food' | null;
+  foodNote: string | null;
+  sideEffects: string[];
+  seriousSigns: string | null;
+  warnings: Partial<Record<
+    'pregnancy' | 'breastfeeding' | 'driving' | 'alcohol' | 'kidney' | 'liver' | 'heart' | 'children' | 'elderly',
+    GenericWarning
+  >>;
+  strengths: { strength: string; form: string | null; brandCount: number }[];
+  forms: string[];
+  habitForming: boolean;
+  brandCount: number;
+  brands: { name: string; strength?: string | null; form?: string | null; maker?: string | null; image?: string | null }[];
+  imageUrl: string | null;
+  sources: string[];
+  reviewed?: {
+    uses: string | null;
+    precautions: string | null;
+    urgentSigns: string | null;
+    sourceUrl: string | null;
+    drugRegistryUrl: string | null;
+  };
+}
+export interface GenericSuggestion {
+  key: string;
+  name: string;
+  category: string | null;
+  brandCount: number;
+  matchedBrand?: string;
+}
+
 export const publicApi = {
   medicines: searchMedicines,
+  /** Up to six suggestions, one per generic medicine; `hint` explains an empty result. */
+  suggestMedicines: (q: string, signal?: AbortSignal) =>
+    request<{ results: GenericSuggestion[]; fuzzy: boolean; hint?: string }>(
+      '/api/medicines/suggest?' + new URLSearchParams({ q: q.trim() }),
+      { signal },
+    ),
+  genericMedicine: (key: string, signal?: AbortSignal) =>
+    request<{ medicine: GenericMedicine }>(
+      '/api/medicines/generic?' + new URLSearchParams({ key }),
+      { signal },
+    ),
+  everydayMedicines: (signal?: AbortSignal) =>
+    request<{ groups: { title: string; items: { key: string; name: string; brandCount: number }[] }[] }>(
+      '/api/medicines/everyday',
+      { signal },
+    ),
   emergency: (language: Language = 'en', signal?: AbortSignal) =>
     request<{ text: string }>(
       '/api/v1/emergency-guidance?' + new URLSearchParams({ language }),
