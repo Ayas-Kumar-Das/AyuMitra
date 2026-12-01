@@ -32,7 +32,8 @@ export const userProfileSchema = z
     name: z.string().trim().max(60).default(''),
     age: z.number().int().min(0).max(120).nullable(),
     gender: z.enum(['Female', 'Male', 'Non-binary', 'Prefer not to say']),
-    language: z.enum(['en', 'hinglish', 'hi', 'od']),
+    // Kept for older saved profiles; replies follow each message, not this field.
+    language: z.enum(['en', 'hinglish', 'hi', 'od']).optional(),
     healthConsent: z.boolean().default(false),
     ...measurements,
     ongoingMedications: tags,

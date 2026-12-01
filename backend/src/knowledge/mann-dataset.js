@@ -1,7 +1,7 @@
 // Filters unchanged counseling pairs before they can become optional support references.
 // The dataset is never used for crisis advice, clinical instructions or personal profiling.
 import { inspectSafety } from '../conversations/safety-checks.js';
-import { classifyHostedInput } from '../ai/hosted-input-policy.js';
+import { hostedQueryAllowed } from '../ai/hosted-input-policy.js';
 export const mannDataset = 'Amod/mental_health_counseling_conversations';
 export const mannTitle =
   'Empathetic Support Pattern (Hugging Face: Amod/mental_health_counseling_conversations)';
@@ -28,8 +28,8 @@ export function cleanMannPairs(rows) {
       continue;
     if (
       inspectSafety(text, 30).level !== 'ordinary' ||
-      !classifyHostedInput('mann', context).allowed ||
-      !classifyHostedInput('mann', response).allowed
+      !hostedQueryAllowed('mann', context) ||
+      !hostedQueryAllowed('mann', response)
     )
       continue;
     const key = context.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();

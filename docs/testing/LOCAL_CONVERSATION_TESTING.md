@@ -99,7 +99,7 @@ Open AyuTann or AyuMann, choose **Talk with Ayu**, then **Open voice chat**. Con
 
 ## Multilingual reliability follow-up
 
-Select **Reply language** independently of **Recording language**. Hindi requests Devanagari and Odia requests Odia script even when the prompt is Romanized. **Romanized Odia** is an explicit text-only option. A reply wholly outside the selected script or containing repeated phrases can be rejected and retried in the same session. A confirmed provider timeout and an SSE stream that ends before its completion event have separate diagnostic codes. The backend can replay the last completed turn if its final event was lost. Retrying an incomplete turn does not append the partial answer to history.
+There is no reply-language setting. Typed Hindi, Hinglish or Odia in English letters is answered in English letters; native script is answered in native script; voice turns are answered in native script. A reply wholly outside the selected script or containing repeated phrases can be rejected and retried in the same session. A confirmed provider timeout and an SSE stream that ends before its completion event have separate diagnostic codes. The backend can replay the last completed turn if its final event was lost. Retrying an incomplete turn does not append the partial answer to history.
 
 For offline Hindi and Odia playback, opt in to the separately installed GPL-licensed eSpeak NG WebAssembly package. Its Node package requires Node 24 or newer. Keep the package outside the repository and point the server at its entry point before running the launcher.
 

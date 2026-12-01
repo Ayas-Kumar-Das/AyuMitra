@@ -1,4 +1,4 @@
-// Provides dialogs for language, urgent help, recent chat, and project information.
+// Provides dialogs for urgent help, recent chat, and project information.
 
 import { useEffect, useState } from 'react';
 
@@ -16,64 +16,7 @@ import {
   type Module,
 } from '../services/api';
 
-import { LanguageSelect } from './profile/ProfileEditor';
-
 import type { Conversation } from './chat/useConversation';
-
-export function LanguageDialog({
-  language,
-  save,
-  close,
-  externalConsent,
-  onExternalConsent,
-}: {
-  externalConsent?: boolean;
-  onExternalConsent?: (value: boolean) => void;
-  language: Language;
-  save: (value: Language) => Promise<void>;
-  close: () => void;
-}) {
-  const [chosen, setChosen] = useState(language);
-
-  const action = useAction();
-
-  return (
-    <Modal title="Settings" onClose={close}>
-      <form
-        className="dialog-body grid gap-4 min-w-0"
-        onSubmit={(e) => {
-          e.preventDefault();
-
-          void action.run(() => save(chosen), 'Language preference saved.');
-        }}
-      >
-        <p>
-          The website interface is in English. You can choose a preferred language for
-          Ayu’s replies.
-        </p>
-
-        <LanguageSelect value={chosen} onChange={setChosen} />
-
-        {externalConsent !== undefined && (
-          <label className="switch-line">
-            <input
-              type="checkbox"
-              checked={externalConsent}
-              onChange={(event) => onExternalConsent?.(event.target.checked)}
-            />
-            Allow external processing
-          </label>
-        )}
-
-        <ActionFeedback {...action} />
-
-        <button className="primary" disabled={action.busy || chosen === language}>
-          {action.busy ? 'Saving…' : 'Save preference'}
-        </button>
-      </form>
-    </Modal>
-  );
-}
 
 export function UrgentDialog({
   language,

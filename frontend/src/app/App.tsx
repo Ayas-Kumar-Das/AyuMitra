@@ -50,7 +50,6 @@ import { isComplete } from '../features/profile/ProfileEditor';
 import {
   HistoryDialog,
   InfoDialog,
-  LanguageDialog,
   UrgentDialog,
 } from '../features/InfoDialogs';
 import { useConversation } from '../features/chat/useConversation';
@@ -98,12 +97,10 @@ const anonymousLocal =
   (import.meta.env.DEV &&
     import.meta.env.VITE_AYU_LOCAL_CONVERSATION === 'true' &&
     ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname));
-const languages: Language[] = ['auto', 'en', 'hi', 'hinglish', 'hi-Latn', 'od'];
 type Overlay =
   | 'auth'
   | 'chat'
   | 'history'
-  | 'language'
   | 'about'
   | 'terms'
   | 'privacy'
@@ -133,12 +130,9 @@ function AppContent() {
     pathname === '/' ? 'tann' : pathname === '/ayumann' ? 'mann' : null;
   const [last, setLast] = useState<Module>(active ?? 'tann');
   const persona: Persona = usePreferredGender() === 'female' ? 'feminine' : 'masculine';
-  const [language, setLanguage] = useStored<Language>('ayu-language', 'auto', languages);
-  const [liveLanguage, setLiveLanguage] = useStored<Language>(
-    'ayu-live-language-lock',
-    'auto',
-    languages,
-  );
+  // There is no reply-language setting: each reply follows the language and script of the
+  // message it answers, so people can switch freely mid-conversation.
+  const language: Language = 'auto';
   const [motion, setMotion] = useStored<MotionPreference>('ayu-motion', 'system', [
     'system',
     'off',
@@ -335,7 +329,6 @@ function AppContent() {
       const saved = saveLocalProfile(p);
       setLocalSignedIn(true);
       setLocalProfile(saved);
-      setLanguage(saved.language);
       tannLocal.stopWaiting();
       mannLocal.stopWaiting();
       if (tannLocal.session)
@@ -452,7 +445,6 @@ function AppContent() {
         const prefs = await api.settings();
         if (!current) return;
         setSettings(prefs);
-        setLanguage(prefs.language);
       } catch (error) {
         if (current) setAccountError(errorText(error));
       } finally {
@@ -463,7 +455,7 @@ function AppContent() {
     return () => {
       current = false;
     };
-  }, [identity?.id, locked, revision, api, setLanguage]);
+  }, [identity?.id, locked, revision, api]);
 
   useEffect(() => {
     if (!notice) return;
@@ -579,23 +571,6 @@ function AppContent() {
   async function updatePersona(value: Persona) {
     setPreferredGender(value === 'feminine' ? 'female' : 'male');
   }
-  async function updateLanguage(value: Language) {
-    setLiveLanguage(value);
-    if (
-      anonymousLocal &&
-      localProfile &&
-      ['en', 'hinglish', 'hi', 'od'].includes(value)
-    ) {
-      const saved = saveLocalProfile({
-        ...localProfile,
-        language: value as LocalProfile['language'],
-      });
-      setLocalProfile(saved);
-    }
-    if (signedIn) await updateSettings({ language: value });
-    setLanguage(value);
-  }
-
   function updateProfile(value: Profile, edited = false) {
     setProfiles((current) =>
       current.some((item) => item.id === value.id)
@@ -716,7 +691,7 @@ function AppContent() {
           page={pathname}
           onHistory={() => open('history')}
           onAbout={() => open('about')}
-          onLanguage={() => open('language')}
+          onLanguage={() => {}}
           onUrgent={urgent}
         />
       </MotionConfig>
@@ -799,7 +774,6 @@ function AppContent() {
                 }
                 setLocalProfile(saved);
                 profileRef.current = saved;
-                setLanguage(saved.language);
               }}
               onDelete={removeLocal}
               onSignOut={() => {
@@ -823,8 +797,6 @@ function AppContent() {
               setMotion={setMotion}
               persona={persona}
               onPersona={updatePersona}
-              language={language}
-              onLanguage={updateLanguage}
               onSignIn={() => signIn()}
               onSignOut={signOut}
               onDelete={deleteAccount}
@@ -931,8 +903,7 @@ function AppContent() {
           }}
           persona={persona}
           replyLanguage={language}
-          liveReplyLanguage={liveLanguage}
-          onReplyLanguage={setLanguage}
+          liveReplyLanguage={language}
           externalConsent={externalConsent}
           settings={settings}
           conversation={conversation}
@@ -956,15 +927,6 @@ function AppContent() {
           }
           signIn={() => signIn('history')}
           close={dismiss}
-        />
-      )}
-      {overlay === 'language' && (
-        <LanguageDialog
-          language={language}
-          save={updateLanguage}
-          close={dismiss}
-          externalConsent={anonymousLocal ? externalConsent : undefined}
-          onExternalConsent={setExternalConsent}
         />
       )}
       {overlay === 'urgent' && (

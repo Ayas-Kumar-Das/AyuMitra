@@ -12,3 +12,21 @@ export function redactAttachmentText(input) {
     .replace(/\b(?:address|residential address)[ \t]*[:=][ \t]*[^\r\n]*/giu, '[redacted]')
     .replace(/\b(?:pin(?:[ \t]*code)?|postal code)[ \t]*[:=-]?[ \t]*\d{6}\b/giu, '[redacted]');
 }
+
+/**
+ * Removes identifiers from a typed chat message before it leaves the server.
+ * Report rules apply first; chat messages additionally drop links, labelled ID or contact
+ * numbers ("ID#123456", "my number is 123456") and separated phone numbers ("555-010-1234").
+ * Unlabelled readings such as "platelet count 150000" are kept so the question still makes sense.
+ */
+export function redactPersonalText(input) {
+  return redactAttachmentText(input)
+    .replace(/https?:\/\/\S+/giu, '[redacted]')
+    .replace(/\b(?:id|no\.?|number|pin|code|mobile|contact)\s*(?:is\s+)?[:#=.-]?\s*\d{5,}\b/giu, '[redacted]')
+    .replace(/(?<!\w)(?:\+\d{1,3}[ -]?)?(?:\(\d{3}\)|\d{3})[ -]\d{3}[ -]\d{4}\b/gu, '[redacted]')
+    .replace(/\b\d{5}[ -]\d{5}\b/gu, '[redacted]')
+    .replace(/\b(?:mrn|uhid|passport)[ \t]+[a-z]*\d[a-z0-9-]*/giu, '[redacted]');
+}
+
+/** True when a message contains something `redactPersonalText` would remove. */
+export const containsIdentifiers = (input) => redactPersonalText(input) !== input;

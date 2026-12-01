@@ -18,7 +18,7 @@ import {
 } from './knowledge-db.js';
 import { permitsHostedEvidence } from './hosted-evidence-policy.js';
 import { createGeminiEmbeddings } from './gemini-embeddings.js';
-import { classifyHostedInput } from '../ai/hosted-input-policy.js';
+import { hostedQueryAllowed } from '../ai/hosted-input-policy.js';
 import { createNeonKnowledgeSearch } from './neon-knowledge-search.js';
 
 import {
@@ -362,7 +362,7 @@ export function createPersistentRetrieval(
           embeddingStatus = 'consent_required';
           return fallback();
         }
-        if (!classifyHostedInput(module, question).allowed) {
+        if (!hostedQueryAllowed(module, question)) {
           embeddingStatus = 'input_policy';
           return fallback();
         }

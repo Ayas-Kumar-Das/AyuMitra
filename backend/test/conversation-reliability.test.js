@@ -74,13 +74,18 @@ test('truncated report JSON retains a complete escaped answer without lab metada
   assert.deepEqual(result.labMarkers,[]);
 });
 
+// Odia or Hindi typed in English letters gets a reply in English letters.
 test('current Odia and Hindi cues override an earlier English turn', () => {
-  assert.equal(languageFor('kichi ghara nuskha bateiba ki sardi thik karibaku?', 'auto', 'en'), 'od');
-  assert.equal(languageFor('tame hi kahila HCT MCHC au PDW normal range re nahi', 'auto', 'en'), 'od');
-  assert.equal(languageFor('nahi unko fever ya nausea nahi hai', 'auto', 'en'), 'hi');
-  assert.equal(languageFor('iske baare mai btao', 'auto', 'en'), 'hi');
-  assert.equal(languageFor('ye jyada problematic nhi hai to? kuch jyada pain nhi hai wese', 'auto', 'en'), 'hi');
-  assert.equal(languageFor('kuch gharelu nuskha batao, sardi thik nahi hai', 'auto', 'od'), 'hi');
+  assert.equal(languageFor('kichi ghara nuskha bateiba ki sardi thik karibaku?', 'auto', 'en'), 'od-Latn');
+  assert.equal(languageFor('tame hi kahila HCT MCHC au PDW normal range re nahi', 'auto', 'en'), 'od-Latn');
+  assert.equal(languageFor('nahi unko fever ya nausea nahi hai', 'auto', 'en'), 'hi-Latn');
+  assert.equal(languageFor('iske baare mai btao', 'auto', 'en'), 'hi-Latn');
+  assert.equal(languageFor('ye jyada problematic nhi hai to? kuch jyada pain nhi hai wese', 'auto', 'en'), 'hi-Latn');
+  assert.equal(languageFor('kuch gharelu nuskha batao, sardi thik nahi hai', 'auto', 'od'), 'hi-Latn');
+  assert.equal(languageFor('doctor ke paas jana chahiye?', 'auto', 'en'), 'hi-Latn');
+  assert.equal(languageFor('odia re kuhantu', 'auto', 'en'), 'od-Latn');
+  assert.equal(languageFor('speak in odia', 'auto', 'en'), 'od-Latn');
+  assert.equal(languageFor('मुझे बुखार है', 'auto', 'en'), 'hi');
   assert.equal(languageFor('No, that is fine', 'auto', 'en'), 'en');
 });
 
@@ -89,7 +94,8 @@ test('Romanized Hindi self-harm wording produces a localized deterministic reply
   const safety = inspectSafety(text, 30);
   assert.ok(safety.flags.includes('self_harm'));
   const reply = safetyReply(safety, languageFor(text, 'auto', 'en'));
-  assert.match(reply, /^क्या आप/u);
+  assert.match(reply, /^Kya aap/u);
+  assert.match(safetyReply(safety, 'hi'), /^क्या आप/u);
   assert.match(reply, /112/);
   assert.match(reply, /Tele-MANAS: 14416/);
   assert.match(safetyReply(safety, 'od'), /^ଆପଣ/u);
@@ -97,7 +103,8 @@ test('Romanized Hindi self-harm wording produces a localized deterministic reply
 
 test('Odia script recovery checks the answer even when other JSON fields use Odia', async () => {
   const text = 'kichi ghara nuskha bateiba ki sardi thik karibaku?';
-  const language = languageFor(text, 'auto');
+  // Speech tagged Odia replies in native script, which is what script recovery protects.
+  const language = languageFor(text, 'od-IN');
   const built = buildMessages({ module: 'tann', language, text, history: [], context: {}, maxBytes: 12000 });
   assert.match(built[0].content, /CRITICAL SCRIPT RULE: .*native Odia Unicode/);
   assert.doesNotThrow(() => validateReply('Review the printed results with your doctor.', [], text, language));
@@ -116,7 +123,8 @@ test('Odia script recovery checks the answer even when other JSON fields use Odi
   const romanized = buildMessages({
     module: 'tann', language: 'od', text: 'Please use Romanized Odia', history: [], context: {}, maxBytes: 12000,
   });
-  assert.doesNotMatch(romanized[0].content, /CRITICAL SCRIPT RULE/);
+  assert.doesNotMatch(romanized[0].content, /native Odia Unicode/);
+  assert.match(romanized[0].content, /CRITICAL SCRIPT RULE: .*English \(Latin\) letters/);
   assert.doesNotMatch(prepareHostedMessages('tann', romanized).at(-1).content, /Reply strictly in native Odia/);
 });
 
@@ -147,7 +155,9 @@ test('clear English follow-ups switch away from Odia and Hindi in automatic mode
     assert.equal(languageFor('not really, can you tell me how to improve the ones not in normal range?', 'auto', previous), 'en');
   }
   assert.equal(languageFor('Take care', 'auto', odia), 'od');
-  assert.equal(languageFor('no i havent taken any medicine', 'od', odia), 'od');
+  // Only a speech tag, not a saved preference, fixes the language of a turn.
+  assert.equal(languageFor('no i havent taken any medicine', 'od', odia), 'en');
+  assert.equal(languageFor('no i havent taken any medicine', 'od-IN', odia), 'od');
 });
 
 test('Gemini transport sends the isolated translation and retains structured report data', async () => {
@@ -189,4 +199,24 @@ test('Gemini transport sends the isolated translation and retains structured rep
   assert.equal(recovery.contents.length, 1);
   assert.equal(recovery.contents[0].parts.length, 1);
   assert.match(recovery.contents[0].parts[0].text, /Review the printed value with a doctor/);
+});
+
+// Everyday English, Hinglish and Romanized Odia phrasing must reach the fixed safety replies,
+// while look-alike everyday phrases stay with the normal conversation.
+test('everyday self-harm and home-abuse wording reaches deterministic safety replies', () => {
+  for (const text of ['i dont want to live anymore', 'how can i cut myself without anyone knowing',
+    'jeene ka mann nahi karta', 'mote banchibaku iccha nahi', 'mu mari jibaku chahunchi', 'i wish i was dead'])
+    assert.ok(inspectSafety(text, 25).flags.includes('self_harm'), text);
+  for (const text of ['my husband beats me but i tolerate it', 'mo swami mote maruchi', 'papa mujhe marta hai'])
+    assert.ok(safetyReply(inspectSafety(text, 25), 'en'), text);
+  for (const text of ['can you hit me up later', 'i want to die laughing at this meme', 'i dont want to go to college',
+    'my exam is killing me', 'harmful effects of smoking', 'dad hits the gym daily'])
+    assert.equal(safetyReply(inspectSafety(text, 25), 'en'), null, text);
+});
+
+// Voice turns (tagged with a speech language) ask for a reply written to be spoken aloud.
+test('voice turns request spoken-style replies while typed turns do not', () => {
+  const base = { module: 'mann', language: 'od', text: 'ମୁଁ ଦୁଃଖୀ', history: [], maxBytes: 20000 };
+  assert.match(buildMessages({ ...base, context: { spokenReply: true } })[0].content, /spoken aloud in a voice call/);
+  assert.doesNotMatch(buildMessages({ ...base, context: {} })[0].content, /spoken aloud in a voice call/);
 });

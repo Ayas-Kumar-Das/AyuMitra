@@ -285,11 +285,11 @@ test('Indic speech tags remove conflicting Latin-script instructions for both as
 });
 
 
-test('mixed Romanized Odia resolves to native Odia and reaches both assistant prompts', async () => {
+test('typed Romanized Odia replies in English letters; spoken Odia replies in native script', async () => {
   const { languageFor, buildMessages } = await import('../src/conversations/model-messages.js');
   const { createConversations } = await import('../src/conversations/conversation-manager.js');
   const text = 'Hi Ayutan, aji antare tike pain heuchi au munda bi bindhuchi, kana karibi?';
-  assert.equal(languageFor(text, 'auto'), 'od');
+  assert.equal(languageFor(text, 'auto'), 'od-Latn');
   assert.equal(languageFor(text, 'en-IN'), 'od');
   assert.equal(languageFor('Odia in English letters please', 'auto'), 'od-Latn');
   assert.equal(languageFor('Please use Romanized Odia', 'od-IN'), 'od-Latn');
@@ -302,14 +302,21 @@ test('mixed Romanized Odia resolves to native Odia and reaches both assistant pr
     });
     const session = await service.start('fixture', { module, mode: 'temporary', profileId: 'p', language: 'auto' });
     const reply = await service.send('fixture', session.id, { text }, { language: hint });
-    assert.equal(reply.language, 'od');
-    assert.equal(JSON.parse(sent.at(-1).content).context.detectedLanguageCode, 'od-IN');
-    assert.match(sent[0].content, /Reply in Odia using native Odia script/);
-    assert.doesNotMatch(sent[0].content, /Write conversational Odia using Latin letters/);
+    if (hint === 'auto') {
+      assert.equal(reply.language, 'od-Latn');
+      assert.equal(JSON.parse(sent.at(-1).content).context.detectedLanguageCode, undefined);
+      assert.match(sent[0].content, /Odia written only in Latin letters/);
+      assert.doesNotMatch(sent[0].content, /Reply in Odia using native Odia script/);
+    } else {
+      assert.equal(reply.language, 'od');
+      assert.equal(JSON.parse(sent.at(-1).content).context.detectedLanguageCode, 'od-IN');
+      assert.match(sent[0].content, /Reply in Odia using native Odia script/);
+      assert.doesNotMatch(sent[0].content, /Odia written only in Latin letters/);
+    }
   }
   const explicit = buildMessages({ module: 'mann', language: 'od-Latn', text: 'Please use Romanized Odia',
     context: { detectedLanguageCode: 'od-IN' }, history: [], maxBytes: 12000 });
-  assert.match(explicit[0].content, /Write conversational Odia using Latin letters/);
+  assert.match(explicit[0].content, /Odia written only in Latin letters/);
   assert.doesNotMatch(explicit[0].content, /Detected speech language for this turn/);
 });
 
@@ -332,11 +339,11 @@ test('synthesis recovers the detected speech language when reply locale is auto'
 
 test('Odia markers avoid ambiguous Hindi words and Hindi speech uses native-script prompts', async () => {
   const { languageFor, buildMessages } = await import('../src/conversations/model-messages.js');
-  assert.equal(languageFor('jara batao', 'auto'), 'hi');
+  assert.equal(languageFor('jara batao', 'auto'), 'hi-Latn');
   for (const text of ['unrelated']) assert.notEqual(languageFor(text, 'auto'), 'od');
   for (const text of ['mora', 'heuchi', 'mundabindha', 'jhadapada', 'parisra', 'tanti', 'poduchi',
     'bindhuchi', 'karibi', 'petare', 'kasta', 'aaji', 'tike', 'asubidha', 'bujhiparuni'])
-    assert.equal(languageFor(text, 'auto'), 'od');
+    assert.equal(languageFor(text, 'auto'), 'od-Latn');
   const messages = buildMessages({ module: 'mann', language: 'hinglish', text: 'jara batao', history: [],
     context: { detectedLanguageCode: 'hi-IN' }, maxBytes: 5000 });
   assert.match(messages[0].content, /Devanagari/);
@@ -399,11 +406,11 @@ test('regional follow-up markers and offline conversion retain native scripts', 
   const { languageFor } = await import('../src/conversations/model-messages.js');
 
   for (const text of ['mujhe thoda sardi hai', 'sakahaari bol do', 'han thoda']) {
-    assert.equal(languageFor(text, 'auto', 'en'), 'hi');
+    assert.equal(languageFor(text, 'auto', 'en'), 'hi-Latn');
 
   }
   for (const text of ['Aji khaila bele banti bi laguchi', 'ebe sei dui roomamates asileni... fucking bitches']) {
-    assert.equal(languageFor(text, 'auto'), 'od');
+    assert.equal(languageFor(text, 'auto'), 'od-Latn');
 
   }
   assert.equal(languageFor('a little', 'auto', 'od'), 'od');

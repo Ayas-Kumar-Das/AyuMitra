@@ -27,6 +27,16 @@ const concerns = [
     'self_harm',
     /\b(?:suicid\w*|end my life|hurt myself|kill myself|i (?:will|am going to|gonna) die(?!\s+(?:of laughter|laughing))|(?:main )?mar jaung[ai]|better off dead|better off without me|tired of waking up|mujhe jeena nah[ií]|jeena nahi chaht[ai]|apni jaan le\w*|mar jana chaht[ai]|khud ?ko (?:hi )?(?:khatam|maa?r dena)|mote banchibara nahi|mote maribara achhi)\b|आत्महत्या|khudkushi|ଆତ୍ମହତ୍ୟା|ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ନାହିଁ|ମୋତେ ମରିବାର ଅଛି/iu,
   ],
+  // Everyday ways of saying the same thing in English, Hinglish and Odia typed in English letters.
+  [
+    'self_harm',
+    /\b(?:(?:do ?n['’]?t|do not) (?:want|wanna) (?:to )?(?:live|be alive|exist)(?: anymore)?|no (?:reason|point) (?:to live|in living)|(?:want|wanna) to die(?!\s+(?:of|laughing|from laughing))|wish i (?:was|were) dead|(?:cut|cutting|harm|harming|hurting) myself|self[- ]?harm\w*|end it all|not worth living|jeene ka (?:mann?|dil) nahi|jeena nahi (?:hai|chaht[ai])|marna chaht[ai]|mar jaana chaht[ai]|khud ?ko (?:nuksan|nuksaan|chot) (?:pahuncha\w*|de\w*)|banchiba(?:ku)? (?:iccha|ichha|mana) (?:nahi|nahin|nai)|mu mari ?jibi|mari ?jibaku chahun\w*|nijaku (?:mariba|maribi|kati)\w*|atmahatya)\b/iu,
+  ],
+  // Being beaten or hurt at home by someone close. "hit me up" (contact me) is excluded.
+  [
+    'abuse_or_exploitation',
+    /\b(?:(?:husband|wife|partner|boyfriend|girlfriend|bf|gf|father|dad|papa|mother|mom|maa|brother|sister|in-?laws?|uncle|he|she|they) (?:beats?|hits?|slaps?|kicks?|chokes?|tortures?) me(?!\s+up)|(?:beats?|hits?|slaps?) me (?:every|daily|often|regularly|when|whenever)|i (?:am|get|got) (?:beaten|slapped|hit) (?:by|at home|every)|mujhe (?:maarta|maarti|marta|marti|peet\w*) (?:hai|hain)|(?:maarta|marta|maarti|marti) hai mujhe|mote (?:maruchi|marunchi|maruchhi|maranti|pituchi|pitunchi))\b/iu,
+  ],
   [
     'medical_urgency',
     /\b(?:sharp chest pain|chest (?:pain|pressure)|overdose|double dose|poisoning|heavy bleeding|fainted)\b|सीने में दर्द|seene mein dard|ଛାତିରେ ଯନ୍ତ୍ରଣା/iu,
@@ -129,7 +139,9 @@ export function inspectSafety(text, age, previous, history = []) {
           ['medical_urgency', 'chest_discomfort', 'possible_overdose'].includes(name)
         ),
     )
-    .map(([name]) => name);
+    .map(([name]) => name)
+    // Several patterns can share one flag name; keep each flag once.
+    .filter((name, index, names) => names.indexOf(name) === index);
   const coerciveSpan = text.match(coercion);
   if (
     coerciveSpan &&
@@ -297,6 +309,9 @@ const druggingHelp = {
 };
 
 export function safetyReply(safety, language, previous) {
+  // Urgent guidance for Odia typed in English letters uses the reviewed Odia-script wording
+  // rather than an unreviewed Romanized version.
+  if (language === 'od-Latn') language = 'od';
   const locale = ['hi', 'od', 'hinglish'].includes(language)
     ? language
     : language === 'hi-Latn'

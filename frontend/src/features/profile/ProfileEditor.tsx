@@ -6,7 +6,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ActionFeedback, useAction } from '../../components/ActionFeedback';
 import {
-  languages,
   type Details,
   type Fact,
   type PrivateValue,
@@ -150,29 +149,6 @@ export const privacySettings = [
 type PrivacyKey = (typeof privacySettings)[number][0];
 export type OnboardingSettings = Pick<Settings, PrivacyKey | 'language'>;
 
-export function LanguageSelect({
-  value,
-  onChange,
-}: {
-  value: Settings['language'];
-  onChange: (value: Settings['language']) => void;
-}) {
-  return (
-    <label>
-      Conversation language
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value as Settings['language'])}
-      >
-        {Object.entries(languages).map(([id, label]) => (
-          <option key={id} value={id}>
-            {label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
 
 export function PrivacyFields({
   value,
@@ -360,11 +336,9 @@ export function ProfileEditor({
       )}
       {step === 2 && prefs && (
         <>
-          <LanguageSelect
-            value={prefs.language}
-            onChange={(language) => setPrefs({ ...prefs, language })}
-          />
-          <p className="hint">The website interface is in English.</p>
+          <p className="hint">
+            The website is in English. Ayu replies in whatever language you write or speak in.
+          </p>
           <PrivacyFields
             value={prefs}
             onChange={(key, value) => setPrefs({ ...prefs, [key]: value })}

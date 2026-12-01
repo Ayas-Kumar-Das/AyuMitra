@@ -88,5 +88,7 @@ test('Mann switches to English on clear follow-ups and respects explicit languag
   const {languageFor} = await import('../src/conversations/model-messages.js');
   assert.equal(languageFor('what happened next', 'auto', 'hinglish'), 'en');
   assert.equal(languageFor('reply in english', 'auto', 'hinglish'), 'en');
-  assert.equal(languageFor('hello', 'en', 'hinglish'), 'en');
+  // A saved preference no longer forces a language; an ambiguous greeting keeps the last one.
+  assert.equal(languageFor('hello', 'en', 'hinglish'), 'hinglish');
+  assert.equal(languageFor('hello', 'en-IN', 'hinglish'), 'en');
 });

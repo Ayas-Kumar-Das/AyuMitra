@@ -22,7 +22,11 @@ export const labMarkerJsonSchema = {
       value: { type: 'string' },
       referenceRange: { type: 'string' },
       status: { type: 'string', enum: ['normal', 'borderline', 'out_of_range', 'info'] },
-      plainMeaning: { type: 'string' },
+      plainMeaning: {
+        type: 'string',
+        description:
+          'Under 35 simple words: first what this test checks in everyday words (for example: Haemoglobin carries oxygen in your blood), then what this result usually means (for example: a bit low, which can make you feel tired). No medical jargon.',
+      },
     },
     required: ['name', 'value', 'referenceRange', 'status', 'plainMeaning'],
     additionalProperties: false,

@@ -20,7 +20,7 @@ import {
   supportsCoreTopic,
   expandClinicalQuery,
 } from './clinical-search-rules.js';
-import { classifyHostedInput } from '../ai/hosted-input-policy.js';
+import { hostedQueryAllowed } from '../ai/hosted-input-policy.js';
 
 export function clinicalDocumentMatches(document, question) {
   const queryConcepts = conceptsOf(question),
@@ -258,7 +258,7 @@ export function createNeonKnowledgeSearch({
           !options.lexicalOnly &&
           options.externalConsent === true &&
           embeddings.enabled &&
-          classifyHostedInput(module, question).allowed &&
+          hostedQueryAllowed(module, question) &&
           now() >= quotaUntil
         ) {
           const hash = digest(model + '|' + question),

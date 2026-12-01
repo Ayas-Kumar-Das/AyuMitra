@@ -106,7 +106,8 @@ test('loopback API isolates identities and modules, streams real adapter fragmen
   const repetitive = await turn(tann, 'Odia repetition fixture');
   assert.equal(repetitive.status, 502);
   assert.equal((await repetitive.json()).error.code, 'response_blocked');
-  const sameTurn = { text: 'Hello', language: 'od', turnId: '12345678-9abc-4def-9012-123456789abc' };
+  // A speech tag selects the reply language for this turn; a plain 'od' preference would not.
+  const sameTurn = { text: 'Hello', language: 'od-IN', turnId: '12345678-9abc-4def-9012-123456789abc' };
   const explicitLanguage = await (await post('sessions/' + mann.id + '/messages', sameTurn)).json();
   assert.equal(explicitLanguage.language, 'od');
   assert.equal(JSON.parse(packets.at(-1).messages.at(-1).content).language, 'od');

@@ -193,7 +193,11 @@ export function createGateway({
       );
     }
     const inputBytes = integerSetting(env, 'AYU_MAX_CONTEXT_BYTES', 20000, 4000, 24000);
-    const outputTokens = integerSetting(env, 'AYU_MAX_OUTPUT_TOKENS', 1536, 128, 2048);
+    // Report and photo turns return an explanation plus up to 30 structured lab values, which
+    // does not fit the ordinary chat limit and would otherwise be cut off mid-answer.
+    const outputTokens = attachments.length
+      ? 4096
+      : integerSetting(env, 'AYU_MAX_OUTPUT_TOKENS', 1536, 128, 2048);
     const timeout = integerSetting(env, 'AYU_MODEL_TIMEOUT_MS', 60000, 10, 90000);
     const limit = integerSetting(env, 'AYU_MODEL_RPM', 15, 1, 30);
     const dailyLimit = integerSetting(env, 'AYU_MODEL_RPD', 1000, 1, 1000);

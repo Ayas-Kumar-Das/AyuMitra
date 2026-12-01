@@ -4,7 +4,7 @@
 
 /** Extracts public clinical cues and rewrites multilingual search keywords under a short budget. */
 import { createHash } from 'node:crypto';
-import { classifyHostedInput } from '../ai/hosted-input-policy.js';
+import { hostedQueryAllowed } from '../ai/hosted-input-policy.js';
 import { clinicalQueryCues } from './clinical-search-rules.js';
 
 const mixed =
@@ -32,7 +32,7 @@ export function createClinicalQueryRewriter({
       !key ||
       env.GEMINI_FREE_TIER_CONFIRMED !== 'true' ||
       signal?.aborted ||
-      !classifyHostedInput('tann', question).allowed
+      !hostedQueryAllowed('tann', question)
     )
       return [];
     // Allowlist locally recognized terms. Arbitrary names and profile fields never enter this request.

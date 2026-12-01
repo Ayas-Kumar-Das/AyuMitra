@@ -405,7 +405,7 @@ The existing dictation router and local/preview speech routes delegate to these 
 
 - `backend/src/speech/sarvam-tts.js` converts predominantly Romanized Indic replies before playback and selects Bulbul v3 for Odia/Malayalam; other supported languages keep catalog-verified v4 personas.
 
-- The Odia auto-detection path in `model-messages.js` chooses native script unless Romanized output is explicitly requested. `ConversationVoice.tsx` retains per-turn STT language metadata for synthesis when reply language is unresolved.
+- `languageFor()` in `model-messages.js` picks the reply language per message: English letters give `hi-Latn` or `od-Latn` replies, native script gives native replies, and only a per-turn speech tag (for example `od-IN`) selects native script for voice. `ConversationVoice.tsx` retains per-turn STT language metadata for synthesis.
 
 - Reusable speech playback retains one Web Audio metering graph per media element across turns, suspends it between replies and keeps output-level animation tied to real sample amplitude.
 

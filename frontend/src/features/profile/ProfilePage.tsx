@@ -12,7 +12,6 @@ import { ActionFeedback, useAction } from '../../components/ActionFeedback';
 import { ApprovedMemory } from './ApprovedMemory';
 import {
   isComplete,
-  LanguageSelect,
   PrivacyFields,
   ProfileEditor,
   privacySettings,
@@ -330,8 +329,6 @@ export function ProfilePage({
   setMotion,
   persona,
   onPersona,
-  language,
-  onLanguage,
   onSignIn,
   onSignOut,
   onDelete,
@@ -354,8 +351,6 @@ export function ProfilePage({
   setMotion: (value: MotionPreference) => void;
   persona: Persona;
   onPersona: (value: Persona) => Promise<void>;
-  language: Settings['language'];
-  onLanguage: (value: Settings['language']) => Promise<void>;
   onSignIn: () => void;
   onSignOut: () => Promise<void>;
   onDelete: () => Promise<void>;
@@ -490,15 +485,6 @@ export function ProfilePage({
         <section className="settings-section [border-top:1px_solid_#3e617045] grid gap-4 min-w-0">
           <h2>Preferences</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <LanguageSelect
-              value={language}
-              onChange={(value) =>
-                void preferences.run(
-                  () => onLanguage(value),
-                  'Language preference saved.',
-                )
-              }
-            />
             <label>
               AyuMann appearance
               <select

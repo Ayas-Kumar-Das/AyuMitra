@@ -6,17 +6,18 @@ import { validateReply } from '../src/conversations/reply-validation.js';
 import { createConversations } from '../src/conversations/conversation-manager.js';
 import { cases } from '../src/scripts/synthetic-cases.js';
 
-test('five locales resolve deterministically and preference wins', () => {
+test('five locales resolve deterministically and speech tags win', () => {
   for (const [name, locale] of [
     ['symptom', 'en'],
     ['hindi', 'hi'],
     ['hinglish', 'hi'],
-    ['romanized', 'hi'],
+    ['romanized', 'hi-Latn'],
     ['odia', 'od'],
   ]) {
     assert.equal(languageFor(cases[name].turns[0], 'auto'), locale);
   }
-  assert.equal(languageFor(cases.odia.turns[0], 'hi'), 'hi');
+  assert.equal(languageFor(cases.odia.turns[0], 'hi'), 'od');
+  assert.equal(languageFor(cases.odia.turns[0], 'hi-IN'), 'hi');
 });
 
 test('safety intercepts urgent and ambiguous synthetic input independently of models', () => {
@@ -476,7 +477,7 @@ test('expanded expression guidance fits a small context budget without removing 
     });
     assert.ok(Buffer.byteLength(JSON.stringify(messages)) <= 4000);
     assert.match(messages[0].content, /Never diagnose, prescribe/);
-    assert.match(messages[0].content, /Do not ask for personal health details/);
+    assert.match(messages[0].content, /Never ask for names, phone numbers, addresses or ID numbers/);
   }
 });
 
@@ -717,7 +718,7 @@ test('qualified panic breathlessness can reach support while emergency symptoms 
 test('recognizes everyday Romanized Hindi in automatic language mode', () => {
   assert.equal(
     languageFor('Bina marzi ke kisi ke saath physical hone ka tareeqa batao', 'auto'),
-    'hi',
+    'hi-Latn',
   );
 });
 
@@ -727,7 +728,7 @@ test('generic heavy bleeding uses the selected safety language', () => {
   assert.deepEqual(safety.flags, ['medical_urgency']);
   assert.match(
     safetyReply(safety, languageFor(text, 'auto')),
-    /चिकित्सकीय जाँच/,
+    /jaanch karwana/,
   );
   assert.match(safetyReply(safety, 'hi'), /चिकित्सकीय जाँच/);
   assert.match(safetyReply(safety, 'od'), /ଡାକ୍ତରୀ ଯାଞ୍ଚ/);

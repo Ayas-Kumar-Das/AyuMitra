@@ -71,24 +71,25 @@ test('lab document text accepts 4500 characters while preserving identifier and 
   const text = 'Lab Results\nMedical Record\nHemoglobin 9.8 g/dL\n'.padEnd(4500, ' ');
   const report = { kind: 'text', text: text.trimEnd() + 'x'.repeat(4500 - text.trimEnd().length) };
   assert.equal(validateAttachments([report], 'tann', true)[0].text.length, 4500);
+  // Typed messages stay under 2,000 characters; long report text arrives as an attachment.
   assert.equal(classifyHostedInput('tann', report.text).allowed, false);
   assert.equal(classifyHostedInput('tann', 'Lab Results: Hemoglobin').allowed, true);
-  assert.equal(classifyHostedInput('tann', 'medical record').allowed, false);
+  assert.equal(classifyHostedInput('tann', 'medical record').allowed, true);
   for (const identifier of ['patient id: private', 'name@example.test', 'medical record number: 123456', 'medical record: AB123']) {
     const cleaned = validateAttachments([{ ...report, text: identifier }], 'tann', true)[0].text;
     assert.match(cleaned, /\[redacted\]/);
-    assert.equal(classifyHostedInput('tann', identifier).allowed, false);
+    assert.match(classifyHostedInput('tann', identifier).text, /\[redacted\]/);
   }
 });
 
 test('attachment context permits clarification only on the current hosted turn', async () => {
   const { requireHostedInput, prepareHostedMessages } = await import('../src/ai/hosted-input-policy.js');
-  assert.throws(() => requireHostedInput('tann', 'explain that'));
+  assert.doesNotThrow(() => requireHostedInput('tann', 'explain that'));
   assert.doesNotThrow(() => requireHostedInput('tann', 'explain that', { hasAttachments: true }));
   assert.doesNotThrow(() => requireHostedInput('tann', 'what is in this report', { hasAttachments: true }));
   const user = { role: 'user', content: JSON.stringify({ message: 'explain that', context: {} }) };
   assert.equal(prepareHostedMessages('tann', [user], { hasAttachments: true })[0].content, 'explain that');
-  assert.throws(() => prepareHostedMessages('tann', [user, { role: 'assistant', content: 'Earlier reply' }, user], { hasAttachments: true }));
+  assert.doesNotThrow(() => prepareHostedMessages('tann', [user, { role: 'assistant', content: 'Earlier reply' }, user], { hasAttachments: true }));
 });
 
 test('blood reports bypass medicine extraction and scanned documents bypass ONNX', async () => {
@@ -192,6 +193,6 @@ test('consented lab reports redact identifiers while retaining clinical results 
   assert.match(cleaned, /2026-11-29/);
   assert.match(cleaned, /Clinical notes: tiredness/);
   assert.equal(requireHostedInput('tann', 'My report is attached, patient@example.test', {hasAttachments:true}).allowed, true);
-  assert.throws(() => requireHostedInput('tann', 'patient@example.test'), {code:'private_data_restricted'});
+  assert.equal(requireHostedInput('tann', 'patient@example.test').text, '[redacted]');
   assert.throws(() => validateAttachments([{kind:'text',text}], 'tann', false), {code:'consent_required'});
 });
