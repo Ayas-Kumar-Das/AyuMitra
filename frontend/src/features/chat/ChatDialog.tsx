@@ -57,9 +57,8 @@ import { ConversationVoice } from '../speech/ConversationVoice';
 import type { Conversation } from './useConversation';
 import { LabReportCard } from './LabReportCard';
 import { AttachmentViewer, type ViewedAttachment } from './AttachmentViewer';
-import { MessageExplainability } from './MessageExplainability';
 import { MessageSources } from './MessageSources';
-import { citedSources, cleanReplyText } from './reply-references';
+import { citedSources, cleanReplyText, showsSources } from './reply-references';
 import { usePopoverDismiss } from '../../hooks/usePopoverDismiss';
 import {
   createBrowserDictation,
@@ -1237,8 +1236,7 @@ export function ChatDialog({
                             <small>The service returned a shortened reply.</small>
                           )}
                           {actualModule === 'tann' && <LabReportCard markers={turn.reply.labMarkers} />}
-                          {turn.reply.explainability && <MessageExplainability reply={turn.reply} />}
-                          {actualModule === 'tann' && citedSources(turn.reply).length ? (
+                          {actualModule === 'tann' && showsSources(turn.reply) ? (
                             <MessageSources
                               module={actualModule}
                               reply={turn.reply}

@@ -5,8 +5,11 @@ export const regionalNames = {
   mr: 'Marathi', gu: 'Gujarati', kn: 'Kannada', ml: 'Malayalam', pa: 'Punjabi',
 };
 export const regionalCodes = Object.keys(regionalNames).map((code) => code + '-IN');
+// Every regional language can also arrive typed in English letters ('ta-Latn' is Tamil typed
+// like "enakku kaichal irukku"); replies then use English letters too.
+export const romanizedCodes = Object.keys(regionalNames).filter((code) => code !== 'en').map((code) => code + '-Latn');
 export const conversationLanguages = [
-  'auto', ...Object.keys(regionalNames), 'hinglish', 'hi-Latn', 'od-Latn', ...regionalCodes,
+  'auto', ...Object.keys(regionalNames), 'hinglish', ...romanizedCodes, ...regionalCodes,
 ];
 export function canonicalLanguage(code) {
   return regionalCodes.includes(code) ? code.slice(0, -3) : code;

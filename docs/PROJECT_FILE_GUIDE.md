@@ -439,3 +439,10 @@ Composer attachments are grouped by source file inside the message capsule, with
 - `ChatDialog.tsx` keeps the conversation pinned to the newest text while a reply types out, so replies no longer end up hidden under the composer. Scrolling up to reread releases the pin.
 - `frontend/src/features/profile/ProfileDashboard.tsx` and `profile-dashboard.css` show a navy health card (name, age, height, weight, BMI, allergies, medicines, conditions) beside the editor, with a save bar that flags unsaved changes.
 - `model-messages.js` tells AyuMann to start most replies directly and never to open two replies in a row with a reaction word such as oof or ugh.
+
+## Romanized Indian languages and chat clean-up (2 December 2026)
+
+- `backend/src/conversations/romanized-language-id.js` recognises Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Hindi and Odia typed in English letters, using the model built by `backend/scripts/build_romanized_languages.py` (see the [dataset README](../backend/DATASETS_README.md)). `languageFor()` returns codes such as `ta-Latn`, and both assistants reply in that language in English letters.
+- `backend/src/knowledge/romanized-symptom-terms.js` lets AyuTann's guideline search understand symptom words such as "kaichal" (Tamil, fever) only when the message is in that language.
+- Chat replies no longer show the "Sources & reasoning" panel. The Sources list appears only on AyuTann replies that explain something and cite a source, not on short follow-up questions (`showsSources()` in `reply-references.ts`).
+- The profile page fits one desktop screen; the editor scrolls inside its card.

@@ -13,6 +13,18 @@ export function cleanReplyText(text: string) {
     .trim();
 }
 
+/**
+ * Sources are worth showing only on replies that explain something. A short reply that is
+ * mostly a follow-up question (for example "Since when? Any fever?") gets no sources list.
+ */
+export function showsSources(reply: Reply) {
+  if (!citedSources(reply).length) return false;
+  const text = cleanReplyText(reply.text).trim();
+  const sentences = text.split(/(?<=[.!?।])\s+/u).filter(Boolean);
+  const statements = sentences.filter((sentence) => !/[?]\s*$/u.test(sentence));
+  return statements.length >= 2 || (statements.length === 1 && statements[0].length >= 220);
+}
+
 export function citedSources(reply: Reply) {
   const cited = new Set(
     reply.citations?.map((source) => source.id) ?? reply.evidence?.citedIds ?? [],

@@ -27,6 +27,6 @@ export function sarvamLanguage(value = 'auto') {
   const aliases = { auto: 'unknown', en: 'en-IN', hi: 'hi-IN', od: 'od-IN',
     or: 'od-IN', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN', hinglish: 'hi-IN',
     mr: 'mr-IN', gu: 'gu-IN', kn: 'kn-IN', ml: 'ml-IN', pa: 'pa-IN', 'or-IN': 'od-IN', 'hi-Latn': 'hi-IN', 'od-Latn': 'od-IN' };
-  return aliases[value] || value;
+  return aliases[value] || (/^[a-z]{2}-Latn$/.test(value) ? value.slice(0, 2) + '-IN' : value);
 }
 export const sarvamLanguages = ['unknown', ...regionalCodes];

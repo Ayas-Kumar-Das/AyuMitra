@@ -3,6 +3,19 @@
 // specialist documents.
 
 /** Shared clinical concepts and specialist scope rules for SQLite and Neon retrieval. */
+import { guessRomanizedLanguage } from '../conversations/romanized-language-id.js';
+import { romanizedSymptomCues } from './romanized-symptom-terms.js';
+
+/**
+ * The Indian language of a question typed in English letters ("enakku kaichal irukku" is
+ * Tamil), or undefined for English, native-script or unclear text.
+ */
+export function romanizedIndicLanguage(text) {
+  if (/[^\p{Script=Latin}\p{N}\p{P}\p{Z}\p{S}\p{M}]/u.test(text)) return;
+  const guess = guessRomanizedLanguage(text);
+  return guess && guess.language !== 'en' && guess.confidence >= 0.5 ? guess.language : undefined;
+}
+const romanizedCuesOf = (text) => romanizedSymptomCues(text, romanizedIndicLanguage(text));
 const concepts = {
   throat: ['sore throat', 'throat irritation', 'throat burning', 'tanti poduchi',
     'tanti poda', 'ତଣ୍ଟି ପୋଡ଼ୁଛି', 'ତଣ୍ଟି ପୋଡୁଛି', 'ଗଳା ଯନ୍ତ୍ରଣା',
@@ -333,8 +346,9 @@ const queryAliases = [
 ];
 export function expandClinicalQuery(question) {
   const normalized = question.normalize('NFKC').replace(/[‐‑‒–—]/gu, '-');
-  const matched = conceptsOf(normalized);
-  const additions = new Set(matched);
+  const romanized = romanizedCuesOf(normalized);
+  const matched = conceptsOf(normalized + ' ' + romanized.join(' '));
+  const additions = new Set([...romanized, ...matched]);
   if (matched.has('throat')) additions.add('sore throat throat irritation');
   for (const [alias, salts] of queryAliases) {
     if (
@@ -385,7 +399,10 @@ export function clinicalQueryCues(question) {
       .flatMap(([, terms]) => terms),
     ...extra,
   ];
-  return [...new Set(aliases.filter((term) => clean.includes(' ' + term + ' ')))].slice(
+  return [...new Set([
+    ...aliases.filter((term) => clean.includes(' ' + term + ' ')),
+    ...romanizedCuesOf(question),
+  ])].slice(
     0,
     16,
   );

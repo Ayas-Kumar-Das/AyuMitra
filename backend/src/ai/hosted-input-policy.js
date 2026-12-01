@@ -1,5 +1,5 @@
 import { requestsRomanOdia } from '../conversations/model-messages.js';
-import { canonicalLanguage } from '../conversations/regional-languages.js';
+import { canonicalLanguage, regionalNames } from '../conversations/regional-languages.js';
 import { containsIdentifiers, redactPersonalText } from './attachment-redaction.js';
 // Decides which parts of an AyuTann or AyuMann turn may go to an outside model service. The
 // chat path uses it to enforce input rules and keep restricted profile information out of
@@ -148,7 +148,9 @@ export function prepareHostedMessages(
             ? '[Reply in everyday Odia written in English letters, not Hindi] '
             : ['hi-Latn', 'hinglish'].includes(language)
               ? '[Reply in everyday Hinglish written in English letters] '
-              : '';
+              : /^[a-z]{2}-Latn$/.test(language) && regionalNames[language.slice(0, 2)]
+                ? '[Reply in everyday ' + regionalNames[language.slice(0, 2)] + ' written in English letters, not Hindi] '
+                : '';
     return { role: 'user', content: directive + decision.text };
   });
 }

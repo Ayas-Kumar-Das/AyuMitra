@@ -1392,39 +1392,23 @@ html.profile-route-transition::view-transition-new(root) {
 @media (prefers-reduced-motion: reduce) { .chat-workspace .attachment-previews { scroll-behavior: auto; } }
 .chat-workspace .attachment-card .attachment-remove { min-width: 20px; }
 
-/* Conversation polish: replies read as calm prose, the person's messages as compact navy bubbles. */
-.chat-workspace .ayu-message:not(.safety-message):not(.thinking-message) {
-  padding: 2px 2px 30px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+/* Conversation polish: keep the reply card, flat navy bubbles, slightly larger reading size. */
+.chat-workspace .ayu-message:not(.thinking-message) {
   font-size: 15px;
   line-height: 1.75;
-  color: #1c2b32;
-  max-width: min(68ch, 100%);
-}
-.chat-workspace .ayu-message:not(.safety-message) .message-actions {
-  right: 0;
-  bottom: 0;
 }
 .chat-workspace .user-message {
-  max-width: min(75%, 40rem);
-  padding: 11px 16px;
-  border-radius: 20px 20px 6px 20px;
-  background: linear-gradient(180deg, #0b527e, #02456d);
-  box-shadow: 0 6px 18px -10px #02456dcc;
   font-size: 15px;
   line-height: 1.6;
+  box-shadow: none;
 }
 .chat-workspace .chat-composer-dock .input-capsule:not(.composer-dictation) {
   border-color: #02456d1f;
   border-radius: 28px;
-  box-shadow: 0 1px 2px #02456d0f, 0 14px 32px -16px #02456d4d;
 }
 .chat-workspace .chat-composer-dock .input-capsule:not(.composer-dictation):focus-within {
   border-color: #02456d66;
-  box-shadow: 0 0 0 4px #02456d14, 0 14px 32px -16px #02456d59;
+  box-shadow: 0 0 0 4px #02456d14;
 }
 .chat-workspace .composer-center textarea {
   font-size: 15px;

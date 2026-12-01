@@ -1,4 +1,5 @@
-import { canonicalLanguage, indicativeSpeechCode, regionalNames, regionalScript, regionalCodes } from './regional-languages.js';
+import { canonicalLanguage, conversationLanguages, indicativeSpeechCode, regionalNames, regionalScript, regionalCodes } from './regional-languages.js';
+import { guessRomanizedLanguage, romanizedExamples } from './romanized-language-id.js';
 // Builds what the model reads for AyuTann and AyuMann, including each assistant's role,
 // language rules and permitted context. The conversation manager calls it before asking the
 // model to answer.
@@ -69,6 +70,30 @@ const hasNativeIndicScript = (text) => /[\p{Script=Devanagari}\p{Script=Oriya}]/
  *   previous turn's language.
  * There is no saved language setting: `preferred` is only a per-turn speech tag or 'auto'.
  */
+const romanizedRegional = ['bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa'];
+// Everyday grammar words that set each language apart from Hindi and Odia in English letters.
+const romanizedMarkers = {
+  bn: /\b(?:ami|amar|amake|tumi|tomar|apni|korchi|korche|hocche|hoyeche|khub|lagche|kharap|kichu)\b/i,
+  ta: /\b(?:enakku|naan|romba|irukku|illa|enna|unga|vali)\b/i,
+  te: /\b(?:naaku|nenu|undi|ledu|chala|emi|meeru|noppi)\b/i,
+  mr: /\b(?:mala|majha|maza|aahe|ahe|kay|khup|zala|hota|pasun|dukhat)\b/i,
+  gu: /\b(?:che|chhe|maru|mane|tame|tamne|nathi|shu|kem|thay|dukhe)\b/i,
+  kn: /\b(?:nanage|naanu|tumba|ide|illa|enu|nimma|novu)\b/i,
+  ml: /\b(?:enikku|njan|valare|und|illa|entha|aanu|vedana)\b/i,
+  pa: /\b(?:mainu|tusi|tussi|tuhanu|sanu|tenu|ton|vich|kiven|kidda|hega|honda|nahin|karda|kardi|reha|ae)\b/i,
+};
+// Instructions for a regional language typed in English letters, with real typing examples
+// from the IndicCMix dataset when they have been built into the language model.
+function romanizedReplyInstruction(code, module) {
+  const name = regionalNames[code];
+  const examples = romanizedExamples(code, module);
+  return 'The user typed ' + name + ' in English letters, so reply the same way: everyday spoken ' + name +
+    ' written only in Latin letters, the way people in India chat on WhatsApp. Use ' + name +
+    ' words and grammar, not Hindi, and spell words the common simple way. Keep English words such as fever, BP, tablet or stress as English. Never use ' +
+    name + ' script or Devanagari.' +
+    (examples.length ? ' Real examples of how people type it (copy only the spelling and tone, never their content): "' + examples.slice(0, 2).join('" / "') + '".' : '');
+}
+
 export function languageFor(text, preferred, previousLanguage) {
   if (requestsRomanOdia(text)) return 'od-Latn';
   if (preferred && preferred !== 'auto' && regionalCodes.includes(preferred)) {
@@ -98,19 +123,40 @@ export function languageFor(text, preferred, previousLanguage) {
     )
   )
     return 'auto';
+  // The dataset-built model recognizes Romanized Bengali, Tamil, Telugu, Marathi, Gujarati,
+  // Kannada, Malayalam and Punjabi. Hindi and Odia keep their reviewed cue words first.
+  const guess = hasNativeIndicScript(text) ? undefined : guessRomanizedLanguage(text);
+  const confident = guess && guess.words >= 2 && guess.confidence >= 0.8;
   const indic = indicativeSpeechCode(
     text,
     ['od', 'od-Latn'].includes(previousLanguage) ? 'od-IN' : undefined,
   );
+  if (confident && romanizedRegional.includes(guess.language)) {
+    // Hindi and Odia cue words win unless the model is very sure, or the message also has a
+    // grammar word of the guessed language. Romanized Punjabi always needs such a word.
+    const marked = romanizedMarkers[guess.language].test(text);
+    const overrides = !indic || marked || guess.confidence >= (indic === 'od-IN' ? 0.97 : 0.95);
+    if ((guess.language !== 'pa' || marked) && overrides) return guess.language + '-Latn';
+  }
+  // Without Hindi or Odia cues, grammar words of exactly one other language decide it, and
+  // so does a marked language the model ranks first even when the message is short.
+  const clearlyEnglish = guess?.language === 'en' && guess.confidence >= 0.9;
+  const markedLanguages = clearlyEnglish || hasNativeIndicScript(text)
+    ? []
+    : romanizedRegional.filter((code) => romanizedMarkers[code].test(text));
+  if (guess && markedLanguages.includes(guess.language) && (indic !== 'od-IN' || guess.confidence >= 0.8))
+    return guess.language + '-Latn';
+  if (!indic && markedLanguages.length === 1) return markedLanguages[0] + '-Latn';
   if (indic) {
     const language = canonicalLanguage(indic);
     return hasNativeIndicScript(text) ? language : language + '-Latn';
   }
   if (/\bhinglish\b/i.test(text)) return 'hi-Latn';
+  if (confident && ['hi', 'od'].includes(guess.language)) return guess.language + '-Latn';
   // Clear English wording takes precedence over the language of the last turn.
   if (/\b(?:i|no|yes|have|haven['’]?t|havent|taken|any|medicine|medicines|pain|not|really|can|you|tell|me|how|what|why|when|where|the|is|are|was|were|my|feel|feeling|doctor|report|blood|please|thanks|thank|normal|range|improve)\b/i.test(text))
     return 'en';
-  return ['od', 'hi', 'od-Latn', 'hi-Latn', 'hinglish'].includes(previousLanguage)
+  return previousLanguage && previousLanguage !== 'auto' && conversationLanguages.includes(previousLanguage)
     ? previousLanguage
     : 'en';
 }
@@ -223,7 +269,17 @@ export function buildMessages({
       ? (context.detectedLanguageCode === 'hi-IN'
           ? 'Use Devanagari for Hindi words in Hinglish speech, keeping ordinary English words as spoken. Prefer tum or aap as natural.'
           : 'Use natural Hinglish with Hindi words in Devanagari. Prefer tum or aap as natural.')
-      : (replyInstructions[language] ?? '');
+      : (replyInstructions[language] ??
+        (romanizedRegional.includes(String(language).replace(/-Latn$/, '')) && String(language).endsWith('-Latn')
+          ? romanizedReplyInstruction(language.slice(0, 2), module)
+          : ''));
+  // Real WhatsApp-style examples (IndicCMix) for Romanized Hindi and Odia replies as well.
+  const typingExamples = ['hi-Latn', 'od-Latn'].includes(language)
+    ? romanizedExamples(language.slice(0, 2), module).slice(0, 2)
+    : [];
+  const typingStyle = typingExamples.length
+    ? ' Real examples of how people type it (copy only the spelling and tone, never their content): "' + typingExamples.join('" / "') + '".'
+    : '';
   const assistantInstruction =
     ' ' +
     moduleInstruction +
@@ -233,7 +289,7 @@ export function buildMessages({
     inquiry +
     medicationInstruction +
     ' ' +
-    replyLanguage +
+    replyLanguage + typingStyle +
     privateContext +
     authorizedContext +
     '\n' +
@@ -275,7 +331,9 @@ export function buildMessages({
             ? '\nCRITICAL SCRIPT RULE: Write the entire reply in everyday Hinglish using only English (Latin) letters, as people type in chat. No Devanagari.'
             : nativeLanguage === 'en'
               ? '\nReply only in English this turn.'
-              : '';
+              : /^[a-z]{2}-Latn$/.test(nativeLanguage) && regionalNames[nativeLanguage.slice(0, 2)]
+                ? '\nCRITICAL SCRIPT RULE: Write the entire reply in everyday ' + regionalNames[nativeLanguage.slice(0, 2)] + ' using only English (Latin) letters, as people type in chat. No ' + regionalNames[nativeLanguage.slice(0, 2)] + ' script, no Devanagari and no Hindi words.'
+                : '';
   // Stops AyuMann from opening every reply with the same kind of reaction word.
   const lastReply = [...history].reverse().find((turn) => turn.role === 'assistant')?.content ?? '';
   const openerRule = module === 'mann' && reactionOpening.test(lastReply)

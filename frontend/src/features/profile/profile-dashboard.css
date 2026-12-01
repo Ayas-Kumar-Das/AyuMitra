@@ -309,3 +309,93 @@
     font-size: 0.95rem;
   }
 }
+
+/* Desktop: the whole profile fits one screen. The editor scrolls inside its own card, the save
+   bar sits at the card's foot, and the health card stretches to match the editor's height. */
+@media (min-width: 861px) and (min-height: 620px) {
+  .profile-workspace.profile-tab-workspace {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding-bottom: 24px;
+  }
+  .profile-workspace.profile-tab-workspace > header {
+    flex: none;
+    margin-bottom: 16px;
+  }
+  .profile-workspace.profile-tab-workspace > header h1 {
+    font-size: clamp(2rem, 3vw, 2.5rem);
+  }
+  .profile-shell {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    align-items: stretch;
+  }
+  .health-card {
+    position: static;
+    align-content: start;
+    grid-template-rows: auto auto 1fr auto;
+    min-height: 0;
+    overflow: auto;
+  }
+  .profile-shell .profile-tab-card {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+  .profile-shell .profile-tab-card > [role='tabpanel'] {
+    min-height: 0;
+    overflow-y: auto;
+    padding: 2px 4px 8px 2px;
+    scrollbar-gutter: stable;
+  }
+  .profile-shell .profile-tab-footer {
+    position: static;
+    margin-top: 0;
+    margin-bottom: 0;
+    backdrop-filter: none;
+  }
+}
+
+/* Vitals read as figures: a 2 x 2 grid with larger numbers. */
+.health-card-vitals {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 0;
+}
+.health-card-vitals > div:nth-child(odd) {
+  padding-left: 0;
+  border-left: 0;
+}
+.health-card-vitals > div:nth-child(even) {
+  padding-left: 16px;
+  border-left: 1px solid #f4f1ea2e;
+}
+.health-card-vitals dd {
+  font-family: var(--display);
+  font-size: 1.6rem;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.health-card-vitals dd small {
+  margin-left: 3px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  color: #f4f1eab3;
+}
+.health-card-note {
+  align-self: end;
+  padding-top: 14px;
+  border-top: 1px solid #f4f1ea2e;
+}
+.profile-workspace.profile-tab-workspace > header {
+  width: 100%;
+  box-sizing: border-box;
+}
+.health-card-groups {
+  align-content: start;
+}

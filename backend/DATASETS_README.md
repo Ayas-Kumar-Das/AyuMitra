@@ -322,3 +322,20 @@ Amod/mental_health_counseling_conversations (Hugging Face) contains English coun
 ## Supplied 4-domain visual model
 
 `backend/models/ayumitra_vision_4domain.onnx` and `labels_4domain.json` were supplied by the project owner. The labels define 25 classes across Skin, Eye, Oral and Nail, including specialist imaging categories. Local WASM CPU inference on synthetic pixels is verified. The health endpoint initializes the model and reports readiness. Training datasets, clinical validation and model calibration are unverified. The output is optional visual screening context, never a diagnosis or permission to prescribe.
+
+### Romanized Indian languages (2 December 2026)
+
+**Status: Aksharantar, IndicXlit, IndicCMix and the Hinglish dataset are all built into the language model (IndicCMix and Hinglish are gated on Hugging Face; access was granted to the project account).** `backend/scripts/build_romanized_languages.py` learns which Indian language a message typed in English letters is in, and writes `backend/src/conversations/data/romanized-languages.json` (about 385 KB). Only quantized character-pattern weights and, once IndicCMix is available, a few short example sentences are shipped; no dataset files are committed.
+
+| Dataset | Publisher / licence | What it contains | How AyuMitra uses it | Status |
+|---|---|---|---|---|
+| [Aksharantar](https://huggingface.co/datasets/ai4bharat/Aksharantar) | AI4Bharat, CC licence | 26M word pairs, native script and English letters, 21 languages | Letter patterns of each language typed in English letters (60,000 sampled words per language plus all validation and test words) | Built in for 10 languages |
+| [IndicXlit sentence pairs](https://github.com/AI4Bharat/IndicXlit/releases/tag/v1.0) | AI4Bharat | 55,821 Romanized sentences (Dakshina and collected) | Whole-word and sentence patterns | Built in |
+| [IndicCMix](https://huggingface.co/datasets/ai4bharat/IndicCMix) | AI4Bharat, MIT, gated | 1.15M rows: English, code-mixed native, full native and WhatsApp-style Romanized versions in 11 languages | Casual chat patterns (all 104,8xx rows per language), and up to three short personal example sentences per language and assistant that show spelling and tone; examples using the informal "tu" are excluded | Built in for 10 languages |
+| [Hinglish-Hindi Transliteration](https://huggingface.co/datasets/codebyam/Hinglish-Hindi-Transliteration-Dataset) | codebyam, CC BY 4.0, gated | Hinglish sentences with Devanagari versions | Hinglish chat patterns (2,000 sentences) | Built in |
+| OpenAssistant oasst1 (already in `datasets/mental-health/raw`) | LAION, Apache 2.0 | English chat messages | English contrast class, 40,000 messages | Built in |
+
+Held-out accuracy on random 2–6 word snippets (now including code-mixed IndicCMix snippets, many of which are only English words, so this understates chat accuracy): English 90%, Kannada 86%, Bengali 83%, Malayalam 83%, Marathi 81%, Tamil 79%, Odia 77%, Punjabi 76%, Hindi 74%, Gujarati 73%, Telugu 69%. On 34 hand-written chat sentences across all languages, 31 are recognised correctly (28 before IndicCMix). In chat, `languageFor()` keeps the reviewed Hindi and Odia cue words first and uses the model plus a few grammar words per language for Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam and Punjabi. `backend/src/knowledge/romanized-symptom-terms.js` maps everyday symptom words in each language to English search terms for AyuTann's guideline search; 170 of 237 words were found in the Aksharantar or IndicXlit vocabularies (the rest are everyday chat words those datasets do not cover).
+
+To rebuild after accepting the gated datasets: download `*.parquet` from IndicCMix and the Hinglish CSV, then run
+`python backend/scripts/build_romanized_languages.py --aksharantar <zips> --indicxlit backend/datasets/languages/raw/indicxlit/transliteration-sentence-pairs.json --indiccmix <parquet dir> --hinglish <csv> --english backend/datasets/mental-health/raw/oasst1/2023-04-12_oasst_ready.trees.jsonl.gz --out backend/src/conversations/data/romanized-languages.json`.

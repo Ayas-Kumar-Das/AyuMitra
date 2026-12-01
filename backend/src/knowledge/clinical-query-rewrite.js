@@ -5,7 +5,7 @@
 /** Extracts public clinical cues and rewrites multilingual search keywords under a short budget. */
 import { createHash } from 'node:crypto';
 import { hostedQueryAllowed } from '../ai/hosted-input-policy.js';
-import { clinicalQueryCues } from './clinical-search-rules.js';
+import { clinicalQueryCues, romanizedIndicLanguage } from './clinical-search-rules.js';
 
 const mixed =
   /[^\p{Script=Latin}\p{N}\p{P}\p{Z}]|\b(?:mujhe|mera|meri|hai|hain|nahi|nhi|bukhar|pet|jalan|chakkar|kamzori|dawa|goli|khansi|saans|sar|dard|peshab|ulti|dast|mora|mu|heuchi|katha|aaji|kali|jara|betha|mundabindha|jhadapada|parisra)\b/iu;
@@ -27,7 +27,7 @@ export function createClinicalQueryRewriter({
   let active = 0;
   return async (question, { externalConsent, signal } = {}) => {
     if (
-      !mixed.test(question) ||
+      !(mixed.test(question) || romanizedIndicLanguage(question)) ||
       externalConsent !== true ||
       !key ||
       env.GEMINI_FREE_TIER_CONFIRMED !== 'true' ||

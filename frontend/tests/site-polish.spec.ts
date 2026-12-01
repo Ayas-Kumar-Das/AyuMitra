@@ -47,7 +47,7 @@ test('preview cookie rotation transparently recovers verified history before ret
  expect(recovered).toBe(true);expect(oldAttempts).toBe(2);expect(newAttempts).toBe(1);await expect(page.getByText(/another preview session/i)).toHaveCount(0)
 })
 
-test('pending document shows its filename and routine report reasoning omits the emergency notice', async ({ page }) => {
+test('pending document shows its filename and replies show no reasoning panel', async ({ page }) => {
   let release: () => void = () => {};
   const pending = new Promise<void>((resolve) => { release = resolve; });
   await page.route('**/api/dev/ayu/sessions/*/messages', async (route) => {
@@ -87,9 +87,8 @@ test('pending document shows its filename and routine report reasoning omits the
   }
   await expect(page.locator('.chat-turn .user-message')).toHaveCSS('flex-direction', 'column');
   await expect(page.getByRole('button', { name: 'Save takeaway' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Sources & reasoning' }).click();
-  await expect(page.locator('.sources-panel')).toContainText('HCT');
-  await expect(page.locator('.sources-panel')).not.toContainText('call 112');
+  // Everyday users see only the Sources list when a reply cites something; the reasoning panel is gone.
+  await expect(page.getByRole('button', { name: 'Sources & reasoning' })).toHaveCount(0);
 });
 
 

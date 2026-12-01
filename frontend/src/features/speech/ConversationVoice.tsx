@@ -124,7 +124,7 @@ function LocalConversationVoice({
       const hint = capability.localStt ? 'en'
         : ['en', 'hi', 'od', 'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa'].includes(language || '')
           ? language!
-          : language === 'od-Latn' ? 'od' : language === 'hi-Latn' ? 'hi' : 'auto';
+          : /^[a-z]{2}-Latn$/.test(language || '') ? language!.slice(0, 2) : 'auto';
       const query = new URLSearchParams({ language: hint, module });
       const data = await (
         await localSpeech(
@@ -241,7 +241,8 @@ function LocalConversationVoice({
         setError('Playback failed. Try an installed browser voice.');
     };
     const detectedLocale = detectedSpeechLanguage.current;
-    const replyLocale = ({ en: 'en-IN', hi: 'hi-IN', hinglish: 'hi-IN', od: 'od-IN', 'od-Latn': 'od-IN', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN', mr: 'mr-IN', gu: 'gu-IN', kn: 'kn-IN', ml: 'ml-IN', pa: 'pa-IN' } as Record<string, string>)[reply.language];
+    const replyLocale = ({ en: 'en-IN', hi: 'hi-IN', hinglish: 'hi-IN', od: 'od-IN', 'od-Latn': 'od-IN', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN', mr: 'mr-IN', gu: 'gu-IN', kn: 'kn-IN', ml: 'ml-IN', pa: 'pa-IN' } as Record<string, string>)[reply.language]
+      ?? (/^[a-z]{2}-Latn$/.test(reply.language) ? reply.language.slice(0, 2) + '-IN' : undefined);
     const synthesisLocale = ['en', 'auto'].includes(reply.language) && detectedLocale
       ? detectedLocale : replyLocale || detectedLocale || 'en-IN';
     const hindi = ['hi', 'hinglish', 'hi-Latn'].includes(reply.language);

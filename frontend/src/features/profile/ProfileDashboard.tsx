@@ -31,11 +31,11 @@ function bmiOf(profile: LocalProfile) {
 /** Read-only summary of what AyuTann can see, updated as the person types. */
 function HealthCard({ profile }: { profile: LocalProfile }) {
   const bmi = bmiOf(profile);
-  const vitals: [string, string][] = [
-    ['Age', profile.age !== null ? String(profile.age) : '—'],
-    ['Height', profile.heightCm ? Math.round(profile.heightCm) + ' cm' : '—'],
-    ['Weight', profile.weightKg ? Math.round(profile.weightKg) + ' kg' : '—'],
+  const vitals: [string, string, string?][] = [
+    ['Age', profile.age !== null ? String(profile.age) : '—', profile.age !== null ? 'yrs' : undefined],
     ['BMI', bmi ? bmi.toFixed(1) : '—'],
+    ['Height', profile.heightCm ? String(Math.round(profile.heightCm)) : '—', profile.heightCm ? 'cm' : undefined],
+    ['Weight', profile.weightKg ? String(Math.round(profile.weightKg)) : '—', profile.weightKg ? 'kg' : undefined],
   ];
   const groups: [string, string[], string][] = [
     ['Allergies', profile.allergies, 'is-allergy'],
@@ -52,10 +52,10 @@ function HealthCard({ profile }: { profile: LocalProfile }) {
         </div>
       </div>
       <dl className="health-card-vitals">
-        {vitals.map(([label, value]) => (
+        {vitals.map(([label, value, unit]) => (
           <div key={label}>
             <dt>{label}</dt>
-            <dd>{value}</dd>
+            <dd>{value}{unit && <small>{unit}</small>}</dd>
           </div>
         ))}
       </dl>

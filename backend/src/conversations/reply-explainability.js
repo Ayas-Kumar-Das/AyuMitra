@@ -51,7 +51,7 @@ export function replyExplainability({
         'hi-Latn': 'Hinglish',
         od: 'Odia',
         'od-Latn': 'Odia',
-      }[language] ?? 'Automatic',
+      }[language] ?? regionalNames[String(language).replace(/-Latn$/, '')] ?? 'Automatic',
     lookedAt: [
       'Your question',
       ...(context.uploadKind
