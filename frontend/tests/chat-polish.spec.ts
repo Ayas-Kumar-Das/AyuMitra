@@ -380,3 +380,15 @@ test('large photo batches recompress under the encoded request budget', async ({
   expect(result.count).toBe(12);
   expect(result.largest).toBeLessThanOrEqual(260 * 1024);
 });
+
+test('an attached photo opens full size in the viewer and closes again', async ({ page }) => {
+  await mountChat(page);
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=', 'base64');
+  await page.locator('input[type=file]').setInputFiles([{ name: 'rash.png', mimeType: 'image/png', buffer: png }]);
+  await page.getByRole('button', { name: 'View rash.png', exact: true }).click();
+  const viewer = page.getByRole('dialog', { name: 'Viewing rash.png' });
+  await expect(viewer.locator('img')).toHaveAttribute('src', /^blob:/);
+  await viewer.getByRole('button', { name: 'Close preview' }).click();
+  await expect(viewer).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Remove attachment rash.png' })).toBeAttached();
+});

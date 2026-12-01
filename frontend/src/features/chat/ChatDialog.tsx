@@ -56,6 +56,7 @@ import { VoiceStageBoundary } from '../speech/VoiceStageBoundary';
 import { ConversationVoice } from '../speech/ConversationVoice';
 import type { Conversation } from './useConversation';
 import { LabReportCard } from './LabReportCard';
+import { AttachmentViewer, type ViewedAttachment } from './AttachmentViewer';
 import { MessageExplainability } from './MessageExplainability';
 import { MessageSources } from './MessageSources';
 import { citedSources, cleanReplyText } from './reply-references';
@@ -195,6 +196,7 @@ export function ChatDialog({
   const [savedContext, setSavedContext] = useState(false);
   const [savedTakeawayIds, setSavedTakeawayIds] = useState<string[]>([]);
   const [attachments, setAttachments] = useState(false);
+  const [viewing, setViewing] = useState<ViewedAttachment | null>(null);
   const [attachedFiles, setAttachedFiles] = useState<ChatAttachment[]>([]);
   const [dictatedLanguage, setDictatedLanguage] = useState<LocalReplyLanguage>();
   const [attachmentError, setAttachmentError] = useState('');
@@ -294,13 +296,46 @@ export function ChatDialog({
   const hasSwitch = session && session.module !== module;
   const activeProfile = options.find((option) => option.id === session?.profileId);
 
+  // Follows the newest text while the person is reading at the bottom of the conversation.
+  const pinnedToBottom = useRef(true);
   useEffect(() => {
+    pinnedToBottom.current = true;
     if (list.current)
       list.current.scrollTo({
         top: turns.length || submitted || partial ? list.current.scrollHeight : 0,
         behavior: noMotion ? 'instant' : 'smooth',
       });
-  }, [session?.id, turns.length, partial, submitted, pending, noMotion, voiceActive]);
+  }, [session?.id, turns.length, submitted, pending, noMotion, voiceActive]);
+  useEffect(() => {
+    const feed = list.current;
+    if (!feed) return;
+    let lastTop = feed.scrollTop;
+    const onScroll = () => {
+      const gap = feed.scrollHeight - feed.scrollTop - feed.clientHeight;
+      // Scrolling up to reread releases the pin; returning near the bottom restores it.
+      if (feed.scrollTop < lastTop - 4 && gap > 80) pinnedToBottom.current = false;
+      else if (gap < 80) pinnedToBottom.current = true;
+      lastTop = feed.scrollTop;
+    };
+    const follow = () => {
+      if (pinnedToBottom.current && (turns.length || submitted || partial))
+        feed.scrollTop = feed.scrollHeight;
+    };
+    const resize = new ResizeObserver(follow);
+    const watch = () => Array.from(feed.children).forEach((child) => resize.observe(child));
+    const mutations = new MutationObserver(() => {
+      watch();
+      follow();
+    });
+    watch();
+    mutations.observe(feed, { childList: true, subtree: true, characterData: true });
+    feed.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      resize.disconnect();
+      mutations.disconnect();
+      feed.removeEventListener('scroll', onScroll);
+    };
+  }, [session?.id, voiceActive, turns.length, submitted, partial]);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -1134,8 +1169,25 @@ export function ChatDialog({
                       <div className="chat-turn grid" key={turn.id}>
                         <div className="user-message justify-self-end flex flex-col items-start gap-1.5">
                           <span className="sr-only">You</span>
-                          {turn.documents?.map((document, index) => <span key={index} className="mb-2 inline-flex rounded-lg border border-white/30 px-3 py-1 text-sm">📄 {document.name}{document.pageCount ? ' · ' + document.pageCount + ' pages' : ''}</span>)}
-                          {turn.thumbnails?.map((src,index)=><img key={index} src={src} alt="Uploaded attachment" className="mb-2 max-h-40 max-w-full rounded-lg" />)}
+                          {turn.documents?.map((document, index) => (
+                            <button type="button" key={index} className="sent-document"
+                              aria-label={'View ' + document.name}
+                              onClick={() => setViewing({ name: document.name, kind: /\.pdf$/i.test(document.name) || document.pageCount ? 'pdf' : 'text', url: document.url })}>
+                              <FileText size={16} aria-hidden="true" />
+                              <span className="sent-document-name">{document.name}</span>
+                              {document.pageCount ? <span className="sent-document-pages">{document.pageCount} {document.pageCount === 1 ? 'page' : 'pages'}</span> : null}
+                            </button>
+                          ))}
+                          {turn.thumbnails?.length ? (
+                            <div className="sent-photos">
+                              {turn.thumbnails.map((src, index) => (
+                                <button type="button" key={index} className="sent-photo" aria-label={'View photo ' + (index + 1)}
+                                  onClick={() => setViewing({ name: 'Photo ' + (index + 1), kind: 'photo', url: turn.photoUrls?.[index], fallback: src })}>
+                                  <img src={src} alt="" />
+                                </button>
+                              ))}
+                            </div>
+                          ) : null}
                           {turn.text}
                         </div>
                         <div
@@ -1243,6 +1295,7 @@ export function ChatDialog({
                   </>
                 )}
               </div>
+              <AttachmentViewer item={viewing} onClose={() => setViewing(null)} />
               <footer ref={composer} className="chat-composer-dock">
                 <form
                   className="chat-composer grid"
@@ -1413,6 +1466,8 @@ export function ChatDialog({
                               const name = file.originalName ?? file.name;
                               const pdf = /\.pdf$/i.test(name) || Boolean(file.pageCount);
                               return <div key={file.fileId ?? file.id} className={'attachment-card '+(photo?'attachment-photo':'attachment-document')}>
+                                <button type="button" className="attachment-open" aria-label={'View ' + name}
+                                  onClick={() => setViewing({ name, kind: photo ? 'photo' : pdf ? 'pdf' : 'text', url: file.previewUrl, fallback: photo ? file.thumbnail : undefined })} />
                                 {photo ? <img src={file.thumbnail ?? ('data:'+file.mimeType+';base64,'+file.data)} alt={name}/>
                                   : <><span className="attachment-filename">{name}</span><span className="attachment-file-details"><b data-pdf={pdf}>{pdf?'PDF':'TXT'}</b>{file.pageCount ? file.pageCount+' pages' : pdf?'PDF':'Text file'}</span></>}
                                 <button type="button" className="attachment-remove" disabled={Boolean(pending)} aria-label={'Remove attachment '+name}

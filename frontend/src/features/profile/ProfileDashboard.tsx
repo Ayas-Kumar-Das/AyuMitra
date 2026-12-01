@@ -4,6 +4,8 @@
 
 /** Desktop profile workspace with explicit browser-only saves; medical fields remain user reported and device-local. */
 import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import './profile-dashboard.css';
 import { Link } from 'react-router-dom';
 import { Modal } from '../../components/Modal';
 import { Measurements, Tags, healthFields } from './HealthFields';
@@ -17,6 +19,72 @@ import {
   type FamilyMemberProfile,
 } from './local-profile-store';
 import { downloadFhirHealthPdf, downloadHealthJson } from './health-export';
+/** Initials for the health card monogram. */
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '·';
+}
+function bmiOf(profile: LocalProfile) {
+  const metres = (profile.heightCm ?? 0) / 100;
+  return metres > 0 && profile.weightKg ? profile.weightKg / (metres * metres) : null;
+}
+/** Read-only summary of what AyuTann can see, updated as the person types. */
+function HealthCard({ profile }: { profile: LocalProfile }) {
+  const bmi = bmiOf(profile);
+  const vitals: [string, string][] = [
+    ['Age', profile.age !== null ? String(profile.age) : '—'],
+    ['Height', profile.heightCm ? Math.round(profile.heightCm) + ' cm' : '—'],
+    ['Weight', profile.weightKg ? Math.round(profile.weightKg) + ' kg' : '—'],
+    ['BMI', bmi ? bmi.toFixed(1) : '—'],
+  ];
+  const groups: [string, string[], string][] = [
+    ['Allergies', profile.allergies, 'is-allergy'],
+    ['Medicines', profile.ongoingMedications, ''],
+    ['Conditions', profile.conditions, ''],
+  ];
+  return (
+    <aside className="health-card" aria-label="Profile summary">
+      <div className="health-card-identity">
+        <span className="health-card-monogram" aria-hidden="true">{initials(profile.name)}</span>
+        <div>
+          <p className="health-card-name">{profile.name.trim() || 'Your name'}</p>
+          <p className="health-card-meta">{profile.gender}</p>
+        </div>
+      </div>
+      <dl className="health-card-vitals">
+        {vitals.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {adult(profile) && (
+        <div className="health-card-groups">
+          {groups.map(([label, items, tone]) => (
+            <div key={label}>
+              <p className="health-card-label">{label}</p>
+              {items.length ? (
+                <ul className={'health-card-chips ' + tone}>
+                  {items.slice(0, 4).map((item) => <li key={item}>{item}</li>)}
+                  {items.length > 4 && <li>+{items.length - 4}</li>}
+                </ul>
+              ) : (
+                <p className="health-card-empty">None added</p>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="health-card-note">
+        <ShieldCheck size={16} aria-hidden="true" />
+        {adult(profile) && profile.healthConsent
+          ? 'Saved only on this device. AyuTann uses it to tailor answers.'
+          : 'Saved only on this device. AyuTann does not use it right now.'}
+      </p>
+    </aside>
+  );
+}
 const relationships = {
   Male: ['Father', 'Son', 'Grandfather', 'Uncle', 'Brother', 'Husband'],
   Female: ['Mother', 'Daughter', 'Grandmother', 'Aunt', 'Sister', 'Wife'],
@@ -74,7 +142,8 @@ export function ProfileDashboard({
     ),
     [member, setMember] = useState<FamilyMemberProfile | null>(null),
     [genderChosen, setGenderChosen] = useState(false),
-    [message, setMessage] = useState('');
+    [message, setMessage] = useState(''),
+    [dirty, setDirty] = useState(false);
   const tabs = ['Personal Basics', 'Health Snapshot', 'Privacy & Exports'] as const;
   const [tab, setTab] = useState(0);
   const lastSaved = useRef('');
@@ -91,6 +160,7 @@ export function ProfileDashboard({
       const safe = sanitizeProfile({ ...next, onboarded: true });
       lastSaved.current = JSON.stringify(safe);
       onSave(safe);
+      setDirty(false);
       setMessage('Saved on this device.');
     } catch {
       setMessage('Could not save on this device. Check browser storage and try again.');
@@ -100,6 +170,7 @@ export function ProfileDashboard({
     const next = { ...draft, ...v };
     if (!adult(draft) && adult(next)) next.healthConsent = true;
     setDraft(next);
+    setDirty(true);
     setMessage('');
   };
   const sample = () =>
@@ -131,10 +202,17 @@ export function ProfileDashboard({
   return (
     <main id="main" tabIndex={-1} className="profile-workspace profile-tab-workspace">
       <header>
-        <Link to={back}>← Back</Link>
+        <Link to={back}>
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back
+        </Link>
         <h1>Your health, in one place</h1>
-        <button onClick={sample}>Fill Sample Test Profile</button>
+        <button type="button" className="profile-sample" onClick={sample}>
+          Fill sample profile
+        </button>
       </header>
+      <div className="profile-shell">
+      <HealthCard profile={draft} />
       <div className="profile-tab-card">
         <div
           role="tablist"
@@ -228,8 +306,10 @@ export function ProfileDashboard({
             <div className="family-list">
               {draft.familyMembers.map((m) => (
                 <div key={m.id}>
+                  <span className="family-monogram" aria-hidden="true">{initials(m.name)}</span>
                   <span>
-                    {m.name} · {m.relationship}
+                    <strong>{m.name}</strong>
+                    <small>{m.relationship}{m.age !== null ? ', ' + m.age : ''}</small>
                   </span>
                   <button
                     onClick={() => {
@@ -361,12 +441,13 @@ export function ProfileDashboard({
             </div>
           </section>
         </div>
-        <footer className="profile-tab-footer">
+        <footer className="profile-tab-footer" data-dirty={dirty}>
+          <p role="status">{message || (dirty ? 'You have unsaved changes.' : '')}</p>
           <button className="primary" onClick={() => save()}>
             Save changes
           </button>
-          <p role="status">{message}</p>
         </footer>
+      </div>
       </div>
       {member && (
         <Modal

@@ -42,6 +42,19 @@
     line-height: 1;
     margin: 0.25rem 0 0.5rem;
   }
+  /* On desktop "Back" sits above the panels so the title lines up with the medicine panel's top edge. */
+  @media (min-width: 861px) {
+    .medicines-page {
+      padding-top: calc(var(--header) + 3rem);
+    }
+    .medicines-back {
+      margin-top: calc(-44px - 0.5rem);
+      margin-bottom: 0.5rem;
+    }
+    .medicines-title {
+      margin-top: 0;
+    }
+  }
   .medicines-lede {
     color: var(--muted);
     margin: 0 0 1rem;

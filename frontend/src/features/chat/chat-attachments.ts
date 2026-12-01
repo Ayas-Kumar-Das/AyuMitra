@@ -39,6 +39,8 @@ export interface ChatAttachment {
   mimeType?: string;
   data?: string;
   thumbnail?: string;
+  /** Browser-only link to the original file for the viewer; never sent to a server. */
+  previewUrl?: string;
   notice?: string;
 }
 
@@ -112,6 +114,13 @@ export async function fitChatAttachmentBatch(items: ChatAttachment[]) {
 }
 
 export async function readChatAttachment(file: File, renderLimit = 12): Promise<ChatAttachment[]> {
+  const parts = await readAttachmentParts(file, renderLimit);
+  // The first part stands for the whole file in the viewer.
+  if (parts[0]) parts[0] = { ...parts[0], previewUrl: URL.createObjectURL(file) };
+  return parts;
+}
+
+async function readAttachmentParts(file: File, renderLimit: number): Promise<ChatAttachment[]> {
   const fileId = crypto.randomUUID();
   if (file.size > 15 * 1024 * 1024)
     throw new Error('Choose a file smaller than 15 MB.');

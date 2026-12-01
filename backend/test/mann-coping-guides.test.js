@@ -44,3 +44,11 @@ test('an exercise clarification keeps the offer open until explicit multilingual
   assert.equal(turn.step,0);
  }
 });
+
+test('AyuMann does not open two replies in a row with a reaction word', () => {
+  const prompt = (reply) => buildMessages({ module: 'mann', language: 'en', history: [{ role: 'user', content: 'he yelled at my dad' }, { role: 'assistant', content: reply }], text: 'and nobody said anything', context: {}, maxBytes: 20000 })[0].content;
+  assert.match(prompt('Ugh, that sounds awful. What happened next?'), /begin this one directly without one/);
+  assert.match(prompt('Oof, that must have stung.'), /begin this one directly without one/);
+  assert.doesNotMatch(prompt('That sounds awful. What happened next?'), /begin this one directly/);
+  assert.doesNotMatch(prompt('Ohio was fun.'), /begin this one directly/);
+});

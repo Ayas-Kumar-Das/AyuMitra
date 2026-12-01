@@ -1,0 +1,311 @@
+/* Profile: a navy health card that summarises the person beside a quiet editor.
+   The card is the one bold element; the editor stays calm and readable. */
+.profile-tab-workspace {
+  --pf-ink: #17252d;
+  --pf-muted: #5b6b73;
+  --pf-navy: #02456d;
+  --pf-navy-deep: #0a3550;
+  --pf-paper: #fffdf9;
+  --pf-line: #02456d1f;
+  --pf-field: #fbf8f3;
+  --pf-allergy: #a8432f;
+}
+
+.profile-workspace.profile-tab-workspace > header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 4px 16px;
+  max-width: 72rem;
+  margin: 0 auto 20px;
+  position: static;
+}
+.profile-workspace.profile-tab-workspace > header > a {
+  grid-column: 1 / -1;
+  width: fit-content;
+}
+.profile-workspace.profile-tab-workspace > header h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+.profile-workspace.profile-tab-workspace > header > .profile-sample {
+  position: static;
+  border-color: transparent;
+  background: transparent;
+  color: var(--pf-muted);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.profile-workspace.profile-tab-workspace > header > .profile-sample:hover {
+  color: var(--pf-navy);
+}
+
+.profile-shell {
+  display: grid;
+  grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  max-width: 72rem;
+  margin-inline: auto;
+}
+.profile-shell .profile-tab-card {
+  max-width: none;
+  margin: 0;
+  border-color: var(--pf-line);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px #02456d0d, 0 12px 32px -18px #02456d40;
+}
+
+/* Health card */
+.health-card {
+  position: sticky;
+  top: calc(var(--header, 64px) + 16px);
+  display: grid;
+  gap: 20px;
+  padding: 24px;
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 80% at 100% 0%, #ffffff14, transparent 60%),
+    linear-gradient(160deg, var(--pf-navy) 0%, var(--pf-navy-deep) 100%);
+  color: #f4f1ea;
+  box-shadow: 0 18px 40px -22px #02456d99;
+}
+.health-card p {
+  margin: 0;
+}
+.health-card-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.health-card-identity > div {
+  min-width: 0;
+}
+.health-card-monogram {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #f4f1ea;
+  color: var(--pf-navy);
+  font-family: var(--display);
+  font-size: 1.35rem;
+}
+.profile-workspace .health-card .health-card-name {
+  overflow: hidden;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-workspace .health-card .health-card-meta {
+  color: #f4f1eab3;
+  font-size: 0.875rem;
+}
+.health-card-vitals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 14px 0;
+  border-block: 1px solid #f4f1ea2e;
+}
+.health-card-vitals > div + div {
+  padding-left: 10px;
+  border-left: 1px solid #f4f1ea2e;
+}
+.health-card-vitals dt {
+  color: #f4f1eaa6;
+  font-size: 0.75rem;
+}
+.health-card-vitals dd {
+  margin: 2px 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.health-card-groups {
+  display: grid;
+  gap: 12px;
+}
+.profile-workspace .health-card .health-card-label {
+  margin-bottom: 6px;
+  color: #f4f1eaa6;
+  font-size: 0.75rem;
+}
+.profile-workspace .health-card .health-card-empty {
+  color: #f4f1ea80;
+  font-size: 0.8125rem;
+}
+.health-card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.health-card-chips li {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f4f1ea1f;
+  font-size: 0.8125rem;
+}
+.health-card-chips.is-allergy li {
+  background: #f4d9cf;
+  color: var(--pf-allergy);
+  font-weight: 600;
+}
+.profile-workspace .health-card .health-card-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  color: #f4f1eab3;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.health-card-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Editor */
+.profile-shell .profile-tabs {
+  margin-bottom: 20px;
+  background: #f3ede3;
+}
+.profile-shell .profile-tabs button {
+  color: var(--pf-muted);
+  font-weight: 500;
+}
+.profile-shell .profile-tabs button[aria-selected='true'] {
+  color: var(--pf-navy);
+}
+.profile-shell .profile-tab-card h2 {
+  margin-bottom: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--pf-ink);
+}
+.profile-shell .profile-tab-card [role='tabpanel'] > section + section {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--pf-line);
+}
+.profile-workspace .profile-shell label {
+  color: var(--pf-ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.profile-workspace .profile-shell :is(input:not([type='checkbox']), select, textarea) {
+  min-height: 44px;
+  padding: 10px 12px;
+  border-color: #02456d29;
+  border-radius: 10px;
+  background: var(--pf-field);
+  font-size: 0.9375rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+.profile-workspace .profile-shell :is(input:not([type='checkbox']), select, textarea):hover {
+  border-color: #02456d4d;
+}
+.profile-workspace .profile-shell :is(input:not([type='checkbox']), select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--pf-navy);
+  background: var(--pf-paper);
+  box-shadow: 0 0 0 3px #02456d26;
+}
+.profile-shell .bmi-card {
+  border: 1px solid var(--pf-line);
+  background: #f3f7f8;
+}
+
+/* Family rows */
+.profile-shell .family-list > div {
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--pf-line);
+  border-radius: 14px;
+  background: var(--pf-field);
+}
+.profile-shell .family-list span:not(.family-monogram) {
+  display: grid;
+  min-width: 0;
+}
+.profile-shell .family-list small {
+  color: var(--pf-muted);
+  font-size: 0.8125rem;
+}
+.family-monogram {
+  display: grid;
+  place-items: center;
+  flex: none !important;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #dfe9ee;
+  color: var(--pf-navy);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* Save bar stays in reach on long panels. */
+.profile-shell .profile-tab-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  justify-content: space-between;
+  margin: 20px calc(-1 * clamp(16px, 3vw, 24px)) calc(-1 * clamp(16px, 3vw, 24px));
+  padding: 14px clamp(16px, 3vw, 24px);
+  border-top: 1px solid var(--pf-line);
+  border-radius: 0 0 20px 20px;
+  background: #fffdf9f2;
+  backdrop-filter: blur(6px);
+}
+.profile-shell .profile-tab-footer p {
+  color: var(--pf-muted);
+}
+.profile-shell .profile-tab-footer[data-dirty='true'] p::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #c9822b;
+  vertical-align: 1px;
+}
+.profile-workspace .profile-shell button.primary {
+  min-height: 44px;
+  padding-inline: 22px;
+  font-weight: 600;
+  box-shadow: 0 6px 16px -8px #02456db3;
+}
+.profile-workspace .profile-shell button:focus-visible {
+  outline: 2px solid var(--pf-navy);
+  outline-offset: 2px;
+}
+
+@media (max-width: 860px) {
+  .profile-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .health-card {
+    position: static;
+  }
+}
+@media (max-width: 430px) {
+  .health-card {
+    padding: 18px;
+  }
+  .health-card-vitals dd {
+    font-size: 0.95rem;
+  }
+}

@@ -71,7 +71,7 @@ test('first visit and unfinished profiles render immediately, save locally and e
  await expect(page.getByLabel('Name',{exact:true})).toBeVisible()
  await expect(page.locator('.bmi-card')).toBeVisible()
  await expect(page.getByRole('button',{name:'Add family member',exact:true})).toBeVisible()
- await page.getByRole('button',{name:'Fill Sample Test Profile',exact:true}).click()
+ await page.getByRole('button',{name:'Fill sample profile',exact:true}).click()
  await expect(page.locator('.bmi-card')).toContainText('22.0')
  await page.getByLabel('Name',{exact:true}).fill('Synthetic browser reader')
  await page.getByLabel('Height (cm)',{exact:true}).fill('170')
