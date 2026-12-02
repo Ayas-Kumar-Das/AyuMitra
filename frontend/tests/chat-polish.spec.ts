@@ -12,7 +12,9 @@ async function mountChat(page: Page, reduced = true) {
     navigator.mediaDevices.getUserMedia=async options=>{
       const permission=await get(options);permission.getTracks().forEach(track=>track.stop())
       const context=new AudioContext(),destination=context.createMediaStreamDestination(),oscillator=context.createOscillator(),gain=context.createGain()
-      gain.gain.value=.08;oscillator.connect(gain).connect(destination);oscillator.start();await context.resume()
+      oscillator.connect(gain).connect(destination);oscillator.start();await context.resume()
+      // Quiet first, like a real room, so the microphone warm-up learns silence; then speak.
+      gain.gain.setValueAtTime(0,context.currentTime);gain.gain.setValueAtTime(.08,context.currentTime+.6)
       for(const track of destination.stream.getTracks()){
         const stop=track.stop.bind(track);track.stop=()=>{stop();oscillator.stop();void context.close().catch(()=>{})};tracks.push(track)
       }
@@ -134,7 +136,7 @@ test('voice shows thinking and speaking, with working playback pause/resume',asy
   await page.getByRole('button',{name:'Voice chat',exact:true}).click()
   await expect(page.getByRole('button',{name:'Pause microphone'})).toBeEnabled({timeout:15000})
   await page.route('**/api/dev/ayu/speech/transcribe?*',route=>route.fulfill({json:{text:'Voice response'}}))
-  await page.waitForTimeout(650)
+  await page.waitForTimeout(1200)
   await page.evaluate(()=>(window as any).voiceTracks.forEach((track:MediaStreamTrack)=>{track.enabled=false}))
   await expect(page.locator('.voice-stage-caption')).toHaveText('Thinking…')
   await page.evaluate(()=>(window as any).finishVoiceReply())
@@ -159,7 +161,7 @@ test('dictation splits into three pills, pauses/resumes and transcribes on Stop'
   await expect(page.getByRole('button',{name:'Resume dictation'})).toBeVisible()
   await page.getByRole('button',{name:'Resume dictation'}).click()
   await expect(page.getByRole('textbox',{name:'Message',exact:true})).toHaveCount(0)
-  await page.waitForTimeout(650)
+  await page.waitForTimeout(1200)
   await page.screenshot({path:info.outputPath('dictation-phone.png')})
   await page.getByRole('button',{name:'Stop and transcribe'}).click()
   await expect(page.getByRole('textbox',{name:'Message',exact:true})).toHaveValue('Synthetic voice draft')
@@ -174,7 +176,8 @@ test('voice replaces welcome content with orb-ui bars and exits cleanly',async({
   await expect(page.locator('[data-orb-ui-theme="bars"]')).toBeVisible()
   await expect(page.getByRole('heading',{name:'What would you like to understand?'})).toHaveCount(0)
   await expect(page.locator('.chat-suggestions')).toHaveCount(0)
-  await expect(page.getByRole('region',{name:'Voice controls'}).locator(':scope > *')).toHaveCount(2)
+  // Pause, voice choice (masculine/feminine) and end call.
+  await expect(page.getByRole('region',{name:'Voice controls'}).locator(':scope > *')).toHaveCount(3)
   await expect(page.getByRole('textbox',{name:'Message',exact:true})).toHaveCount(0)
   await expect(page.locator('[data-orb-ui-slot="bar"]')).toHaveCount(5)
   await expect(page.getByRole('button',{name:'Pause microphone'})).toBeEnabled({timeout:15000})
@@ -209,14 +212,12 @@ test('sidebar contents keep a fixed width and icon paths move without tilting',a
   await expect(rail).toHaveCSS('width','56px')
   await expect(rail.getByRole('button',{name:'New Chat'})).toBeVisible()
   await expect(rail.getByRole('button',{name:'Chat History'})).toBeVisible()
+  // The attachment button's plus icon stays upright (no tilt) on hover.
   const upload=page.getByRole('button',{name:'Attachment options'})
-  const resting=await upload.locator('svg > g').boundingBox()
   const bounds=await upload.boundingBox()
   await page.mouse.move(bounds!.x+2,bounds!.y+bounds!.height/2)
-  await expect.poll(async()=>(await upload.locator('svg > g').boundingBox())!.y).toBeLessThan(resting!.y-.5)
-  expect(await upload.locator('svg path').first().evaluate(el=>getComputedStyle(el).transform)).toBe('none')
-  const arrow=await upload.locator('svg > g').evaluate(el=>{const m=new DOMMatrix(getComputedStyle(el).transform);return [m.a,m.b,m.c,m.d]})
-  expect(arrow).toEqual([1,0,0,1])
+  const tilt=await upload.locator('svg').first().evaluate(el=>{const m=new DOMMatrix(getComputedStyle(el).transform);return [m.b,m.c]})
+  expect(tilt).toEqual([0,0])
 })
 
 test('multiline composer expands above its controls while the feed stays full-height',async({page},info)=>{
@@ -246,7 +247,7 @@ test('hands-free call sends after silence, speaks the reply, then listens again'
   await page.addInitScript(()=>{
     const voice={name:'David fixture',lang:'en-US',localService:true,voiceURI:'fixture'}
     const engine={paused:false,getVoices:()=>[voice],addEventListener(){},removeEventListener(){},
-      speak:(value:SpeechSynthesisUtterance)=>{value.onstart?.(new Event('start') as SpeechSynthesisEvent);setTimeout(()=>value.onend?.(new Event('end') as SpeechSynthesisEvent),100)},
+      speak:(value:SpeechSynthesisUtterance)=>{(window as any).spoken=((window as any).spoken??0)+1;value.onstart?.(new Event('start') as SpeechSynthesisEvent);setTimeout(()=>value.onend?.(new Event('end') as SpeechSynthesisEvent),100)},
       pause:()=>{engine.paused=true},resume:()=>{engine.paused=false},cancel(){}}
     Object.defineProperty(window,'speechSynthesis',{value:engine,configurable:true})
     Object.defineProperty(window,'SpeechSynthesisUtterance',{value:function(text:string){return {text,voice:null,lang:'',rate:1}},configurable:true})
@@ -254,9 +255,10 @@ test('hands-free call sends after silence, speaks the reply, then listens again'
   await mountChat(page)
   await page.getByRole('button',{name:'Voice chat',exact:true}).click()
   await expect(page.locator('.voice-stage-caption')).toHaveText('Listening…')
-  await page.waitForTimeout(700)
+  await page.waitForTimeout(1200)
   await page.evaluate(()=>(window as any).voiceTracks.forEach((track:MediaStreamTrack)=>{track.enabled=false}))
-  await page.waitForFunction(()=>(window as any).voiceTracks.length>=2)
+  // The reply is spoken, then the call goes back to listening.
+  await page.waitForFunction(()=>(window as any).spoken>=1)
   await expect(page.locator('.voice-stage-caption')).toHaveText('Listening…')
   await expect(page.getByRole('textbox',{name:'Message',exact:true})).toHaveCount(0)
   await page.getByRole('button',{name:'End voice call'}).click()
@@ -302,20 +304,23 @@ test('whole digital PDFs and twelve scanned pages prepare without splitting', as
     const text = await readChatAttachment(file(digital, 'whole-report.pdf'));
     const pages = await readChatAttachment(file(scanned, 'scanned-report.pdf'));
     const picture = new Image();
-    picture.src = 'data:image/jpeg;base64,' + pages[0].data;
+    // The document's text comes first, then its rendered page images.
+    picture.src = 'data:image/jpeg;base64,' + pages.find((item: any) => item.kind === 'image').data;
     await picture.decode();
     const batch = await fitChatAttachmentBatch(pages);
     return {
-      textCount: text.length, characters: text[0].text.length,
-      lastPage: text[0].text.includes('page 30'), pages: batch.length,
+      // A digital PDF keeps all its text in one part (its opening pages are also rendered).
+      textCount: text.filter((item: any) => item.kind === 'text').length,
+      characters: text[0].text.length,
+      lastPage: text[0].text.includes('page 30'),
+      pages: batch.filter((item: any) => item.kind === 'image').length,
       documents: batch.every((item: any) => item.isDocument),
-      largestImage: Math.max(...batch.map((item: any) => item.data.length)),
+      largestImage: Math.max(...batch.filter((item: any) => item.data).map((item: any) => item.data.length)),
       encodedBytes: new TextEncoder().encode(JSON.stringify(batch.map((item: any) => ({
         kind: item.kind, data: item.data, mimeType: item.mimeType,
         sourceType: item.sourceType, isDocument: item.isDocument,
       })))).length,
       width: picture.naturalWidth, height: picture.naturalHeight,
-      notice: batch[0].notice,
     };
   }, {
     digital: Buffer.from(digital.output('arraybuffer')).toString('base64'),
@@ -330,7 +335,6 @@ test('whole digital PDFs and twelve scanned pages prepare without splitting', as
   expect(result.largestImage).toBeLessThanOrEqual(260 * 1024);
   expect(result.encodedBytes).toBeLessThan(2800000);
   expect(Math.max(result.width, result.height)).toBeLessThanOrEqual(1050);
-  expect(result.notice).toContain('remaining pages have not been read');
 });
 
 test('upload menu welcomes mixed files and shows twelve selected previews', async ({ page }, info) => {

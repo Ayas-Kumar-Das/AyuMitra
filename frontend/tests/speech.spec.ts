@@ -87,7 +87,7 @@ test.describe('synthetic microphone', () => {
     await dialog.getByRole('button', { name: 'Record', exact: true }).click()
     await expect(dialog.getByText('Recording', { exact: true })).toBeVisible()
     // Wait for enough Web Audio render frames to pass the minimum capture duration.
-    await page.waitForTimeout(650)
+    await page.waitForTimeout(1200)
     await dialog.getByRole('button', { name: 'Stop recording' }).click()
     await expect(dialog.getByText('Recording ready')).toBeVisible()
     expect(sent).toBe(0)
@@ -188,9 +188,12 @@ test('Sarvam reply playback uses the cloud endpoint and falls back to a browser 
       cancel() {}, paused: false,
     } });
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: class { constructor(public text: string) {} } });
-    const host = document.createElement('div'); document.body.replaceChildren(host);
+    // The full voice view draws into a stage element that the chat normally provides.
+    const host = document.createElement('div'), stage = document.createElement('div');
+    document.body.replaceChildren(host, stage);
     const root = createRoot(host);
     (window as any).renderSarvamReply = (id: number) => root.render(R.createElement(ConversationVoice, {
+      stage,
       capability: { enabled: true, stt: false, sarvam: true, edge: false, browserPlayback: true },
       module: 'mann', persona: 'masculine', consent: true, setDraft() {}, pending: false,
       turn: { id, reply: { text: 'Synthetic complete reply.', language: 'en', status: 'complete' } },
@@ -239,7 +242,7 @@ test('regional dictation fills the draft with no automatic chat send or TTS', as
     ));
   });
   await expect(page.getByRole('button', { name: 'Pause dictation', exact: true })).toBeEnabled();
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(1200);
   await page.getByRole('button', { name: 'Stop and transcribe', exact: true }).click();
   await expect(page.locator('#chat-draft')).toHaveValue('ଆଜି ସକାଳୁ ତଣ୍ଟି ପୋଡ଼ୁଛି');
   expect(transcripts).toBe(1); expect(synthesis).toBe(0);

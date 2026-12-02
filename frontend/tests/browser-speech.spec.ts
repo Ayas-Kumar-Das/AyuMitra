@@ -93,7 +93,7 @@ test.describe('cloud dictation',()=>{
   await draft.fill('Existing draft')
   await page.getByRole('button',{name:'Dictate message',exact:true}).click()
   await expect(page.getByRole('button',{name:'Pause dictation',exact:true})).toBeEnabled()
-  await page.waitForTimeout(600) // A valid WAV needs at least a quarter-second of captured samples.
+  await page.waitForTimeout(1200) // A valid WAV needs at least a quarter-second of captured samples.
   await page.getByRole('button',{name:'Stop and transcribe',exact:true}).click()
   await expect(draft).toHaveValue('Existing draft Synthetic cloud transcript')
   expect(uploads).toBe(1)

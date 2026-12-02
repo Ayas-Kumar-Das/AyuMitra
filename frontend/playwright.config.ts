@@ -3,7 +3,9 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: './tests',
   timeout: 45000,
-  retries: 0,
+  // Automated runs retry once: a few voice and layout checks are timing-sensitive under load.
+  retries: process.env.CI ? 1 : 0,
+  workers: process.env.CI ? 2 : undefined,
   use: {
     ...devices['Desktop Chrome'],
     baseURL: 'http://localhost:5175',

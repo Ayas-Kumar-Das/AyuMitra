@@ -1831,3 +1831,8 @@ html.profile-route-transition::view-transition-new(root) {
   font-size: 0.8125rem;
   font-weight: 500;
 }
+
+/* Every landing action pill shares one 44px height so the row lines up exactly. */
+.hero .hero-controls .direct-talk-actions .glass-surface {
+  height: 44px !important;
+}
