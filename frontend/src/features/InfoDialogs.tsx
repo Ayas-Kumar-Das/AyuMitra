@@ -206,14 +206,27 @@ export function HistoryDialog({
   );
 }
 
+const faqs: [string, string][] = [
+  ['Is Ayu a doctor?', 'No. AyuTann explains health questions, reports and medicines in simple words, and AyuMann listens like a friend. Neither can diagnose you, prescribe medicine or replace a doctor or counsellor.'],
+  ['What is the difference between AyuTann and AyuMann?', 'AyuTann is for your body: symptoms, lab reports and medicines. AyuMann is for your mind: stress, loneliness, anger or anything you want to talk through.'],
+  ['What should I do in an emergency?', 'Do not wait for a reply here. Call 112 for a medical emergency, or Tele-MANAS on 14416 if you feel like hurting yourself. The Urgent help button on the home page has these numbers.'],
+  ['Is my data private?', 'Your profile and saved chats stay in this browser. To reply, your message is sent to Google’s AI service, with names, phone numbers and ID numbers removed where they can be detected. See the Privacy Policy for details.'],
+  ['Which languages can I use?', 'English, Hindi, Odia, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam and Punjabi. Type in the language’s own script or in English letters (like “mujhe bukhar hai”) and Ayu replies the same way. Voice works in most of these too.'],
+  ['Can I upload my lab report or prescription?', 'Yes. Attach a photo or PDF in AyuTann. It explains each result as Low, Normal or High in plain words and suggests questions to ask your doctor. Tap an attachment to view it again.'],
+  ['Will Ayu tell me which medicine to take?', 'No. It explains what a medicine you name is for, common side effects and what to be careful about. Your doctor or pharmacist decides which medicine and how much to take.'],
+  ['Can I ask about a family member?', 'Yes. Add them in Profile under Family members, then mention them in AyuTann, for example “my father has a cough”.'],
+  ['Are my chats saved?', 'Only if you turn on “Save chat history on this device” in Profile. Temporary Chat is never saved.'],
+  ['Is it free?', 'Yes. AyuMitra is a free student project. There may be daily limits on how many replies it can give while it runs on free services.'],
+];
+
 export function InfoDialog({
   kind,
   close,
-  onUrgent,
 }: {
   kind: 'about' | 'terms' | 'privacy' | 'faq';
   close: () => void;
-  onUrgent: () => void;
+  /** Kept for callers; Urgent help now lives on the home page, not inside these dialogs. */
+  onUrgent?: () => void;
 }) {
   if (kind === 'about') return <AboutBook close={close} />;
 
@@ -228,69 +241,76 @@ export function InfoDialog({
       }
       onClose={close}
     >
-      <div className="dialog-body grid gap-4 min-w-0">
+      <div className="dialog-body legal-body grid gap-4 min-w-0">
         {kind === 'terms' ? (
           <>
             <p>
-              AyuMitra is an AI development preview for education and conversation. It
-              cannot diagnose, prescribe or replace professional care. In an emergency,
-              seek urgent local help.
+              AyuMitra is a free student project that helps you understand your health and
+              talk through how you feel. By using it, you agree to the points below.
             </p>
+            <h3>It is not a doctor</h3>
             <p>
-              References support educational claims; open the original guidance to check
-              context. User-saved takeaways are not a clinician-reviewed medical record.
-              Export sections follow FHIR R4 resource names; exports are not certified
-              interoperability documents.
+              AyuTann explains symptoms, reports and medicines in simple words. It does not
+              diagnose illness, prescribe medicines or tell you how much to take. AyuMann is a
+              supportive friend, not a therapist. Always check important decisions with a
+              doctor or pharmacist.
+            </p>
+            <h3>In an emergency</h3>
+            <p>
+              Do not wait for a reply here. Call 112 for a medical emergency, or Tele-MANAS
+              on 14416 if you are thinking about hurting yourself.
+            </p>
+            <h3>Answers can be wrong</h3>
+            <p>
+              Replies are written by AI and can contain mistakes. Where AyuTann shows a
+              source, open it to read the original guideline.
+            </p>
+            <h3>Use it kindly</h3>
+            <p>
+              Do not use AyuMitra to harm, threaten or trick anyone. The service may change
+              or stop at any time because it is a preview.
             </p>
           </>
         ) : kind === 'privacy' ? (
           <>
+            <h3>What stays on your device</h3>
             <p>
-              Local profiles, family information and optional saved chats stay in this
-              browser. Browser storage is not encrypted and can be read by someone using
-              this device. Use shared devices carefully.
+              Your profile, family members and saved chats are stored only in this browser.
+              We do not keep them on a server. Anyone using this device can see them, so be
+              careful on shared phones or computers.
             </p>
+            <h3>What is sent to get a reply</h3>
             <p>
-              Adult health details supplied to AyuTann can be included in provider
-              requests. Structured names, email and identifiers are excluded; automatic
-              free-text identifier checks are limited. Avoid identifiers in notes or tags.
-              AyuMann does not receive clinical fields. Family context is selected locally
-              from your message.
+              To answer you, your message and any file you attach are sent to Google’s AI
+              service, and voice clips to Sarvam for speech. Names, phone numbers, email and
+              ID numbers are removed from text before it is sent where we can detect them.
+              Photos are sent as they are, so avoid photographing ID cards or faces.
             </p>
+            <h3>Your health profile</h3>
             <p>
-              Saving transcripts remains optional. Temporary sessions expire and do not
-              create durable takeaways. Only pressing Save takeaway adds a takeaway.
-              Exports include the identifying information you saved; share them
-              deliberately. Sign out and Delete Data have different effects. Local Delete
-              Data removes this browser’s AyuMitra data, not provider records. This
-              preview is not a claim of DPDP compliance.
+              AyuTann uses your health details only if you turn on “Personalize AyuTann with
+              my health profile”. AyuMann never receives your medical details.
+            </p>
+            <h3>Deleting your data</h3>
+            <p>
+              Open Profile, then Privacy &amp; Exports, and choose Clear local profile. This
+              removes everything AyuMitra saved in this browser.
+            </p>
+            <p className="legal-contact">
+              Questions about your data? Email{' '}
+              <a href="mailto:ayuumitra@gmail.com">ayuumitra@gmail.com</a>.
             </p>
           </>
         ) : (
-          <>
-            <h3>Is BMI a diagnosis?</h3>
-            <p>
-              No. Adult BMI is a screening measure. Pregnancy, age and body composition
-              can change its meaning; children need age-specific assessment.
-            </p>
-            <h3>Are my conversations saved?</h3>
-            <p>
-              Only when local chat history is enabled. Clinical takeaways are saved
-              separately and only when you choose.
-            </p>
-            <h3>What do exports contain?</h3>
-            <p>
-              Your saved profile, family details and chosen takeaways. The PDF organizes
-              them by FHIR resource sections; JSON also includes a FHIR R4 collection.
-              These are user-reported summaries, not validated clinical records.
-            </p>
-          </>
+          <div className="faq-list">
+            {faqs.map(([question, answer]) => (
+              <details key={question}>
+                <summary>{question}</summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </div>
         )}
-
-        <div className="legal-links">
-          <a href="mailto:ayuumitra@gmail.com">Privacy questions</a>
-          <button onClick={onUrgent}>Urgent help</button>
-        </div>
       </div>
     </Modal>
   );

@@ -446,3 +446,8 @@ Composer attachments are grouped by source file inside the message capsule, with
 - `backend/src/knowledge/romanized-symptom-terms.js` lets AyuTann's guideline search understand symptom words such as "kaichal" (Tamil, fever) only when the message is in that language.
 - Chat replies no longer show the "Sources & reasoning" panel. The Sources list appears only on AyuTann replies that explain something and cite a source, not on short follow-up questions (`showsSources()` in `reply-references.ts`).
 - The profile page fits one desktop screen; the editor scrolls inside its card.
+
+## Landing alignment and plain-language help (2 December 2026)
+
+- The landing hero positions "Namaste", the intro, the buttons and "Mitra!" from the centre of the screen in the same unit as the hand (`--unit`), so the words keep the same distance from the hand on every desktop size. The rules are at the end of `frontend/src/styles/tailwind.css`.
+- `frontend/src/features/InfoDialogs.tsx` has plain-language Terms, Privacy Policy and a tap-to-open FAQ (doctor, data, languages, cost, reports, medicines, family, emergencies). Urgent help is a red pill on the home page instead of a link inside every dialog.

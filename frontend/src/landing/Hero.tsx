@@ -1,3 +1,4 @@
+import { PhoneCall } from 'lucide-react';
 import { unlockVoicePlayback } from '../features/speech/playback';
 // Shows the main landing scene and the controls that open AyuTann or AyuMann chat and voice.
 // It passes those actions back to App, which opens the selected assistant.
@@ -376,7 +377,10 @@ export function Hero({
         className="hero-footer z-2 flex justify-between items-center"
         role="contentinfo"
       >
-        <button onClick={onUrgent}>Urgent help</button>
+        <button className="urgent-help" onClick={onUrgent}>
+          <PhoneCall size={15} aria-hidden="true" />
+          Urgent help
+        </button>
         <div className="legal-links">
           <button onClick={onTerms}>Terms &amp; Conditions</button>
           {onPrivacy && <button onClick={onPrivacy}>Privacy Policy</button>}
