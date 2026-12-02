@@ -273,6 +273,7 @@ export function createConversations({
         );
         if (prepared) text = prepared.text;
         const context = {};
+        let medicationsPending;
         // Inferred Odia needs the same native-script instruction as a detected STT tag.
         const speechLanguage =
           language === 'od' ? 'od-IN' : language === 'od-Latn' ? undefined : turnLanguage;
@@ -377,7 +378,11 @@ export function createConversations({
               }
             })
             .join(' ');
-          context.medications = await medicationLookup(previous + ' ' + text);
+          // Looking up medicine names takes several database queries, so it runs alongside
+          // the guideline search instead of before it; the result is collected before writing.
+          medicationsPending = Promise.resolve(medicationLookup(previous + ' ' + text)).catch(
+            () => [],
+          );
           // Only prescriptions need a separate medicine-name reading pass. Lab reports
           // go straight to the report explanation, without handwriting warnings.
           const attachmentText = options.attachments
@@ -447,7 +452,8 @@ export function createConversations({
             }
             if (suggestions.length)
               context.attachmentSuggestions = [...new Set(suggestions)].slice(0, 3);
-            context.medications = [...context.medications, ...verified].slice(0, 3);
+            context.medications = [...(await medicationsPending), ...verified].slice(0, 3);
+            medicationsPending = undefined;
             context.attachmentReview = verified.length
               ? 'Medicine names cross-checked against available guides'
               : labUpload
@@ -660,6 +666,8 @@ export function createConversations({
         if (photos.length)
           context.photoInstructions =
             'Write warmly and calmly in everyday language familiar in India. Explain any medical term beside it. For a visible symptom photo, use short bullets under What it could be (three supportable possibilities, why they look similar, no diagnosis), Simple safe care right now (gentle cleaning, avoid scratching, suitable loose clothing, no unprescribed steroid, antibiotic or antifungal creams or eye drops), When to see a doctor (spreading, pus, severe pain, fever or no improvement in 7–10 days), then one helpful question. Do not invent three possibilities if the photo is unclear; ask for clarification.';
+        // The medicine lookup ran alongside the guideline search; collect it for the prompt.
+        if (medicationsPending) context.medications = await medicationsPending;
         const assembleTurn = () => {
           const evidenceInstruction =
             session.module === 'mann' && sources.length

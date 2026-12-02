@@ -353,7 +353,14 @@ export function createNeonKnowledgeSearch({
                   'menstruation',
                 ].includes(value),
             );
-          if (vector && (Number(row.similarity) < 0.68 || overlap.length === 0)) continue;
+          // Similarity in meaning: below 0.5 the passage is unrelated and dropped even if
+          // words overlap. Between 0.5 and 0.68 a naturally worded question ("fever and
+          // headache for two days, what could it be?") can still clearly match, so the passage
+          // is kept only with the strong word or topic evidence required below.
+          const similarity = Number(row.similarity);
+          if (vector && (similarity < 0.5 || overlap.length === 0)) continue;
+          if (vector && similarity < 0.68 && overlap.length < 2 && !(topic && overlap.length > 0))
+            continue;
           const corroborated = topic || overlap.length > 0;
           if (
             overlap.length < 2 &&

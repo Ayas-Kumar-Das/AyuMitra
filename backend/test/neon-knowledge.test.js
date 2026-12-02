@@ -131,6 +131,21 @@ test('clinical Neon schema and retrieval keep imports idempotent and search read
         [],
       );
       low.close();
+      // A naturally worded question can sit a little below 0.68 in meaning (here 0.6) while
+      // its words clearly match; strong word evidence keeps the guideline.
+      const near = createNeonKnowledgeSearch({
+        env,
+        sql,
+        embeddings: {
+          enabled: true,
+          query: async () => vectorBlob(unit(0).map((value, i) => value * 0.6 + unit(1)[i] * 0.8)),
+        },
+      });
+      const nearRows = await near.searchAsync('tann', 'dengue warning signs', {
+        externalConsent: true,
+      });
+      assert.ok(nearRows.length > 0 && nearRows.every((row) => row.id.startsWith('dengue')));
+      near.close();
       const stats = await retrieval.stats();
       assert.equal(stats.passages, 203);
       assert.equal(stats.vectors, 203);
