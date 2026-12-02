@@ -32,13 +32,13 @@ For a live demo, see the [teacher and judge walkthrough](JUDGE_WALKTHROUGH.md) f
 | [`frontend/src/components/ActionFeedback.tsx`](../frontend/src/components/ActionFeedback.tsx) | Handles pending form work and displays success or error messages. | Shared |
 | [`frontend/src/assets/mark.svg`](../frontend/src/assets/mark.svg) | Provides AyuMitra's site mark. | Shared |
 | [`frontend/source-assets/fonts/The-Seasons-Font.zip`](../frontend/source-assets/fonts/The-Seasons-Font.zip) | Holds the original supplied archive for the heading font. | Shared |
-| [`frontend/src/features/AuthDialog.tsx`](../frontend/src/features/AuthDialog.tsx) | Shows sign-in and sign-up controls. | Shared |
+| [`frontend/src/features/auth/AuthDialog.tsx`](../frontend/src/features/auth/AuthDialog.tsx) | Shows sign-in and sign-up controls. | Shared |
 | [`frontend/src/features/chat/ChatDialog.tsx`](../frontend/src/features/chat/ChatDialog.tsx) | Shows messages, reply controls and sources. | Shared |
 | [`frontend/src/features/chat/MessageSources.tsx`](../frontend/src/features/chat/MessageSources.tsx) | Accessible cited-only references inside AyuTann bubbles, with inline PDF page links. | AyuTann |
 | [`frontend/src/features/chat/reply-references.ts`](../frontend/src/features/chat/reply-references.ts) | Selects cited IDs, removes internal markers before display/copy/playback, and validates reference links. | Shared |
-| [`frontend/src/features/InfoDialogs.tsx`](../frontend/src/features/InfoDialogs.tsx) | Shows shared informational dialogs and settings. | Shared |
-| [`frontend/src/features/KnowledgeTest.tsx`](../frontend/src/features/KnowledgeTest.tsx) | Shows local search and citation diagnostics. | Shared |
-| [`frontend/src/features/MedicinesPage.tsx`](../frontend/src/features/MedicinesPage.tsx) | Shows medicine search and results. | AyuTann |
+| [`frontend/src/features/info/InfoDialogs.tsx`](../frontend/src/features/info/InfoDialogs.tsx) | Shows shared informational dialogs and settings. | Shared |
+| [`frontend/src/features/developer/KnowledgeTest.tsx`](../frontend/src/features/developer/KnowledgeTest.tsx) | Shows local search and citation diagnostics. | Shared |
+| [`frontend/src/features/medicines/MedicinesPage.tsx`](../frontend/src/features/medicines/MedicinesPage.tsx) | Shows medicine search and results. | AyuTann |
 | [`frontend/src/features/chat/useConversation.ts`](../frontend/src/features/chat/useConversation.ts) | Tracks drafts, sessions and replies. It can open a saved device transcript immediately and use a fresh server session for new turns. | Shared |
 | [`frontend/src/features/profile/ProfilePage.tsx`](../frontend/src/features/profile/ProfilePage.tsx) | Shows account and family settings. | Shared |
 | [`frontend/src/features/profile/ProfileEditor.tsx`](../frontend/src/features/profile/ProfileEditor.tsx) | Collects profile and onboarding information. | Shared |
@@ -214,7 +214,7 @@ For a live demo, see the [teacher and judge walkthrough](JUDGE_WALKTHROUGH.md) f
 
 `backend/test/clinical-relevance.test.js` checks specialist scope, weak matches and history-aware Tann instructions. `backend/test/local-pdf-documents.test.js` verifies cookie/origin gates, original PDF hashes and citation document IDs using the prepared local index.
 
-AyuMann persona examples and compact-budget behavior live in `backend/src/conversations/model-messages.js`; Gemini sampling and the 360-token Mann cap live in `backend/src/ai/providers/gemini.js`. `backend/src/scripts/conversation-quality-cases.js` includes the five-turn pain/repair/boundary qualitative scenario. The local chat consent caption lives in `frontend/src/features/chat/ChatDialog.tsx`; its reversible external-processing checkbox lives in the shared Settings modal in `frontend/src/features/InfoDialogs.tsx`; the local-only initial preference is owned by `frontend/src/app/App.tsx`.
+AyuMann persona examples and compact-budget behavior live in `backend/src/conversations/model-messages.js`; Gemini sampling and the 360-token Mann cap live in `backend/src/ai/providers/gemini.js`. `backend/src/scripts/conversation-quality-cases.js` includes the five-turn pain/repair/boundary qualitative scenario. The local chat consent caption lives in `frontend/src/features/chat/ChatDialog.tsx`; its reversible external-processing checkbox lives in the shared Settings modal in `frontend/src/features/info/InfoDialogs.tsx`; the local-only initial preference is owned by `frontend/src/app/App.tsx`.
 
 `backend/src/conversations/safety-checks.js` handles localized coercion/substance-misuse refusals and bounded follow-up intent checks. `conversation-manager.js` supplies in-memory user history for those checks and sends every deterministic refusal through the common safetyReply path. The shared prompt in `model-messages.js` adds the outcome-based anti-manipulation rule for both assistants.
 
@@ -246,7 +246,7 @@ The About book has everyday-language copy, clickable previous/next halves and ci
 AyuTann's headline, paragraph and actions share a 5.5% desktop left edge. The hand uses a 46%/95% wrist pivot, with static source-canvas compensation separate from its vertical entrance. Mobile layout retains its readable stacked composition. About page state updates before the 280ms GPU sheet rotation, with a static corner and reduced-motion support.
 
 
-Patient medicine guides (21 November 2026): `backend/src/medicines/household-guides.js` holds the offline ingredient/combination guides and exact aliases, extended by indian-household-guides.js. `backend/src/medicines/medicine-guides.js` owns cache storage, silent name resolution and local medication-context matching; `backend/src/scripts/prepare-medicine-guides.js` prepares caches and optional existing CSV aliases. `backend/migrations/002_medicine_guides.sql` defines the optional PostgreSQL cache. The existing `backend/src/health-reference/medicine-search.js` and `frontend/src/features/MedicinesPage.tsx` routes remain in place. Verification is in `backend/test/medicine-guides.test.js` and `frontend/tests/medicine-guides.spec.ts`. See [medicine guide architecture](../backend/MEDICINE_GUIDES.md) for completed work, deployment requirements and limitations.
+Patient medicine guides (21 November 2026): `backend/src/medicines/household-guides.js` holds the offline ingredient/combination guides and exact aliases, extended by indian-household-guides.js. `backend/src/medicines/medicine-guides.js` owns cache storage, silent name resolution and local medication-context matching; `backend/src/scripts/prepare-medicine-guides.js` prepares caches and optional existing CSV aliases. `backend/migrations/002_medicine_guides.sql` defines the optional PostgreSQL cache. The existing `backend/src/health-reference/medicine-search.js` and `frontend/src/features/medicines/MedicinesPage.tsx` routes remain in place. Verification is in `backend/test/medicine-guides.test.js` and `frontend/tests/medicine-guides.spec.ts`. See [medicine guide architecture](../backend/MEDICINE_GUIDES.md) for completed work, deployment requirements and limitations.
 
 
 Medicine expansion: `backend/src/medicines/indian-household-guides.js` extends exact Indian aliases and ingredient education; `backend/src/medicines/simplify-drug-label.js` performs gated public-label simplification through the existing gateway. `frontend/src/features/MedicineGuideCards.tsx` owns complete four-card reading and compact expandable sections. `frontend/src/hooks/usePopoverDismiss.ts` handles document-level outside/Escape dismissal; `frontend/src/styles/medicine-guides.css` contains the scoped no-scroll reader layout. The existing MedicinesPage path and public routes are preserved. See [medicine guide architecture](../backend/MEDICINE_GUIDES.md).
@@ -430,7 +430,7 @@ Composer attachments are grouped by source file inside the message capsule, with
 - `backend/src/medicines/medicine-generics.js` answers suggestions (one per generic, exact brand names win, typos within one or two letters), one medicine's details with the reviewed guide and official links, the everyday home list, and compact chat facts.
 - `backend/src/routes/medicine-generic-routes.js` serves `/api/medicines/suggest`, `/api/medicines/generic` and `/api/medicines/everyday` for both the preview handler and the local server.
 - `patient-medicine-search.js` adds those chat facts (food timing, common side effects, who should be careful, strengths sold) to medicines mentioned in AyuTann chat, and ignores time words such as "morning" as brand names.
-- `frontend/src/features/MedicinesPage.tsx` and `medicines-page.css` show the one-screen desktop page with the medicine label strip and tabs. The old `MedicineExplore`, `MedicineGuideCards` and `MedicineComparison` components were removed; `/api/medicines/search` remains for the profile typeahead and chat.
+- `frontend/src/features/medicines/MedicinesPage.tsx` and `medicines-page.css` show the one-screen desktop page with the medicine label strip and tabs. The old `MedicineExplore`, `MedicineGuideCards` and `MedicineComparison` components were removed; `/api/medicines/search` remains for the profile typeahead and chat.
 - Tests: `backend/test/medicine-generics.test.js` and `frontend/tests/medicine-guides.spec.ts`.
 
 ## Chat, profile and Medicines polish (2 December 2026)
@@ -450,7 +450,7 @@ Composer attachments are grouped by source file inside the message capsule, with
 ## Landing alignment and plain-language help (2 December 2026)
 
 - The landing hero positions "Namaste", the intro, the buttons and "Mitra!" from the centre of the screen in the same unit as the hand (`--unit`), so the words keep the same distance from the hand on every desktop size. The rules are at the end of `frontend/src/styles/tailwind.css`.
-- `frontend/src/features/InfoDialogs.tsx` has plain-language Terms, Privacy Policy and a tap-to-open FAQ (doctor, data, languages, cost, reports, medicines, family, emergencies). Urgent help is a red pill on the home page instead of a link inside every dialog.
+- `frontend/src/features/info/InfoDialogs.tsx` has plain-language Terms, Privacy Policy and a tap-to-open FAQ (doctor, data, languages, cost, reports, medicines, family, emergencies). Urgent help is a red pill on the home page instead of a link inside every dialog.
 
 ## Phone layout (2 December 2026)
 

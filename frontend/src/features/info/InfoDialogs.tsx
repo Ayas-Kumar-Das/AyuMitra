@@ -2,15 +2,15 @@
 
 import { useEffect, useState } from 'react';
 
-import { AboutBook } from './info/AboutBook';
+import { AboutBook } from './AboutBook';
 
-import { Modal } from '../components/Modal';
+import { Modal } from '../../components/Modal';
 
-import { ActionFeedback, useAction } from '../components/ActionFeedback';
+import { ActionFeedback, useAction } from '../../components/ActionFeedback';
 
-import { errorText, modules, publicApi, type Language, type Module } from '../services/api';
+import { errorText, modules, publicApi, type Language, type Module } from '../../services/api';
 
-import type { Conversation } from './chat/useConversation';
+import type { Conversation } from '../chat/useConversation';
 
 export function UrgentDialog({ language, close }: { language: Language; close: () => void }) {
   const [, setContent] = useState('');

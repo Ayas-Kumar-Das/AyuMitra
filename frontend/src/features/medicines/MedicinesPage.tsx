@@ -14,9 +14,9 @@ import {
   publicApi,
   type GenericMedicine,
   type GenericSuggestion,
-} from '../services/api';
-import { usePopoverDismiss } from '../hooks/usePopoverDismiss';
-import { safeWebUrl } from '../services/safe-web-url';
+} from '../../services/api';
+import { usePopoverDismiss } from '../../hooks/usePopoverDismiss';
+import { safeWebUrl } from '../../services/safe-web-url';
 import './medicines-page.css';
 
 type Tab = 'uses' | 'take' | 'effects' | 'brands' | 'safety';

@@ -70,7 +70,7 @@ Current artwork mapping: `frontend/public/assets/rings-blue.png` and `rings-brow
 Official registry icon sources live under `frontend/src/components/animate-ui/icons/`; `frontend/components.json` records registry and aliases. These lowercase source names are required by the requested Animate UI registry imports.
 
 
-Patient medicine guides (21 November 2026): `backend/src/medicines/household-guides.js` holds the offline ingredient/combination guides and exact aliases, extended by indian-household-guides.js. `backend/src/medicines/medicine-guides.js` owns cache storage, silent name resolution and local medication-context matching; `backend/src/scripts/prepare-medicine-guides.js` prepares caches and optional existing CSV aliases. `backend/migrations/002_medicine_guides.sql` defines the optional PostgreSQL cache. The existing `backend/src/health-reference/medicine-search.js` and `frontend/src/features/MedicinesPage.tsx` routes remain in place. Verification is in `backend/test/medicine-guides.test.js` and `frontend/tests/medicine-guides.spec.ts`. See [medicine guide architecture](../backend/MEDICINE_GUIDES.md) for completed work, deployment requirements and limitations.
+Patient medicine guides (21 November 2026): `backend/src/medicines/household-guides.js` holds the offline ingredient/combination guides and exact aliases, extended by indian-household-guides.js. `backend/src/medicines/medicine-guides.js` owns cache storage, silent name resolution and local medication-context matching; `backend/src/scripts/prepare-medicine-guides.js` prepares caches and optional existing CSV aliases. `backend/migrations/002_medicine_guides.sql` defines the optional PostgreSQL cache. The existing `backend/src/health-reference/medicine-search.js` and `frontend/src/features/medicines/MedicinesPage.tsx` routes remain in place. Verification is in `backend/test/medicine-guides.test.js` and `frontend/tests/medicine-guides.spec.ts`. See [medicine guide architecture](../backend/MEDICINE_GUIDES.md) for completed work, deployment requirements and limitations.
 
 
 Medicine expansion: `backend/src/medicines/indian-household-guides.js` extends exact Indian aliases and ingredient education; `backend/src/medicines/simplify-drug-label.js` performs gated public-label simplification through the existing gateway. `frontend/src/features/MedicineGuideCards.tsx` owns complete four-card reading and compact expandable sections. `frontend/src/hooks/usePopoverDismiss.ts` handles document-level outside/Escape dismissal; `frontend/src/styles/medicine-guides.css` contains the scoped no-scroll reader layout. The existing MedicinesPage path and public routes are preserved. See [medicine guide architecture](../backend/MEDICINE_GUIDES.md).
@@ -129,3 +129,13 @@ Regional speech/language definitions live in `backend/src/conversations/regional
 - `backend/migrations/006_patient_medicine_catalog.sql`: patient catalog replacement schema.
 - `frontend/src/features/MedicineComparison.tsx`: up-to-three medicine ingredient comparison.
 - `docs/MEDICINE_CATALOG_UPGRADE.md`: verified import provenance and safety limits.
+
+## Code layout after the December 2026 clean-up
+
+- `frontend/src/features/` holds one folder per area: `auth/` (sign-in dialog), `chat/` (chat screen, with `messages/` for each exchange, the greeting and the in-flight reply, and `hooks/` for scroll-following and the phone keyboard), `developer/` (local knowledge test tool), `info/` (About book, Terms, Privacy, FAQ and urgent help), `medicines/` (Medicines page), `profile/` (profile screens and `profile-names.ts`), `speech/` and `voice/`.
+- `frontend/src/styles/mobile.css` holds every phone rule; `frontend/src/components/MobileTabBar.tsx` is the phone tab bar.
+- `backend/src/conversations/prompts/` holds the AyuTann and AyuMann instructions and the shared rules, one sentence per line; `language-detection.js` decides each reply's language.
+- `backend/src/routes/reply-stream.js` streams chat replies for both the preview server (`preview/preview-api.js`) and the local development server (`development/temporary-chat-api.js`).
+- `backend/src/preview/shared-rate-limit.js` keeps the request limit in Neon so it holds across Vercel instances.
+- `.github/workflows/tests.yml` runs the backend tests, the frontend build and the browser tests on every push.
+

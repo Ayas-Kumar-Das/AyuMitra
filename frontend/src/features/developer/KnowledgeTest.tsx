@@ -1,15 +1,15 @@
 // Lets developers inspect retrieved sources and run approved synthetic answer checks.
 
 import { useEffect, useRef, useState } from 'react';
-import { Modal } from '../components/Modal';
-import { errorText, modules, type Module, type Reply } from '../services/api';
+import { Modal } from '../../components/Modal';
+import { errorText, modules, type Module, type Reply } from '../../services/api';
 import {
   knowledgeFixtures,
   knowledgeSearch,
   localConversationClient,
   localStatus,
   type LocalStatus,
-} from '../services/temporaryChatClient';
+} from '../../services/temporaryChatClient';
 
 export default function KnowledgeTest({ close }: { close: () => void }) {
   const [status, setStatus] = useState<LocalStatus>();

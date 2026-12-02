@@ -7,8 +7,8 @@ import {
   restoreIdentity,
   verifyEmail,
   type Identity,
-} from '../services/auth';
-import { Modal } from '../components/Modal';
+} from '../../services/auth';
+import { Modal } from '../../components/Modal';
 
 export function AuthDialog({
   expired,

@@ -36,10 +36,10 @@ import {
   type Settings,
 } from '../services/api';
 import { authAvailable, getAuth, getToken, restoreIdentity, type Identity } from '../services/auth';
-import { AuthDialog } from '../features/AuthDialog';
+import { AuthDialog } from '../features/auth/AuthDialog';
 import { ChatDialog } from '../features/chat/ChatDialog';
 import { isComplete } from '../features/profile/ProfileEditor';
-import { HistoryDialog, InfoDialog, UrgentDialog } from '../features/InfoDialogs';
+import { HistoryDialog, InfoDialog, UrgentDialog } from '../features/info/InfoDialogs';
 import { useConversation } from '../features/chat/useConversation';
 import { useAvailability, useStored } from './preferences';
 import type { MotionPreference } from '../features/profile/ProfilePage';
@@ -63,14 +63,14 @@ import {
   type LocalProfile,
 } from '../features/profile/local-profile-store';
 
-const MedicinesPage = lazy(() => import('../features/MedicinesPage'));
+const MedicinesPage = lazy(() => import('../features/medicines/MedicinesPage'));
 const ProfilePage = lazy(() =>
   import('../features/profile/ProfilePage').then((module) => ({
     default: module.ProfilePage,
   })),
 );
 const SpeechTest = import.meta.env.DEV ? lazy(() => import('../features/speech/SpeechTest')) : null;
-const KnowledgeTest = import.meta.env.DEV ? lazy(() => import('../features/KnowledgeTest')) : null;
+const KnowledgeTest = import.meta.env.DEV ? lazy(() => import('../features/developer/KnowledgeTest')) : null;
 const previewDemo = import.meta.env.VITE_AYU_PREVIEW_DEMO === 'true';
 const anonymousLocal =
   previewDemo ||

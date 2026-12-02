@@ -146,7 +146,7 @@ desktop/mobile overflow and internal scrolling. No hosted LLM call was used.
 - `src/development/temporary-chat-api.js`: documents shared Tann wiring after gates.
 - `package.json`: `medicines:prepare` command.
 - `test/medicine-guides.test.js`: cache, identity, SQL and conversation regressions.
-- `../frontend/src/features/MedicinesPage.tsx`: patient-guide presentation.
+- `../frontend/src/features/medicines/MedicinesPage.tsx`: patient-guide presentation.
 - `../frontend/src/services/api.ts`: patient-guide response type.
 - `../frontend/tests/guest.spec.ts`, `../frontend/tests/medicine-guides.spec.ts`:
   UI regressions and responsive verification.
