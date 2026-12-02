@@ -50,9 +50,7 @@ async function requestToken() {
   const clientId = process.env.ICD11_CLIENT_ID?.trim();
   const clientSecret = process.env.ICD11_CLIENT_SECRET?.trim();
   if (!clientId || !clientSecret) {
-    throw new Error(
-      'Set ICD11_CLIENT_ID and ICD11_CLIENT_SECRET in the backend environment.',
-    );
+    throw new Error('Set ICD11_CLIENT_ID and ICD11_CLIENT_SECRET in the backend environment.');
   }
 
   const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');

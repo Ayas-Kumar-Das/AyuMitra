@@ -35,8 +35,7 @@ const spreads = [
 export function AboutBookClassic({ close }: { close: () => void }) {
   const [page, setPage] = useState(0);
   const [direction, setDirection] = useState(1);
-  const reduced =
-    useReducedMotion() || Boolean(document.querySelector('[data-motion-off="true"]'));
+  const reduced = useReducedMotion() || Boolean(document.querySelector('[data-motion-off="true"]'));
   const move = (offset: number) => {
     setDirection(offset);
     setPage((value) => Math.max(0, Math.min(spreads.length - 1, value + offset)));
@@ -85,11 +84,7 @@ export function AboutBookClassic({ close }: { close: () => void }) {
                 <h3>{spread.title}</h3>
               )}
               <span>
-                {page === 0
-                  ? 'Flip to explore'
-                  : page === 4
-                    ? 'With care, AyuMitra'
-                    : 'AyuMitra'}
+                {page === 0 ? 'Flip to explore' : page === 4 ? 'With care, AyuMitra' : 'AyuMitra'}
               </span>
             </div>
             <div className="book-right">

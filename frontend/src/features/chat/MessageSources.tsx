@@ -43,11 +43,7 @@ export function MessageSources({
         </button>
         {actions}
       </div>
-      <div
-        id={id}
-        hidden={!open}
-        className="sources-panel leading-[1.6] [overflow-wrap:anywhere]"
-      >
+      <div id={id} hidden={!open} className="sources-panel leading-[1.6] [overflow-wrap:anywhere]">
         <ol>
           {sources.map((source) => {
             const link = referenceLink(source.url, source.page, source.documentId);

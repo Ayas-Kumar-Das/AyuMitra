@@ -45,33 +45,44 @@ const identifyingField =
 
 export function validateLabMarkers(input) {
   // Drop identifying rows before trimming or cleaning field names can hide a match.
-  const normalized = Array.isArray(input) && input.length <= 30
-    ? input.filter((item) => {
-        if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
-        return !Object.values(item).some((value) =>
-          typeof value === 'string' && identifyingField.test(value)
-        );
-      }).map((item) => {
-        if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
-        return {
-          ...item,
-          name: typeof item.name === 'string'
-            ? item.name.replace(/[^\p{L}\p{N} ()/.%\-]/gu, '').trim().slice(0, 60)
-            : item.name,
-          plainMeaning: typeof item.plainMeaning === 'string'
-            ? item.plainMeaning.slice(0, 400) : item.plainMeaning,
-          referenceRange: typeof item.referenceRange === 'string'
-            ? item.referenceRange.slice(0, 100) : item.referenceRange,
-        };
-      }).filter((item) => typeof item?.name !== 'string' || item.name.length >= 2)
-    : input;
-  const parsed = z.array(marker).max(30).safeParse(normalized ?? []);
+  const normalized =
+    Array.isArray(input) && input.length <= 30
+      ? input
+          .filter((item) => {
+            if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
+            return !Object.values(item).some(
+              (value) => typeof value === 'string' && identifyingField.test(value),
+            );
+          })
+          .map((item) => {
+            if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
+            return {
+              ...item,
+              name:
+                typeof item.name === 'string'
+                  ? item.name
+                      .replace(/[^\p{L}\p{N} ()/.%\-]/gu, '')
+                      .trim()
+                      .slice(0, 60)
+                  : item.name,
+              plainMeaning:
+                typeof item.plainMeaning === 'string'
+                  ? item.plainMeaning.slice(0, 400)
+                  : item.plainMeaning,
+              referenceRange:
+                typeof item.referenceRange === 'string'
+                  ? item.referenceRange.slice(0, 100)
+                  : item.referenceRange,
+            };
+          })
+          .filter((item) => typeof item?.name !== 'string' || item.name.length >= 2)
+      : input;
+  const parsed = z
+    .array(marker)
+    .max(30)
+    .safeParse(normalized ?? []);
   if (!parsed.success)
-    throw new ApiError(
-      502,
-      'response_blocked',
-      'The report fields could not be verified.',
-    );
+    throw new ApiError(502, 'response_blocked', 'The report fields could not be verified.');
   for (const row of parsed.data) {
     for (const value of Object.values(row)) validateReply(value);
     if (!row.referenceRange) row.status = 'info';
@@ -91,9 +102,14 @@ export function reportHistoryText(answer, markers = []) {
   let length = 0;
   const compact = (value) => value.replace(/\s+/gu, ' ').trim();
   for (const { name, value, referenceRange, status } of ordered) {
-    const entry = compact(name) + ' ' + compact(value) + ' (' +
+    const entry =
+      compact(name) +
+      ' ' +
+      compact(value) +
+      ' (' +
       status.replaceAll('_', ' ') +
-      (referenceRange ? ', ref ' + compact(referenceRange) : '') + ')';
+      (referenceRange ? ', ref ' + compact(referenceRange) : '') +
+      ')';
     if (length + entry.length > 800) break;
     entries.push(entry);
     length += entry.length + 2;

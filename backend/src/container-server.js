@@ -14,8 +14,7 @@ const server = createServer(async (request, response) => {
   try {
     await api.handle(request, response);
   } catch {
-    if (!response.headersSent)
-      response.writeHead(500, { 'Content-Type': 'application/json' });
+    if (!response.headersSent) response.writeHead(500, { 'Content-Type': 'application/json' });
     response.end(
       JSON.stringify({
         error: { code: 'container_request', message: 'Please try again.' },

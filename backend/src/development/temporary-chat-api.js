@@ -34,9 +34,7 @@ const profileField = z
   .trim()
   .min(1)
   .max(120)
-  .refine(
-    (value) => !/@|https?:|\d{6,}|passport|aadhaar|patient id|my name/i.test(value),
-  );
+  .refine((value) => !/@|https?:|\d{6,}|passport|aadhaar|patient id|my name/i.test(value));
 const profileSchema = z
   .object({
     age: z.number().int().min(0).max(120).optional(),
@@ -54,8 +52,7 @@ async function json(request) {
   let length = 0;
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     length += chunk.length;
-    if (length > 3200000)
-      throw new ApiError(413, 'body_limit', 'The request is too large.');
+    if (length > 3200000) throw new ApiError(413, 'body_limit', 'The request is too large.');
     chunks.push(chunk);
   }
   try {
@@ -98,8 +95,7 @@ export function createLocalApi({
   documents = createLocalPdfDocuments(),
   logger = (record) => console.warn(JSON.stringify(record)),
 } = {}) {
-  const hostedProfiles =
-    model.provider === 'gemini' && env.AYU_ALLOW_HOSTED_USER_INPUT === 'true';
+  const hostedProfiles = model.provider === 'gemini' && env.AYU_ALLOW_HOSTED_USER_INPUT === 'true';
   const cookie = 'ayu_local_session_' + (Number(env.PORT) || 3002);
   const identities = new Map();
   const sweeper = setInterval(() => {
@@ -246,8 +242,7 @@ export function createLocalApi({
     return record?.expiry > now() ? { key, record } : null;
   }
   const voiceEnabled = env.AYU_DEV_ENABLE_VOICE === 'true';
-  const windowsStt =
-    env.AYU_DEV_STT_PROVIDER === 'windows' && process.platform === 'win32';
+  const windowsStt = env.AYU_DEV_STT_PROVIDER === 'windows' && process.platform === 'win32';
   const dictation = createDictation({ env });
   const windowsTranscribe = windowsStt ? createWindowsStt() : null;
   const speech = createSpeechApi({
@@ -281,19 +276,13 @@ export function createLocalApi({
       // Only this GET route permits its absence; loopback/origin/cookie checks remain.
       const pdfMatch =
         request.method === 'GET' &&
-        /^\/api\/dev\/ayu\/documents\/([A-Za-z0-9_-]{1,140})\/pdf$/.exec(
-          request.url.split('?')[0],
-        );
+        /^\/api\/dev\/ayu\/documents\/([A-Za-z0-9_-]{1,140})\/pdf$/.exec(request.url.split('?')[0]);
       const { pathname } = guard(request, Boolean(pdfMatch));
       let visitor = identity(request);
       if (pathname === scope + '/status' && request.method === 'GET') {
         if (!visitor) {
           if (identities.size >= 200)
-            throw new ApiError(
-              429,
-              'local_limit',
-              'Too many local identities. Try again later.',
-            );
+            throw new ApiError(429, 'local_limit', 'Too many local identities. Try again later.');
           const key = randomBytes(32).toString('base64url');
           const record = {
             expiry: now() + ttl * 3,
@@ -347,11 +336,10 @@ export function createLocalApi({
             live: Object.fromEntries(
               ['tann', 'mann'].map((module) => [
                 module,
-                geminiLiveSelected(env) && env.AYU_DEV_GEMINI_LIVE === 'true' &&
+                geminiLiveSelected(env) &&
+                  env.AYU_DEV_GEMINI_LIVE === 'true' &&
                   env.GEMINI_FREE_TIER_CONFIRMED === 'true' &&
-                  Boolean(
-                    env['GEMINI_API_KEY_' + module.toUpperCase()] || env.GEMINI_API_KEY,
-                  ),
+                  Boolean(env['GEMINI_API_KEY_' + module.toUpperCase()] || env.GEMINI_API_KEY),
               ]),
             ),
             enabled: voiceEnabled,
@@ -359,7 +347,7 @@ export function createLocalApi({
             sttByModule,
             localSttByModule,
             localStt: localSttByModule.tann || localSttByModule.mann,
-            model: sarvamSelected(env) ? (env.SARVAM_STT_MODEL || 'saaras:v4') : sttModel,
+            model: sarvamSelected(env) ? env.SARVAM_STT_MODEL || 'saaras:v4' : sttModel,
             localTts: voiceEnabled && localTtsConfigured(env),
             edge:
               voiceEnabled &&
@@ -376,9 +364,9 @@ export function createLocalApi({
           'The local test identity expired. Reload the page.',
         );
       if (pdfMatch) {
-        const recent = (visitor.record.downloads = (
-          visitor.record.downloads ?? []
-        ).filter((time) => now() - time < 60000));
+        const recent = (visitor.record.downloads = (visitor.record.downloads ?? []).filter(
+          (time) => now() - time < 60000,
+        ));
         if (recent.length >= 18 || activeDocuments >= 2)
           throw new ApiError(
             429,
@@ -408,16 +396,11 @@ export function createLocalApi({
         return send({ fixtures: googleFixtures });
       }
       if (pathname.startsWith(scope + '/speech/')) return await speech(request, response);
-      if (request.method !== 'POST')
-        throw new ApiError(404, 'not_found', 'Local route not found.');
+      if (request.method !== 'POST') throw new ApiError(404, 'not_found', 'Local route not found.');
       const { key, record } = visitor;
       record.recent = record.recent.filter((time) => now() - time < 60000);
       if (record.recent.length >= 18)
-        throw new ApiError(
-          429,
-          'local_limit',
-          'Local conversation request limit reached.',
-        );
+        throw new ApiError(429, 'local_limit', 'Local conversation request limit reached.');
       record.recent.push(now());
       if (pathname === scope + '/knowledge-search') {
         const data = await json(request);
@@ -442,9 +425,7 @@ export function createLocalApi({
             signal: abort.signal,
           }),
           method: retrieval.method ?? 'three-note fallback',
-          eligible:
-            model.provider === 'local' ||
-            (model.provider === 'gemini' && decision.allowed),
+          eligible: model.provider === 'local' || (model.provider === 'gemini' && decision.allowed),
         });
       }
       if (pathname === scope + '/sessions') {
@@ -459,9 +440,7 @@ export function createLocalApi({
           }),
         );
       }
-      const match = /^\/api\/dev\/ayu\/sessions\/([a-f0-9-]{36})\/(messages|end)$/.exec(
-        pathname,
-      );
+      const match = /^\/api\/dev\/ayu\/sessions\/([a-f0-9-]{36})\/(messages|end)$/.exec(pathname);
       found(match);
       const [, id, operation] = match;
       if (operation === 'end') return send(service.discard(key, id));
@@ -469,17 +448,8 @@ export function createLocalApi({
       const text = typeof body?.text === 'string' && body.text.trim();
       if (!text || text.length > 2000)
         throw new ApiError(400, 'invalid_text', 'Enter between 1 and 2,000 characters.');
-      if (
-        body.language !== undefined &&
-        !conversationLanguages.includes(
-          body.language,
-        )
-      ) {
-        throw new ApiError(
-          400,
-          'invalid_language',
-          'Choose an available reply language.',
-        );
+      if (body.language !== undefined && !conversationLanguages.includes(body.language)) {
+        throw new ApiError(400, 'invalid_language', 'Choose an available reply language.');
       }
       if (
         body.turnId !== undefined &&
@@ -493,11 +463,7 @@ export function createLocalApi({
       if (body.userProfileContext !== undefined) {
         const parsed = userProfileSchema.safeParse(body.userProfileContext);
         if (!parsed.success)
-          throw new ApiError(
-            400,
-            'invalid_profile_context',
-            'Invalid local profile context.',
-          );
+          throw new ApiError(400, 'invalid_profile_context', 'Invalid local profile context.');
         userProfileContext = parsed.data;
       }
       let profileContext;
@@ -564,9 +530,7 @@ export function createLocalApi({
           })),
         };
         const cited = new Set(result.evidence.citedIds ?? []);
-        result.citations = result.evidence.sources.filter((source) =>
-          cited.has(source.id),
-        );
+        result.citations = result.evidence.sources.filter((source) => cited.has(source.id));
       }
       if (!wantsStream) return send(result);
       begin();

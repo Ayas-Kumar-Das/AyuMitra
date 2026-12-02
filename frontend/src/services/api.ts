@@ -209,11 +209,7 @@ type Options = {
   signal?: AbortSignal;
 };
 
-async function request<T>(
-  path: string,
-  options: Options = {},
-  token?: string,
-): Promise<T> {
+async function request<T>(path: string, options: Options = {}, token?: string): Promise<T> {
   const headers = new Headers({ Accept: 'application/json' });
   if (token) headers.set('Authorization', 'Bearer ' + token);
   if (options.data !== undefined) headers.set('Content-Type', 'application/json');
@@ -328,16 +324,10 @@ export function createAyuClient(getToken: GetToken, sessionExpired: () => void) 
     }) => protectedRequest<Profile>('profiles', { method: 'POST', data }),
     deleteProfile: (id: string) =>
       protectedRequest<{ status: 'deleted' }>('profiles/' + id, { method: 'DELETE' }),
-    deleteAccount: () =>
-      protectedRequest<{ status: 'deleted' }>('me', { method: 'DELETE' }),
+    deleteAccount: () => protectedRequest<{ status: 'deleted' }>('me', { method: 'DELETE' }),
     startSession: (data: { module: Module; profileId: string; mode: Mode }) =>
       protectedRequest<Session>('sessions', { method: 'POST', data }),
-    sendMessage: (
-      id: string,
-      text: string,
-      useSavedContext: boolean,
-      signal: AbortSignal,
-    ) =>
+    sendMessage: (id: string, text: string, useSavedContext: boolean, signal: AbortSignal) =>
       protectedRequest<Reply>('sessions/' + id + '/messages', {
         method: 'POST',
         data: { text, useSavedContext },
@@ -372,10 +362,7 @@ type MedicineSearchResponse = {
   source?: string;
   didYouMean?: string[];
 };
-const medicineResponses = new Map<
-  string,
-  { until: number; response: MedicineSearchResponse }
->();
+const medicineResponses = new Map<string, { until: number; response: MedicineSearchResponse }>();
 async function searchMedicines(q: string, signal: AbortSignal) {
   signal.throwIfAborted();
   const text = q.trim();
@@ -415,15 +402,31 @@ export interface GenericMedicine {
   foodNote: string | null;
   sideEffects: string[];
   seriousSigns: string | null;
-  warnings: Partial<Record<
-    'pregnancy' | 'breastfeeding' | 'driving' | 'alcohol' | 'kidney' | 'liver' | 'heart' | 'children' | 'elderly',
-    GenericWarning
-  >>;
+  warnings: Partial<
+    Record<
+      | 'pregnancy'
+      | 'breastfeeding'
+      | 'driving'
+      | 'alcohol'
+      | 'kidney'
+      | 'liver'
+      | 'heart'
+      | 'children'
+      | 'elderly',
+      GenericWarning
+    >
+  >;
   strengths: { strength: string; form: string | null; brandCount: number }[];
   forms: string[];
   habitForming: boolean;
   brandCount: number;
-  brands: { name: string; strength?: string | null; form?: string | null; maker?: string | null; image?: string | null }[];
+  brands: {
+    name: string;
+    strength?: string | null;
+    form?: string | null;
+    maker?: string | null;
+    image?: string | null;
+  }[];
   imageUrl: string | null;
   sources: string[];
   reviewed?: {
@@ -456,15 +459,13 @@ export const publicApi = {
       { signal },
     ),
   everydayMedicines: (signal?: AbortSignal) =>
-    request<{ groups: { title: string; items: { key: string; name: string; brandCount: number }[] }[] }>(
-      '/api/medicines/everyday',
-      { signal },
-    ),
+    request<{
+      groups: { title: string; items: { key: string; name: string; brandCount: number }[] }[];
+    }>('/api/medicines/everyday', { signal }),
   emergency: (language: Language = 'en', signal?: AbortSignal) =>
-    request<{ text: string }>(
-      '/api/v1/emergency-guidance?' + new URLSearchParams({ language }),
-      { signal },
-    ),
+    request<{ text: string }>('/api/v1/emergency-guidance?' + new URLSearchParams({ language }), {
+      signal,
+    }),
 };
 export const modules = { tann: 'AyuTann', mann: 'AyuMann' };
 export const languages: Record<Language, string> = {

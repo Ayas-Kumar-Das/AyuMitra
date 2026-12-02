@@ -33,8 +33,7 @@ export function useMicrophoneLevel(enabled: boolean) {
             Math.min(
               1,
               Math.sqrt(
-                samples.reduce((sum, sample) => sum + sample * sample, 0) /
-                  samples.length,
+                samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length,
               ) * 8,
             ),
           );

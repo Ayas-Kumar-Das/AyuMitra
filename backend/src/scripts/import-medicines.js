@@ -83,9 +83,7 @@ async function importMedicines(csvPath, connectionString, enrichment) {
 
     // Rebuild in one transaction so a failed import preserves the previous table.
 
-    await client.query(
-      "SELECT pg_advisory_xact_lock(hashtext('import:indian_medicines'))",
-    );
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('import:indian_medicines'))");
 
     await client.query(
       await readFile(
@@ -140,10 +138,7 @@ async function importMedicines(csvPath, connectionString, enrichment) {
           const array =
             '{' +
             clean.substitutes
-              .map(
-                (value) =>
-                  '"' + value.replaceAll('\\', '\\\\').replaceAll('"', '\\"') + '"',
-              )
+              .map((value) => '"' + value.replaceAll('\\', '\\\\').replaceAll('"', '\\"') + '"')
               .join(',') +
             '}';
 
@@ -213,9 +208,7 @@ async function importMedicines(csvPath, connectionString, enrichment) {
       ['augmentin%'],
     );
 
-    console.log(
-      `Augmentin search round trip: ${(performance.now() - searchStart).toFixed(2)} ms`,
-    );
+    console.log(`Augmentin search round trip: ${(performance.now() - searchStart).toFixed(2)} ms`);
 
     console.table(rows);
 
@@ -255,8 +248,7 @@ async function compatible(buffer) {
 
   reader.end(buffer);
 
-  for await (const headers of reader)
-    return requiredHeaders.every((key) => headers.includes(key));
+  for await (const headers of reader) return requiredHeaders.every((key) => headers.includes(key));
 
   return false;
 }
@@ -312,9 +304,7 @@ async function fetchEnrichment() {
     )
       rows = cached.rows;
     if (cached.complete && rows.length) {
-      console.log(
-        `Hugging Face enrichment rows: ${rows.length} (local public-data cache)`,
-      );
+      console.log(`Hugging Face enrichment rows: ${rows.length} (local public-data cache)`);
       return buildMedicineEnrichment(rows);
     }
   } catch {
@@ -397,8 +387,7 @@ async function main() {
 
   const connectionString = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 
-  if (!connectionString)
-    throw new Error('Set DATABASE_URL_UNPOOLED in backend/.env.local.');
+  if (!connectionString) throw new Error('Set DATABASE_URL_UNPOOLED in backend/.env.local.');
 
   const csvBuffer = await findDataset(process.argv[2]);
 

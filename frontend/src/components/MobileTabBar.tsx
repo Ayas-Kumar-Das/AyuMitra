@@ -55,7 +55,12 @@ export function MobileTabBar({
         {tabs.map(({ to, label, icon: Icon }) => {
           const current = page === to;
           return (
-            <Link key={to} to={to} className="mobile-tab" aria-current={current ? 'page' : undefined}>
+            <Link
+              key={to}
+              to={to}
+              className="mobile-tab"
+              aria-current={current ? 'page' : undefined}
+            >
               <Icon size={22} strokeWidth={current ? 2.2 : 1.8} aria-hidden="true" />
               <span>{label}</span>
             </Link>
@@ -89,13 +94,26 @@ export function MobileTabBar({
                 <X size={20} aria-hidden="true" />
               </button>
             </div>
-            <button type="button" onClick={choose(onAbout)}>About AyuMitra</button>
-            <a href={contact} target="_blank" rel="noopener noreferrer" onClick={() => setMore(false)}>
+            <button type="button" onClick={choose(onAbout)}>
+              About AyuMitra
+            </button>
+            <a
+              href={contact}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMore(false)}
+            >
               Contact us
             </a>
-            <button type="button" onClick={choose(onFaq)}>FAQs</button>
-            <button type="button" onClick={choose(onPrivacy)}>Privacy Policy</button>
-            <button type="button" onClick={choose(onTerms)}>Terms &amp; Conditions</button>
+            <button type="button" onClick={choose(onFaq)}>
+              FAQs
+            </button>
+            <button type="button" onClick={choose(onPrivacy)}>
+              Privacy Policy
+            </button>
+            <button type="button" onClick={choose(onTerms)}>
+              Terms &amp; Conditions
+            </button>
           </div>
         </div>
       )}

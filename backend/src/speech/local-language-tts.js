@@ -24,11 +24,7 @@ export function createLocalLanguageTts(env) {
         'The optional Hindi and Odia speech engine is not installed.',
       );
     if (!Object.hasOwn(localVoiceIds, locale))
-      throw new ApiError(
-        400,
-        'invalid_voice',
-        'Choose Hindi or Odia for local synthesis.',
-      );
+      throw new ApiError(400, 'invalid_voice', 'Choose Hindi or Odia for local synthesis.');
     try {
       signal.throwIfAborted();
       engine ??= import(pathToFileURL(env.AYU_LOCAL_TTS_MODULE).href).then(

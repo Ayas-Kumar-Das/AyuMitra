@@ -41,25 +41,20 @@ export function formulationDetails(name, composition, genericName = composition)
                 ? 'topical form'
                 : 'form shown on the pack';
   const modified =
-    /\b(?:SR|ER|XR|CR|PR|MR|sustained|extended|controlled|prolonged|modified)\b/i.test(
-      name,
-    );
+    /\b(?:SR|ER|XR|CR|PR|MR|sustained|extended|controlled|prolonged|modified)\b/i.test(name);
   labels.push(
     (strengths.length ? strengths.join(' + ') + ' · ' : '') +
       (modified ? 'modified-release ' : '') +
       form +
       '.',
   );
-  if (/\bDT\b|dispersible/i.test(name))
-    labels.push('Disperses in water as directed on the pack.');
+  if (/\bDT\b|dispersible/i.test(name)) labels.push('Disperses in water as directed on the pack.');
   const text = ingredients.join(' ').toLowerCase();
   const prescription =
     /\b(?:azithromycin|amoxicillin|clavulanic|cefixime|cef\w+|doxycycline|metronidazole|ciprofloxacin|ofloxacin|prednisolone|prednisone|dexamethasone|betamethasone|hydrocortisone|metformin|glimepiride|insulin|telmisartan|amlodipine|losartan|atorvastatin|domperidone|aceclofenac|serratiopeptidase|dicyclomine|cetirizine|levocetirizine|fexofenadine|hydroxyzine|montelukast|pheniramine)\b/.test(
       text,
     );
-  const oral = !/injection|infusion|injectable|suppository|cream|gel|ointment/i.test(
-    name,
-  );
+  const oral = !/injection|infusion|injectable|suppository|cream|gel|ointment/i.test(name);
   const common =
     (oral &&
       ingredients.length === 1 &&
@@ -68,11 +63,7 @@ export function formulationDetails(name, composition, genericName = composition)
   return {
     genericName,
     strengthNote: labels.join(' '),
-    prescriptionCategory: prescription
-      ? 'prescription'
-      : common
-        ? 'common-otc'
-        : 'unverified',
+    prescriptionCategory: prescription ? 'prescription' : common ? 'common-otc' : 'unverified',
     prescriptionStatus: prescription
       ? 'Prescription medicine — use only as advised by a doctor'
       : common

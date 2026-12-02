@@ -9,11 +9,7 @@ import { neon } from '@neondatabase/serverless';
 import { sameIngredients } from './plain-medicine-language.js';
 import { ingredientNames } from './medicine-formulation.js';
 import { medicineSearchKey, ingredientSetKey } from './medicine-search-groups.js';
-export function createIndianMedicineCatalog({
-  env = process.env,
-  query,
-  now = Date.now,
-} = {}) {
+export function createIndianMedicineCatalog({ env = process.env, query, now = Date.now } = {}) {
   const connection =
     env.AYU_LOCAL_MEDICINE_DATABASE_URL || env.DATABASE_URL || env.DATABASE_URL_UNPOOLED;
   if (!query && connection) {
@@ -82,9 +78,7 @@ export function createIndianMedicineCatalog({
           ...new Map(
             rows
               .filter(
-                (row) =>
-                  typeof row.name === 'string' &&
-                  typeof row.salt_composition === 'string',
+                (row) => typeof row.name === 'string' && typeof row.salt_composition === 'string',
               )
               .map((row) => [
                 row.name + '|' + row.salt_composition,
@@ -116,17 +110,12 @@ export function createIndianMedicineCatalog({
         ...new Set(
           candidates
             .map((value) => value.toLowerCase())
-            .filter((value) =>
-              /^[a-z][a-z0-9-]{1,39}(?: [a-z0-9-]{1,24})?$/u.test(value),
-            ),
+            .filter((value) => /^[a-z][a-z0-9-]{1,39}(?: [a-z0-9-]{1,24})?$/u.test(value)),
         ),
       ].slice(0, 32);
       const missing = keys.filter((key) => !(saltCache.get(key)?.until > now()));
       if (missing.length) {
-        const deadline = AbortSignal.any([
-          AbortSignal.timeout(800),
-          ...(signal ? [signal] : []),
-        ]);
+        const deadline = AbortSignal.any([AbortSignal.timeout(800), ...(signal ? [signal] : [])]);
         const lookup = query(
           `SELECT c.brand, m.salt_composition FROM unnest($1::text[]) AS c(brand)
           CROSS JOIN LATERAL (
@@ -210,9 +199,7 @@ export function createIndianMedicineCatalog({
           parameters,
         );
         const rows = candidates.filter((row) =>
-          compositions.some((composition) =>
-            sameIngredients(composition, row.salt_composition),
-          ),
+          compositions.some((composition) => sameIngredients(composition, row.salt_composition)),
         );
         brandCache.set(key, { rows, until: now() + 300000 });
         if (brandCache.size > 128) brandCache.delete(brandCache.keys().next().value);

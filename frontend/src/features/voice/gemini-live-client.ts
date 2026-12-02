@@ -105,8 +105,7 @@ export function createGeminiLive(options: {
       options.onIdle?.();
       return;
     }
-    if (idle >= 45000)
-      options.onDeviceNotice?.('Still there? Call will end in 15s if quiet');
+    if (idle >= 45000) options.onDeviceNotice?.('Still there? Call will end in 15s if quiet');
     idleTimer = window.setTimeout(checkIdle, (idle >= 45000 ? 60000 : 45000) - idle);
   }
 
@@ -114,10 +113,7 @@ export function createGeminiLive(options: {
     clearTimeout(hiddenTimer);
     if (document.hidden) {
       hiddenAt ??= Date.now();
-      hiddenTimer = window.setTimeout(
-        pauseCall,
-        Math.max(0, 8000 - (Date.now() - hiddenAt)),
-      );
+      hiddenTimer = window.setTimeout(pauseCall, Math.max(0, 8000 - (Date.now() - hiddenAt)));
     } else {
       if (hiddenAt !== undefined && Date.now() - hiddenAt >= 8000) pauseCall();
       hiddenAt = undefined;
@@ -157,8 +153,7 @@ export function createGeminiLive(options: {
       redirect: 'error',
     });
     const payload = await response.json();
-    if (!response.ok)
-      throw new Error(payload.error?.message || 'Live voice unavailable.');
+    if (!response.ok) throw new Error(payload.error?.message || 'Live voice unavailable.');
     return payload;
   }
   function flush() {
@@ -173,8 +168,7 @@ export function createGeminiLive(options: {
     const view = new DataView(raw.buffer);
     const buffer = audio.createBuffer(1, Math.floor(raw.length / 2), 24000);
     const samples = buffer.getChannelData(0);
-    for (let i = 0; i < samples.length; i++)
-      samples[i] = view.getInt16(i * 2, true) / 32768;
+    for (let i = 0; i < samples.length; i++) samples[i] = view.getInt16(i * 2, true) / 32768;
     const source = audio.createBufferSource();
     source.buffer = buffer;
     source.connect(outputMeter ?? audio.destination);
@@ -273,10 +267,7 @@ export function createGeminiLive(options: {
         checkIdle();
         options.onState(muted ? 'Muted' : 'Listening');
       }
-      if (
-        message.sessionResumptionUpdate?.resumable &&
-        message.sessionResumptionUpdate.newHandle
-      )
+      if (message.sessionResumptionUpdate?.resumable && message.sessionResumptionUpdate.newHandle)
         resume = message.sessionResumptionUpdate.newHandle;
       if (message.goAway) {
         liveSession?.close();
@@ -287,10 +278,11 @@ export function createGeminiLive(options: {
         if (!call.id || !call.name) continue;
         const { id: callId, name } = call;
         const toolEpoch = epoch;
-        void post<{ toolResponse: Record<string, unknown>; citations: Citation[] }>(
-          'tool',
-          { session: id, name, query: call.args?.query },
-        )
+        void post<{ toolResponse: Record<string, unknown>; citations: Citation[] }>('tool', {
+          session: id,
+          name,
+          query: call.args?.query,
+        })
           .catch(() => ({
             toolResponse: { error: 'Reference unavailable' },
             citations: [],
@@ -299,10 +291,7 @@ export function createGeminiLive(options: {
             if (!current() || epoch !== toolEpoch || cancelled.has(callId)) return;
             turn.citations = [
               ...new Map(
-                [...turn.citations, ...result.citations].map((source) => [
-                  source.id,
-                  source,
-                ]),
+                [...turn.citations, ...result.citations].map((source) => [source.id, source]),
               ).values(),
             ].slice(0, 4);
             liveSession?.sendToolResponse({
@@ -338,9 +327,7 @@ export function createGeminiLive(options: {
           suppressPlayback = true;
           flush();
           turn.output = recovery;
-          options.onDeviceNotice?.(
-            'Dosing details omitted — check with a doctor or pharmacist',
-          );
+          options.onDeviceNotice?.('Dosing details omitted — check with a doctor or pharmacist');
           recovering = true;
           void speakWithBrowserTts(recovery, {
             persona: options.gender === 'male' ? 'masculine' : 'feminine',
@@ -403,10 +390,7 @@ export function createGeminiLive(options: {
           onclose,
           onerror: (event) => {
             if (!current()) return;
-            disconnectReason = safeReason(
-              event.message,
-              'Gemini WebSocket transport error',
-            );
+            disconnectReason = safeReason(event.message, 'Gemini WebSocket transport error');
             pauseCall();
           },
         },
@@ -450,8 +434,7 @@ export function createGeminiLive(options: {
             playing.size
               ? Math.min(
                   1,
-                  Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length) *
-                    5,
+                  Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length) * 5,
                 )
               : 0,
           );
@@ -505,9 +488,7 @@ export function createGeminiLive(options: {
           }
           const level = speech.pass ? Math.min(1, rms * 8) : 0;
           smoothedLevel =
-            level === 0 && smoothedLevel < 0.005
-              ? 0
-              : smoothedLevel * 0.65 + level * 0.35;
+            level === 0 && smoothedLevel < 0.005 ? 0 : smoothedLevel * 0.65 + level * 0.35;
           if (context.currentTime - lastMeter >= 0.048) {
             lastMeter = context.currentTime;
             options.onInputLevel?.(smoothedLevel);
@@ -552,8 +533,7 @@ export function createGeminiLive(options: {
           } else if (!sentAudio) {
             preRoll.push(bytes.slice());
             preRollBytes += bytes.length;
-            while (preRollBytes > maxPreRollBytes)
-              preRollBytes -= preRoll.shift()!.length;
+            while (preRollBytes > maxPreRollBytes) preRollBytes -= preRoll.shift()!.length;
           }
         }
         function startFallback() {

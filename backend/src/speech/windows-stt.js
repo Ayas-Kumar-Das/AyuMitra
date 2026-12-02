@@ -25,9 +25,7 @@ export function createWindowsStt() {
         'Offline Windows transcription in this configuration supports English.',
       );
     }
-    const command = Buffer.from(readFileSync(script, 'utf8'), 'utf16le').toString(
-      'base64',
-    );
+    const command = Buffer.from(readFileSync(script, 'utf8'), 'utf16le').toString('base64');
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(20000)]);
     return new Promise((resolve, reject) => {
       if (deadline.aborted) {
@@ -43,9 +41,7 @@ export function createWindowsStt() {
           stdio: ['pipe', 'pipe', 'ignore'],
           env: Object.fromEntries(
             Object.entries(process.env).filter(([key]) =>
-              /^(PATH|SYSTEMROOT|WINDIR|USERPROFILE|LOCALAPPDATA|APPDATA|TEMP|TMP)$/i.test(
-                key,
-              ),
+              /^(PATH|SYSTEMROOT|WINDIR|USERPROFILE|LOCALAPPDATA|APPDATA|TEMP|TMP)$/i.test(key),
             ),
           ),
         },

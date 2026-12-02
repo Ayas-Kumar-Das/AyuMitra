@@ -84,8 +84,7 @@ export function createPatientMedicineSearch({
       ...guide,
       name,
       ...formulationDetails(name, composition, guide.genericName ?? composition),
-      strengthNote: groupVariations([{ name, salt_composition: composition }])
-        .strengthNote,
+      strengthNote: groupVariations([{ name, salt_composition: composition }]).strengthNote,
       howToTake: guide.howToTake ?? howToTake(name, composition, guide.habitForming),
       habitForming: guide.habitForming === true,
       activeIngredients: activeIngredients(composition),
@@ -98,9 +97,7 @@ export function createPatientMedicineSearch({
     const cache = store();
     const local = cache.allGuides().find(
       (guide) =>
-        ['reviewed-summary', 'source-grounded-summary', 'label-excerpt'].includes(
-          guide.status,
-        ) &&
+        ['reviewed-summary', 'source-grounded-summary', 'label-excerpt'].includes(guide.status) &&
         ingredientNames(guide.genericName ?? guide.name)
           .map(ingredientKey)
           .sort()
@@ -115,8 +112,7 @@ export function createPatientMedicineSearch({
             .find((g) => ingredientKey(g.genericName ?? g.name) === ingredientKey(name));
           return {
             ingredient: name,
-            guide:
-              known ?? (external && names.length <= 4 ? await cache.lookup(name) : null),
+            guide: known ?? (external && names.length <= 4 ? await cache.lookup(name) : null),
           };
         }),
       );
@@ -191,11 +187,7 @@ export function createPatientMedicineSearch({
         };
     }
     const result = {
-      ...decorate(
-        { ...guide, genericName: names.join(' + ') },
-        row.name,
-        row.salt_composition,
-      ),
+      ...decorate({ ...guide, genericName: names.join(' + ') }, row.name, row.salt_composition),
       id: 'catalog-' + normalizeMedicine(row.name).replaceAll(' ', '-'),
       catalogComposition: row.salt_composition,
       catalogSource: 'public.indian_medicines',
@@ -211,13 +203,9 @@ export function createPatientMedicineSearch({
     if (
       !local &&
       (row.catalog_uses || row.catalog_side_effects) &&
-      !['reviewed-summary', 'source-grounded-summary', 'label-excerpt'].includes(
-        guide.status,
-      )
+      !['reviewed-summary', 'source-grounded-summary', 'label-excerpt'].includes(guide.status)
     ) {
-      result.uses = row.catalog_uses
-        ? plainMedicineLanguage(row.catalog_uses)
-        : result.uses;
+      result.uses = row.catalog_uses ? plainMedicineLanguage(row.catalog_uses) : result.uses;
       result.sideEffects = row.catalog_side_effects
         ? [plainMedicineLanguage(row.catalog_side_effects)]
         : result.sideEffects;
@@ -259,10 +247,7 @@ export function createPatientMedicineSearch({
     const trailing = /[-–—]\s*$/.test(text)
       ? known
           .flatMap((g) => g.aliases ?? [])
-          .filter(
-            (alias) =>
-              medicineSearchKey(alias).startsWith(key) && /[-–—][a-z]/i.test(alias),
-          )
+          .filter((alias) => medicineSearchKey(alias).startsWith(key) && /[-–—][a-z]/i.test(alias))
           .sort((a, b) => a.length - b.length)[0]
       : null;
     const generic = !trailing
@@ -305,8 +290,7 @@ export function createPatientMedicineSearch({
         groups.map((group) =>
           fromCatalog(group.row, {
             external:
-              externalLookup &&
-              medicineSearchKey(text) === medicineSearchKey(group.row.name),
+              externalLookup && medicineSearchKey(text) === medicineSearchKey(group.row.name),
           }),
         ),
       ),
@@ -338,9 +322,7 @@ export function createPatientMedicineSearch({
         'cetzine',
         'zyrtec',
       ];
-      const familiar = new Set(
-        known.flatMap((g) => g.aliases ?? []).map(medicineSearchKey),
-      );
+      const familiar = new Set(known.flatMap((g) => g.aliases ?? []).map(medicineSearchKey));
       const rank = (row) => {
         const index = priority.indexOf(medicineSearchKey(brandTitle(row.name)));
         return index < 0 ? 100 : index;
@@ -365,21 +347,16 @@ export function createPatientMedicineSearch({
       return {
         ...guide,
         ...groupVariations(matching),
-        habitForming:
-          matching.some((row) => row.habit_forming === true) || guide.habitForming,
+        habitForming: matching.some((row) => row.habit_forming === true) || guide.habitForming,
         howToTake: howToTake(
           group.row.name,
           group.row.salt_composition,
           matching.some((row) => row.habit_forming === true),
         ),
         id: 'ingredients-' + group.key,
-        name: ingredientTitle
-          ? (generic.genericName ?? generic.name)
-          : brandTitle(group.row.name),
+        name: ingredientTitle ? (generic.genericName ?? generic.name) : brandTitle(group.row.name),
         catalogName: group.row.name,
-        searchTerm: ingredientTitle
-          ? (generic.genericName ?? generic.name)
-          : (trailing ?? text),
+        searchTerm: ingredientTitle ? (generic.genericName ?? generic.name) : (trailing ?? text),
         brandExamples: [...brands.values()].slice(0, 6),
         formulationUnconfirmed: true,
       };
@@ -414,9 +391,7 @@ export function createPatientMedicineSearch({
       return pending;
     },
     async medicationContext(text) {
-      const local = guides
-        ? guides.medicationContext(text)
-        : reportedMedicationContext(text);
+      const local = guides ? guides.medicationContext(text) : reportedMedicationContext(text);
       if (!catalog.configured)
         return withDuplicateIngredients(local.map((guide) => decorate(guide)));
       const words = await catalog.brandWords(),
@@ -487,15 +462,12 @@ export function createPatientMedicineSearch({
         const before = text.slice(Math.max(0, match.index - 65), match.index),
           after = text.slice(match.index + token.length);
         if (
-          !/\b(?:take|took|taking|medicine|medication|tablet|capsule|using|on)\b/i.test(
-            before,
-          ) &&
+          !/\b(?:take|took|taking|medicine|medication|tablet|capsule|using|on)\b/i.test(before) &&
           !/^[A-Z]/.test(token) &&
           !/^\s*\d/.test(after)
         )
           continue;
-        const strength =
-          after.match(/^\s+(\d+(?:\.\d+)?(?:\s*(?:mg|mcg))?)(?=\b)/i)?.[0] ?? '';
+        const strength = after.match(/^\s+(\d+(?:\.\d+)?(?:\s*(?:mg|mcg))?)(?=\b)/i)?.[0] ?? '';
         seen.add(key);
         candidates.push(token + strength);
         if (candidates.length === 3) break;

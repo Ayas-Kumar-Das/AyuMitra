@@ -12,7 +12,9 @@ const stepText = (step: ReplyProgress) =>
     : step.stage === 'searching'
       ? 'Checking trusted health guidelines'
       : step.stage === 'found'
-        ? 'Found ' + (step.count ?? 0) + (step.count === 1 ? ' matching guideline' : ' matching guidelines') +
+        ? 'Found ' +
+          (step.count ?? 0) +
+          (step.count === 1 ? ' matching guideline' : ' matching guidelines') +
           (step.publishers?.length ? ' from ' + joinNames(step.publishers.map(shortPublisher)) : '')
         : 'Writing your answer';
 
@@ -69,7 +71,9 @@ function shortPublisher(name: string) {
 }
 function joinNames(names: string[]) {
   const unique = [...new Set(names)];
-  return unique.length <= 1 ? unique.join('') : unique.slice(0, -1).join(', ') + ' and ' + unique.at(-1);
+  return unique.length <= 1
+    ? unique.join('')
+    : unique.slice(0, -1).join(', ') + ' and ' + unique.at(-1);
 }
 
 /** "Based on ICMR and WHO guidelines", from the publishers the reply actually cites. */

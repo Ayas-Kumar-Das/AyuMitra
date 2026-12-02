@@ -63,8 +63,7 @@ export default function KnowledgeTest({ close }: { close: () => void }) {
       const result = await knowledgeSearch(module, text, controller.signal);
       setFound(result);
       if (!answer) return;
-      if (!result.eligible)
-        throw new Error('Choose a listed synthetic case for this provider.');
+      if (!result.eligible) throw new Error('Choose a listed synthetic case for this provider.');
       const session = await localConversationClient.startSession({
         module,
         mode: 'temporary',
@@ -102,12 +101,11 @@ export default function KnowledgeTest({ close }: { close: () => void }) {
       <div className="dialog-body grid gap-4 min-w-0">
         {status && (
           <p className="hint">
-            {status.llm.remote ? 'Hosted synthetic testing' : 'Offline fictional testing'}{' '}
-            · {status.llm.provider}
+            {status.llm.remote ? 'Hosted synthetic testing' : 'Offline fictional testing'} ·{' '}
+            {status.llm.provider}
             {status.llm.model && ' · ' + status.llm.model} · {status.rag.count} sources ·{' '}
-            {status.rag.passages} passages · {status.rag.documentVectors} embedded
-            passages. {status.rag.method}. Categories include physical health and mental
-            health references.
+            {status.rag.passages} passages · {status.rag.documentVectors} embedded passages.{' '}
+            {status.rag.method}. Categories include physical health and mental health references.
           </p>
         )}
         <label>
@@ -176,9 +174,7 @@ export default function KnowledgeTest({ close }: { close: () => void }) {
               busy ||
               !status?.llm[module] ||
               !text.trim() ||
-              Boolean(
-                status?.llm.remote && (!consent || !fixtures?.[module].includes(text)),
-              )
+              Boolean(status?.llm.remote && (!consent || !fixtures?.[module].includes(text)))
             }
             onClick={() => void run(true)}
           >
@@ -205,23 +201,16 @@ export default function KnowledgeTest({ close }: { close: () => void }) {
             {!found.sources.length && <p>No relevant source found.</p>}
             {[
               ...new Map(
-                [...found.sources, ...found.eligibleSources].map((source) => [
-                  source.id,
-                  source,
-                ]),
+                [...found.sources, ...found.eligibleSources].map((source) => [source.id, source]),
               ).values(),
             ].map((source) => (
               <details key={source.id}>
                 <summary>
-                  {source.title} ·{' '}
-                  {source.page ? 'PDF page ' + source.page : source.section}
+                  {source.title} · {source.page ? 'PDF page ' + source.page : source.section}
                 </summary>
                 <p>
                   {source.publisher} ·{' '}
-                  {source.kind === 'author_note'
-                    ? 'Project-authored note'
-                    : 'PDF excerpt'}{' '}
-                  ·{' '}
+                  {source.kind === 'author_note' ? 'Project-authored note' : 'PDF excerpt'} ·{' '}
                   {found.eligibleSources.some((item) => item.id === source.id)
                     ? 'Eligible context'
                     : 'Local retrieval only'}
@@ -244,8 +233,8 @@ export default function KnowledgeTest({ close }: { close: () => void }) {
             <h3>Model answer</h3>
             <p>{reply.text}</p>
             <p className="hint">
-              {reply.model ?? 'Local safety response'} ·{' '}
-              {reply.evidence?.citedIds?.length ?? 0} validated reference IDs
+              {reply.model ?? 'Local safety response'} · {reply.evidence?.citedIds?.length ?? 0}{' '}
+              validated reference IDs
             </p>
           </section>
         )}

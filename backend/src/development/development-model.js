@@ -77,13 +77,7 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
         return false;
       }
     }
-    if (
-      provider === 'local' &&
-      model &&
-      Number.isInteger(port) &&
-      port >= 1024 &&
-      port <= 65535
-    ) {
+    if (provider === 'local' && model && Number.isInteger(port) && port >= 1024 && port <= 65535) {
       try {
         const response = await fetcher(base + 'models', {
           redirect: 'error',
@@ -128,12 +122,7 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
         mann,
         provider,
         remote: provider !== 'local',
-        model:
-          provider === 'gemini'
-            ? googlePriority[0]
-            : provider === 'local'
-              ? model
-              : undefined,
+        model: provider === 'gemini' ? googlePriority[0] : provider === 'local' ? model : undefined,
       };
     },
     async generate({
@@ -206,9 +195,11 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
                   description: 'Exact IDs of the supplied records supporting the answer.',
                 },
               },
-              required: attachments.length ? ['answer'] : report
-                ? ['answer', 'citations', 'labMarkers']
-                : ['answer', 'citations'],
+              required: attachments.length
+                ? ['answer']
+                : report
+                  ? ['answer', 'citations', 'labMarkers']
+                  : ['answer', 'citations'],
               additionalProperties: false,
             }
           : undefined;
@@ -229,25 +220,37 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
         try {
           data = JSON.parse(result.text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, ''));
         } catch {
-          const answerMatch = attachments.length && result.text.match(/"answer"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+          const answerMatch =
+            attachments.length && result.text.match(/"answer"\s*:\s*"((?:[^"\\]|\\.)*)"/);
           if (answerMatch) {
-            data = { answer: JSON.parse('"' + answerMatch[1] + '"'), citations: [], labMarkers: [] };
+            data = {
+              answer: JSON.parse('"' + answerMatch[1] + '"'),
+              citations: [],
+              labMarkers: [],
+            };
           } else
-          // Document explanations may arrive as ordinary text when optional metadata is omitted.
-          if (attachments.length && result.text.trim() && !/^[{[]/.test(result.text.trim()) && !result.text.trim().startsWith('```'))
-            data = { answer: result.text, citations: [], labMarkers: [] };
-          else throw new ApiError(
-            502,
-            'evidence_conflict',
-            'The model returned incomplete evidence metadata. The reply was discarded.',
-          );
+            // Document explanations may arrive as ordinary text when optional metadata is omitted.
+            if (
+              attachments.length &&
+              result.text.trim() &&
+              !/^[{[]/.test(result.text.trim()) &&
+              !result.text.trim().startsWith('```')
+            )
+              data = { answer: result.text, citations: [], labMarkers: [] };
+            else
+              throw new ApiError(
+                502,
+                'evidence_conflict',
+                'The model returned incomplete evidence metadata. The reply was discarded.',
+              );
         }
         if (attachments.length && data && typeof data === 'object') {
           data.citations ??= [];
           data.labMarkers ??= [];
         }
         if (
-          !data || typeof data.answer !== 'string' ||
+          !data ||
+          typeof data.answer !== 'string' ||
           !data.answer.trim() ||
           !Array.isArray(data.citations)
         ) {
@@ -276,13 +279,7 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
           throw unavailable();
         return gateway({ module, messages: localMessages(messages), signal });
       }
-      if (
-        provider !== 'local' ||
-        !model ||
-        !Number.isInteger(port) ||
-        port < 1024 ||
-        port > 65535
-      )
+      if (provider !== 'local' || !model || !Number.isInteger(port) || port < 1024 || port > 65535)
         throw unavailable();
       const deadline = AbortSignal.any([
         signal ?? new AbortController().signal,
@@ -307,11 +304,7 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
           }),
         });
         if (response.status === 429)
-          throw new ApiError(
-            429,
-            'model_busy',
-            'The local model is busy. Try again shortly.',
-          );
+          throw new ApiError(429, 'model_busy', 'The local model is busy. Try again shortly.');
         if (
           !response.ok ||
           !response.body ||

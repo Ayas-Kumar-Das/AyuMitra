@@ -4,11 +4,7 @@
 /** Stores explicitly consented local test profiles and compact, device-only chat archives. */
 import type { Module } from '../../services/api';
 export type BmiCategory =
-  | 'Underweight'
-  | 'Normal'
-  | 'Overweight'
-  | 'Obesity Class I'
-  | 'Obesity Class II+';
+  'Underweight' | 'Normal' | 'Overweight' | 'Obesity Class I' | 'Obesity Class II+';
 export interface HealthMeasurements {
   heightUnit: 'cm' | 'ft_in';
   heightCm: number | null;
@@ -156,12 +152,7 @@ export function sanitizeProfile(p: LocalProfile): LocalProfile {
     email: String(p.email).slice(0, 120),
   };
   safe.healthConsent = Boolean(p.healthConsent) && adult(safe);
-  for (const field of [
-    'ongoingMedications',
-    'conditions',
-    'surgeries',
-    'allergies',
-  ] as const)
+  for (const field of ['ongoingMedications', 'conditions', 'surgeries', 'allergies'] as const)
     safe[field] = cleanTags(p[field]);
   if (adult(safe)) {
     safe.familyMembers = (Array.isArray(p.familyMembers) ? p.familyMembers : [])
@@ -180,23 +171,13 @@ export function sanitizeProfile(p: LocalProfile): LocalProfile {
           name: m.name.trim().slice(0, 60),
           relationship: String(m.relationship || 'Relative').slice(0, 60),
           age:
-            typeof m.age === 'number' &&
-            Number.isInteger(m.age) &&
-            m.age >= 0 &&
-            m.age <= 120
+            typeof m.age === 'number' && Number.isInteger(m.age) && m.age >= 0 && m.age <= 120
               ? m.age
               : null,
         };
-        for (const field of [
-          'ongoingMedications',
-          'conditions',
-          'surgeries',
-          'allergies',
-        ] as const)
-          member[field] =
-            member.age !== null && member.age >= 18 ? cleanTags(m[field]) : [];
-        if (member.age === null || member.age < 18)
-          Object.assign(member, emptyMeasurements);
+        for (const field of ['ongoingMedications', 'conditions', 'surgeries', 'allergies'] as const)
+          member[field] = member.age !== null && member.age >= 18 ? cleanTags(m[field]) : [];
+        if (member.age === null || member.age < 18) Object.assign(member, emptyMeasurements);
         return member;
       });
     safe.tannSummaries = (Array.isArray(p.tannSummaries) ? p.tannSummaries : [])
@@ -227,9 +208,7 @@ export function sanitizeProfile(p: LocalProfile): LocalProfile {
 /** Signing out hides the saved device profile without deleting it. */
 export function readActiveLocalProfile(): LocalProfile | null {
   try {
-    return localStorage.getItem('ayu-local-signed-in-v1') === 'false'
-      ? null
-      : readLocalProfile();
+    return localStorage.getItem('ayu-local-signed-in-v1') === 'false' ? null : readLocalProfile();
   } catch {
     return null;
   }
@@ -298,42 +277,44 @@ function writeLocalChats(threads: LocalThread[]) {
       /data:[\w.+-]+\/[\w.+-]+(?:;[\w-]+=[^;,\s]+)*;base64,[a-z0-9+/_=-]+/giu,
       '[Attachment]',
     );
-  const compact = threads
-    .slice(-25)
-    .map(({ id, title, module, updatedAt, messages }) => ({
-      id,
-      title: title && stripFiles(title),
-      module,
-      updatedAt,
-      messages: messages
-        .filter((m) => m && typeof m.text === 'string')
-        .map((m) => ({
-          role: m.role,
-          text: stripFiles(m.text),
-          ...(m.role === 'user' && m.documents ? { documents: m.documents.slice(0, 5).map(document => ({
-            name: stripFiles(document.name).slice(0, 100), pageCount: document.pageCount,
-          })) } : {}),
-          ...(m.citationIds ? { citationIds: m.citationIds } : {}),
-          ...(m.role === 'user' && m.thumbnails
-            ? {
-                thumbnails: m.thumbnails
-                  .filter(
-                    (src) =>
-                      typeof src === 'string' &&
-                      src.length <= 30000 &&
-                      /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/u.test(src),
-                  )
-                  .slice(0, 2),
-              }
-            : {}),
-        })),
-    }));
+  const compact = threads.slice(-25).map(({ id, title, module, updatedAt, messages }) => ({
+    id,
+    title: title && stripFiles(title),
+    module,
+    updatedAt,
+    messages: messages
+      .filter((m) => m && typeof m.text === 'string')
+      .map((m) => ({
+        role: m.role,
+        text: stripFiles(m.text),
+        ...(m.role === 'user' && m.documents
+          ? {
+              documents: m.documents.slice(0, 5).map((document) => ({
+                name: stripFiles(document.name).slice(0, 100),
+                pageCount: document.pageCount,
+              })),
+            }
+          : {}),
+        ...(m.citationIds ? { citationIds: m.citationIds } : {}),
+        ...(m.role === 'user' && m.thumbnails
+          ? {
+              thumbnails: m.thumbnails
+                .filter(
+                  (src) =>
+                    typeof src === 'string' &&
+                    src.length <= 30000 &&
+                    /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/u.test(src),
+                )
+                .slice(0, 2),
+            }
+          : {}),
+      })),
+  }));
   try {
     localStorage.setItem(historyKey, JSON.stringify(compact));
     return true;
   } catch (error) {
-    if (!(error instanceof DOMException) || error.name !== 'QuotaExceededError')
-      return false;
+    if (!(error instanceof DOMException) || error.name !== 'QuotaExceededError') return false;
     try {
       localStorage.setItem(
         historyKey,
@@ -406,13 +387,7 @@ export function matchFamily(profile: LocalProfile, text: string) {
   return hits.length === 1 ? hits[0] : undefined;
 }
 export function clinicalPayload(p: LocalProfile | FamilyMemberProfile) {
-  const result = calculateBmi(
-    p.heightUnit,
-    p.heightCm,
-    p.heightFt,
-    p.heightIn,
-    p.weightKg,
-  );
+  const result = calculateBmi(p.heightUnit, p.heightCm, p.heightFt, p.heightIn, p.weightKg);
   const cm =
     p.heightUnit === 'cm'
       ? p.heightCm
@@ -465,7 +440,7 @@ export function renameLocalThread(id: string, title: string) {
 
 /** Removes one local archive and its explicit title. */
 export function deleteLocalThread(id: string) {
-  writeLocalChats(readLocalChats().filter(thread => thread.id !== id));
+  writeLocalChats(readLocalChats().filter((thread) => thread.id !== id));
   const titles = readLocalThreadTitles();
   delete titles[id];
   localStorage.setItem(threadTitlesKey, JSON.stringify(titles));

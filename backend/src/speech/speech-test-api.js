@@ -68,8 +68,7 @@ export function createSpeechApi({
       if (
         authorize
           ? !authorize(request)
-          : !header?.startsWith('Bearer ') ||
-            !timingSafeEqual(digest(header.slice(7)), credential)
+          : !header?.startsWith('Bearer ') || !timingSafeEqual(digest(header.slice(7)), credential)
       ) {
         throw new ApiError(401, 'speech_auth', 'Enter the local speech test token.');
       }
@@ -85,8 +84,7 @@ export function createSpeechApi({
             stt: { configured, model },
             edge: {
               configured:
-                env.TTS_PROVIDER === 'edge' &&
-                env.EDGE_TTS_PERMISSION_CONFIRMED === 'true',
+                env.TTS_PROVIDER === 'edge' && env.EDGE_TTS_PERMISSION_CONFIRMED === 'true',
             },
           }),
         );
@@ -137,7 +135,10 @@ export function createSpeechApi({
       if (path.endsWith('/transcribe')) {
         response.end(
           JSON.stringify(
-            await transcribeRequest(request, url, stt, abort.signal, { rejectSilence, provider: voiceProvider(env, url.searchParams.get('module')) }),
+            await transcribeRequest(request, url, stt, abort.signal, {
+              rejectSilence,
+              provider: voiceProvider(env, url.searchParams.get('module')),
+            }),
           ),
         );
         return;
@@ -154,13 +155,7 @@ export function createSpeechApi({
       const text = typeof data?.text === 'string' && data.text.trim();
       if (authorize && data?.engine === 'local') {
         const rate = data.rate ?? 165;
-        if (
-          !text ||
-          text.length > 600 ||
-          !Number.isInteger(rate) ||
-          rate < 120 ||
-          rate > 220
-        ) {
+        if (!text || text.length > 600 || !Number.isInteger(rate) || rate < 120 || rate > 220) {
           throw new ApiError(
             400,
             'invalid_phrase',
@@ -178,8 +173,14 @@ export function createSpeechApi({
         return;
       }
       if (sarvamSelected(env)) {
-        const audio = await sarvamTts({ text, locale: data.locale, languageCode: data.languageCode,
-          voice: data.voice, module: data.module || 'tann', signal: abort.signal });
+        const audio = await sarvamTts({
+          text,
+          locale: data.locale,
+          languageCode: data.languageCode,
+          voice: data.voice,
+          module: data.module || 'tann',
+          signal: abort.signal,
+        });
         response.setHeader('Content-Type', 'audio/mpeg');
         response.end(audio);
         return;
@@ -208,9 +209,7 @@ export function createSpeechApi({
       response.writeHead(failure.status, {
         'Content-Type': 'application/json; charset=utf-8',
       });
-      response.end(
-        JSON.stringify({ error: { code: failure.code, message: failure.message } }),
-      );
+      response.end(JSON.stringify({ error: { code: failure.code, message: failure.message } }));
     } finally {
       response.removeListener('close', onClose);
       if (acquired) busy = false;

@@ -9,13 +9,7 @@
 import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { createRetrieval } from './reference-note-search.js';
-import {
-  knowledgePath,
-  cosine,
-  digest,
-  dimension,
-  storedVectorModel,
-} from './knowledge-db.js';
+import { knowledgePath, cosine, digest, dimension, storedVectorModel } from './knowledge-db.js';
 import { permitsHostedEvidence } from './hosted-evidence-policy.js';
 import { createGeminiEmbeddings } from './gemini-embeddings.js';
 import { hostedQueryAllowed } from '../ai/hosted-input-policy.js';
@@ -88,9 +82,7 @@ export function createPersistentRetrieval(
     const cache = new Map(),
       pending = new Map();
     const allBulk = db
-      .prepare(
-        "SELECT data FROM passages WHERE module='tann' AND json_extract(data,'$.bulk')=1",
-      )
+      .prepare("SELECT data FROM passages WHERE module='tann' AND json_extract(data,'$.bulk')=1")
       .all();
     // The deployment index is immutable during a reader's lifetime. Canonical
     // approval is computed once, rather than reopening/rehashing every candidate
@@ -102,9 +94,7 @@ export function createPersistentRetrieval(
           evidencePolicy(
             {
               ...source,
-              excerpt: source.bulk
-                ? cleanClinicalExcerpt(source.excerpt)
-                : source.excerpt,
+              excerpt: source.bulk ? cleanClinicalExcerpt(source.excerpt) : source.excerpt,
             },
             'google-synthetic',
             { db },
@@ -137,8 +127,7 @@ export function createPersistentRetrieval(
         return embeddingStatus;
       },
 
-      method:
-        'SQLite FTS5 + local concepts' + (useVectors ? ' + Gemini semantic vectors' : ''),
+      method: 'SQLite FTS5 + local concepts' + (useVectors ? ' + Gemini semantic vectors' : ''),
       search(module, question, { hosted = false, queryVector, publicOnly = false } = {}) {
         // Ordinary conversation can skip document search. Hosted queries use only sources approved for that model path.
         if (!intent(module, question)) return [];
@@ -151,27 +140,20 @@ export function createPersistentRetrieval(
         // Use a vector only when this exact question already has one in the local cache.
         const qVector =
           useVectors &&
-          (queryVector ||
-            vector.get(vectorModel, dimension, 'query', digest(question))?.vector);
+          (queryVector || vector.get(vectorModel, dimension, 'query', digest(question))?.vector);
         const initial = [
           ...moduleRows.all(module, Number(hosted)),
           ...(hosted
             ? []
-            : bulkMatches.all(
-                terms.map((term) => '"' + term + '"').join(' OR '),
-                module,
-              )),
+            : bulkMatches.all(terms.map((term) => '"' + term + '"').join(' OR '), module)),
         ];
         if (module === 'tann' && !hosted && queryConcepts.size) initial.push(...allBulk);
         if (module === 'tann' && !hosted && qVector) initial.push(...semanticRows);
-        const rows = [
-          ...new Map(initial.map((row) => [JSON.parse(row.data).id, row])).values(),
-        ];
+        const rows = [...new Map(initial.map((row) => [JSON.parse(row.data).id, row])).values()];
         const availableVectors = new Map(
           semanticRows.map((row) => [JSON.parse(row.data).id, row.vector]),
         );
-        const scopeQuestion =
-          question + (queryConcepts.has('urination') ? ' urination' : '');
+        const scopeQuestion = question + (queryConcepts.has('urination') ? ' urination' : '');
         const candidates = [];
         for (const { data } of rows) {
           const source = JSON.parse(data);
@@ -187,21 +169,13 @@ export function createPersistentRetrieval(
           if (
             (source.bulk ||
               specialistScopes[0][0].test(
-                source.title +
-                  ' ' +
-                  (source.filename ?? '') +
-                  ' ' +
-                  (source.origin ?? ''),
+                source.title + ' ' + (source.filename ?? '') + ' ' + (source.origin ?? ''),
               )) &&
             !question.toLowerCase().includes(source.title.toLowerCase()) &&
             specialistScopes.some(
               ([title, query]) =>
                 title.test(
-                  source.title +
-                    ' ' +
-                    (source.filename ?? '') +
-                    ' ' +
-                    (source.origin ?? ''),
+                  source.title + ' ' + (source.filename ?? '') + ' ' + (source.origin ?? ''),
                 ) && !query.test(scopeQuestion),
             )
           )
@@ -222,33 +196,25 @@ export function createPersistentRetrieval(
           const keywordRank = lexical.indexOf(source.id);
           const keywords = new Set(
             tokenize(
-              (source.terms ?? '') +
-                ' ' +
-                source.title +
-                (source.bulk ? ' ' + source.excerpt : ''),
+              (source.terms ?? '') + ' ' + source.title + (source.bulk ? ' ' + source.excerpt : ''),
             ),
           );
           const overlap = terms.filter((term) => keywords.has(term));
           const labels = conceptsOf(
             (source.terms ?? '') + (source.bulk ? ' ' + source.excerpt : ''),
           );
-          const matchingConcepts = [...queryConcepts].filter((concept) =>
-            labels.has(concept),
-          );
+          const matchingConcepts = [...queryConcepts].filter((concept) => labels.has(concept));
           const common = matchingConcepts.length;
           const sharedTopic = matchingConcepts.some(
             // A shared throat symptom alone does not identify a cause such as a cold.
             (concept) => !['definition', 'throat'].includes(concept),
           );
-          const semantic = common
-            ? common / Math.sqrt(labels.size * queryConcepts.size)
-            : 0;
+          const semantic = common ? common / Math.sqrt(labels.size * queryConcepts.size) : 0;
           const passageVector =
             qVector &&
             (availableVectors.get(source.id) ||
               (source.hosted &&
-                vector.get(vectorModel, dimension, 'passage', source.embeddingHash)
-                  ?.vector));
+                vector.get(vectorModel, dimension, 'passage', source.embeddingHash)?.vector));
           const similarity = passageVector ? cosine(qVector, passageVector) : undefined;
           const vectorMatch =
             module === 'tann' && availableVectors.has(source.id) && similarity >= 0.67;
@@ -283,8 +249,13 @@ export function createPersistentRetrieval(
           // A symptom shared with a condition-specific note is not evidence that
           // the question is about that condition. Hosted notes must share a named
           // topic when their topic is known; keep broad symptom questions general.
-          if ((hosted || (source.hosted && queryConcepts.has('throat'))) &&
-              labels.size && !sharedTopic && !exactTitle) continue;
+          if (
+            (hosted || (source.hosted && queryConcepts.has('throat'))) &&
+            labels.size &&
+            !sharedTopic &&
+            !exactTitle
+          )
+            continue;
           if (
             !vectorMatch &&
             !exactTitle &&
@@ -331,17 +302,13 @@ export function createPersistentRetrieval(
           });
         }
         const content = new Set();
-        const reviewed = candidates
-          .sort((a, b) => b.score - a.score)
-          .map(({ source }) => source);
+        const reviewed = candidates.sort((a, b) => b.score - a.score).map(({ source }) => source);
         return reviewed
           .flatMap((source) => {
             if (content.has(source.hash)) return [];
             content.add(source.hash);
             return [
-              source.bulk
-                ? { ...source, excerpt: cleanClinicalExcerpt(source.excerpt) }
-                : source,
+              source.bulk ? { ...source, excerpt: cleanClinicalExcerpt(source.excerpt) } : source,
             ];
           })
           .slice(0, 4);
@@ -390,8 +357,7 @@ export function createPersistentRetrieval(
                   .then((vector) => {
                     if (!closed) {
                       cache.set(hash, { vector, expires: now() + 15 * 60_000 });
-                      while (cache.size > cacheSize)
-                        cache.delete(cache.keys().next().value);
+                      while (cache.size > cacheSize) cache.delete(cache.keys().next().value);
                     }
                     return vector;
                   })

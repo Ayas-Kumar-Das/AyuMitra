@@ -29,9 +29,7 @@ test('Google discovery and generation use each assistant key and sampling', asyn
       return new Response(
         'data: ' +
           JSON.stringify({
-            candidates: [
-              { content: { parts: [{ text: 'Hello there.' }] }, finishReason: 'STOP' },
-            ],
+            candidates: [{ content: { parts: [{ text: 'Hello there.' }] }, finishReason: 'STOP' }],
           }) +
           '\n\n',
         { headers: { 'Content-Type': 'text/event-stream' } },

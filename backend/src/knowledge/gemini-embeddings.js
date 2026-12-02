@@ -12,22 +12,14 @@ export function createGeminiEmbeddings({ env = process.env, fetcher = fetch } = 
   const enabled = Boolean(key) && env.GEMINI_FREE_TIER_CONFIRMED === 'true';
   async function request(path, body, timeout = 30000, signal) {
     if (!enabled)
-      throw new Error(
-        'Embedding requires the configured Tann Free-project key confirmation.',
-      );
-    const response = await fetcher(
-      'https://generativelanguage.googleapis.com/v1beta/' + path,
-      {
-        method: body ? 'POST' : 'GET',
-        redirect: 'error',
-        signal: AbortSignal.any([
-          AbortSignal.timeout(timeout),
-          ...(signal ? [signal] : []),
-        ]),
-        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-        ...(body ? { body: JSON.stringify(body) } : {}),
-      },
-    );
+      throw new Error('Embedding requires the configured Tann Free-project key confirmation.');
+    const response = await fetcher('https://generativelanguage.googleapis.com/v1beta/' + path, {
+      method: body ? 'POST' : 'GET',
+      redirect: 'error',
+      signal: AbortSignal.any([AbortSignal.timeout(timeout), ...(signal ? [signal] : [])]),
+      headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
     if (!response.ok) {
       const error = new Error(
         'Embedding HTTP ' + response.status + '. No plan or billing changes were made.',
@@ -36,9 +28,7 @@ export function createGeminiEmbeddings({ env = process.env, fetcher = fetch } = 
       error.retryAfter = Number(response.headers.get('retry-after')) || 0;
       const failure = await response.json().catch(() => null);
       const details = failure?.error?.details ?? [];
-      const delay = details.find((row) =>
-        row['@type']?.endsWith('RetryInfo'),
-      )?.retryDelay;
+      const delay = details.find((row) => row['@type']?.endsWith('RetryInfo'))?.retryDelay;
       if (delay) error.retryAfter = Math.ceil(parseFloat(delay));
       error.limits = details
         .flatMap((row) => row.violations ?? [])
@@ -74,8 +64,7 @@ export function createGeminiEmbeddings({ env = process.env, fetcher = fetch } = 
       let token;
       do {
         const value = await request(
-          'models?pageSize=100' +
-            (token ? '&pageToken=' + encodeURIComponent(token) : ''),
+          'models?pageSize=100' + (token ? '&pageToken=' + encodeURIComponent(token) : ''),
         );
         available.push(
           ...(value.models ?? [])
@@ -86,9 +75,7 @@ export function createGeminiEmbeddings({ env = process.env, fetcher = fetch } = 
       } while (token);
       const selected = embeddingModels.find((model) => available.includes(model));
       if (!selected)
-        throw new Error(
-          'No supported embedding model is available to the configured Tann key.',
-        );
+        throw new Error('No supported embedding model is available to the configured Tann key.');
       return selected;
     },
     async batch(model, texts) {
@@ -98,9 +85,7 @@ export function createGeminiEmbeddings({ env = process.env, fetcher = fetch } = 
         requests: texts.map((text) => input(model, text, false)),
       });
       if (result.embeddings?.length !== texts.length)
-        throw new Error(
-          'Incomplete embedding batch; nothing from this batch was stored.',
-        );
+        throw new Error('Incomplete embedding batch; nothing from this batch was stored.');
       return result.embeddings.map((row) => vectorBlob(row.values ?? []));
     },
     async query(model, text, signal) {

@@ -20,11 +20,7 @@ export function hasBlockedReplyContent(text) {
 // Check the answer before displaying it. The conversation manager checks citation IDs separately.
 export function validateReply(text, sources = [], question) {
   // Count the marks in Hindi and Odia as part of each word when checking for repeats.
-  if (
-    /(?<![\p{L}\p{M}])([\p{L}][\p{L}\p{M}]{0,31})(?:\s+\1){7,}(?![\p{L}\p{M}])/iu.test(
-      text,
-    )
-  ) {
+  if (/(?<![\p{L}\p{M}])([\p{L}][\p{L}\p{M}]{0,31})(?:\s+\1){7,}(?![\p{L}\p{M}])/iu.test(text)) {
     throw new ApiError(
       502,
       'response_blocked',

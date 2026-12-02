@@ -15,7 +15,11 @@ const oneParameter = (url, name, maxLength) => {
   const values = url.searchParams.getAll(name),
     value = values[0]?.trim();
   if (values.length !== 1 || !value || value.length > maxLength || /[\p{Cc}�]/u.test(value))
-    throw new ApiError(400, 'invalid_search', 'Enter one medicine name of 1 to ' + maxLength + ' characters.');
+    throw new ApiError(
+      400,
+      'invalid_search',
+      'Enter one medicine name of 1 to ' + maxLength + ' characters.',
+    );
   return value;
 };
 
@@ -26,7 +30,11 @@ const oneParameter = (url, name, maxLength) => {
 export async function handleMedicineGenericRoute(url, service) {
   if (!medicineGenericPaths.includes(url.pathname)) return undefined;
   if (!service.configured)
-    throw new ApiError(503, 'medicines_unavailable', 'The medicine library is not connected right now.');
+    throw new ApiError(
+      503,
+      'medicines_unavailable',
+      'The medicine library is not connected right now.',
+    );
   if (url.pathname === '/api/medicines/suggest') {
     const { results, fuzzy } = await service.suggest(oneParameter(url, 'q', 100));
     return {
@@ -35,12 +43,15 @@ export async function handleMedicineGenericRoute(url, service) {
       // When nothing matches, guide people to the ingredient name printed on the strip.
       ...(results.length
         ? {}
-        : { hint: 'Try the generic (ingredient) name printed on the strip, such as Paracetamol instead of a brand name.' }),
+        : {
+            hint: 'Try the generic (ingredient) name printed on the strip, such as Paracetamol instead of a brand name.',
+          }),
     };
   }
   if (url.pathname === '/api/medicines/generic') {
     const medicine = await service.detail(oneParameter(url, 'key', 300));
-    if (!medicine) throw new ApiError(404, 'medicine_not_found', 'This medicine is not in the library.');
+    if (!medicine)
+      throw new ApiError(404, 'medicine_not_found', 'This medicine is not in the library.');
     return { medicine };
   }
   return { groups: await service.everyday() };

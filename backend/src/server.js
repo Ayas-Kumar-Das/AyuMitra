@@ -11,15 +11,17 @@ import { ApiError } from './routes/api-error.js';
 import { createStore } from './accounts/account-store.js';
 import { createVoiceLive } from './routes/voice-live.js';
 import { medicineGenerics } from './medicines/medicine-generics.js';
-import { handleMedicineGenericRoute, medicineGenericPaths } from './routes/medicine-generic-routes.js';
+import {
+  handleMedicineGenericRoute,
+  medicineGenericPaths,
+} from './routes/medicine-generic-routes.js';
 import { createSpeechApi } from './speech/speech-test-api.js';
 
 const host = '127.0.0.1';
 const port = Number(process.env.PORT ?? 3001);
 const maxSearchLength = 100;
 const localRequested =
-  process.argv.includes('--local-conversation') ||
-  process.env.AYU_LOCAL_CONVERSATION === 'true';
+  process.argv.includes('--local-conversation') || process.env.AYU_LOCAL_CONVERSATION === 'true';
 if (
   localRequested &&
   (!process.argv.includes('--local-conversation') ||
@@ -82,9 +84,7 @@ const server = createServer(
       else
         response
           .writeHead(404)
-          .end(
-            JSON.stringify({ error: { code: 'not_found', message: 'Route not found.' } }),
-          );
+          .end(JSON.stringify({ error: { code: 'not_found', message: 'Route not found.' } }));
       return;
     }
 
@@ -110,9 +110,7 @@ const server = createServer(
 
     if (pathname === '/health') {
       if (request.method === 'GET') {
-        response.end(
-          JSON.stringify({ status: 'ok', vision: await getVisionClassifierStatus() }),
-        );
+        response.end(JSON.stringify({ status: 'ok', vision: await getVisionClassifierStatus() }));
         return;
       }
 
@@ -152,9 +150,7 @@ const server = createServer(
         return;
       }
 
-      const terms = new URLSearchParams(request.url.slice(pathname.length + 1)).getAll(
-        'q',
-      );
+      const terms = new URLSearchParams(request.url.slice(pathname.length + 1)).getAll('q');
       const prefix = terms[0]?.trim();
       if (
         terms.length !== 1 ||
@@ -184,9 +180,7 @@ const server = createServer(
               : 'connection_or_query_failed',
         );
         response.writeHead(503);
-        response.end(
-          JSON.stringify({ error: 'Medicine search is temporarily unavailable.' }),
-        );
+        response.end(JSON.stringify({ error: 'Medicine search is temporarily unavailable.' }));
         return;
       }
 

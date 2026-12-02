@@ -15,8 +15,11 @@ export function voiceProvider(env, module) {
   if (['sarvam', 'auto'].includes(selected) && sarvamConfigured(env)) return 'sarvam';
   if (selected === 'gemini') return geminiSttConfigured(env, module) ? 'gemini' : 'browser';
   if (selected === 'groq') return groqSttConfigured(env, module) ? 'groq' : 'browser';
-  return groqSttConfigured(env, module) ? 'groq'
-    : geminiSttConfigured(env, module) ? 'gemini' : 'browser';
+  return groqSttConfigured(env, module)
+    ? 'groq'
+    : geminiSttConfigured(env, module)
+      ? 'gemini'
+      : 'browser';
 }
 export const sarvamSelected = (env) => voiceProvider(env) === 'sarvam';
 export const geminiLiveSelected = (env) =>
@@ -24,9 +27,25 @@ export const geminiLiveSelected = (env) =>
   (['auto', 'sarvam'].includes(env.VOICE_PROVIDER || 'auto') && !sarvamConfigured(env));
 
 export function sarvamLanguage(value = 'auto') {
-  const aliases = { auto: 'unknown', en: 'en-IN', hi: 'hi-IN', od: 'od-IN',
-    or: 'od-IN', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN', hinglish: 'hi-IN',
-    mr: 'mr-IN', gu: 'gu-IN', kn: 'kn-IN', ml: 'ml-IN', pa: 'pa-IN', 'or-IN': 'od-IN', 'hi-Latn': 'hi-IN', 'od-Latn': 'od-IN' };
+  const aliases = {
+    auto: 'unknown',
+    en: 'en-IN',
+    hi: 'hi-IN',
+    od: 'od-IN',
+    or: 'od-IN',
+    bn: 'bn-IN',
+    ta: 'ta-IN',
+    te: 'te-IN',
+    hinglish: 'hi-IN',
+    mr: 'mr-IN',
+    gu: 'gu-IN',
+    kn: 'kn-IN',
+    ml: 'ml-IN',
+    pa: 'pa-IN',
+    'or-IN': 'od-IN',
+    'hi-Latn': 'hi-IN',
+    'od-Latn': 'od-IN',
+  };
   return aliases[value] || (/^[a-z]{2}-Latn$/.test(value) ? value.slice(0, 2) + '-IN' : value);
 }
 export const sarvamLanguages = ['unknown', ...regionalCodes];

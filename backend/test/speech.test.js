@@ -108,8 +108,7 @@ test('HTTP speech testing is local, opt-in, authenticated, bounded and stateless
   assert.equal((await endpoint('status?off=1', { headers: auth })).status, 404);
   assert.equal((await endpoint('status')).status, 401);
   assert.equal(
-    (await endpoint('status', { headers: { ...auth, Origin: 'https://example.test' } }))
-      .status,
+    (await endpoint('status', { headers: { ...auth, Origin: 'https://example.test' } })).status,
     403,
   );
   assert.equal(
@@ -156,13 +155,11 @@ test('HTTP speech testing is local, opt-in, authenticated, bounded and stateless
   });
   assert.equal(result.status, 200);
   assert.deepEqual(
-    await result
-      .json()
-      .then(({ text, language, durationSeconds }) => ({
-        text,
-        language,
-        durationSeconds,
-      })),
+    await result.json().then(({ text, language, durationSeconds }) => ({
+      text,
+      language,
+      durationSeconds,
+    })),
     { text: 'Fixture transcript', language: 'hi', durationSeconds: 1 },
   );
   assert.equal(calls, 1);
@@ -235,15 +232,13 @@ test('Groq model discovery and transcription both use the selected module key', 
   const seen = [];
   const fetcher = async (url, { headers, body }) => {
     seen.push(headers.Authorization);
-    if (url.endsWith('/models'))
-      return Response.json({ data: [{ id: 'whisper-large-v3' }] });
+    if (url.endsWith('/models')) return Response.json({ data: [{ id: 'whisper-large-v3' }] });
     assert.equal(body.get('language'), null); // Odia degrades to Whisper auto detection.
     return Response.json({ text: 'Fixture transcript' });
   };
   for (const settings of [env, { ...env, GROQ_API_KEY_MANN: '' }]) {
     const stt = createGroqStt({ env: settings, fetcher });
-    for (const module of ['tann', 'mann'])
-      await stt({ module, language: 'od', audio: wav() });
+    for (const module of ['tann', 'mann']) await stt({ module, language: 'od', audio: wav() });
   }
   assert.deepEqual(
     seen,
@@ -303,8 +298,7 @@ test('dictation prefers Gemini for Odia and Groq otherwise, with gated fallback'
     (provider) =>
     async ({ module, language }) => {
       calls.push([provider, module, language]);
-      if (unavailable === provider)
-        throw new ApiError(429, 'provider_quota', 'Fixture quota');
+      if (unavailable === provider) throw new ApiError(429, 'provider_quota', 'Fixture quota');
       return { provider, text: 'Fixture transcript' };
     };
   const adapters = { groq: adapter('groq'), gemini: adapter('gemini') };
@@ -382,14 +376,8 @@ test('preview dictation reports per-assistant readiness and validates bounded WA
       headers: { ...headers, ...add },
       body,
     });
-  assert.equal(
-    (await send(audio, undefined, { Origin: 'https://example.invalid' })).status,
-    403,
-  );
-  assert.equal(
-    (await send(audio, undefined, { 'X-Ayu-Speech-Consent': '' })).status,
-    403,
-  );
+  assert.equal((await send(audio, undefined, { Origin: 'https://example.invalid' })).status, 403);
+  assert.equal((await send(audio, undefined, { 'X-Ayu-Speech-Consent': '' })).status, 403);
   assert.equal((await send(audio, 'language=od')).status, 400);
   assert.equal((await send(wav(16))).status, 400);
   assert.equal((await send(wav())).status, 400);
@@ -431,9 +419,7 @@ test('Edge adapter gates permission, feeds text through stdin and handles missin
   );
   assert.equal((await createEdgeTts({ env, launch })(config)).toString(), 'fixture');
   await assert.rejects(
-    createEdgeTts({ env: { ...env, EDGE_TTS_PYTHON: 'missing-fixture-executable' } })(
-      config,
-    ),
+    createEdgeTts({ env: { ...env, EDGE_TTS_PYTHON: 'missing-fixture-executable' } })(config),
     { code: 'tts_unavailable' },
   );
 });

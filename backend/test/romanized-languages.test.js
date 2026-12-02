@@ -31,10 +31,27 @@ test('messages typed in English letters are recognised for each Indian language'
 });
 
 test('replies to Romanized regional languages stay in that language and in English letters', () => {
-  const system = buildMessages({ module: 'tann', language: 'ta-Latn', history: [], text: 'enakku kaichal irukku', context: {}, maxBytes: 20000 })[0].content;
+  const system = buildMessages({
+    module: 'tann',
+    language: 'ta-Latn',
+    history: [],
+    text: 'enakku kaichal irukku',
+    context: {},
+    maxBytes: 20000,
+  })[0].content;
   assert.match(system, /typed Tamil in English letters/);
-  assert.match(system, /CRITICAL SCRIPT RULE: Write the entire reply in everyday Tamil using only English \(Latin\) letters/);
-  const mann = buildMessages({ module: 'mann', language: 'bn-Latn', history: [], text: 'ami khub eka lagche', context: {}, maxBytes: 20000 })[0].content;
+  assert.match(
+    system,
+    /CRITICAL SCRIPT RULE: Write the entire reply in everyday Tamil using only English \(Latin\) letters/,
+  );
+  const mann = buildMessages({
+    module: 'mann',
+    language: 'bn-Latn',
+    history: [],
+    text: 'ami khub eka lagche',
+    context: {},
+    maxBytes: 20000,
+  })[0].content;
   assert.match(mann, /typed Bengali in English letters/);
 });
 

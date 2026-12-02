@@ -36,7 +36,9 @@ export default function MedicinesPage({ back }: { back: string }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [searching, setSearching] = useState(false);
-  const [groups, setGroups] = useState<{ title: string; items: { key: string; name: string }[] }[]>([]);
+  const [groups, setGroups] = useState<{ title: string; items: { key: string; name: string }[] }[]>(
+    [],
+  );
   const [medicine, setMedicine] = useState<GenericMedicine | null>(null);
   const [loadingKey, setLoadingKey] = useState('');
   const [error, setError] = useState('');
@@ -108,7 +110,9 @@ export default function MedicinesPage({ back }: { back: string }) {
       // Phones stack the list above the details, so bring the chosen medicine into view.
       if (matchMedia('(max-width: 760px)').matches)
         requestAnimationFrame(() =>
-          document.querySelector('.medicines-panel')?.scrollIntoView({ block: 'start', behavior: 'smooth' }),
+          document
+            .querySelector('.medicines-panel')
+            ?.scrollIntoView({ block: 'start', behavior: 'smooth' }),
         );
     } catch (failure) {
       setError(errorText(failure));
@@ -132,7 +136,8 @@ export default function MedicinesPage({ back }: { back: string }) {
       void publicApi
         .suggestMedicines(text)
         .then(({ results, hint: message }) => {
-          if (results[0]) void openMedicine(results[0].key, results[0].matchedBrand ?? results[0].name);
+          if (results[0])
+            void openMedicine(results[0].key, results[0].matchedBrand ?? results[0].name);
           else {
             setHint(message ?? '');
             setOpen(true);
@@ -144,7 +149,10 @@ export default function MedicinesPage({ back }: { back: string }) {
         });
     } else if (event.key === 'Enter' && suggestions[Math.max(0, active)]) {
       event.preventDefault();
-      void openMedicine(suggestions[Math.max(0, active)].key, suggestions[Math.max(0, active)].matchedBrand ?? suggestions[Math.max(0, active)].name);
+      void openMedicine(
+        suggestions[Math.max(0, active)].key,
+        suggestions[Math.max(0, active)].matchedBrand ?? suggestions[Math.max(0, active)].name,
+      );
     } else if (event.key === 'Escape') setOpen(false);
   }
 
@@ -205,7 +213,9 @@ export default function MedicinesPage({ back }: { back: string }) {
                 >
                   <span className="medicines-suggestion-name">{item.name}</span>
                   <span className="medicines-suggestion-meta">
-                    {item.matchedBrand ? 'Sold as ' + item.matchedBrand : item.category ?? 'Medicine'}
+                    {item.matchedBrand
+                      ? 'Sold as ' + item.matchedBrand
+                      : (item.category ?? 'Medicine')}
                   </span>
                 </button>
               ))}
@@ -315,7 +325,9 @@ function MedicineStrip({ medicine }: { medicine: GenericMedicine }) {
       <div className="medicine-strip-text">
         <h2>{medicine.name}</h2>
         <p className="medicine-strip-sub">
-          {isCombination ? 'A combination of ' + medicine.ingredients.join(' and ') : 'Generic medicine'}
+          {isCombination
+            ? 'A combination of ' + medicine.ingredients.join(' and ')
+            : 'Generic medicine'}
           {medicine.category ? ' for ' + medicine.category.toLowerCase() : ''}
         </p>
         <ul className="medicine-facts">
@@ -345,7 +357,9 @@ function TabContent({ tab, medicine }: { tab: Tab; medicine: GenericMedicine }) 
               ))}
             </ul>
           ) : (
-            <p className="medicine-muted">Uses are not listed for this medicine. Ask your pharmacist.</p>
+            <p className="medicine-muted">
+              Uses are not listed for this medicine. Ask your pharmacist.
+            </p>
           )}
         </div>
         {medicine.howItWorks && (
@@ -363,7 +377,8 @@ function TabContent({ tab, medicine }: { tab: Tab; medicine: GenericMedicine }) 
         <div>
           <h3>With food?</h3>
           <p className={medicine.foodNote ? 'medicine-food' : 'medicine-muted'}>
-            {medicine.foodNote ?? 'Food timing is not listed for this medicine. Check the label or ask your pharmacist.'}
+            {medicine.foodNote ??
+              'Food timing is not listed for this medicine. Check the label or ask your pharmacist.'}
           </p>
           <h3>Tips</h3>
           {medicine.howToTake.length ? (
@@ -399,7 +414,9 @@ function TabContent({ tab, medicine }: { tab: Tab; medicine: GenericMedicine }) 
           ) : (
             <p className="medicine-muted">No common side effects are listed.</p>
           )}
-          <p className="medicine-muted">Not everyone gets these. Many settle as the body adjusts.</p>
+          <p className="medicine-muted">
+            Not everyone gets these. Many settle as the body adjusts.
+          </p>
         </div>
         {(medicine.seriousSigns || medicine.reviewed?.urgentSigns) && (
           <div className="medicine-alert">
@@ -462,8 +479,9 @@ function BrandsTab({ medicine }: { medicine: GenericMedicine }) {
         </ul>
         {medicine.brandCount > shown.length && (
           <p className="medicine-muted">
-            And {(medicine.brandCount - shown.length).toLocaleString('en-IN')} more. Brands with the same
-            ingredients and strength work the same way; check the strength with your pharmacist before switching.
+            And {(medicine.brandCount - shown.length).toLocaleString('en-IN')} more. Brands with the
+            same ingredients and strength work the same way; check the strength with your pharmacist
+            before switching.
           </p>
         )}
       </div>
@@ -503,7 +521,9 @@ function SafetyTab({ medicine }: { medicine: GenericMedicine }) {
                 <div key={key}>
                   <dt>{label}</dt>
                   <dd>
-                    <span className={'medicine-verdict ' + verdictTone(warning.verdict)}>{warning.verdict}</span>
+                    <span className={'medicine-verdict ' + verdictTone(warning.verdict)}>
+                      {warning.verdict}
+                    </span>
                     {warning.note && <span className="medicine-note">{warning.note}</span>}
                   </dd>
                 </div>
@@ -525,24 +545,36 @@ function SafetyTab({ medicine }: { medicine: GenericMedicine }) {
           </>
         )}
         {medicine.habitForming && (
-          <p className="medicine-warning-text">This medicine can be habit forming. Take it only as prescribed.</p>
+          <p className="medicine-warning-text">
+            This medicine can be habit forming. Take it only as prescribed.
+          </p>
         )}
         <h3>Sources</h3>
         <p className="medicine-muted">{medicine.sources.join('; ')}.</p>
         <p className="medicine-links">
           {/* Only http(s) links from reviewed guides are shown. */}
           {safeWebUrl(medicine.reviewed?.sourceUrl) && (
-            <a href={safeWebUrl(medicine.reviewed?.sourceUrl)!} target="_blank" rel="noopener noreferrer">
+            <a
+              href={safeWebUrl(medicine.reviewed?.sourceUrl)!}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Official medicine reference
             </a>
           )}
           {safeWebUrl(medicine.reviewed?.drugRegistryUrl) && (
-            <a href={safeWebUrl(medicine.reviewed?.drugRegistryUrl)!} target="_blank" rel="noopener noreferrer">
+            <a
+              href={safeWebUrl(medicine.reviewed?.drugRegistryUrl)!}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               ABDM drug registry
             </a>
           )}
         </p>
-        <p className="medicine-muted">This page helps you understand a medicine. It does not replace your doctor or pharmacist.</p>
+        <p className="medicine-muted">
+          This page helps you understand a medicine. It does not replace your doctor or pharmacist.
+        </p>
       </div>
     </div>
   );

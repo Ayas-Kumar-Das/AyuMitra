@@ -16,8 +16,7 @@ export function replyExplainability({
   const medicines = (context.medications ?? []).flatMap((medicine) => {
     const guide = householdGuides.find((row) => row.name === medicine.name);
     if (!guide) return [];
-    const clean = (value) =>
-      value.replace(/\b\d+(?:\.\d+)?\s*(?:mg|mcg|ml)?\b/giu, '').trim();
+    const clean = (value) => value.replace(/\b\d+(?:\.\d+)?\s*(?:mg|mcg|ml)?\b/giu, '').trim();
     return [
       {
         factor: 'Indian medicine cross-check',
@@ -26,10 +25,12 @@ export function replyExplainability({
     ];
   });
   const hasSupportingContext = Boolean(
-    ((!openingTriage && !clarificationOnly) && sources.length) || context.visionScreening?.topPredictions?.length ||
-    context.labMarkers?.length || context.medications?.length ||
+    (!openingTriage && !clarificationOnly && sources.length) ||
+    context.visionScreening?.topPredictions?.length ||
+    context.labMarkers?.length ||
+    context.medications?.length ||
     profileHints?.ageGroup ||
-    ['conditions', 'allergies', 'medications'].some((key) => profileHints?.[key]?.length)
+    ['conditions', 'allergies', 'medications'].some((key) => profileHints?.[key]?.length),
   );
   return {
     hasSupportingContext,
@@ -51,7 +52,9 @@ export function replyExplainability({
         'hi-Latn': 'Hinglish',
         od: 'Odia',
         'od-Latn': 'Odia',
-      }[language] ?? regionalNames[String(language).replace(/-Latn$/, '')] ?? 'Automatic',
+      }[language] ??
+      regionalNames[String(language).replace(/-Latn$/, '')] ??
+      'Automatic',
     lookedAt: [
       'Your question',
       ...(context.uploadKind
@@ -73,8 +76,7 @@ export function replyExplainability({
         ? [
             {
               factor: 'Visual pattern screening',
-              detail:
-                '4-domain EfficientNet-B0 visual pattern screening (Skin, Eye, Oral, Nail)',
+              detail: '4-domain EfficientNet-B0 visual pattern screening (Skin, Eye, Oral, Nail)',
             },
           ]
         : []),
@@ -158,8 +160,7 @@ export function replyExplainability({
                 Math.min(
                   98,
                   Math.round(
-                    (Number.isFinite(source.score) ? source.score : 0.94 - index * 0.06) *
-                      100,
+                    (Number.isFinite(source.score) ? source.score : 0.94 - index * 0.06) * 100,
                   ),
                 ),
               ),

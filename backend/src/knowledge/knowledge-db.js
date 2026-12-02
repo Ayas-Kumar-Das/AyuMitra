@@ -12,9 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
 
 export const root = new URL('../../datasets/local-reference/', import.meta.url);
-export const knowledgePath = fileURLToPath(
-  new URL('../../.ayu-knowledge.sqlite', import.meta.url),
-);
+export const knowledgePath = fileURLToPath(new URL('../../.ayu-knowledge.sqlite', import.meta.url));
 export const embeddingModels = [
   'gemini-embedding-2',
   'gemini-embedding-2-preview',
@@ -42,9 +40,7 @@ if (existsSync(knowledgePath)) {
 }
 export function selectVectorModel(db, model) {
   if (!embeddingModels.includes(model)) throw new Error('Unsupported embedding model');
-  db.prepare("INSERT OR REPLACE INTO knowledge_settings VALUES('embedding_model',?)").run(
-    model,
-  );
+  db.prepare("INSERT OR REPLACE INTO knowledge_settings VALUES('embedding_model',?)").run(model);
   vectorModel = model;
 }
 export const dimension = 768;
@@ -80,8 +76,7 @@ export function vectorBlob(values) {
 }
 
 export function cosine(a, b) {
-  if (!a || !b || !a.byteLength || a.byteLength !== b.byteLength || a.byteLength % 4)
-    return 0;
+  if (!a || !b || !a.byteLength || a.byteLength !== b.byteLength || a.byteLength % 4) return 0;
   const left = new DataView(a.buffer, a.byteOffset, a.byteLength);
   const right = new DataView(b.buffer, b.byteOffset, b.byteLength);
   let score = 0,

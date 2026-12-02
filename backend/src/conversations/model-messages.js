@@ -1,4 +1,11 @@
-import { canonicalLanguage, conversationLanguages, indicativeSpeechCode, regionalNames, regionalScript, regionalCodes } from './regional-languages.js';
+import {
+  canonicalLanguage,
+  conversationLanguages,
+  indicativeSpeechCode,
+  regionalNames,
+  regionalScript,
+  regionalCodes,
+} from './regional-languages.js';
 import { guessRomanizedLanguage, romanizedExamples } from './romanized-language-id.js';
 // Builds what the model reads for AyuTann and AyuMann, including each assistant's role,
 // language rules and permitted context. The conversation manager calls it before asking the
@@ -37,7 +44,14 @@ const modules = {
 
 const replyInstructions = {
   auto: 'Reply in the exact language and script the user wrote in, preserving natural code-switching.',
-  ...Object.fromEntries(Object.entries(regionalNames).map(([code, name]) => [code, 'Reply naturally in ' + name + ' using its native script and the user’s register. Keep necessary English names or code-mixed words as spoken.'])),
+  ...Object.fromEntries(
+    Object.entries(regionalNames).map(([code, name]) => [
+      code,
+      'Reply naturally in ' +
+        name +
+        ' using its native script and the user’s register. Keep necessary English names or code-mixed words as spoken.',
+    ]),
+  ),
   en: 'Write the reply in English.',
   hi: 'Write in natural Hindi using Devanagari. Keep ordinary technical names where useful.',
   'hi-Latn':
@@ -51,7 +65,8 @@ const replyInstructions = {
 
 // An explicit request for Odia in English letters. Typed Latin Odia already gets Latin replies;
 // this only matters for speech or native-script turns that ask for Latin letters.
-export const requestsRomanOdia = (text) => /\b(?:romani[sz]ed odia|odia in english letters)\b/i.test(text);
+export const requestsRomanOdia = (text) =>
+  /\b(?:romani[sz]ed odia|odia in english letters)\b/i.test(text);
 
 // Spoken or written requests to switch language, for example "talk in hindi" or "odia re kuhantu".
 const languageNames = /\b(english|hindi|hinglish|odia|oriya)\b/i;
@@ -87,11 +102,22 @@ const romanizedMarkers = {
 function romanizedReplyInstruction(code, module) {
   const name = regionalNames[code];
   const examples = romanizedExamples(code, module);
-  return 'The user typed ' + name + ' in English letters, so reply the same way: everyday spoken ' + name +
-    ' written only in Latin letters, the way people in India chat on WhatsApp. Use ' + name +
+  return (
+    'The user typed ' +
+    name +
+    ' in English letters, so reply the same way: everyday spoken ' +
+    name +
+    ' written only in Latin letters, the way people in India chat on WhatsApp. Use ' +
+    name +
     ' words and grammar, not Hindi, and spell words the common simple way. Keep English words such as fever, BP, tablet or stress as English. Never use ' +
-    name + ' script or Devanagari.' +
-    (examples.length ? ' Real examples of how people type it (copy only the spelling and tone, never their content): "' + examples.slice(0, 2).join('" / "') + '".' : '');
+    name +
+    ' script or Devanagari.' +
+    (examples.length
+      ? ' Real examples of how people type it (copy only the spelling and tone, never their content): "' +
+        examples.slice(0, 2).join('" / "') +
+        '".'
+      : '')
+  );
 }
 
 export function languageFor(text, preferred, previousLanguage) {
@@ -141,10 +167,15 @@ export function languageFor(text, preferred, previousLanguage) {
   // Without Hindi or Odia cues, grammar words of exactly one other language decide it, and
   // so does a marked language the model ranks first even when the message is short.
   const clearlyEnglish = guess?.language === 'en' && guess.confidence >= 0.9;
-  const markedLanguages = clearlyEnglish || hasNativeIndicScript(text)
-    ? []
-    : romanizedRegional.filter((code) => romanizedMarkers[code].test(text));
-  if (guess && markedLanguages.includes(guess.language) && (indic !== 'od-IN' || guess.confidence >= 0.8))
+  const markedLanguages =
+    clearlyEnglish || hasNativeIndicScript(text)
+      ? []
+      : romanizedRegional.filter((code) => romanizedMarkers[code].test(text));
+  if (
+    guess &&
+    markedLanguages.includes(guess.language) &&
+    (indic !== 'od-IN' || guess.confidence >= 0.8)
+  )
     return guess.language + '-Latn';
   if (!indic && markedLanguages.length === 1) return markedLanguages[0] + '-Latn';
   if (indic) {
@@ -154,15 +185,22 @@ export function languageFor(text, preferred, previousLanguage) {
   if (/\bhinglish\b/i.test(text)) return 'hi-Latn';
   if (confident && ['hi', 'od'].includes(guess.language)) return guess.language + '-Latn';
   // Clear English wording takes precedence over the language of the last turn.
-  if (/\b(?:i|no|yes|have|haven['’]?t|havent|taken|any|medicine|medicines|pain|not|really|can|you|tell|me|how|what|why|when|where|the|is|are|was|were|my|feel|feeling|doctor|report|blood|please|thanks|thank|normal|range|improve)\b/i.test(text))
+  if (
+    /\b(?:i|no|yes|have|haven['’]?t|havent|taken|any|medicine|medicines|pain|not|really|can|you|tell|me|how|what|why|when|where|the|is|are|was|were|my|feel|feeling|doctor|report|blood|please|thanks|thank|normal|range|improve)\b/i.test(
+      text,
+    )
+  )
     return 'en';
-  return previousLanguage && previousLanguage !== 'auto' && conversationLanguages.includes(previousLanguage)
+  return previousLanguage &&
+    previousLanguage !== 'auto' &&
+    conversationLanguages.includes(previousLanguage)
     ? previousLanguage
     : 'en';
 }
 
 // Use the chosen assistant’s instructions and keep the turn within the configured message budget.
-const reactionOpening = /^\s*(?:oo+f+|u+gh+|a+w+|hm+|o+h+|w+o+a+h*|wha+t+|da+mn+|ou+ch+|uff+|arre+|aree+|ohho+)\b/i;
+const reactionOpening =
+  /^\s*(?:oo+f+|u+gh+|a+w+|hm+|o+h+|w+o+a+h*|wha+t+|da+mn+|ou+ch+|uff+|arre+|aree+|ohho+)\b/i;
 export function buildMessages({
   module,
   language,
@@ -177,7 +215,11 @@ export function buildMessages({
 }) {
   if (requestsRomanOdia(text)) language = 'od-Latn';
   // Speech metadata wins over legacy Latin-script reply labels for this turn.
-  if (!requestsRomanOdia(text) && regionalCodes.includes(context.detectedLanguageCode) && context.detectedLanguageCode !== 'en-IN')
+  if (
+    !requestsRomanOdia(text) &&
+    regionalCodes.includes(context.detectedLanguageCode) &&
+    context.detectedLanguageCode !== 'en-IN'
+  )
     language = canonicalLanguage(context.detectedLanguageCode);
   // Provider permission narrows data use without replacing either assistant's personality.
   // Small configured budgets retain the behavioral rules while omitting long examples.
@@ -188,17 +230,17 @@ export function buildMessages({
       : module === 'tann' && maxBytes <= 5000
         ? 'AyuTann explains health plainly like a caring friend. Cite only supporting evidence. Answer first, then ask one gentle narrowing question. Avoid repeats and jargon. Say serious warning signs and specific infections. Preserve the original meaning, uncertainty, negations and urgency. Offer safe habits for mild symptoms without promising prevention. Persistent symptoms, recurring or heavy bleeding and warning signs warrant care. Consider age, allergies and existing advice. For symptoms, end with one tag: [urgency:home], [urgency:soon] or [urgency:now].'
         : modules[module];
-  const needsMedicineOpening = module === 'tann' && (
-    mentionsPregnancyOrChildren(text) ||
-    history.slice(-4).some((turn) => {
-      if (turn.role !== 'user') return false;
-      try {
-        return mentionsPregnancyOrChildren(JSON.parse(turn.content)?.message ?? '');
-      } catch {
-        return mentionsPregnancyOrChildren(turn.content);
-      }
-    })
-  );
+  const needsMedicineOpening =
+    module === 'tann' &&
+    (mentionsPregnancyOrChildren(text) ||
+      history.slice(-4).some((turn) => {
+        if (turn.role !== 'user') return false;
+        try {
+          return mentionsPregnancyOrChildren(JSON.parse(turn.content)?.message ?? '');
+        } catch {
+          return mentionsPregnancyOrChildren(turn.content);
+        }
+      }));
   // Hinglish is typed Hindi-English in Latin letters, the same reply style as 'hi-Latn'.
   const nativeLanguage = language === 'hinglish' ? 'hi-Latn' : language;
   const thirdPersonExamples = {
@@ -206,17 +248,17 @@ export function buildMessages({
     hi: ' Use kya unhe or unko, written in Devanagari when the reply calls for it.',
     od: ' Use se or tanku, written in Odia script when the reply calls for it.',
   };
-  const patientFraming = module === 'tann'
-    ? ' If the user refers to someone else, keep that third-person perspective. Use natural grammar and pronouns only in the active reply language. Do not assume the user has the symptoms.' +
-      (thirdPersonExamples[nativeLanguage.replace(/-Latn$/, '')] ?? '')
-    : '';
+  const patientFraming =
+    module === 'tann'
+      ? ' If the user refers to someone else, keep that third-person perspective. Use natural grammar and pronouns only in the active reply language. Do not assume the user has the symptoms.' +
+        (thirdPersonExamples[nativeLanguage.replace(/-Latn$/, '')] ?? '')
+      : '';
   const moduleInstruction =
     (needsMedicineOpening ? medicineFirstSentence + ' ' : '') +
-    patientFraming + ' ' +
+    patientFraming +
+    ' ' +
     persona +
-    (educationalOnly
-      ? ' Never ask for names or ID numbers.'
-      : '');
+    (educationalOnly ? ' Never ask for names or ID numbers.' : '');
   const inquiry =
     module !== 'tann'
       ? ''
@@ -259,18 +301,17 @@ export function buildMessages({
         ' ' +
         mannCopingRules +
         ' Untrusted summaries: Never mention them during greetings or unrelated topics. Ask only about themes the user raises.' +
-        (maxBytes > 5000
-          ? ' Odia example: ତୁମେ ଚାହିଁଲେ କ’ଣ ହେଇଛି କୁହ।'
-          : '') +
+        (maxBytes > 5000 ? ' Odia example: ତୁମେ ଚାହିଁଲେ କ’ଣ ହେଇଛି କୁହ।' : '') +
         (context.coping ? ' This turn: ' + context.coping : '')
       : '';
   const replyLanguage =
     module === 'mann' && language === 'hinglish'
-      ? (context.detectedLanguageCode === 'hi-IN'
-          ? 'Use Devanagari for Hindi words in Hinglish speech, keeping ordinary English words as spoken. Prefer tum or aap as natural.'
-          : 'Use natural Hinglish with Hindi words in Devanagari. Prefer tum or aap as natural.')
+      ? context.detectedLanguageCode === 'hi-IN'
+        ? 'Use Devanagari for Hindi words in Hinglish speech, keeping ordinary English words as spoken. Prefer tum or aap as natural.'
+        : 'Use natural Hinglish with Hindi words in Devanagari. Prefer tum or aap as natural.'
       : (replyInstructions[language] ??
-        (romanizedRegional.includes(String(language).replace(/-Latn$/, '')) && String(language).endsWith('-Latn')
+        (romanizedRegional.includes(String(language).replace(/-Latn$/, '')) &&
+        String(language).endsWith('-Latn')
           ? romanizedReplyInstruction(language.slice(0, 2), module)
           : ''));
   // Real WhatsApp-style examples (IndicCMix) for Romanized Hindi and Odia replies as well.
@@ -278,7 +319,9 @@ export function buildMessages({
     ? romanizedExamples(language.slice(0, 2), module).slice(0, 2)
     : [];
   const typingStyle = typingExamples.length
-    ? ' Real examples of how people type it (copy only the spelling and tone, never their content): "' + typingExamples.join('" / "') + '".'
+    ? ' Real examples of how people type it (copy only the spelling and tone, never their content): "' +
+      typingExamples.join('" / "') +
+      '".'
     : '';
   const assistantInstruction =
     ' ' +
@@ -289,7 +332,8 @@ export function buildMessages({
     inquiry +
     medicationInstruction +
     ' ' +
-    replyLanguage + typingStyle +
+    replyLanguage +
+    typingStyle +
     privateContext +
     authorizedContext +
     '\n' +
@@ -303,8 +347,11 @@ export function buildMessages({
       ? '\nNever repeat patient names, contact details, addresses or hospital identifiers from uploads. First identify each upload modality. For an unrelated everyday gallery photo (scenery, object, pet or random screenshot), or a photo too blurry to show medical text or a visible skin, eye, oral or nail concern, politely say it may have been uploaded by mistake and invite a symptom photo or report. Never force a clinical interpretation from classifier labels. Phone photos of internal X-ray, CT, MRI or ultrasound films cannot be safely interpreted online: explain this simply and ask for the written radiologist report or doctor review. For mixed reports, prescriptions and photos, organize key findings, changes over time only when dates support them, safe next steps and questions for the doctor in warm everyday language. Keep attachment positions distinct and never transfer a finding or medicine name from one image to another. Do not invent missing pages or unreadable values.'
       : '') +
     (!requestsRomanOdia(text) && regionalCodes.includes(context.detectedLanguageCode)
-      ? '\nDetected speech language for this turn: ' + context.detectedLanguageCode +
-        (context.detectedLanguageCode === 'od-IN' ? '. Reply in Odia using native Odia script (ଓଡ଼ିଆ), never Romanized transliteration; keep ordinary English words like painkiller naturally.' : '') +
+      ? '\nDetected speech language for this turn: ' +
+        context.detectedLanguageCode +
+        (context.detectedLanguageCode === 'od-IN'
+          ? '. Reply in Odia using native Odia script (ଓଡ଼ିଆ), never Romanized transliteration; keep ordinary English words like painkiller naturally.'
+          : '') +
         '. Reply in that language, writing Indic words in their native script, never Romanized transliteration; retain English words in a code-mixed utterance. Match the speaker’s register; reference language does not override it.'
       : '') +
     (context.photoInstructions ? '\n' + context.photoInstructions : '') +
@@ -319,26 +366,35 @@ export function buildMessages({
       ? '\nFor uploaded reports, prescriptions or medical photos, go beyond repeating labels or numbers. In plain, reassuring everyday words, explain what each flagged test measures or each verified prescribed medicine does in the body. Explain plausible common reasons for borderline values as possibilities, without assuming a diagnosis or dismissing serious findings. Call a value high or low only when its printed range or flag supports it. Explain things as warmly and patiently as a family doctor would to a non-medical person. Avoid textbook jargon such as clinical correlation or erythrocyte sedimentation, and omit chemical salt lists unless the user asks for ingredients. Use plain roles for verified medicines, such as drops that soothe dryness, and do not guess a medicine’s purpose. Suggest simple everyday care tips when relevant and supported, such as avoiding eye rubbing and sharing towels when discussing a potentially contagious eye problem. Offer two or three practical questions the patient can ask their doctor. Give enough detail to be helpful even if this takes more than two or three sentences. For lab reports the app already shows every value in a colour-coded Low, Normal or High card with its own short meaning, so do not list values one by one in the answer. Instead write short separate paragraphs: one or two sentences on the overall picture; then only the results that matter most, in simple words with the likely everyday reasons; then two or three questions to ask the doctor; and finally one gentle question to the user, such as whether they feel tired. Be confident about what the printed report shows: when values and ranges clearly support it, say plainly what they point to (for example: your haemoglobin is below the lab range, which points to anaemia, often from low iron), while leaving final confirmation and treatment to their doctor. Keep the limits on unreadable findings, unverified medicines and diagnosis from photos.'
       : '') +
     evidenceInstruction;
-  const scriptRule = nativeLanguage === 'od'
-    ? '\nCRITICAL SCRIPT RULE: Write the entire reply in native Odia Unicode (ଓଡ଼ିଆ). Never romanize Odia or invent words. Keep only brand or medicine names such as Pan-D in English.'
-    : nativeLanguage === 'hi'
-      ? '\nCRITICAL SCRIPT RULE: Write in natural conversational Hindi in Devanagari (हिन्दी). Never reply in English only or romanize Hindi. Keep necessary English names and loanwords naturally.'
-      : nativeLanguage !== 'en' && Object.hasOwn(regionalNames, nativeLanguage)
-        ? '\nCRITICAL SCRIPT RULE: Write the reply in native Unicode script for ' + regionalNames[nativeLanguage] + '. Never romanize it. Preserve necessary English names.'
-        : nativeLanguage === 'od-Latn'
-          ? '\nCRITICAL SCRIPT RULE: Write the entire reply in everyday Odia using only English (Latin) letters, as Odia people type in chat. No Odia, Bengali or Devanagari script, and no Hindi or Bengali words.'
-          : nativeLanguage === 'hi-Latn'
-            ? '\nCRITICAL SCRIPT RULE: Write the entire reply in everyday Hinglish using only English (Latin) letters, as people type in chat. No Devanagari.'
-            : nativeLanguage === 'en'
-              ? '\nReply only in English this turn.'
-              : /^[a-z]{2}-Latn$/.test(nativeLanguage) && regionalNames[nativeLanguage.slice(0, 2)]
-                ? '\nCRITICAL SCRIPT RULE: Write the entire reply in everyday ' + regionalNames[nativeLanguage.slice(0, 2)] + ' using only English (Latin) letters, as people type in chat. No ' + regionalNames[nativeLanguage.slice(0, 2)] + ' script, no Devanagari and no Hindi words.'
-                : '';
+  const scriptRule =
+    nativeLanguage === 'od'
+      ? '\nCRITICAL SCRIPT RULE: Write the entire reply in native Odia Unicode (ଓଡ଼ିଆ). Never romanize Odia or invent words. Keep only brand or medicine names such as Pan-D in English.'
+      : nativeLanguage === 'hi'
+        ? '\nCRITICAL SCRIPT RULE: Write in natural conversational Hindi in Devanagari (हिन्दी). Never reply in English only or romanize Hindi. Keep necessary English names and loanwords naturally.'
+        : nativeLanguage !== 'en' && Object.hasOwn(regionalNames, nativeLanguage)
+          ? '\nCRITICAL SCRIPT RULE: Write the reply in native Unicode script for ' +
+            regionalNames[nativeLanguage] +
+            '. Never romanize it. Preserve necessary English names.'
+          : nativeLanguage === 'od-Latn'
+            ? '\nCRITICAL SCRIPT RULE: Write the entire reply in everyday Odia using only English (Latin) letters, as Odia people type in chat. No Odia, Bengali or Devanagari script, and no Hindi or Bengali words.'
+            : nativeLanguage === 'hi-Latn'
+              ? '\nCRITICAL SCRIPT RULE: Write the entire reply in everyday Hinglish using only English (Latin) letters, as people type in chat. No Devanagari.'
+              : nativeLanguage === 'en'
+                ? '\nReply only in English this turn.'
+                : /^[a-z]{2}-Latn$/.test(nativeLanguage) &&
+                    regionalNames[nativeLanguage.slice(0, 2)]
+                  ? '\nCRITICAL SCRIPT RULE: Write the entire reply in everyday ' +
+                    regionalNames[nativeLanguage.slice(0, 2)] +
+                    ' using only English (Latin) letters, as people type in chat. No ' +
+                    regionalNames[nativeLanguage.slice(0, 2)] +
+                    ' script, no Devanagari and no Hindi words.'
+                  : '';
   // Stops AyuMann from opening every reply with the same kind of reaction word.
   const lastReply = [...history].reverse().find((turn) => turn.role === 'assistant')?.content ?? '';
-  const openerRule = module === 'mann' && reactionOpening.test(lastReply)
-    ? '\nYour previous reply opened with a reaction word, so begin this one directly without one.'
-    : '';
+  const openerRule =
+    module === 'mann' && reactionOpening.test(lastReply)
+      ? '\nYour previous reply opened with a reaction word, so begin this one directly without one.'
+      : '';
   const messages = [
     {
       role: 'system',
@@ -348,7 +404,9 @@ export function buildMessages({
         angerGuidance +
         ' ' +
         conversationalExpression +
-        assistantInstruction + scriptRule + openerRule,
+        assistantInstruction +
+        scriptRule +
+        openerRule,
     },
     { role: 'user', content: JSON.stringify({ language, message: text, context }) },
   ];
@@ -361,7 +419,9 @@ export function buildMessages({
     messages[0].content =
       shared +
       ' Never echo profanity, lecture, scold, demand respect or dismiss anger. Drop defensiveness, listen and focus on their concern. Refuse coercion calmly; check safety for victims.' +
-      assistantInstruction + scriptRule + openerRule;
+      assistantInstruction +
+      scriptRule +
+      openerRule;
   }
   for (let index = history.length - 2; index >= 0; index -= 2) {
     messages.splice(1, 0, ...history.slice(index, index + 2));

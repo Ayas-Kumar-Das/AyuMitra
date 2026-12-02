@@ -4,12 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
 import { performance } from 'node:perf_hooks';
 import { PGlite } from '@electric-sql/pglite';
-import {
-  chatConfig,
-  createGateway,
-  discover,
-  freeCandidates,
-} from '../ai/chat-gateway.js';
+import { chatConfig, createGateway, discover, freeCandidates } from '../ai/chat-gateway.js';
 import { createConversations } from '../conversations/conversation-manager.js';
 import { createStore } from '../accounts/account-store.js';
 import { ApiError } from '../routes/api-error.js';
@@ -44,10 +39,7 @@ async function main() {
     console.log(JSON.stringify(answer));
     return;
   }
-  if (
-    !['chat', 'eval'].includes(command) ||
-    (command === 'eval' && !Object.hasOwn(cases, arg))
-  ) {
+  if (!['chat', 'eval'].includes(command) || (command === 'eval' && !Object.hasOwn(cases, arg))) {
     throw new ApiError(
       400,
       'usage',
@@ -57,16 +49,10 @@ async function main() {
 
   const db = new PGlite();
   const terminal =
-    command === 'chat'
-      ? createInterface({ input: process.stdin, output: process.stdout })
-      : null;
+    command === 'chat' ? createInterface({ input: process.stdin, output: process.stdout }) : null;
   try {
-    await db.exec(
-      await readFile(new URL('../../migrations/001_ayu.sql', import.meta.url), 'utf8'),
-    );
-    const store = createStore(
-      async (query, values) => (await db.query(query, values)).rows,
-    );
+    await db.exec(await readFile(new URL('../../migrations/001_ayu.sql', import.meta.url), 'utf8'));
+    const store = createStore(async (query, values) => (await db.query(query, values)).rows);
     await store.account('synthetic-developer');
     const [self] = await store.profiles('synthetic-developer');
     const family = await store.addProfile(
@@ -81,8 +67,7 @@ async function main() {
       generate: (request) =>
         gateway({
           ...request,
-          modelConfig:
-            provider && model ? { provider, model } : chatConfig(request.module),
+          modelConfig: provider && model ? { provider, model } : chatConfig(request.module),
         }),
     });
 

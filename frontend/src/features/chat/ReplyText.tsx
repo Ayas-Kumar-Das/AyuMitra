@@ -5,13 +5,7 @@
 import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 
-export function ReplyText({
-  text,
-  immediate = false,
-}: {
-  text: string;
-  immediate?: boolean;
-}) {
+export function ReplyText({ text, immediate = false }: { text: string; immediate?: boolean }) {
   const reduced = useReducedMotion();
   const [visible, setVisible] = useState(immediate || reduced ? text.length : 0);
   useEffect(() => {

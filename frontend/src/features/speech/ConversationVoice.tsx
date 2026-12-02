@@ -10,7 +10,11 @@ import { createPortal } from 'react-dom';
 import { Mic, MicOff } from 'lucide-react';
 import { Pause, Play, Square } from '../../components/animate-ui/icons/AnimatedIcons';
 import { ApiError, type Module, type Persona, type Reply } from '../../services/api';
-import { localSpeech, speechLanguageHint, type LocalStatus } from '../../services/temporaryChatClient';
+import {
+  localSpeech,
+  speechLanguageHint,
+  type LocalStatus,
+} from '../../services/temporaryChatClient';
 import {
   browserPlayback,
   installedVoices,
@@ -22,9 +26,7 @@ import { startRecording } from './recording';
 import { BrowserConversationVoice } from './BrowserConversationVoice';
 import { VoiceOrbBoundary } from './VoiceStageBoundary';
 
-const VoiceOrb = lazy(() =>
-  import('./VoiceOrb').then((module) => ({ default: module.VoiceOrb })),
-);
+const VoiceOrb = lazy(() => import('./VoiceOrb').then((module) => ({ default: module.VoiceOrb })));
 type VoiceProps = {
   capability: LocalStatus['voice'];
   module: Module;
@@ -121,19 +123,18 @@ function LocalConversationVoice({
     setState('Transcribing');
     setError('');
     try {
-      const hint = capability.localStt ? 'en'
-        : ['en', 'hi', 'od', 'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa'].includes(language || '')
+      const hint = capability.localStt
+        ? 'en'
+        : ['en', 'hi', 'od', 'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa'].includes(
+              language || '',
+            )
           ? language!
-          : /^[a-z]{2}-Latn$/.test(language || '') ? language!.slice(0, 2) : 'auto';
+          : /^[a-z]{2}-Latn$/.test(language || '')
+            ? language!.slice(0, 2)
+            : 'auto';
       const query = new URLSearchParams({ language: hint, module });
       const data = await (
-        await localSpeech(
-          'transcribe?' + query,
-          audio,
-          'audio/wav',
-          controller.signal,
-          consent,
-        )
+        await localSpeech('transcribe?' + query, audio, 'audio/wav', controller.signal, consent)
       ).json();
       controller.signal.throwIfAborted();
       detectedSpeechLanguage.current = speechLanguageHint(data.languageCode ?? data.language);
@@ -145,13 +146,9 @@ function LocalConversationVoice({
         }
         throw new Error('No speech was recognized. Try another short recording.');
       }
-      const transcript = compact
-        ? [draft.trimEnd(), text].filter(Boolean).join(' ')
-        : text;
+      const transcript = compact ? [draft.trimEnd(), text].filter(Boolean).join(' ') : text;
       if (transcript.length > 2000)
-        throw new Error(
-          'The transcript is too long for a chat turn. Record a shorter clip.',
-        );
+        throw new Error('The transcript is too long for a chat turn. Record a shorter clip.');
       if (compact) {
         setDraft(transcript);
         onDetectedLanguage?.(data.languageCode ?? data.language);
@@ -163,9 +160,7 @@ function LocalConversationVoice({
         const delivered = await onTranscript(text, data.languageCode ?? data.language);
         if (!delivered && mounted.current) {
           setState('Idle');
-          setError(
-            'The turn could not be sent. Check the connection or processing permission.',
-          );
+          setError('The turn could not be sent. Check the connection or processing permission.');
         }
       }
     } catch (failure) {
@@ -237,14 +232,32 @@ function LocalConversationVoice({
     };
     const fail = () => {
       change('Playback unavailable');
-      if (!controller.signal.aborted)
-        setError('Playback failed. Try an installed browser voice.');
+      if (!controller.signal.aborted) setError('Playback failed. Try an installed browser voice.');
     };
     const detectedLocale = detectedSpeechLanguage.current;
-    const replyLocale = ({ en: 'en-IN', hi: 'hi-IN', hinglish: 'hi-IN', od: 'od-IN', 'od-Latn': 'od-IN', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN', mr: 'mr-IN', gu: 'gu-IN', kn: 'kn-IN', ml: 'ml-IN', pa: 'pa-IN' } as Record<string, string>)[reply.language]
-      ?? (/^[a-z]{2}-Latn$/.test(reply.language) ? reply.language.slice(0, 2) + '-IN' : undefined);
-    const synthesisLocale = ['en', 'auto'].includes(reply.language) && detectedLocale
-      ? detectedLocale : replyLocale || detectedLocale || 'en-IN';
+    const replyLocale =
+      (
+        {
+          en: 'en-IN',
+          hi: 'hi-IN',
+          hinglish: 'hi-IN',
+          od: 'od-IN',
+          'od-Latn': 'od-IN',
+          bn: 'bn-IN',
+          ta: 'ta-IN',
+          te: 'te-IN',
+          mr: 'mr-IN',
+          gu: 'gu-IN',
+          kn: 'kn-IN',
+          ml: 'ml-IN',
+          pa: 'pa-IN',
+        } as Record<string, string>
+      )[reply.language] ??
+      (/^[a-z]{2}-Latn$/.test(reply.language) ? reply.language.slice(0, 2) + '-IN' : undefined);
+    const synthesisLocale =
+      ['en', 'auto'].includes(reply.language) && detectedLocale
+        ? detectedLocale
+        : replyLocale || detectedLocale || 'en-IN';
     const hindi = ['hi', 'hinglish', 'hi-Latn'].includes(reply.language);
     const odia = reply.language === 'od';
     try {
@@ -255,26 +268,51 @@ function LocalConversationVoice({
       const native = voices.some((voice) =>
         (odia ? /^or(?:-|$)/i : /^hi(?:-|$)/i).test(voice.lang),
       );
-      const local =
-        capability.localTts && (odia || hindi) && engine === 'browser' && !native;
+      const local = capability.localTts && (odia || hindi) && engine === 'browser' && !native;
       // Edge has no configured Odia voice. Keep Odia playback on the device.
       if (capability.sarvam) {
         if (!consent) throw new Error('Allow external processing before speech playback.');
         try {
-          const response = await localSpeech('synthesize', JSON.stringify({
-            module, text: reply.text, voice: persona, languageCode: detectedSpeechLanguage.current,
-            locale: synthesisLocale,
-          }), 'application/json', controller.signal, true);
+          const response = await localSpeech(
+            'synthesize',
+            JSON.stringify({
+              module,
+              text: reply.text,
+              voice: persona,
+              languageCode: detectedSpeechLanguage.current,
+              locale: synthesisLocale,
+            }),
+            'application/json',
+            controller.signal,
+            true,
+          );
           const audio = await response.blob();
           controller.signal.throwIfAborted();
-          player.current = mediaPlayback(audio, change, fail, setOutputLevel, getVoicePlaybackElement());
+          player.current = mediaPlayback(
+            audio,
+            change,
+            fail,
+            setOutputLevel,
+            getVoicePlaybackElement(),
+          );
         } catch (failure) {
           controller.signal.throwIfAborted();
           setError('Cloud playback unavailable. Using an installed browser voice.');
           // Keep the normal player controls and cleanup for the browser fallback below.
-          const fallback = voices.find((voice) => voice.lang.split('-')[0].toLowerCase() === browserSpeechLanguage(synthesisLocale).split('-')[0]);
+          const fallback = voices.find(
+            (voice) =>
+              voice.lang.split('-')[0].toLowerCase() ===
+              browserSpeechLanguage(synthesisLocale).split('-')[0],
+          );
           if (!fallback) throw failure;
-          player.current = browserPlayback(reply.text, fallback, change, fail, rate / 165, setOutputLevel);
+          player.current = browserPlayback(
+            reply.text,
+            fallback,
+            change,
+            fail,
+            rate / 165,
+            setOutputLevel,
+          );
         }
       } else if (local) {
         const response = await localSpeech(
@@ -290,14 +328,19 @@ function LocalConversationVoice({
         );
         const audio = await response.blob();
         controller.signal.throwIfAborted();
-        player.current = mediaPlayback(audio, change, fail, setOutputLevel, getVoicePlaybackElement());
+        player.current = mediaPlayback(
+          audio,
+          change,
+          fail,
+          setOutputLevel,
+          getVoicePlaybackElement(),
+        );
         if (reply.text.length > 600)
           setError(
             'The local voice reads the first 600 characters. The full reply is shown in chat.',
           );
       } else if (engine === 'edge' && !odia) {
-        if (!consent)
-          throw new Error('Confirm external processing before using Edge playback.');
+        if (!consent) throw new Error('Confirm external processing before using Edge playback.');
         const response = await localSpeech(
           'synthesize',
           JSON.stringify({
@@ -310,7 +353,13 @@ function LocalConversationVoice({
         );
         const audio = await response.blob();
         controller.signal.throwIfAborted();
-        player.current = mediaPlayback(audio, change, fail, setOutputLevel, getVoicePlaybackElement());
+        player.current = mediaPlayback(
+          audio,
+          change,
+          fail,
+          setOutputLevel,
+          getVoicePlaybackElement(),
+        );
         if (reply.text.length > 1000)
           setError(
             'Edge preview reads the first 1000 characters. Use an installed browser voice to hear the full reply.',
@@ -331,17 +380,13 @@ function LocalConversationVoice({
           : hindi
             ? hindiVoices
             : voices.filter((item) => /^en(?:-|$)/i.test(item.lang));
-        const indianEnglish = candidates.filter(
-          (item) => item.lang.toLowerCase() === 'en-in',
-        );
+        const indianEnglish = candidates.filter((item) => item.lang.toLowerCase() === 'en-in');
         const automatic = indianEnglish.length ? indianEnglish : candidates;
         const preferred =
           persona === 'masculine' ? /ravi|madhur|david/i : /heera|swara|zira|hazel/i;
         const voice = automatic.find((item) => preferred.test(item.name)) ?? automatic[0];
         if (!voice || !window.SpeechSynthesisUtterance)
-          throw new Error(
-            'No installed browser voice is available for this reply language.',
-          );
+          throw new Error('No installed browser voice is available for this reply language.');
         player.current = browserPlayback(
           reply.text,
           voice,
@@ -450,8 +495,7 @@ function LocalConversationVoice({
         type="button"
         aria-label={pauseLabel}
         disabled={
-          busy ||
-          (!mayTranscribe && !speaking && state !== 'Paused' && state !== 'Ready to play')
+          busy || (!mayTranscribe && !speaking && state !== 'Paused' && state !== 'Ready to play')
         }
         onClick={togglePause}
       >
@@ -505,24 +549,22 @@ function LocalConversationVoice({
   const content = (
     <div className="voice-stage" aria-label="Voice conversation">
       <VoiceOrbBoundary>
-      <Suspense fallback={<div className="voice-bars-orb" />}>
-        <VoiceOrb
-          state={orbState}
-          volume={
-            paused || state === 'Paused'
-              ? 0
-              : speaking
-                ? outputLevel
-                : (meter.at(-1) ?? 0)
-          }
-        />
-      </Suspense>
+        <Suspense fallback={<div className="voice-bars-orb" />}>
+          <VoiceOrb
+            state={orbState}
+            volume={paused || state === 'Paused' ? 0 : speaking ? outputLevel : (meter.at(-1) ?? 0)}
+          />
+        </Suspense>
       </VoiceOrbBoundary>
       <p role="status" className="voice-stage-caption">
         {status}
         {recording && deviceNotice && ' · ' + deviceNotice}
       </p>
-      {state === 'Ready to play' && <button type="button" onClick={() => void player.current?.play()}>Play Reply</button>}
+      {state === 'Ready to play' && (
+        <button type="button" onClick={() => void player.current?.play()}>
+          Play Reply
+        </button>
+      )}
       {controls}
     </div>
   );

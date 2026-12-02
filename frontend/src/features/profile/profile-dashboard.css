@@ -56,7 +56,9 @@
   margin: 0;
   border-color: var(--pf-line);
   border-radius: 20px;
-  box-shadow: 0 1px 2px #02456d0d, 0 12px 32px -18px #02456d40;
+  box-shadow:
+    0 1px 2px #02456d0d,
+    0 12px 32px -18px #02456d40;
 }
 
 /* Health card */
@@ -211,12 +213,17 @@
   border-radius: 10px;
   background: var(--pf-field);
   font-size: 0.9375rem;
-  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
 }
 .profile-workspace .profile-shell :is(input:not([type='checkbox']), select, textarea):hover {
   border-color: #02456d4d;
 }
-.profile-workspace .profile-shell :is(input:not([type='checkbox']), select, textarea):focus-visible {
+.profile-workspace
+  .profile-shell
+  :is(input:not([type='checkbox']), select, textarea):focus-visible {
   outline: none;
   border-color: var(--pf-navy);
   background: var(--pf-paper);

@@ -8,13 +8,7 @@
  */
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import {
-  knowledgePath,
-  storedVectorModel,
-  dimension,
-  digest,
-  root,
-} from './knowledge-db.js';
+import { knowledgePath, storedVectorModel, dimension, digest, root } from './knowledge-db.js';
 import { permitsHostedEvidence } from './hosted-evidence-policy.js';
 import { cleanClinicalExcerpt } from './clinical-text.js';
 
@@ -33,9 +27,7 @@ const noteFiles = new Map(
   ]),
 );
 export function readableSourceFile(source) {
-  const original = String(
-    source.filename || source.origin || noteFiles.get(source.id) || '',
-  )
+  const original = String(source.filename || source.origin || noteFiles.get(source.id) || '')
     .replace(/\\/g, '/')
     .split('/')
     .at(-1);
@@ -87,10 +79,7 @@ export function clinicalSyncRecords(path = knowledgePath) {
       if (blob.byteLength !== dimension * 4)
         throw new Error('Clinical vector dimension validation failed.');
       const values = Array.from({ length: dimension }, (_, i) =>
-        new DataView(blob.buffer, blob.byteOffset, blob.byteLength).getFloat32(
-          i * 4,
-          true,
-        ),
+        new DataView(blob.buffer, blob.byteOffset, blob.byteLength).getFloat32(i * 4, true),
       );
       if (values.some((value) => !Number.isFinite(value)) || !Math.hypot(...values))
         throw new Error('Clinical vector contains invalid values.');
@@ -101,8 +90,7 @@ export function clinicalSyncRecords(path = knowledgePath) {
           key,
           document_title: source.title,
           source_file_name: file,
-          publisher_organization:
-            source.publisher || source.source || 'Reviewed reference note',
+          publisher_organization: source.publisher || source.source || 'Reviewed reference note',
           source_url: source.url,
           source_file_hash: source.sourceHash || null,
           original_document_ids: new Set(),
@@ -117,8 +105,7 @@ export function clinicalSyncRecords(path = knowledgePath) {
         source_file_name: document.source_file_name,
         document_title: source.title,
         section_heading: source.section || null,
-        page_number:
-          Number.isInteger(source.page) && source.page > 0 ? source.page : null,
+        page_number: Number.isInteger(source.page) && source.page > 0 ? source.page : null,
         passage_text: cleaned.excerpt,
         passage_hash: source.hash,
         clean_text_hash: digest(cleaned.excerpt),
@@ -152,9 +139,7 @@ export function clinicalSyncRecords(path = knowledgePath) {
       document.original_document_ids = [...document.original_document_ids];
       used.add(unique);
     }
-    const labels = new Map(
-      documents.map((document) => [document.key, document.document_slug]),
-    );
+    const labels = new Map(documents.map((document) => [document.key, document.document_slug]));
     return {
       model,
       dimension,

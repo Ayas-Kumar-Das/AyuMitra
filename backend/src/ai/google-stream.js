@@ -14,11 +14,7 @@ export async function openGoogleStream(fetcher, url, options) {
     response = await fetcher(url, { ...options, redirect: 'error' });
   } catch (error) {
     if (options.signal.aborted) throw options.signal.reason;
-    throw stop(
-      502,
-      'provider_unavailable',
-      'Google text generation is temporarily unavailable.',
-    );
+    throw stop(502, 'provider_unavailable', 'Google text generation is temporarily unavailable.');
   }
   if (
     response.ok &&
@@ -68,11 +64,7 @@ export async function openGoogleStream(fetcher, url, options) {
   ) {
     error = stop(503, 'model_unavailable', 'The selected Google model is unavailable.');
   } else if ([500, 502, 503, 504].includes(response.status)) {
-    error = stop(
-      503,
-      'provider_overloaded',
-      'Google text generation is temporarily unavailable.',
-    );
+    error = stop(503, 'provider_overloaded', 'Google text generation is temporarily unavailable.');
   } else {
     throw stop(503, 'provider_request', 'Google rejected the model request.');
   }
@@ -117,14 +109,9 @@ export async function readGoogleStream(body, onDelta) {
     const candidate = value.candidates?.[0];
     if (
       value.promptFeedback?.blockReason ||
-      (candidate?.finishReason &&
-        !['STOP', 'MAX_TOKENS'].includes(candidate.finishReason))
+      (candidate?.finishReason && !['STOP', 'MAX_TOKENS'].includes(candidate.finishReason))
     ) {
-      throw stop(
-        422,
-        'provider_safety',
-        'Google stopped the response under its content controls.',
-      );
+      throw stop(422, 'provider_safety', 'Google stopped the response under its content controls.');
     }
     if (candidate?.finishReason) finish = candidate.finishReason;
     const parts = candidate?.content?.parts;

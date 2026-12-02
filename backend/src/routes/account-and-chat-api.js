@@ -24,15 +24,11 @@ async function readJson(request) {
   const parts = [];
   for await (const part of request.iterator({ destroyOnReturn: false })) {
     length += part.length;
-    if (length > 16384)
-      throw new ApiError(413, 'body_limit', 'The JSON body is too large.');
+    if (length > 16384) throw new ApiError(413, 'body_limit', 'The JSON body is too large.');
     parts.push(part);
   }
   if (!length) return {};
-  if (
-    request.headers['content-type']?.split(';')[0].trim().toLowerCase() !==
-    'application/json'
-  ) {
+  if (request.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     throw new ApiError(415, 'content_type', 'Send application/json.');
   }
   try {
@@ -58,8 +54,7 @@ export function createAyuApi({ store, authenticate, generate, refs = references 
     if (!authorization) return;
     requireCondition(
       kind !== 'self' &&
-        authorization.basis ===
-          (kind === 'minor' ? 'legal_guardian' : 'adult_permission'),
+        authorization.basis === (kind === 'minor' ? 'legal_guardian' : 'adult_permission'),
       'Authorization basis must match the profile type.',
     );
   }
@@ -103,9 +98,7 @@ export function createAyuApi({ store, authenticate, generate, refs = references 
       details.name &&
         details.relationship &&
         !['unknown', 'not_applicable', 'prefer_not_to_say'].includes(details.name) &&
-        !['unknown', 'not_applicable', 'prefer_not_to_say'].includes(
-          details.relationship,
-        ),
+        !['unknown', 'not_applicable', 'prefer_not_to_say'].includes(details.relationship),
       'Enter a name and relationship.',
     );
     if (
@@ -134,10 +127,7 @@ export function createAyuApi({ store, authenticate, generate, refs = references 
     const { details = {}, authorization } = parse(schemas.profilePatch, await body());
     checkAuthorization(profile.kind, authorization);
     const granted = authorization?.granted ?? permits(profile);
-    if (
-      !granted &&
-      Object.keys(details).some((key) => !['name', 'relationship'].includes(key))
-    )
+    if (!granted && Object.keys(details).some((key) => !['name', 'relationship'].includes(key)))
       throw consentError();
     const result = await store.updateProfile(
       id,
@@ -163,11 +153,8 @@ export function createAyuApi({ store, authenticate, generate, refs = references 
   route('PATCH', /^sessions\/([^/]+)$/, async ({ id, resourceId, body }) =>
     conversations.select(id, resourceId, parse(schemas.select, await body())),
   );
-  route(
-    'POST',
-    /^sessions\/([^/]+)\/messages$/,
-    async ({ id, resourceId, settings, body }) =>
-      conversations.send(id, resourceId, parse(schemas.send, await body()), settings),
+  route('POST', /^sessions\/([^/]+)\/messages$/, async ({ id, resourceId, settings, body }) =>
+    conversations.send(id, resourceId, parse(schemas.send, await body()), settings),
   );
   route('POST', /^sessions\/([^/]+)\/end$/, async ({ id, resourceId, body }) =>
     conversations.end(id, resourceId, parse(schemas.end, await body()).summary),
@@ -240,11 +227,7 @@ export function createAyuApi({ store, authenticate, generate, refs = references 
     try {
       return { source: 'WHO ICD-11 MMS', data: await refs.icd11(term) };
     } catch {
-      throw new ApiError(
-        503,
-        'reference_unavailable',
-        'WHO ICD-11 search is unavailable.',
-      );
+      throw new ApiError(503, 'reference_unavailable', 'WHO ICD-11 search is unavailable.');
     }
   });
   route('GET', /^integrations$/, () => integrations);
@@ -266,9 +249,7 @@ export function createAyuApi({ store, authenticate, generate, refs = references 
       const path = url.pathname.slice('/api/v1/'.length);
       if (path === 'emergency-guidance' && request.method === 'GET') {
         const language = url.searchParams.get('language') ?? 'en';
-        response.end(
-          JSON.stringify({ text: safetyReply({ level: 'immediate' }, language) }),
-        );
+        response.end(JSON.stringify({ text: safetyReply({ level: 'immediate' }, language) }));
         return;
       }
       const matches = routes
@@ -285,11 +266,7 @@ export function createAyuApi({ store, authenticate, generate, refs = references 
       auth ??= createAuth();
       const id = await auth(request);
       if (busy.has(id))
-        throw new ApiError(
-          409,
-          'account_busy',
-          'Wait for the current request to finish.',
-        );
+        throw new ApiError(409, 'account_busy', 'Wait for the current request to finish.');
       busy.add(id);
       lockedId = id;
       let settings = defaults;

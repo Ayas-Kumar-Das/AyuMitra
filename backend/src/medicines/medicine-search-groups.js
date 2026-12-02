@@ -39,9 +39,7 @@ export function medicineForm(name) {
                 ? 'tablet'
                 : 'unspecified';
   const release =
-    /\b(?:SR|ER|XR|CR|PR|MR|sustained|extended|controlled|prolonged|modified)\b/i.test(
-      name,
-    )
+    /\b(?:SR|ER|XR|CR|PR|MR|sustained|extended|controlled|prolonged|modified)\b/i.test(name)
       ? 'modified'
       : /\b(?:EC|DR|enteric|delayed)\b/i.test(name)
         ? 'delayed'
@@ -53,11 +51,7 @@ export const formulationKey = (row) =>
 export function medicineFormLabel(name) {
   const [form, release] = medicineForm(name).split(':');
   return [
-    release === 'modified'
-      ? 'modified-release'
-      : release === 'delayed'
-        ? 'delayed-release'
-        : '',
+    release === 'modified' ? 'modified-release' : release === 'delayed' ? 'delayed-release' : '',
     {
       capsule: 'capsules',
       tablet: 'tablets',

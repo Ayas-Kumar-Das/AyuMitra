@@ -27,9 +27,7 @@ export function clinicalDocumentMatches(document, question) {
     scope = question + (queryConcepts.has('urination') ? ' urination' : '');
   const title = document.document_title + ' ' + document.source_file_name;
   if (question.toLowerCase().includes(document.document_title.toLowerCase())) return true;
-  return !specialistScopes.some(
-    ([label, query]) => label.test(title) && !query.test(scope),
-  );
+  return !specialistScopes.some(([label, query]) => label.test(title) && !query.test(scope));
 }
 function publicDocument(document, kind) {
   try {
@@ -68,9 +66,7 @@ function adjacentIds(source) {
   if (!match || Number(match[2]) !== source.page) return [];
   const [, prefix, page, sequence] = match;
   return [-1, 1]
-    .flatMap((step) =>
-      [0, step].map((offset) => [Number(page) + offset, Number(sequence) + step]),
-    )
+    .flatMap((step) => [0, step].map((offset) => [Number(page) + offset, Number(sequence) + step]))
     .filter(([page, sequence]) => page > 0 && sequence > 0)
     .map(([page, sequence]) => prefix + '-p' + page + '-' + sequence);
 }
@@ -84,11 +80,7 @@ function brandCandidates(question) {
   const names = new Set(tokenize(question));
   return words
     .flatMap((word, index) => {
-      if (
-        !names.has(word.replace(/-.*/u, '')) ||
-        genericTerms.has(word) ||
-        word.length < 3
-      )
+      if (!names.has(word.replace(/-.*/u, '')) || genericTerms.has(word) || word.length < 3)
         return [];
       const next = words[index + 1];
       return next && !genericTerms.has(next) ? [word + ' ' + next, word] : [word];
@@ -106,9 +98,7 @@ function profileBoost(row, hints) {
       .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ')
       .trim() +
     ' ';
-  const passage = normalized(
-    [row.document_title, row.section_heading, row.passage_text].join(' '),
-  );
+  const passage = normalized([row.document_title, row.section_heading, row.passage_text].join(' '));
   const matches = (values) =>
     Array.isArray(values) &&
     values
@@ -127,10 +117,7 @@ function profileBoost(row, hints) {
     /\b(?:paediatric|pediatric|children|infant)\b/u.test(passage)
   )
     return 0.05;
-  if (
-    hints.ageGroup === 'older_adult' &&
-    /\b(?:older adults?|elderly|geriatric)\b/u.test(passage)
-  )
+  if (hints.ageGroup === 'older_adult' && /\b(?:older adults?|elderly|geriatric)\b/u.test(passage))
     return 0.05;
   return 0;
 }
@@ -242,15 +229,11 @@ export function createNeonKnowledgeSearch({
         return [];
       try {
         const words = Promise.all([
-          catalog
-            .exactSalts(brandCandidates(question), { signal: options.signal })
-            .catch(() => []),
+          catalog.exactSalts(brandCandidates(question), { signal: options.signal }).catch(() => []),
           rewrite(question, options).catch(() => []),
         ]);
         const docs = await documents(),
-          allowed = docs.filter((document) =>
-            clinicalDocumentMatches(document, question),
-          );
+          allowed = docs.filter((document) => clinicalDocumentMatches(document, question));
         if (!allowed.length) return [];
         const model = allowed[0].embedding_model;
         let vector;
@@ -278,18 +261,11 @@ export function createNeonKnowledgeSearch({
                     .then((blob) => {
                       if (blob.byteLength !== dimension * 4)
                         throw new Error('invalid_query_vector');
-                      const view = new DataView(
-                          blob.buffer,
-                          blob.byteOffset,
-                          blob.byteLength,
-                        ),
+                      const view = new DataView(blob.buffer, blob.byteOffset, blob.byteLength),
                         values = Array.from({ length: dimension }, (_, i) =>
                           view.getFloat32(i * 4, true),
                         );
-                      if (
-                        values.some((value) => !Number.isFinite(value)) ||
-                        !Math.hypot(...values)
-                      )
+                      if (values.some((value) => !Number.isFinite(value)) || !Math.hypot(...values))
                         throw new Error('invalid_query_vector');
                       if (!closed) {
                         cache.set(hash, { values, expires: now() + 15 * 60000 });
@@ -321,9 +297,7 @@ export function createNeonKnowledgeSearch({
               .concat(tokenize(expanded.slice(question.length))),
           ),
         ].join(' OR ');
-        const wordQuery = options.lexicalOnly
-          ? 'websearch_to_tsquery'
-          : 'plainto_tsquery';
+        const wordQuery = options.lexicalOnly ? 'websearch_to_tsquery' : 'plainto_tsquery';
         const rows = await run(
           `WITH query AS (SELECT ${wordQuery}('english',$1) AS words,websearch_to_tsquery('english',$2) AS concepts),
           ranked AS (SELECT p.passage_id,p.document_slug,p.source_file_name,p.document_title,p.section_heading,p.page_number,
@@ -337,18 +311,10 @@ export function createNeonKnowledgeSearch({
             AND ($3::real[] IS NOT NULL OR p.search_tsv @@ query.words OR p.search_tsv @@ query.concepts))
           SELECT *,CASE WHEN $3::real[] IS NULL THEN lexical ELSE 0.75*greatest(0,similarity)+0.25*least(1,lexical*12) END AS score
           FROM ranked WHERE similarity>=0.68 OR lexical>0 ORDER BY score DESC,passage_id LIMIT 48`,
-          [
-            question,
-            expansion,
-            vector || null,
-            allowed.map((row) => row.document_slug),
-            model,
-          ],
+          [question, expansion, vector || null, allowed.map((row) => row.document_slug), model],
           options.signal,
         );
-        const lookup = new Map(
-            allowed.map((document) => [document.document_slug, document]),
-          ),
+        const lookup = new Map(allowed.map((document) => [document.document_slug, document])),
           seen = new Set(),
           sources = [],
           selectedTokens = [];
@@ -362,18 +328,12 @@ export function createNeonKnowledgeSearch({
             seen.has(row.clean_text_hash)
           )
             continue;
-          if (
-            (row.passage_text.match(/\b(?:Dr|Prof)\.?\s+[A-Z][a-z]+/g) || []).length >= 4
-          )
+          if ((row.passage_text.match(/\b(?:Dr|Prof)\.?\s+[A-Z][a-z]+/g) || []).length >= 4)
             continue;
           if (
             !supportsCoreTopic(
               question,
-              row.document_title +
-                ' ' +
-                (row.section_heading ?? '') +
-                ' ' +
-                row.passage_text,
+              row.document_title + ' ' + (row.section_heading ?? '') + ' ' + row.passage_text,
             )
           )
             continue;
@@ -411,8 +371,7 @@ export function createNeonKnowledgeSearch({
         for (const { row, document, score } of candidates) {
           if (seen.has(row.clean_text_hash)) continue;
           const passageTokens = new Set(tokenize(row.passage_text));
-          if (selectedTokens.some((tokens) => jaccard(tokens, passageTokens) > 0.8))
-            continue;
+          if (selectedTokens.some((tokens) => jaccard(tokens, passageTokens) > 0.8)) continue;
           selectedTokens.push(passageTokens);
           seen.add(row.clean_text_hash);
           sources.push({
@@ -461,34 +420,23 @@ export function createNeonKnowledgeSearch({
                 row.passage_text.length <= 1800 &&
                 supportsCoreTopic(
                   question,
-                  source.title +
-                    ' ' +
-                    (row.section_heading ?? '') +
-                    ' ' +
-                    row.passage_text,
+                  source.title + ' ' + (row.section_heading ?? '') + ' ' + row.passage_text,
                 ) &&
                 ((source.section && row.section_heading === source.section) ||
                   (/\b(?:warning|red[- ]flags?|contraindicat\w*|precautions?|continued|urgent|refer)\b/iu.test(
                     row.passage_text,
                   ) &&
-                    ([...conceptsOf(row.passage_text)].some((topic) =>
-                      queryConcepts.has(topic),
-                    ) ||
+                    ([...conceptsOf(row.passage_text)].some((topic) => queryConcepts.has(topic)) ||
                       tokenize(row.passage_text).filter(
                         (term) => terms.includes(term) && !genericTerms.has(term),
                       ).length >= 2))) &&
-                jaccard(
-                  new Set(tokenize(source.excerpt)),
-                  new Set(tokenize(row.passage_text)),
-                ) <= 0.8 &&
+                jaccard(new Set(tokenize(source.excerpt)), new Set(tokenize(row.passage_text))) <=
+                  0.8 &&
                 !source.excerpt.includes(row.passage_text),
             );
             if (next) {
               source.excerpt +=
-                '\n\nAdjacent context (page ' +
-                next.page_number +
-                '):\n' +
-                next.passage_text;
+                '\n\nAdjacent context (page ' + next.page_number + '):\n' + next.passage_text;
               source.reviewRequired ||= next.review_required;
             }
           }

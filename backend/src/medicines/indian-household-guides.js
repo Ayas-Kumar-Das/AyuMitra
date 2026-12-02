@@ -132,5 +132,4 @@ export const indianHouseholdGuides = rows.map(
 );
 
 // Keep the standalone Indian guide export readable too.
-for (const guide of indianHouseholdGuides)
-  Object.assign(guide, plainMedicineGuide(guide));
+for (const guide of indianHouseholdGuides) Object.assign(guide, plainMedicineGuide(guide));

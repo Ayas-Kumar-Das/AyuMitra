@@ -24,24 +24,15 @@ export async function startRecording(
   onDeviceNotice?: (message: string) => void,
   requireSpeech = false,
 ) {
-  if (
-    !navigator.mediaDevices?.getUserMedia ||
-    !window.AudioContext ||
-    !window.AudioWorkletNode
-  ) {
+  if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext || !window.AudioWorkletNode) {
     throw new Error('Microphone recording requires a supported browser on localhost.');
   }
   const context = new AudioContext({ sampleRate: 16000 });
   const gate = createVoiceSilenceGate(1300);
-  const microphone = createMicrophoneInput(
-    context,
-    voiceCaptureConstraints,
-    signal,
-    (message) => {
-      gate.reset();
-      onDeviceNotice?.(message);
-    },
-  );
+  const microphone = createMicrophoneInput(context, voiceCaptureConstraints, signal, (message) => {
+    gate.reset();
+    onDeviceNotice?.(message);
+  });
   const stopWatchingOutput = followDefaultAudioOutput(context);
   let worklet: AudioWorkletNode | undefined;
   const chunks: Float32Array[] = [];
@@ -110,10 +101,7 @@ export async function startRecording(
         if (!paused) return;
         paused = false;
         microphone.setEnabled(true);
-        timer = window.setTimeout(
-          onLimit,
-          ((limit - length) / context.sampleRate) * 1000,
-        );
+        timer = window.setTimeout(onLimit, ((limit - length) / context.sampleRate) * 1000);
       },
       stop: () => {
         try {
@@ -146,9 +134,7 @@ function encodeWav(chunks: Float32Array[], length: number, rate: number) {
   if (length < rate / 4) throw new Error('Record at least a quarter of a second.');
   const output = new DataView(new ArrayBuffer(44 + length * 2));
   const tag = (at: number, value: string) =>
-    Array.from(value).forEach((letter, index) =>
-      output.setUint8(at + index, letter.charCodeAt(0)),
-    );
+    Array.from(value).forEach((letter, index) => output.setUint8(at + index, letter.charCodeAt(0)));
   tag(0, 'RIFF');
   output.setUint32(4, output.byteLength - 8, true);
   tag(8, 'WAVEfmt ');
@@ -164,11 +150,7 @@ function encodeWav(chunks: Float32Array[], length: number, rate: number) {
   let offset = 44;
   for (const chunk of chunks) {
     for (const sample of chunk) {
-      output.setInt16(
-        offset,
-        Math.round(Math.max(-1, Math.min(1, sample)) * 32767),
-        true,
-      );
+      output.setInt16(offset, Math.round(Math.max(-1, Math.min(1, sample)) * 32767), true);
       offset += 2;
     }
   }

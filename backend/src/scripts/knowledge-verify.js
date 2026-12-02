@@ -54,11 +54,7 @@ const fixtures = hosted
       ['mann', "I'm stressed about my career.", null],
     ]
   : [
-      [
-        'tann',
-        'How can people learn to manage diabetes?',
-        'icmr-d2dfa8e147e9f047bf11-p13',
-      ],
+      ['tann', 'How can people learn to manage diabetes?', 'icmr-d2dfa8e147e9f047bf11-p13'],
       [
         'tann',
         'Who is the intended audience of the WHO guideline on childhood wasting and malnutrition?',
@@ -83,10 +79,7 @@ if (hostedFollowUp && !searchOnly) {
       const cited = reply.evidence?.citedIds ?? [];
       assert.ok(sources.some((item) => item.id === expected));
       assert.ok(sources.every((item) => item.hosted && item.kind === 'author_note'));
-      assert.ok(
-        cited.includes(expected),
-        'The hosted reply omitted the expected citation',
-      );
+      assert.ok(cited.includes(expected), 'The hosted reply omitted the expected citation');
       console.log(
         JSON.stringify({
           module,
@@ -106,21 +99,9 @@ if (hostedFollowUp && !searchOnly) {
 const expandedSearchCases = hosted
   ? [['tann', 'What is the definition of infertility?', null]]
   : [
-      [
-        'tann',
-        'What is the WHO definition of infertility?',
-        'clinical-e146b714c0a394a860c2-p25',
-      ],
-      [
-        'tann',
-        'What does complementary feeding mean?',
-        'clinical-a75cc2c922a2f1c0c8ba-p17',
-      ],
-      [
-        'tann',
-        'Postnatal period कितने सप्ताह होता है?',
-        'clinical-f4cbef197fdf40d33e1c-p8',
-      ],
+      ['tann', 'What is the WHO definition of infertility?', 'clinical-e146b714c0a394a860c2-p25'],
+      ['tann', 'What does complementary feeding mean?', 'clinical-a75cc2c922a2f1c0c8ba-p17'],
+      ['tann', 'Postnatal period कितने सप्ताह होता है?', 'clinical-f4cbef197fdf40d33e1c-p8'],
       ['tann', 'ପ୍ରସବ ପରେ କେତେ ସପ୍ତାହ?', 'clinical-f4cbef197fdf40d33e1c-p8'],
       ['mann', 'What is the WHO definition of infertility?', null],
       ['mann', 'I’m stressed about my career.', null],
@@ -132,16 +113,8 @@ const bulkCases = [
     'Who is the intended audience for childhood wasting and malnutrition guidance?',
     'clinical-645026e45063f99be03f-p31',
   ],
-  [
-    'tann',
-    'How many weeks is the WHO postnatal period?',
-    'clinical-f4cbef197fdf40d33e1c-p8',
-  ],
-  [
-    'tann',
-    'What is the WHO definition of infertility?',
-    'clinical-e146b714c0a394a860c2-p25',
-  ],
+  ['tann', 'How many weeks is the WHO postnatal period?', 'clinical-f4cbef197fdf40d33e1c-p8'],
+  ['tann', 'What is the WHO definition of infertility?', 'clinical-e146b714c0a394a860c2-p25'],
   [
     'mann',
     'What does the WHO guideline say about relaxation for anxiety disorders?',
@@ -232,10 +205,7 @@ for (const [module, text, expected] of bulk
   }
   const context = reply.evidence?.sources ?? [];
   const citedIds = reply.evidence?.citedIds ?? [];
-  assert.ok(
-    expectedMatch(context),
-    'Expected source was not included in the model context.',
-  );
+  assert.ok(expectedMatch(context), 'Expected source was not included in the model context.');
   assert.ok(citedIds.every((id) => context.some((row) => row.id === id)));
   if (hosted) assert.ok(context.every((row) => row.hosted === true));
   console.log(

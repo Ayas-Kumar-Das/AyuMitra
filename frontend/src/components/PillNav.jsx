@@ -11,8 +11,7 @@ const THEMES = {
     '--pn-solid': '#26232e',
     '--pn-edge': 'rgba(255, 255, 255, 0.08)',
     '--pn-rim': 'rgba(255, 255, 255, 0.07)',
-    '--pn-shadow':
-      '0 22px 44px -20px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.5)',
+    '--pn-shadow': '0 22px 44px -20px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.5)',
     '--pn-text': 'rgba(244, 244, 245, 0.64)',
     '--pn-strong': '#f4f4f5',
     '--pn-pill': 'linear-gradient(180deg, #ffffff 0%, #ebebf0 100%)',
@@ -194,9 +193,7 @@ const PillNav = ({
   const [panelShown, setPanelShown] = useState(false);
 
   const controlled = activeHref !== undefined;
-  const activeIndex = controlled
-    ? items.findIndex((item) => item.href === activeHref)
-    : selected;
+  const activeIndex = controlled ? items.findIndex((item) => item.href === activeHref) : selected;
   const joined = layout === 'joined';
   const hasLogo = Boolean(logo);
   const fill = hoverEffect === 'fill';
@@ -248,8 +245,7 @@ const PillNav = ({
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return undefined;
-    const reduce =
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const state = {
       x0: 0,
       x1: 0,
@@ -284,8 +280,7 @@ const PillNav = ({
         if (!slot) return;
         rects[index] = { left: slot.offsetLeft, width: slot.offsetWidth };
         const reach =
-          Math.ceil(2 * Math.sqrt((slot.offsetWidth / 2) ** 2 + slot.offsetHeight ** 2)) +
-          2;
+          Math.ceil(2 * Math.sqrt((slot.offsetWidth / 2) ** 2 + slot.offsetHeight ** 2)) + 2;
         slot.style.setProperty('--pn-fill', `${reach}px`);
       });
     };
@@ -319,9 +314,7 @@ const PillNav = ({
       const width = Math.max(0, state.x1 - state.x0);
       const scale = state.press * state.pop;
       const target = rects[glideIndex()];
-      const squash = target
-        ? 1 - clamp((width / Math.max(target.width, 1) - 1) * 0.3, 0, 0.14)
-        : 1;
+      const squash = target ? 1 - clamp((width / Math.max(target.width, 1) - 1) * 0.3, 0, 0.14) : 1;
       if (glideEl) {
         glideEl.style.width = `${width}px`;
         glideEl.style.transform = `translate3d(${state.x0}px, 0, 0) scale(${scale}, ${scale * squash})`;
@@ -404,14 +397,10 @@ const PillNav = ({
         state.press = pressTarget;
         state.pressVelocity = 0;
       } else {
-        state.pressVelocity +=
-          (-700 * (state.press - pressTarget) - 30 * state.pressVelocity) * dt;
+        state.pressVelocity += (-700 * (state.press - pressTarget) - 30 * state.pressVelocity) * dt;
         state.press += state.pressVelocity * dt;
       }
-      if (
-        Math.abs(state.press - pressTarget) > 0.0005 ||
-        Math.abs(state.pressVelocity) > 0.01
-      )
+      if (Math.abs(state.press - pressTarget) > 0.0005 || Math.abs(state.pressVelocity) > 0.01)
         busy = true;
 
       const dotTarget =
@@ -650,8 +639,7 @@ const PillNav = ({
     const panel = panelRef.current;
     const root = rootRef.current;
     if (!panel || !root) return undefined;
-    const reduce =
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const width = panel.offsetWidth;
     const height = panel.offsetHeight;
     const header = joined ? root.offsetHeight : (toggleRef.current?.offsetHeight ?? 44);
@@ -791,10 +779,7 @@ const PillNav = ({
       aria-label={ariaLabel}
     >
       {logo && (
-        <span
-          ref={logoRef}
-          className={[LOGO, joined ? '' : SURFACE].filter(Boolean).join(' ')}
-        >
+        <span ref={logoRef} className={[LOGO, joined ? '' : SURFACE].filter(Boolean).join(' ')}>
           <LinkComponent
             href={logoHref}
             className={LOGO_LINK}
@@ -802,11 +787,7 @@ const PillNav = ({
             onPointerEnter={spin}
           >
             <span ref={markRef} className={MARK}>
-              {typeof logo === 'string' ? (
-                <img src={logo} alt="" draggable={false} />
-              ) : (
-                logo
-              )}
+              {typeof logo === 'string' ? <img src={logo} alt="" draggable={false} /> : logo}
             </span>
           </LinkComponent>
           {!joined && <span className={RIM} />}
@@ -814,15 +795,8 @@ const PillNav = ({
       )}
 
       {!collapsed && (
-        <div
-          ref={barRef}
-          className={[BAR, joined ? '' : SURFACE].filter(Boolean).join(' ')}
-        >
-          <div
-            ref={trackRef}
-            className={TRACK}
-            onPointerLeave={() => engineRef.current?.leave()}
-          >
+        <div ref={barRef} className={[BAR, joined ? '' : SURFACE].filter(Boolean).join(' ')}>
+          <div ref={trackRef} className={TRACK} onPointerLeave={() => engineRef.current?.leave()}>
             <ul className={LIST}>
               {items.map((item, index) => (
                 <li
@@ -833,10 +807,7 @@ const PillNav = ({
                   className={SLOT}
                   data-static-hover={item.staticHover || undefined}
                   data-on={
-                    !item.staticHover &&
-                    fill &&
-                    indicator === 'pill' &&
-                    index === activeIndex
+                    !item.staticHover && fill && indicator === 'pill' && index === activeIndex
                       ? ''
                       : undefined
                   }
@@ -862,9 +833,7 @@ const PillNav = ({
                       onClick: (event) => choose(item, index, event),
                     },
                     <>
-                      {fill && !item.staticHover && (
-                        <span className={FILL} aria-hidden="true" />
-                      )}
+                      {fill && !item.staticHover && <span className={FILL} aria-hidden="true" />}
                       <span className={FACE}>{face(item)}</span>
                       {fill && !item.staticHover && (
                         <span className={FACE_ALT} aria-hidden="true">
@@ -886,9 +855,7 @@ const PillNav = ({
                 ))}
               </div>
             )}
-            {indicator === 'dot' && (
-              <span ref={dotRef} className={DOT} aria-hidden="true" />
-            )}
+            {indicator === 'dot' && <span ref={dotRef} className={DOT} aria-hidden="true" />}
           </div>
           {!joined && <span className={RIM} />}
         </div>

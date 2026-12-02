@@ -24,25 +24,17 @@ import { createGeminiEmbeddings } from './gemini-embeddings.js';
 export function embeddingRateLimitWait(error) {
   if (error.status !== 429) return null;
   if (
-    error.limits?.some(
-      (limit) => /PerDay|daily/i.test(limit.id ?? '') || Number(limit.value) === 0,
-    )
+    error.limits?.some((limit) => /PerDay|daily/i.test(limit.id ?? '') || Number(limit.value) === 0)
   )
     return null;
-  if (
-    error.limits?.length &&
-    !error.limits.every((limit) => /PerMinute/i.test(limit.id ?? ''))
-  )
+  if (error.limits?.length && !error.limits.every((limit) => /PerMinute/i.test(limit.id ?? '')))
     return null;
   return Math.max(65000, (Number(error.retryAfter) || 0) * 1000);
 }
 
 // This local-only operation also repairs links left by an interrupted job. It
 // never contacts a provider, re-embeds text, or changes the clinical content.
-export function clinicalEmbeddingStatus({
-  path = knowledgePath,
-  linkCached = false,
-} = {}) {
+export function clinicalEmbeddingStatus({ path = knowledgePath, linkCached = false } = {}) {
   const db = new DatabaseSync(path, { readOnly: !linkCached });
   try {
     const model = storedVectorModel(db);
@@ -81,9 +73,7 @@ export function clinicalEmbeddingStatus({
       eligibleUniqueHashes: new Set(eligible.map((row) => row.hash)).size,
       coveredUniqueHashes: new Set(covered.map((row) => row.hash)).size,
       remainingUniqueHashes: new Set(
-        eligible
-          .filter((row) => !has.get(model, dimension, row.hash))
-          .map((row) => row.hash),
+        eligible.filter((row) => !has.get(model, dimension, row.hash)).map((row) => row.hash),
       ).size,
       integrity: db.prepare('PRAGMA integrity_check').get().integrity_check,
     };
@@ -155,8 +145,7 @@ export async function embedClinicalPassages({
     for (let offset = 0; offset < remaining.length; offset += batchSize) {
       const rows = remaining.slice(offset, offset + batchSize),
         texts = rows.map(
-          (row) =>
-            'title: ' + row.title + ' | text: ' + cleanClinicalExcerpt(row.excerpt),
+          (row) => 'title: ' + row.title + ' | text: ' + cleanClinicalExcerpt(row.excerpt),
         );
       const cost = texts.reduce((n, text) => n + Buffer.byteLength(text), 0),
         day = new Date().toISOString().slice(0, 10);
@@ -188,9 +177,7 @@ export async function embedClinicalPassages({
       }
       db.exec('BEGIN IMMEDIATE');
       try {
-        const insert = db.prepare(
-          "INSERT OR REPLACE INTO vectors VALUES(?,?,'passage',?,?)",
-        );
+        const insert = db.prepare("INSERT OR REPLACE INTO vectors VALUES(?,?,'passage',?,?)");
         const link = db.prepare(
           "UPDATE passages SET data=json_set(data,'$.embeddingHash',hash) WHERE module='tann' AND hash=?",
         );
@@ -234,8 +221,7 @@ export async function embedClinicalPassages({
       model,
       dimension,
       eligiblePassages: eligible.length,
-      coveredPassages: eligible.filter((row) => cached.get(model, dimension, row.hash))
-        .length,
+      coveredPassages: eligible.filter((row) => cached.get(model, dimension, row.hash)).length,
       requests,
       savedUniqueVectors: saved,
       integrity: db.prepare('PRAGMA integrity_check').get().integrity_check,

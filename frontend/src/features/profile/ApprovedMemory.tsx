@@ -68,8 +68,7 @@ export function ApprovedMemory({
   return (
     <div className="grid gap-4 min-w-0 memory-area">
       <p>
-        Review facts you approved and any approved summaries associated with the selected
-        profile.
+        Review facts you approved and any approved summaries associated with the selected profile.
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label>
@@ -151,10 +150,7 @@ export function ApprovedMemory({
           {editing === 'new' && (
             <label>
               Module
-              <select
-                value={module}
-                onChange={(e) => setModule(e.target.value as Module)}
-              >
+              <select value={module} onChange={(e) => setModule(e.target.value as Module)}>
                 <option value="tann">AyuTann</option>
                 <option value="mann">AyuMann</option>
               </select>
@@ -171,11 +167,7 @@ export function ApprovedMemory({
             />
           </label>
           <label className="switch-line">
-            <input
-              type="checkbox"
-              checked={share}
-              onChange={(e) => setShare(e.target.checked)}
-            />{' '}
+            <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />{' '}
             Allow this record to be shared across modules
           </label>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 min-w-0">
@@ -204,8 +196,7 @@ export function ApprovedMemory({
           {items.map((record) => (
             <li key={record.id}>
               <small>
-                {modules[record.module]} ·{' '}
-                {new Date(record.created_at).toLocaleDateString()} ·{' '}
+                {modules[record.module]} · {new Date(record.created_at).toLocaleDateString()} ·{' '}
                 {record.share ? 'Shareable' : 'Module only'}
               </small>
               <p>{record.content}</p>
@@ -226,9 +217,7 @@ export function ApprovedMemory({
                       void action.run(async () => {
                         await api.deleteRecord(kind, record.id);
                         onSessionInvalidated();
-                        setItems((current) =>
-                          current.filter((item) => item.id !== record.id),
-                        );
+                        setItems((current) => current.filter((item) => item.id !== record.id));
                         setDeleting(null);
                       }, 'Record deleted.')
                     }

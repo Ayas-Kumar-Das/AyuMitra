@@ -21,11 +21,25 @@ export interface RecentPreviewTurn {
   role: 'user' | 'assistant';
   text: string;
 }
-export type LocalReplyLanguage = Language | 'od-Latn' | 'en-IN' | 'hi-IN' | 'od-IN' | 'bn-IN' | 'ta-IN' | 'te-IN' | 'mr-IN' | 'gu-IN' | 'kn-IN' | 'ml-IN' | 'pa-IN';
+export type LocalReplyLanguage =
+  | Language
+  | 'od-Latn'
+  | 'en-IN'
+  | 'hi-IN'
+  | 'od-IN'
+  | 'bn-IN'
+  | 'ta-IN'
+  | 'te-IN'
+  | 'mr-IN'
+  | 'gu-IN'
+  | 'kn-IN'
+  | 'ml-IN'
+  | 'pa-IN';
 // Only recognized speech tags may influence the next turn; arbitrary metadata is ignored.
 export function speechLanguageHint(value: unknown): LocalReplyLanguage | undefined {
   return typeof value === 'string' && /^(?:en|hi|od|bn|ta|te|mr|gu|kn|ml|pa)-IN$/.test(value)
-    ? value as LocalReplyLanguage : undefined;
+    ? (value as LocalReplyLanguage)
+    : undefined;
 }
 
 export interface LocalStatus {
@@ -147,11 +161,7 @@ export function createLocalConversationClient(
     { recentHistory: RecentPreviewTurn[]; historyReceipt?: string }
   >();
   return {
-    startSession: (data: {
-      module: Module;
-      profileId: string;
-      mode: string;
-    }): Promise<Session> =>
+    startSession: (data: { module: Module; profileId: string; mode: string }): Promise<Session> =>
       call('sessions', post({ module: data.module }))
         .then((response) => response.json())
         .then((session: Session) => {
@@ -226,17 +236,20 @@ export function createLocalConversationClient(
                 'activeSubject',
               ]
                 .filter((key) => key in raw)
-                .map((key) => [
-                  key,
-                  key === 'activeSubject' ? allowedSubject(raw[key]) : raw[key],
-                ]),
+                .map((key) => [key, key === 'activeSubject' ? allowedSubject(raw[key]) : raw[key]]),
             )
           : undefined;
       const previous = histories.get(id);
       const options = post({
         attachments: attachments?.map((a) =>
           a.kind === 'image'
-            ? { kind: a.kind, mimeType: a.mimeType, data: a.data, sourceType: a.sourceType, isDocument: a.isDocument }
+            ? {
+                kind: a.kind,
+                mimeType: a.mimeType,
+                data: a.data,
+                sourceType: a.sourceType,
+                isDocument: a.isDocument,
+              }
             : { kind: a.kind, text: a.text },
         ),
         ...(previewDemo
@@ -264,9 +277,12 @@ export function createLocalConversationClient(
           return await send();
         } catch (error) {
           if (
-            retriedConnection || signal.aborted ||
-            !(error instanceof ApiError) || error.code !== 'connection'
-          ) throw error;
+            retriedConnection ||
+            signal.aborted ||
+            !(error instanceof ApiError) ||
+            error.code !== 'connection'
+          )
+            throw error;
           retriedConnection = true;
           await new Promise<void>((resolve) => setTimeout(resolve, 350));
           signal.throwIfAborted();
@@ -325,8 +341,7 @@ export function createLocalConversationClient(
           for (const line of lines) {
             if (!line) continue;
             const item = JSON.parse(line);
-            if (item.error)
-              throw new ApiError(item.status, item.error.code, item.error.message);
+            if (item.error) throw new ApiError(item.status, item.error.code, item.error.message);
             if (item.reply) {
               if (previewDemo) {
                 const recentHistory = (item.reply.recentHistory ?? []).slice(
@@ -340,7 +355,11 @@ export function createLocalConversationClient(
               return item.reply;
             }
             if (typeof item.stage === 'string') {
-              update?.(partial, { stage: item.stage, count: item.count, publishers: item.publishers });
+              update?.(partial, {
+                stage: item.stage,
+                count: item.count,
+                publishers: item.publishers,
+              });
               continue;
             }
             if (typeof item.delta === 'string') {

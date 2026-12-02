@@ -1,8 +1,6 @@
 // Verifies live Neon-backed citations using public, synthetic educational turns.
 // Prints only status, source titles/pages and scores; never replies or session credentials.
-const origin = new URL(
-  process.env.AYU_SMOKE_ORIGIN || 'https://ayumitra-care.vercel.app',
-);
+const origin = new URL(process.env.AYU_SMOKE_ORIGIN || 'https://ayumitra-care.vercel.app');
 if (origin.protocol !== 'https:' || origin.username || origin.password)
   throw new Error('Use a credential-free HTTPS origin.');
 const base = origin.origin;
@@ -29,9 +27,7 @@ async function call(path, body) {
   cookie = response.headers.get('set-cookie')?.split(';')[0] ?? cookie;
   const value = await response.json();
   if (response.status !== 200)
-    throw new Error(
-      'HTTP ' + response.status + ' ' + (value.error?.code || 'unexpected_response'),
-    );
+    throw new Error('HTTP ' + response.status + ' ' + (value.error?.code || 'unexpected_response'));
   return value;
 }
 function verifyCitations(reply, label) {
@@ -66,9 +62,7 @@ try {
     status.rag?.vectors !== 3420
   )
     throw new Error('Neon readiness/count verification failed');
-  console.log(
-    'Neon readiness: PASS, ' + status.rag.count + ' documents, 3420 passages/vectors',
-  );
+  console.log('Neon readiness: PASS, ' + status.rag.count + ' documents, 3420 passages/vectors');
   const direct = await call('sessions', { module: 'tann' });
   active.push(direct.id);
   verifyCitations(

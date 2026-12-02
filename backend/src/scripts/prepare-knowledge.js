@@ -37,23 +37,17 @@ for (const file of ['.env', '.env.local', '.env.conversation.local']) {
 Object.assign(env, process.env);
 
 function inputs() {
-  const notes = load(new URL('inventory.json', root)).map(
-    ({ file, terms, requires, ...doc }) => ({
-      ...doc,
-      hosted: true,
-      note: true,
-      passages: [
-        { terms, requires, excerpt: readFileSync(new URL(file, root), 'utf8').trim() },
-      ],
-    }),
-  );
+  const notes = load(new URL('inventory.json', root)).map(({ file, terms, requires, ...doc }) => ({
+    ...doc,
+    hosted: true,
+    note: true,
+    passages: [{ terms, requires, excerpt: readFileSync(new URL(file, root), 'utf8').trim() }],
+  }));
   const reviewed = load(new URL('documents.json', root));
   const bulk = [];
   const seen = new Set();
   const manifests = new URL('../medical-knowledge/processed/', root);
-  const rights = load(
-    new URL('clinical-resources/rights-report.json', manifests),
-  ).documents;
+  const rights = load(new URL('clinical-resources/rights-report.json', manifests)).documents;
   for (const manifest of ['icmr', 'clinical-resources']) {
     for (const doc of load(new URL(manifest + '/manifest.json', manifests)).documents) {
       const policy = rights[doc.id]?.rightsStatus ?? '';
@@ -93,9 +87,7 @@ function inputs() {
         manifest,
         bulk: true,
         hosted: false,
-        ...(doc.id === 'clinical-415409ec62455d27c224'
-          ? { layoutReviewPages: [80] }
-          : {}),
+        ...(doc.id === 'clinical-415409ec62455d27c224' ? { layoutReviewPages: [80] } : {}),
         localReview: primary || undefined,
         module: 'tann',
         ...(doc.sourceUrl || doc.officialSourceUrl
@@ -171,9 +163,7 @@ function extract(spec) {
   );
   if (result.error || result.status !== 0)
     throw new Error(
-      result.stderr?.trim().split('\n').at(-1) ||
-        result.error?.message ||
-        'PDF extraction failed',
+      result.stderr?.trim().split('\n').at(-1) || result.error?.message || 'PDF extraction failed',
     );
   return JSON.parse(result.stdout);
 }
@@ -221,8 +211,8 @@ function ingest() {
           continue;
         }
         if (
-          db?.prepare('SELECT fingerprint FROM documents WHERE id=?').get(spec.id)
-            ?.fingerprint === key
+          db?.prepare('SELECT fingerprint FROM documents WHERE id=?').get(spec.id)?.fingerprint ===
+          key
         ) {
           const previous = JSON.parse(
             db.prepare('SELECT details FROM documents WHERE id=?').get(spec.id).details,
@@ -302,9 +292,7 @@ function ingest() {
           status: validate ? 'validated' : 'indexed',
           pages: result.pages ?? 0,
           selectedPages: spec.bulk ? result.pages : (spec.extract?.length ?? 0),
-          indexedPages: [
-            ...new Set(rows.map((row) => row.page).filter(Number.isInteger)),
-          ],
+          indexedPages: [...new Set(rows.map((row) => row.page).filter(Number.isInteger))],
           archiveDocument: spec.archiveDocument,
           bulk: spec.bulk,
           sourceHash: result.sourceHash,
@@ -396,9 +384,7 @@ function ingest() {
       JSON.stringify(report, null, 2) + '\n',
     );
   console.log(JSON.stringify({ index: db ? knowledgePath : null, report }, null, 2));
-  if (
-    report.some((row) => row.status === 'failed' || (!row.bulk && row.failures?.length))
-  )
+  if (report.some((row) => row.status === 'failed' || (!row.bulk && row.failures?.length)))
     process.exitCode = 1;
 }
 
@@ -474,10 +460,7 @@ async function embeddings() {
       db.exec('BEGIN IMMEDIATE');
       try {
         const bucket = db.prepare('SELECT * FROM embedding_budget WHERE day=?').get(day);
-        if (
-          (bucket?.attempts ?? 0) >= cap ||
-          (bucket?.estimatedTokens ?? 0) + cost > tokenCap
-        )
+        if ((bucket?.attempts ?? 0) >= cap || (bucket?.estimatedTokens ?? 0) + cost > tokenCap)
           throw new Error(
             'Local daily embedding budget reached. Completed vectors were checkpointed.',
           );
@@ -528,9 +511,7 @@ async function embeddings() {
       await sleep(800);
     }
   } finally {
-    console.log(
-      JSON.stringify({ model: vectorModel, dimension, requestsSaved: actual, cached }),
-    );
+    console.log(JSON.stringify({ model: vectorModel, dimension, requestsSaved: actual, cached }));
     db.close();
   }
 }
@@ -569,9 +550,7 @@ try {
     }
   } else if (action === 'embed') await embeddings();
   else
-    throw new Error(
-      'Use ingest [--dry-run | --validate] or embed --confirm-free [--notes-only].',
-    );
+    throw new Error('Use ingest [--dry-run | --validate] or embed --confirm-free [--notes-only].');
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

@@ -83,9 +83,7 @@ export function createBrowserDictation() {
       dispose();
       const RecognitionClass = recognitionConstructor();
       if (!RecognitionClass) {
-        onError(
-          'Speech recognition is unavailable in this browser. You can type your message.',
-        );
+        onError('Speech recognition is unavailable in this browser. You can type your message.');
         onEnd?.();
         return;
       }
@@ -101,8 +99,7 @@ export function createBrowserDictation() {
         });
         unwatch = watchAudioDevices(() => {
           void defaultAudioInput().then((input) => {
-            if (currentDeviceSession !== deviceSession || stopping || !current || !input)
-              return;
+            if (currentDeviceSession !== deviceSession || stopping || !current || !input) return;
             const moved = selectedInput !== undefined && selectedInput !== input;
             selectedInput = input;
             if (!moved || switching) return;
@@ -240,9 +237,7 @@ export function speakWithBrowserTts(
   stopBrowserTts();
   if (!isBrowserTtsSupported())
     return Promise.reject(
-      new Error(
-        'Speech playback is unavailable in this browser. Your reply is available as text.',
-      ),
+      new Error('Speech playback is unavailable in this browser. Your reply is available as text.'),
     );
   const clean = browserSpeechText(text);
   if (!clean) return Promise.resolve('ended');
@@ -254,9 +249,7 @@ export function speakWithBrowserTts(
       sameLanguage = voices.filter(
         (voice) => voice.lang.split('-')[0].toLowerCase() === tag.split('-')[0],
       );
-    const exact = sameLanguage.filter(
-        (voice) => voice.lang.toLowerCase() === tag.toLowerCase(),
-      ),
+    const exact = sameLanguage.filter((voice) => voice.lang.toLowerCase() === tag.toLowerCase()),
       candidates = exact.length ? exact : sameLanguage;
     // Web Speech has no standard gender field; installed voice names are best-effort hints.
     const hint =
@@ -298,9 +291,7 @@ export function speakWithBrowserTts(
         ? finish('cancelled')
         : finish(
             'cancelled',
-            new Error(
-              'This browser voice could not play the reply. You can read it in chat.',
-            ),
+            new Error('This browser voice could not play the reply. You can read it in chat.'),
           );
     try {
       window.speechSynthesis.speak(utterance);

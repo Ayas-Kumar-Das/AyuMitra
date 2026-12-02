@@ -38,8 +38,7 @@ export function createMannSupportSearch({
         .filter(
           (row) =>
             Number(row.similarity) >= 0.62 &&
-            createHash('sha256').update(row.passage_text).digest('hex') ===
-              row.clean_text_hash,
+            createHash('sha256').update(row.passage_text).digest('hex') === row.clean_text_hash,
         )
         .map((row) => ({
           id: row.passage_id,

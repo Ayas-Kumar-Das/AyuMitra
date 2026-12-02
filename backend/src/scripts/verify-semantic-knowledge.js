@@ -10,10 +10,7 @@ import { knowledgePath } from '../knowledge/knowledge-db.js';
 const env = {};
 for (const name of ['.env', '.env.local', '.env.conversation.local']) {
   try {
-    Object.assign(
-      env,
-      parseEnv(readFileSync(new URL('../../' + name, import.meta.url), 'utf8')),
-    );
+    Object.assign(env, parseEnv(readFileSync(new URL('../../' + name, import.meta.url), 'utf8')));
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
@@ -107,8 +104,5 @@ for (const result of report.queries) {
     );
 }
 const text = lines.join('\n') + '\n';
-writeFileSync(
-  new URL('semantic-retrieval-verification' + suffix + '.txt', directory),
-  text,
-);
+writeFileSync(new URL('semantic-retrieval-verification' + suffix + '.txt', directory), text);
 console.log(text);

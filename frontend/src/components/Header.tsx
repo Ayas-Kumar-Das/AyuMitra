@@ -4,14 +4,7 @@ import PillNav from './PillNav.jsx';
 import GlassSurface from './GlassSurface.jsx';
 /** Renders shared navigation, assistant switching and access to account actions. */
 
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ReactNode,
-} from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Menu, PhoneCall } from 'lucide-react';
 import { CircleUserRound } from './animate-ui/icons/circle-user-round';
 import { Link } from 'react-router-dom';
@@ -31,9 +24,7 @@ function PillLink({ href, ...props }: ComponentProps<'a'> & { href: string }) {
       {...props}
       to={href}
       className={
-        props['aria-label'] === 'Profile'
-          ? props.className + ' account-icon'
-          : props.className
+        props['aria-label'] === 'Profile' ? props.className + ' account-icon' : props.className
       }
     />
   );
@@ -61,9 +52,7 @@ function HeaderMenu({
   };
   useEffect(() => {
     if (!open) return;
-    panel.current
-      ?.querySelector<HTMLElement>('button:not(:disabled),a,input,select')
-      ?.focus();
+    panel.current?.querySelector<HTMLElement>('button:not(:disabled),a,input,select')?.focus();
     const outside = (event: PointerEvent) => {
       if (!wrap.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -160,9 +149,7 @@ export function Header({
             hoverEffect="fill"
             indicator="dot"
             activeHref={
-              page === '/medicines' || page === '/profile'
-                ? page
-                : moduleRoutes[active ?? last]
+              page === '/medicines' || page === '/profile' ? page : moduleRoutes[active ?? last]
             }
             linkComponent={PillLink}
             items={[

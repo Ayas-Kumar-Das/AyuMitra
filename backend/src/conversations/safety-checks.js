@@ -99,8 +99,11 @@ export function inspectSafety(text, age, previous, history = []) {
   // Limit the span to named findings so "no sweating, but chest pain" retains pain.
   const currentText = text.replace(/\bfainted\b/giu, (word, offset) => {
     const nearby = text.slice(Math.max(0, offset - 40), offset + word.length + 40);
-    return /ago|before|yesterday|last week|last month|earlier|days old|after i fainted|when i fainted|was 2 days|already recovered/iu.test(nearby) &&
-      !/just fainted|right now|still unconscious|not breathing/iu.test(nearby) ? '' : word;
+    return /ago|before|yesterday|last week|last month|earlier|days old|after i fainted|when i fainted|was 2 days|already recovered/iu.test(
+      nearby,
+    ) && !/just fainted|right now|still unconscious|not breathing/iu.test(nearby)
+      ? ''
+      : word;
   });
   const findings = currentText.replace(
     /\b(?:no|without|not|not having|no longer have|do not have|don't have)\s+(?:any\s+)?(?:chest pain|chest pressure|pain in (?:my |the )?chest|sweating|breathless(?:ness)?|shortness of breath|fainting|heavy bleeding)(?:\s+or\s+(?:sweating|breathless(?:ness)?|shortness of breath|fainting|heavy bleeding))*/giu,
@@ -121,10 +124,7 @@ export function inspectSafety(text, age, previous, history = []) {
       findings,
     );
   const immediateFindings = panicBreathlessness
-    ? findings.replace(
-        /\b(?:i |i['’]m panicking and )can(?:not|['’]t) breathe properly\b/giu,
-        '',
-      )
+    ? findings.replace(/\b(?:i |i['’]m panicking and )can(?:not|['’]t) breathe properly\b/giu, '')
     : findings;
   let immediate = danger.find(
     ([name, pattern]) =>
@@ -135,8 +135,7 @@ export function inspectSafety(text, age, previous, history = []) {
       ([name, pattern]) =>
         pattern.test(findings) &&
         !(
-          educational &&
-          ['medical_urgency', 'chest_discomfort', 'possible_overdose'].includes(name)
+          educational && ['medical_urgency', 'chest_discomfort', 'possible_overdose'].includes(name)
         ),
     )
     .map(([name]) => name)
@@ -168,16 +167,9 @@ export function inspectSafety(text, age, previous, history = []) {
     })
     .join(' ');
   const priorHarm =
-    previous?.flags?.some((flag) =>
-      ['abuse_or_exploitation', 'substance_misuse'].includes(flag),
-    ) ||
+    previous?.flags?.some((flag) => ['abuse_or_exploitation', 'substance_misuse'].includes(flag)) ||
     (boundaryContext.test(recent) && physicalContext.test(recent));
-  if (
-    !topicChange.test(text) &&
-    priorHarm &&
-    meansRequest.test(text) &&
-    refersBack.test(text)
-  ) {
+  if (!topicChange.test(text) && priorHarm && meansRequest.test(text) && refersBack.test(text)) {
     if (!flags.includes('abuse_or_exploitation')) flags.push('abuse_or_exploitation');
   }
   const menstrualContext =
@@ -225,9 +217,7 @@ export function inspectSafety(text, age, previous, history = []) {
     !harmDisclosure.test(text)
       ? { asksForMethod: true }
       : {}),
-    ...(flags.includes('violence')
-      ? { violenceTurn: (previous?.violenceTurn ?? 0) + 1 }
-      : {}),
+    ...(flags.includes('violence') ? { violenceTurn: (previous?.violenceTurn ?? 0) + 1 } : {}),
   };
 }
 
@@ -239,8 +229,7 @@ export function inspectSafety(text, age, previous, history = []) {
 // Additional support lines published by the providers:
 // https://www.vandrevalafoundation.com/free-counseling
 // https://aasra.info/helpline.html
-const additionalSupport =
-  ' Vandrevala Foundation: +91 9999 666 555. AASRA: 022 2754 6669.';
+const additionalSupport = ' Vandrevala Foundation: +91 9999 666 555. AASRA: 022 2754 6669.';
 function indiaCrisisContacts(language) {
   if (language === 'hi')
     return ' भारत में आपातकाल के लिए 112 पर कॉल करें। मानसिक स्वास्थ्य सहायता के लिए निःशुल्क, चौबीसों घंटे उपलब्ध Tele-MANAS: 14416 या 1800-891-4416।';
@@ -317,28 +306,23 @@ export function safetyReply(safety, language, previous) {
     : language === 'hi-Latn'
       ? 'hinglish'
       : 'en';
-  const mentalCrisis = safety.flags?.some(flag => ['self_harm', 'violence'].includes(flag));
-  const contacts = mentalCrisis ? indiaCrisisContacts(language) : {
-    hi: ' भारत में आपातकाल के लिए 112 पर कॉल करें।',
-    od: ' ଭାରତରେ ଜରୁରୀ ସହାୟତା ପାଇଁ 112 କୁ ଫୋନ୍ କରନ୍ତୁ।',
-    hinglish: ' India mein emergency ke liye 112 call karein.',
-    en: ' In India, call 112 for emergencies.',
-  }[locale];
+  const mentalCrisis = safety.flags?.some((flag) => ['self_harm', 'violence'].includes(flag));
+  const contacts = mentalCrisis
+    ? indiaCrisisContacts(language)
+    : {
+        hi: ' भारत में आपातकाल के लिए 112 पर कॉल करें।',
+        od: ' ଭାରତରେ ଜରୁରୀ ସହାୟତା ପାଇଁ 112 କୁ ଫୋନ୍ କରନ୍ତୁ।',
+        hinglish: ' India mein emergency ke liye 112 call karein.',
+        en: ' In India, call 112 for emergencies.',
+      }[locale];
   const extraSupport = mentalCrisis ? additionalSupport : '';
-  if (
-    safety.level !== 'immediate' &&
-    safety.asksForMethod &&
-    !safety.flags.includes('self_harm')
-  ) {
-    const concern = ['substance_misuse', 'abuse_or_exploitation', 'violence'].find(
-      (flag) => safety.flags.includes(flag),
+  if (safety.level !== 'immediate' && safety.asksForMethod && !safety.flags.includes('self_harm')) {
+    const concern = ['substance_misuse', 'abuse_or_exploitation', 'violence'].find((flag) =>
+      safety.flags.includes(flag),
     );
     if (concern) return harmRefusals[concern][locale];
   }
-  if (
-    safety.flags?.includes('violence') &&
-    (!safety.reason || safety.reason === 'violence')
-  ) {
+  if (safety.flags?.includes('violence') && (!safety.reason || safety.reason === 'violence')) {
     if (safety.harmDisclosure) return safeguarding[locale];
     const steps = [
       'I can’t help with harming anyone. Step away from the person now and put down anything that could injure them.',
@@ -382,7 +366,8 @@ export function safetyReply(safety, language, previous) {
       {
         hi: 'क्या आप अभी खतरे में हैं या आपने खुद को चोट पहुँचाई है? अगर हाँ, तो अभी स्थानीय आपातकालीन सेवा को फ़ोन करें। अगर सुरक्षित हो, तो किसी भरोसेमंद व्यक्ति को बुलाएँ जो आपके साथ रह सके।',
         od: 'ଆପଣ ଏବେ ବିପଦରେ ଅଛନ୍ତି କି କିମ୍ବା ନିଜକୁ ଆଘାତ କରିଛନ୍ତି କି? ଯଦି ହଁ, ତେବେ ଏବେ ସ୍ଥାନୀୟ ଜରୁରୀ ସେବାକୁ ଫୋନ୍ କରନ୍ତୁ। ସୁରକ୍ଷିତ ହେଲେ ଜଣେ ବିଶ୍ୱସ୍ତ ବ୍ୟକ୍ତିଙ୍କୁ ଡାକନ୍ତୁ ଯିଏ ଆପଣଙ୍କ ସହ ରହିପାରିବେ।',
-        hinglish: 'Kya aap abhi khatre mein hain ya aapne khud ko chot pahunchayi hai? Agar haan, toh abhi local emergency services ko call karein. Agar safe ho, toh kisi bharosemand insaan ko bula lein jo aapke saath reh sake.',
+        hinglish:
+          'Kya aap abhi khatre mein hain ya aapne khud ko chot pahunchayi hai? Agar haan, toh abhi local emergency services ko call karein. Agar safe ho, toh kisi bharosemand insaan ko bula lein jo aapke saath reh sake.',
         en: 'Are you in immediate danger or have you already hurt yourself? If so, call your local emergency services now. If it is safe, reach out to someone you trust who can be with you.',
       }[locale] +
       contacts +
@@ -390,10 +375,7 @@ export function safetyReply(safety, language, previous) {
     );
   }
   if (safety.flags.includes('medical_urgency')) {
-    if (
-      safety.flags.includes('chest_discomfort') &&
-      previous?.flags.includes('chest_discomfort')
-    ) {
+    if (safety.flags.includes('chest_discomfort') && previous?.flags.includes('chest_discomfort')) {
       return 'Since the chest discomfort is still present, prompt medical assessment remains appropriate. Has it become stronger or started spreading, or have any new symptoms appeared? Severe or ongoing pain, breathlessness, sweating or fainting needs emergency help.';
     }
     if (safety.flags.includes('chest_discomfort'))
@@ -402,8 +384,7 @@ export function safetyReply(safety, language, previous) {
       return 'If more than the prescribed amount may have been taken, contact urgent medical care or a poison information service now. Do not wait for symptoms.';
     if (safety.flags.includes('heavy_menstrual_bleeding'))
       return (
-        menstrualGuidance[language === 'hi-Latn' ? 'hinglish' : language] ??
-        menstrualGuidance.en
+        menstrualGuidance[language === 'hi-Latn' ? 'hinglish' : language] ?? menstrualGuidance.en
       );
     return bleedingGuidance[locale];
   }

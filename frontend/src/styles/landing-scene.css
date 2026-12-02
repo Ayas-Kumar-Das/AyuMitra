@@ -414,7 +414,6 @@
   }
 }
 
-
 /* Keep the setup notice separate from the glass voice controls. */
 .hero-demo-notice {
   position: absolute;
@@ -424,14 +423,25 @@
   width: min(92%, 48rem);
   z-index: 4;
   text-align: center;
-  font-size: .8rem;
+  font-size: 0.8rem;
 }
 /* GlassSurface already draws the rim; avoid a second inset outline. */
-.direct-talk-actions .glass-surface .hero-button::before { content: none; }
-.direct-talk-actions .hero-button {display:flex;align-items:center;justify-content:center;}
-.direct-talk-actions .glass-surface:last-child .hero-button {width:100%;min-width:0;}
-@media(max-width:640px) {
-  .hero-demo-notice { bottom: 3rem; }
+.direct-talk-actions .glass-surface .hero-button::before {
+  content: none;
+}
+.direct-talk-actions .hero-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.direct-talk-actions .glass-surface:last-child .hero-button {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .hero-demo-notice {
+    bottom: 3rem;
+  }
   .hero .hero-controls {
     flex-direction: column;
     align-items: center;
@@ -443,8 +453,15 @@
     transform: none;
   }
   .direct-talk-actions > .clean-tooltip-anchor:first-child,
-  .direct-talk-actions > .clean-tooltip-anchor:first-child .glass-surface {width:44px!important;min-width:44px!important;}
+  .direct-talk-actions > .clean-tooltip-anchor:first-child .glass-surface {
+    width: 44px !important;
+    min-width: 44px !important;
+  }
   .direct-talk-actions > .glass-surface,
-  .direct-talk-actions .glass-surface:last-child {width:140px!important;}
-  .direct-talk-actions .glass-surface:last-child .hero-button {font-size:.8rem;}
+  .direct-talk-actions .glass-surface:last-child {
+    width: 140px !important;
+  }
+  .direct-talk-actions .glass-surface:last-child .hero-button {
+    font-size: 0.8rem;
+  }
 }

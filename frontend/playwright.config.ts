@@ -1,4 +1,4 @@
-import { defineConfig, devices } from '@playwright/test'
+import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests',
@@ -27,7 +27,10 @@ export default defineConfig({
     {
       command: 'npm run dev -- --port 5175',
       url: 'http://localhost:5175',
-      env: { VITE_NEON_AUTH_URL: 'http://localhost:5175/test-auth', AYU_BACKEND_URL: 'http://127.0.0.1:3191' },
+      env: {
+        VITE_NEON_AUTH_URL: 'http://localhost:5175/test-auth',
+        AYU_BACKEND_URL: 'http://127.0.0.1:3191',
+      },
       timeout: 30000,
     },
     {
@@ -37,4 +40,4 @@ export default defineConfig({
       timeout: 30000,
     },
   ],
-})
+});

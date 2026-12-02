@@ -17,9 +17,7 @@ test('counseling subset preserves pairs, deduplicates and removes crisis materia
     [],
   );
   assert.deepEqual(
-    cleanMannPairs([
-      { ...pair, Response: 'Please take antidepressant medication every day.' },
-    ]),
+    cleanMannPairs([{ ...pair, Response: 'Please take antidepressant medication every day.' }]),
     [],
   );
 });
@@ -53,9 +51,7 @@ test('Mann gets quiet support inspiration and public attribution without citatio
     store: { profile: async () => ({ id: 'p', kind: 'self', details: { age: 30 } }) },
     retrieve: async () => ({
       status: 'ready',
-      sources: [
-        { id: 'pattern', kind: 'support_pattern', excerpt: JSON.stringify(pair) },
-      ],
+      sources: [{ id: 'pattern', kind: 'support_pattern', excerpt: JSON.stringify(pair) }],
     }),
     generate: async (value) => {
       request = value;
@@ -67,12 +63,7 @@ test('Mann gets quiet support inspiration and public attribution without citatio
     mode: 'temporary',
     profileId: 'p',
   });
-  const reply = await service.send(
-    'a',
-    session.id,
-    { text: 'I am overwhelmed by work.' },
-    {},
-  );
+  const reply = await service.send('a', session.id, { text: 'I am overwhelmed by work.' }, {});
   assert.match(request.messages[0].content, /Never quote verbatim/);
   assert.deepEqual(request.evidenceIds, []);
   assert.equal(reply.explainability.mode, 'support_grounded');

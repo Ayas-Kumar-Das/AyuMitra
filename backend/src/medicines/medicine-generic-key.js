@@ -29,7 +29,8 @@ const aliases = {
 // their first word is itself the ingredient.
 const saltSuffix =
   /\s+(?:hydrochloride|dihydrochloride|hcl|sodium|potassium|calcium|magnesium|maleate|besylate|besilate|succinate|tartrate|mesylate|fumarate|monohydrate|dihydrate|trihydrate|hyclate|bromide|acetate|sulphate|sulfate|phosphate|citrate)$/;
-const mineralFirst = /^(?:sodium|potassium|calcium|magnesium|ferrous|ferric|zinc|iron|copper|aluminium|aluminum)\b/;
+const mineralFirst =
+  /^(?:sodium|potassium|calcium|magnesium|ferrous|ferric|zinc|iron|copper|aluminium|aluminum)\b/;
 
 /** Cleans one ingredient name: removes strength, pharmacopoeia marks and salt words. */
 export function cleanIngredient(raw) {
@@ -37,7 +38,10 @@ export function cleanIngredient(raw) {
     .toLowerCase()
     .replace(/\(.*?\)/g, ' ')
     // Cut at the first strength number: "paracetamol 650 mg", "clindamycin 1 %".
-    .replace(/\s\d[\d.,/]*\s*(?:mg|mcg|µg|g|gm|ml|iu|%|w\/w|w\/v|v\/v|units?|lac|million|billion)?\b.*$/u, ' ')
+    .replace(
+      /\s\d[\d.,/]*\s*(?:mg|mcg|µg|g|gm|ml|iu|%|w\/w|w\/v|v\/v|units?|lac|million|billion)?\b.*$/u,
+      ' ',
+    )
     .replace(/\b(?:ip|bp|usp|i\.p\.|b\.p\.)\b/g, ' ')
     // Keep digits that belong to a name, such as "vitamin d3" or "omega 3".
     .replace(/[^a-z0-9\s-]/g, ' ')

@@ -30,17 +30,14 @@ export function createLocalPdfDocuments({ indexPath = knowledgePath } = {}) {
       });
   }
   for (const doc of load(resolve(datasetRoot, 'local-reference/documents.json'))) {
-    if (doc.file && doc.sha256)
-      originals.set(doc.sha256, { path: resolve(datasetRoot, doc.file) });
+    if (doc.file && doc.sha256) originals.set(doc.sha256, { path: resolve(datasetRoot, doc.file) });
   }
   function location(id) {
     if (!/^[A-Za-z0-9_-]{1,140}$/.test(id) || !existsSync(indexPath)) return null;
     const db = new DatabaseSync(indexPath, { readOnly: true });
     let source;
     try {
-      const row = db
-        .prepare('SELECT data FROM passages WHERE document=? LIMIT 1')
-        .get(id);
+      const row = db.prepare('SELECT data FROM passages WHERE document=? LIMIT 1').get(id);
       if (row) source = JSON.parse(row.data);
     } finally {
       db.close();
@@ -62,11 +59,7 @@ export function createLocalPdfDocuments({ indexPath = knowledgePath } = {}) {
     async read(id, signal) {
       const original = location(id);
       if (!original)
-        throw new ApiError(
-          404,
-          'document_not_found',
-          'The indexed local PDF is unavailable.',
-        );
+        throw new ApiError(404, 'document_not_found', 'The indexed local PDF is unavailable.');
       let bytes;
       try {
         bytes = await readIndexedPdf(
@@ -74,11 +67,7 @@ export function createLocalPdfDocuments({ indexPath = knowledgePath } = {}) {
           AbortSignal.any([AbortSignal.timeout(15000), ...(signal ? [signal] : [])]),
         );
       } catch {
-        throw new ApiError(
-          503,
-          'document_unavailable',
-          'The local PDF could not be read.',
-        );
+        throw new ApiError(503, 'document_unavailable', 'The local PDF could not be read.');
       }
       if (digest(bytes) !== original.hash)
         throw new ApiError(

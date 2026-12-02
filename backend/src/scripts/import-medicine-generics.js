@@ -36,7 +36,10 @@ import {
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((pairs, value, index, list) => {
     if (value.startsWith('--'))
-      pairs.push([value.slice(2), list[index + 1]?.startsWith('--') ? true : (list[index + 1] ?? true)]);
+      pairs.push([
+        value.slice(2),
+        list[index + 1]?.startsWith('--') ? true : (list[index + 1] ?? true),
+      ]);
     return pairs;
   }, []),
 );
@@ -60,7 +63,10 @@ const clean = (text) =>
     .trim();
 const count = (map, key, by = 1) => key && map.set(key, (map.get(key) ?? 0) + by);
 const top = (map, limit) =>
-  [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([key]) => key);
+  [...map.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([key]) => key);
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // Friendly category names for the catalog's therapeutic classes.
@@ -104,7 +110,10 @@ const formOf = (name) => {
 function strengthOf(composition) {
   const parts = String(composition)
     .split(/\s*\+\s*/)
-    .map((part) => ({ key: genericKey(part), strength: part.match(/\(([^)]*\d[^)]*)\)/)?.[1]?.replace(/\s+/g, '') }))
+    .map((part) => ({
+      key: genericKey(part),
+      strength: part.match(/\(([^)]*\d[^)]*)\)/)?.[1]?.replace(/\s+/g, ''),
+    }))
     .filter((part) => part.key && part.strength)
     .sort((a, b) => a.key.localeCompare(b.key));
   return parts.length ? parts.map((part) => part.strength).join(' + ') : null;
@@ -115,22 +124,34 @@ const firstNumber = (text) => Number(String(text).match(/\d+(?:\.\d+)?/)?.[0] ??
 const headingPattern =
   /(INTRODUCTION ABOUT [^a-z]*?(?=[A-Z][a-z])|USES OF [^a-z]*?(?=[A-Z][a-z]|\s{2})|HOW TO MANAGE SIDE EFFECTS|HOW [A-Z0-9][^a-z]*? WORKS|DIRECTIONS FOR USE|SIDE EFFECTS OF [^a-z]*?(?=[A-Z][a-z]|\s{2})|WARNING & PRECAUTIONS|Drug - Drug interaction|DRUG INTERACTIONS|SYNOPSIS|MORE INFORMATION|FAQS?\b|USEFUL DIAGNOSTIC TESTS|AUTHOR DETAILS|PRODUCT DETAILS|SAFETY ADVICE|DIET & LIFESTYLE)/g;
 const sectionName = (heading) =>
-  heading.startsWith('INTRODUCTION') ? 'intro'
-    : heading.startsWith('USES OF') ? 'uses'
-      : heading.startsWith('HOW TO MANAGE') ? 'manage'
-        : heading.startsWith('HOW ') ? 'works'
-          : heading.startsWith('DIRECTIONS') ? 'directions'
-            : heading.startsWith('SIDE EFFECTS OF') ? 'sideEffects'
-              : heading.startsWith('WARNING') ? 'warnings'
-                : heading.toLowerCase().startsWith('drug') ? 'interactions'
-                  : heading.startsWith('FAQ') ? 'faq'
+  heading.startsWith('INTRODUCTION')
+    ? 'intro'
+    : heading.startsWith('USES OF')
+      ? 'uses'
+      : heading.startsWith('HOW TO MANAGE')
+        ? 'manage'
+        : heading.startsWith('HOW ')
+          ? 'works'
+          : heading.startsWith('DIRECTIONS')
+            ? 'directions'
+            : heading.startsWith('SIDE EFFECTS OF')
+              ? 'sideEffects'
+              : heading.startsWith('WARNING')
+                ? 'warnings'
+                : heading.toLowerCase().startsWith('drug')
+                  ? 'interactions'
+                  : heading.startsWith('FAQ')
+                    ? 'faq'
                     : 'other';
 function sections(content) {
   const found = [...content.matchAll(headingPattern)];
   const result = {};
   found.forEach((match, index) => {
     const name = sectionName(match[0]);
-    const text = content.slice(match.index + match[0].length, found[index + 1]?.index ?? content.length);
+    const text = content.slice(
+      match.index + match[0].length,
+      found[index + 1]?.index ?? content.length,
+    );
     if (!result[name]) result[name] = clean(text);
   });
   return result;
@@ -175,13 +196,15 @@ function warningsOf(text) {
     .sort((a, b) => a.index - b.index);
   heads.forEach((item, index) => {
     const body = clean(
-      text.slice(item.index + item.head.length, heads[index + 1]?.index ?? text.length)
+      text
+        .slice(item.index + item.head.length, heads[index + 1]?.index ?? text.length)
         .replace(/OTHERS.*$/s, ''),
     );
     const verdict = verdicts.find(([word]) => body.toLowerCase().startsWith(word));
     if (!verdict) return;
-    const note = sentencesOf(body.slice(verdict[0].length))
-      .find((sentence) => !doseLike.test(sentence) && sentence.length >= 25 && sentence.length <= 260);
+    const note = sentencesOf(body.slice(verdict[0].length)).find(
+      (sentence) => !doseLike.test(sentence) && sentence.length >= 25 && sentence.length <= 260,
+    );
     result[item.key] = { verdict: verdict[1], ...(note ? { note } : {}) };
   });
   return result;
@@ -233,7 +256,13 @@ const addBrand = (generic, name, details) => {
   const id = searchKey(name);
   if (!id) return;
   const existing = generic.brands.get(id);
-  generic.brands.set(id, { ...details, ...existing, name: existing?.name ?? name, image: existing?.image ?? details.image, listed: existing?.listed || details.listed });
+  generic.brands.set(id, {
+    ...details,
+    ...existing,
+    name: existing?.name ?? name,
+    image: existing?.image ?? details.image,
+    listed: existing?.listed || details.listed,
+  });
 };
 
 console.log('Reading the A–Z catalog…');
@@ -257,10 +286,14 @@ await readCsv(args.az, (row) => {
   count(generic.classes, clean(row['Therapeutic Class']));
   for (const use of ['use0', 'use1', 'use2', 'use3', 'use4'].map((name) => clean(row[name]))) {
     if (!use) continue;
-    count(generic.uses, capitalize(use.replace(/^treatment (?:and prevention )?of /i, '').replace(/\s+/g, ' ')));
+    count(
+      generic.uses,
+      capitalize(use.replace(/^treatment (?:and prevention )?of /i, '').replace(/\s+/g, ' ')),
+    );
   }
   for (const effect of clean(row.Consolidated_Side_Effects).split(/\s*,\s*/))
-    if (effect && effect.length <= 80 && !/^no\b|not known|^none/i.test(effect)) count(generic.sideEffects, capitalize(effect));
+    if (effect && effect.length <= 80 && !/^no\b|not known|^none/i.test(effect))
+      count(generic.sideEffects, capitalize(effect));
   const strength = strengthOf(composition);
   if (strength) count(generic.strengths, strength + '|' + (formOf(row.name) ?? ''));
   count(generic.forms, formOf(row.name));
@@ -287,11 +320,15 @@ await readCsv(args.netmeds, (row) => {
   const productName = clean(row.med_name).replace(/\s+\d+\s*'?s$/i, '');
   const brandWord = productName.split(' ')[0];
   const nameMention = new RegExp(
-    '\\b' + brandWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "(?:[\\s-]+[A-Za-z0-9%.']+){0,4}?\\s+(?:tablets?|capsules?|syrup|suspension|injection|cream|gel|ointment|drops?|spray|solution|lotion|powder)\\b|\\b" +
-      brandWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b',
+    '\\b' +
+      brandWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') +
+      "(?:[\\s-]+[A-Za-z0-9%.']+){0,4}?\\s+(?:tablets?|capsules?|syrup|suspension|injection|cream|gel|ointment|drops?|spray|solution|lotion|powder)\\b|\\b" +
+      brandWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') +
+      '\\b',
     'gi',
   );
-  const neutral = (text) => text.replace(nameMention, 'this medicine').replace(/^this medicine/, 'This medicine');
+  const neutral = (text) =>
+    text.replace(nameMention, 'this medicine').replace(/^this medicine/, 'This medicine');
   // Netmeds blocks its images on other websites, so only 1mg catalog images are stored.
   const image = null;
   addBrand(generic, productName, { form: formOf(productName), image, listed: true });
@@ -299,15 +336,23 @@ await readCsv(args.netmeds, (row) => {
   const parts = sections(row.drug_content ?? '');
   if (parts.uses)
     for (const use of parts.uses.split(/\s{2,}|;|•/).map(clean))
-      if (use.length >= 4 && use.length <= 60 && !/\d/.test(use)) count(generic.netmedsUses, capitalize(neutral(use)));
+      if (use.length >= 4 && use.length <= 60 && !/\d/.test(use))
+        count(generic.netmedsUses, capitalize(neutral(use)));
   if (parts.works) {
     const first = sentencesOf(neutral(parts.works))[0];
     if (first && first.length <= 300) count(generic.works, first);
   }
   if (parts.directions) {
     for (const sentence of sentencesOf(neutral(parts.directions)))
-      if (!sentence.endsWith('?') && !doseLike.test(sentence) && sentence.length >= 15 && sentence.length <= 180 &&
-          !/doctor will decide|as advised|as prescribed|as directed|consult|recommended/i.test(sentence))
+      if (
+        !sentence.endsWith('?') &&
+        !doseLike.test(sentence) &&
+        sentence.length >= 15 &&
+        sentence.length <= 180 &&
+        !/doctor will decide|as advised|as prescribed|as directed|consult|recommended/i.test(
+          sentence,
+        )
+      )
         count(generic.directions, sentence);
     const food = foodOf(parts.directions + ' ' + (parts.faq ?? '').slice(0, 4000));
     if (food) {
@@ -317,8 +362,12 @@ await readCsv(args.netmeds, (row) => {
   }
   if (parts.sideEffects) {
     const serious = sentencesOf(neutral(parts.sideEffects)).find((sentence) =>
-      /stop (?:taking|using|applying)|contact your doctor immediately|seek (?:immediate|urgent) medical|consult your doctor in case of/i.test(sentence));
-    if (serious && serious.length <= 420 && !doseLike.test(serious)) count(generic.serious, serious);
+      /stop (?:taking|using|applying)|contact your doctor immediately|seek (?:immediate|urgent) medical|consult your doctor in case of/i.test(
+        sentence,
+      ),
+    );
+    if (serious && serious.length <= 420 && !doseLike.test(serious))
+      count(generic.serious, serious);
   }
   if (parts.warnings) {
     for (const [area, value] of Object.entries(warningsOf(parts.warnings))) {
@@ -362,13 +411,16 @@ for (const generic of generics.values()) {
     image: brand.image ?? imageByBrand.get(id) ?? null,
   }));
   // Position within its starting letter as a share of that letter (0 = best seller).
-  const share = (brand) => brand.rank ? brand.rank / (letterPosition.get(brand.name.charAt(0).toUpperCase()) ?? 1) : 2;
+  const share = (brand) =>
+    brand.rank ? brand.rank / (letterPosition.get(brand.name.charAt(0).toUpperCase()) ?? 1) : 2;
   const everyday = (form) => (['Tablet', 'Capsule', 'Syrup', 'Suspension'].includes(form) ? 1 : 0);
-  brands.sort((a, b) =>
-    share(a) - share(b) ||
-    Number(Boolean(b.image)) - Number(Boolean(a.image)) ||
-    everyday(b.form) - everyday(a.form) ||
-    a.name.length - b.name.length);
+  brands.sort(
+    (a, b) =>
+      share(a) - share(b) ||
+      Number(Boolean(b.image)) - Number(Boolean(a.image)) ||
+      everyday(b.form) - everyday(a.form) ||
+      a.name.length - b.name.length,
+  );
   const foodTotal = generic.foodProducts;
   const [food, foodVotes] = [...generic.food.entries()].sort((a, b) => b[1] - a[1])[0] ?? [];
   const foodTiming = food && foodVotes / foodTotal >= 0.6 ? food : null;
@@ -377,8 +429,16 @@ for (const generic of generics.values()) {
   const strengths = [...generic.strengths.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 8)
-    .map(([pair, brandCount]) => ({ strength: pair.split('|')[0], form: pair.split('|')[1] || null, brandCount }))
-    .sort((a, b) => (a.form ?? '').localeCompare(b.form ?? '') || firstNumber(a.strength) - firstNumber(b.strength));
+    .map(([pair, brandCount]) => ({
+      strength: pair.split('|')[0],
+      form: pair.split('|')[1] || null,
+      brandCount,
+    }))
+    .sort(
+      (a, b) =>
+        (a.form ?? '').localeCompare(b.form ?? '') ||
+        firstNumber(a.strength) - firstNumber(b.strength),
+    );
   const name = genericDisplayName(generic.key);
   const record = {
     key: generic.key,
@@ -389,12 +449,16 @@ for (const generic of generics.values()) {
     how_it_works: top(generic.works, 1)[0] ?? null,
     how_to_take: [...generic.directions.entries()]
       .filter(([, seen]) => seen >= Math.min(2, generic.netmeds))
-      .sort((a, b) => b[1] - a[1]).slice(0, 4).map(([sentence]) => sentence),
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([sentence]) => sentence),
     food_timing: foodTiming,
     food_note: foodTiming ? foodNotes[foodTiming] : null,
     side_effects: [...generic.sideEffects.entries()]
       .filter(([, seen]) => seen >= Math.max(1, generic.rows * 0.03))
-      .sort((a, b) => b[1] - a[1]).slice(0, 10).map(([effect]) => effect),
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([effect]) => effect),
     serious_signs: top(generic.serious, 1)[0] ?? null,
     warnings,
     strengths,
@@ -412,20 +476,36 @@ for (const generic of generics.values()) {
   // Skip names that are not real ingredient lists (empty or numeric-only fragments).
   if (!record.ingredients.every((part) => /[a-z]/i.test(part))) continue;
   records.push(record);
-  lookups.push({ search_key: searchKey(name), label: name, generic_key: generic.key, kind: 'generic', rank: 2000 + Math.min(record.popularity, 5000) });
+  lookups.push({
+    search_key: searchKey(name),
+    label: name,
+    generic_key: generic.key,
+    kind: 'generic',
+    rank: 2000 + Math.min(record.popularity, 5000),
+  });
   for (const brand of brands)
-    lookups.push({ search_key: searchKey(brand.name), label: brand.name, generic_key: generic.key, kind: 'brand', rank: Math.round((1 - Math.min(share(brand), 1)) * 1000) + (brand.listed ? 50 : 0) });
+    lookups.push({
+      search_key: searchKey(brand.name),
+      label: brand.name,
+      generic_key: generic.key,
+      kind: 'brand',
+      rank: Math.round((1 - Math.min(share(brand), 1)) * 1000) + (brand.listed ? 50 : 0),
+    });
 }
 // A brand name maps to exactly one generic: keep the most popular generic for duplicates.
-const uniqueLookups = [...new Map(
-  lookups.sort((a, b) => b.rank - a.rank).map((row) => [row.kind + '|' + row.search_key, row]),
-).values()].filter((row) => row.search_key.length >= 2);
+const uniqueLookups = [
+  ...new Map(
+    lookups.sort((a, b) => b.rank - a.rank).map((row) => [row.kind + '|' + row.search_key, row]),
+  ).values(),
+].filter((row) => row.search_key.length >= 2);
 
 const summary = {
   azRows,
   netmedsRows,
   generics: records.length,
-  withNetmedsDetail: records.filter((record) => record.sources.length === 2 || record.how_to_take.length).length,
+  withNetmedsDetail: records.filter(
+    (record) => record.sources.length === 2 || record.how_to_take.length,
+  ).length,
   withFoodTiming: records.filter((record) => record.food_timing).length,
   withWarnings: records.filter((record) => Object.keys(record.warnings).length).length,
   withImage: records.filter((record) => record.image_url).length,
@@ -433,7 +513,8 @@ const summary = {
   sample: records.find((record) => record.key === 'paracetamol'),
 };
 console.log(JSON.stringify({ ...summary, sample: undefined }, null, 2));
-if (args.summary && args.summary !== true) writeFileSync(args.summary, JSON.stringify(summary, null, 2));
+if (args.summary && args.summary !== true)
+  writeFileSync(args.summary, JSON.stringify(summary, null, 2));
 
 if (args.write) {
   if (!client) throw new Error('DATABASE_URL is required to write.');
@@ -484,11 +565,34 @@ if (args.write) {
       }
     };
     await insert('medicine_generics', records, [
-      'key', 'name', 'ingredients', 'category', 'uses', 'how_it_works', 'how_to_take', 'food_timing',
-      'food_note', 'side_effects', 'serious_signs', 'warnings', 'strengths', 'forms', 'habit_forming',
-      'brand_count', 'brands', 'image_url', 'sources', 'popularity',
+      'key',
+      'name',
+      'ingredients',
+      'category',
+      'uses',
+      'how_it_works',
+      'how_to_take',
+      'food_timing',
+      'food_note',
+      'side_effects',
+      'serious_signs',
+      'warnings',
+      'strengths',
+      'forms',
+      'habit_forming',
+      'brand_count',
+      'brands',
+      'image_url',
+      'sources',
+      'popularity',
     ]);
-    await insert('medicine_search_lookup', uniqueLookups, ['search_key', 'label', 'generic_key', 'kind', 'rank']);
+    await insert('medicine_search_lookup', uniqueLookups, [
+      'search_key',
+      'label',
+      'generic_key',
+      'kind',
+      'rank',
+    ]);
     await client.query(`
       CREATE INDEX medicine_search_lookup_prefix ON public.medicine_search_lookup (search_key text_pattern_ops);
       CREATE INDEX medicine_search_lookup_trgm ON public.medicine_search_lookup USING gin (search_key gin_trgm_ops);

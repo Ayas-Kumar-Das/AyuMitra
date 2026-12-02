@@ -5,9 +5,7 @@ import { z } from 'zod';
 import { ApiError } from './api-error.js';
 
 const short = z.string().trim().min(1).max(120);
-const date = z.iso
-  .date()
-  .refine((value) => value <= new Date().toISOString().slice(0, 10));
+const date = z.iso.date().refine((value) => value <= new Date().toISOString().slice(0, 10));
 const unknown = z.enum(['unknown', 'not_applicable', 'prefer_not_to_say']);
 const optionalDetail = (schema) => z.union([schema, unknown, z.null()]).optional();
 const measurement = (max) =>
@@ -89,9 +87,7 @@ export const schemas = {
 export function parse(schema, input) {
   const result = schema.safeParse(input);
   if (!result.success) {
-    const fields = [
-      ...new Set(result.error.issues.map((issue) => issue.path[0]).filter(Boolean)),
-    ];
+    const fields = [...new Set(result.error.issues.map((issue) => issue.path[0]).filter(Boolean))];
     throw new ApiError(
       400,
       'invalid_request',

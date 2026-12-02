@@ -8,10 +8,7 @@ import { syncClinicalKnowledge } from '../knowledge/neon-knowledge-sync.js';
 const env = {};
 for (const file of ['.env', '.env.local', '.env.conversation.local'])
   try {
-    Object.assign(
-      env,
-      parseEnv(readFileSync(new URL('../../' + file, import.meta.url), 'utf8')),
-    );
+    Object.assign(env, parseEnv(readFileSync(new URL('../../' + file, import.meta.url), 'utf8')));
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
@@ -39,9 +36,7 @@ try {
   console.error(
     JSON.stringify({
       status: 'failed',
-      code: /^[A-Z0-9_]{3,30}$/i.test(error.code ?? '')
-        ? error.code
-        : 'knowledge_sync_failed',
+      code: /^[A-Z0-9_]{3,30}$/i.test(error.code ?? '') ? error.code : 'knowledge_sync_failed',
       message:
         'Clinical sync did not complete. No credentials were printed; verify configuration, coverage and database availability.',
     }),

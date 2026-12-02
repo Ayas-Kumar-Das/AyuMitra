@@ -6,9 +6,7 @@ let prepared;
 export async function searchMedicines(prefix) {
   const store = medicineGuides();
   prepared ??= (async () => {
-    for (const path of findMedicineCsvs(
-      fileURLToPath(new URL('../../datasets/', import.meta.url)),
-    ))
+    for (const path of findMedicineCsvs(fileURLToPath(new URL('../../datasets/', import.meta.url))))
       await store.importCsv(path);
     // Mirror public guides in the background; offline lookups never wait on Neon.
     void store.prewarm();

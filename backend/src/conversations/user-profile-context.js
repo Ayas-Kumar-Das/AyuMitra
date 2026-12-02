@@ -48,12 +48,10 @@ const identifier =
 // Reject identifier-bearing free text, including the supplied person's name, recursively.
 function anonymize(value, name) {
   if (typeof value === 'string')
-    return identifier.test(value) ||
-      (name && value.toLowerCase().includes(name.toLowerCase()))
+    return identifier.test(value) || (name && value.toLowerCase().includes(name.toLowerCase()))
       ? ''
       : value;
-  if (Array.isArray(value))
-    return value.map((item) => anonymize(item, name)).filter(Boolean);
+  if (Array.isArray(value)) return value.map((item) => anonymize(item, name)).filter(Boolean);
   if (value && typeof value === 'object')
     return Object.fromEntries(
       Object.entries(value).map(([key, item]) => [key, anonymize(item, name)]),
@@ -71,22 +69,14 @@ export function permittedUserProfile(
   if (!parsed.success) return undefined;
   const { name, age, gender, language, healthConsent, ...health } = parsed.data;
   if (hosted) {
-    if (
-      allowHostedUserInput !== true ||
-      healthConsent !== true ||
-      age === null ||
-      age < 18
-    )
+    if (allowHostedUserInput !== true || healthConsent !== true || age === null || age < 18)
       return undefined;
     const identity = { name: '', age, gender, language, healthConsent: true };
     if (module === 'mann') return identity;
     if (module !== 'tann') return undefined;
     const clean = anonymize(health, name);
     // An adult account must not inject its own snapshot into a minor relative's turn.
-    if (
-      clean.activeSubject &&
-      (clean.activeSubject.age === null || clean.activeSubject.age < 18)
-    )
+    if (clean.activeSubject && (clean.activeSubject.age === null || clean.activeSubject.age < 18))
       return {
         ...identity,
         activeSubject: {

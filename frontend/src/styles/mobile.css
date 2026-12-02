@@ -308,7 +308,9 @@
     height: 100%;
     background: #f6efe4;
     box-shadow: none;
-    transition: width 220ms ease-out, box-shadow 220ms ease-out;
+    transition:
+      width 220ms ease-out,
+      box-shadow 220ms ease-out;
   }
   html .chat-workspace.sidebar-open .chat-sidebar {
     width: min(84vw, 320px);
@@ -360,11 +362,17 @@
     z-index: 0;
   }
   /* A short message keeps the box to one row: attach, text, mic, send. */
-  html .chat-workspace .input-capsule:not([data-multiline='true']):not([data-attachments='true']) .composer-center {
+  html
+    .chat-workspace
+    .input-capsule:not([data-multiline='true']):not([data-attachments='true'])
+    .composer-center {
     grid-column: 2;
     grid-row: 1;
   }
-  html .chat-workspace .input-capsule:not([data-multiline='true']):not([data-attachments='true']) :is(.attachment-control, .composer-mic, .composer-primary) {
+  html
+    .chat-workspace
+    .input-capsule:not([data-multiline='true']):not([data-attachments='true'])
+    :is(.attachment-control, .composer-mic, .composer-primary) {
     grid-row: 1;
   }
   html .chat-workspace .chat-composer-dock .input-capsule:not(.composer-dictation) {

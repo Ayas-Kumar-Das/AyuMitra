@@ -12,11 +12,7 @@ export function buildFhirSummary(profile: LocalProfile) {
       id: patientId,
       name: [{ text: profile.name }],
       gender:
-        profile.gender === 'Male'
-          ? 'male'
-          : profile.gender === 'Female'
-            ? 'female'
-            : 'unknown',
+        profile.gender === 'Male' ? 'male' : profile.gender === 'Female' ? 'female' : 'unknown',
       communication: [{ language: { text: profile.language } }],
       extension: [{ url: 'urn:ayumitra:reported-age', valueInteger: profile.age }].filter(
         (x) => x.valueInteger !== null,
@@ -80,12 +76,7 @@ export function buildFhirSummary(profile: LocalProfile) {
       patient: ref,
       name: [{ text: member.name }],
       relationship: [{ text: member.relationship }],
-      gender:
-        member.gender === 'Male'
-          ? 'male'
-          : member.gender === 'Female'
-            ? 'female'
-            : 'unknown',
+      gender: member.gender === 'Male' ? 'male' : member.gender === 'Female' ? 'female' : 'unknown',
       extension: [
         {
           url: 'urn:ayumitra:user-reported-family-snapshot',
@@ -115,13 +106,7 @@ export function buildFhirSummary(profile: LocalProfile) {
 export function downloadHealthJson(profile: LocalProfile) {
   const url = URL.createObjectURL(
     new Blob(
-      [
-        JSON.stringify(
-          { schemaVersion: 1, profile, fhir: buildFhirSummary(profile) },
-          null,
-          2,
-        ),
-      ],
+      [JSON.stringify({ schemaVersion: 1, profile, fhir: buildFhirSummary(profile) }, null, 2)],
       { type: 'application/json' },
     ),
   );
@@ -235,10 +220,7 @@ export async function downloadFhirHealthPdf(profile: LocalProfile) {
     `Height: ${profile.heightUnit === 'cm' ? (profile.heightCm ?? 'Not provided') + ' cm' : (profile.heightFt ?? '?') + ' ft ' + (profile.heightIn ?? '?') + ' in'}\nWeight: ${profile.weightKg ?? 'Not provided'} kg\nBMI: ${bmi?.bmi ?? 'Not calculated'} | ${bmi?.category ?? ''}`,
   );
   section('MedicationStatement', profile.ongoingMedications.join('\n'));
-  section(
-    'Condition',
-    [...profile.conditions, profile.additionalNotes].filter(Boolean).join('\n'),
-  );
+  section('Condition', [...profile.conditions, profile.additionalNotes].filter(Boolean).join('\n'));
   section('Procedure', profile.surgeries.join('\n'));
   section('AllergyIntolerance', profile.allergies.join('\n'));
   for (const member of profile.familyMembers) {

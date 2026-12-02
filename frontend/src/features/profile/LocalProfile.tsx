@@ -6,12 +6,7 @@
 import { Tags, healthFields } from './HealthFields';
 import { useState } from 'react';
 import { Modal } from '../../components/Modal';
-import {
-  adult,
-  newLocalProfile,
-  readLocalProfile,
-  type LocalProfile,
-} from './local-profile-store';
+import { adult, newLocalProfile, readLocalProfile, type LocalProfile } from './local-profile-store';
 
 export function LocalSignIn({
   close,
@@ -32,8 +27,8 @@ export function LocalSignIn({
     >
       <div className="local-profile-form">
         <p>
-          Use synthetic details while testing. Anyone using this browser can access
-          locally saved data.
+          Use synthetic details while testing. Anyone using this browser can access locally saved
+          data.
         </p>
         <button className="primary" onClick={() => accept(saved ?? newLocalProfile())}>
           {saved ? 'Continue as ' + saved.name : 'Continue as Test User'}
@@ -46,12 +41,7 @@ export function LocalSignIn({
         >
           <label>
             Preferred name
-            <input
-              required
-              maxLength={60}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
+            <input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           <label>
             Email
@@ -82,8 +72,7 @@ export function LocalOnboarding({
 }) {
   const [p, setP] = useState(profile),
     [step, setStep] = useState(1);
-  const patch = (values: Partial<LocalProfile>) =>
-    setP((current) => ({ ...current, ...values }));
+  const patch = (values: Partial<LocalProfile>) => setP((current) => ({ ...current, ...values }));
   return (
     <Modal
       title={['Basics & identity', 'Health snapshot', 'Your privacy choices'][step - 1]}
@@ -132,9 +121,7 @@ export function LocalOnboarding({
               <select
                 aria-label="Gender"
                 value={p.gender}
-                onChange={(e) =>
-                  patch({ gender: e.target.value as LocalProfile['gender'] })
-                }
+                onChange={(e) => patch({ gender: e.target.value as LocalProfile['gender'] })}
               >
                 {['Female', 'Male', 'Non-binary', 'Prefer not to say'].map((x) => (
                   <option key={x}>{x}</option>
@@ -146,9 +133,7 @@ export function LocalOnboarding({
               <select
                 aria-label="Preferred language"
                 value={p.language}
-                onChange={(e) =>
-                  patch({ language: e.target.value as LocalProfile['language'] })
-                }
+                onChange={(e) => patch({ language: e.target.value as LocalProfile['language'] })}
               >
                 {[
                   ['en', 'English'],
@@ -164,8 +149,8 @@ export function LocalOnboarding({
             </label>
             {!adult(p) && (
               <p role="status">
-                Until an adult age is provided, health details cannot be saved and chats
-                stay temporary. No parental verification is implemented.
+                Until an adult age is provided, health details cannot be saved and chats stay
+                temporary. No parental verification is implemented.
               </p>
             )}
           </>
@@ -185,15 +170,13 @@ export function LocalOnboarding({
               ))}
             </>
           ) : (
-            <p>
-              Health snapshot storage is unavailable for under-18 or unknown-age profiles.
-            </p>
+            <p>Health snapshot storage is unavailable for under-18 or unknown-age profiles.</p>
           ))}
         {step === 3 && (
           <>
             <p>
-              You control health personalization and saved history. You can change either
-              choice in your profile.
+              You control health personalization and saved history. You can change either choice in
+              your profile.
             </p>
             <label className="switch-line">
               <input
@@ -215,8 +198,7 @@ export function LocalOnboarding({
               Save chat history locally in my profile
             </label>
             <p>
-              Chat history is optional. You can edit or delete your saved details from
-              your profile.
+              Chat history is optional. You can edit or delete your saved details from your profile.
             </p>
           </>
         )}

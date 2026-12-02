@@ -40,9 +40,7 @@ export function patientMedicineRow(row, enrichment = new Map()) {
     sameIngredients(salt_composition, item.composition),
   );
   const uses = [
-    ...new Set(
-      Array.from({ length: 5 }, (_, i) => clean(row['use' + i])).filter(Boolean),
-    ),
+    ...new Set(Array.from({ length: 5 }, (_, i) => clean(row['use' + i])).filter(Boolean)),
   ].join('; ');
   const image = clean(supplement?.image_url);
   return {
@@ -57,9 +55,7 @@ export function patientMedicineRow(row, enrichment = new Map()) {
       clean(row.Consolidated_Side_Effects) || clean(supplement?.side_effects),
     ),
     substitutes: [
-      ...new Set(
-        Array.from({ length: 5 }, (_, i) => clean(row['substitute' + i])).filter(Boolean),
-      ),
+      ...new Set(Array.from({ length: 5 }, (_, i) => clean(row['substitute' + i])).filter(Boolean)),
     ].slice(0, 5),
     image_url: /^https:\/\//i.test(image) ? image : '',
   };

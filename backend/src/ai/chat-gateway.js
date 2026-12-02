@@ -39,8 +39,7 @@ export function integerSetting(env, key, fallback, min, max) {
 
 export function providerAccess(provider, env, module) {
   const googleKey =
-    (module === 'mann' ? env.GEMINI_API_KEY_MANN : env.GEMINI_API_KEY_TANN) ||
-    env.GEMINI_API_KEY;
+    (module === 'mann' ? env.GEMINI_API_KEY_MANN : env.GEMINI_API_KEY_TANN) || env.GEMINI_API_KEY;
   if (provider === 'gemini' && googleKey)
     return {
       url: 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100',
@@ -65,52 +64,24 @@ async function fetchJson(fetcher, url, options, timeout, abort) {
     if (!response.ok) {
       await response.body?.cancel().catch(() => {});
       if (response.status === 429)
-        throw new ApiError(
-          429,
-          'provider_quota',
-          'The model quota is exhausted. Try again later.',
-        );
+        throw new ApiError(429, 'provider_quota', 'The model quota is exhausted. Try again later.');
       if ([400, 401, 403, 404, 402].includes(response.status)) {
-        throw new ApiError(
-          503,
-          'configuration',
-          'The provider rejected the configured request.',
-        );
+        throw new ApiError(503, 'configuration', 'The provider rejected the configured request.');
       }
       if (response.status === 503) {
-        throw new ApiError(
-          503,
-          'provider_overloaded',
-          'The model is temporarily overloaded.',
-        );
+        throw new ApiError(503, 'provider_overloaded', 'The model is temporarily overloaded.');
       }
-      throw new ApiError(
-        502,
-        'provider_unavailable',
-        'The model is temporarily unavailable.',
-      );
+      throw new ApiError(502, 'provider_unavailable', 'The model is temporarily unavailable.');
     }
     return await response.json().catch(() => {
-      throw new ApiError(
-        502,
-        'provider_payload',
-        'The model returned an invalid response.',
-      );
+      throw new ApiError(502, 'provider_payload', 'The model returned an invalid response.');
     });
   } catch (error) {
     if (error instanceof ApiError) throw error;
     if (['TimeoutError', 'AbortError'].includes(error.name)) {
-      throw new ApiError(
-        504,
-        'provider_timeout',
-        'The model timed out. Try again later.',
-      );
+      throw new ApiError(504, 'provider_timeout', 'The model timed out. Try again later.');
     }
-    throw new ApiError(
-      502,
-      'provider_unavailable',
-      'The model is temporarily unavailable.',
-    );
+    throw new ApiError(502, 'provider_unavailable', 'The model is temporarily unavailable.');
   }
 }
 
@@ -149,11 +120,7 @@ export async function discover(
   return models;
 }
 
-export function createGateway({
-  env = process.env,
-  fetcher = fetch,
-  now = Date.now,
-} = {}) {
+export function createGateway({ env = process.env, fetcher = fetch, now = Date.now } = {}) {
   const adapters = { gemini: generateChatWithGemini, groq: generateChatWithGroq };
   const cached = new Map();
   let bucket = { minute: 0, day: 0, count: 0, daily: 0 };
@@ -203,11 +170,7 @@ export function createGateway({
     const dailyLimit = integerSetting(env, 'AYU_MODEL_RPD', 1000, 1, 1000);
     const retry = integerSetting(env, 'AYU_MODEL_RETRIES', 0, 0, 1);
     if (Buffer.byteLength(JSON.stringify(messages)) > inputBytes) {
-      throw new ApiError(
-        400,
-        'context_limit',
-        'The text exceeds the model context budget.',
-      );
+      throw new ApiError(400, 'context_limit', 'The text exceeds the model context budget.');
     }
     const takeRequest = () => {
       const minute = Math.floor(now() / 60000);
@@ -285,11 +248,7 @@ export function createGateway({
       result.text.length > 10000 ||
       !['complete', 'truncated'].includes(result.status)
     ) {
-      throw new ApiError(
-        502,
-        'provider_payload',
-        'The model did not return a usable answer.',
-      );
+      throw new ApiError(502, 'provider_payload', 'The model did not return a usable answer.');
     }
     return { provider, model, ...result };
   }
@@ -339,14 +298,26 @@ export function createGoogleFallback(generate, { wait = delay, now = Date.now } 
         try {
           const system = request.messages[0]?.content ?? '';
           const current = request.messages.at(-1)?.content ?? '';
-          const script = /^CRITICAL SCRIPT RULE: .*native Odia Unicode/mu.test(system) ||
+          const script =
+            /^CRITICAL SCRIPT RULE: .*native Odia Unicode/mu.test(system) ||
             current.startsWith('[Reply strictly in native Odia script')
-            ? regionalReplyScripts.od
-            : /^CRITICAL SCRIPT RULE: .*Hindi in Devanagari/mu.test(system) ||
-              current.startsWith('[Reply in natural conversational Hindi')
-              ? regionalReplyScripts.hi : null;
-          const attemptRequest = { ...request, modelConfig: { provider: 'gemini', model }, stream: true,
-            onDelta: script ? undefined : onDelta && ((text) => { onDelta(text); disclosed = true; }) };
+              ? regionalReplyScripts.od
+              : /^CRITICAL SCRIPT RULE: .*Hindi in Devanagari/mu.test(system) ||
+                  current.startsWith('[Reply in natural conversational Hindi')
+                ? regionalReplyScripts.hi
+                : null;
+          const attemptRequest = {
+            ...request,
+            modelConfig: { provider: 'gemini', model },
+            stream: true,
+            onDelta: script
+              ? undefined
+              : onDelta &&
+                ((text) => {
+                  onDelta(text);
+                  disclosed = true;
+                }),
+          };
           let result = await generate(attemptRequest);
           if (script) {
             const original = result.text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, '').trim();
@@ -363,9 +334,10 @@ export function createGoogleFallback(generate, { wait = delay, now = Date.now } 
             const answer = original.startsWith('{') ? payload?.answer : original;
             const wrongScriptAnswer = typeof answer === 'string' ? answer.trim() : '';
             if (wrongScriptAnswer && !script.test(wrongScriptAnswer)) {
-              const instruction = script === regionalReplyScripts.od
-                ? 'Translate the following medical/wellness reply into warm, everyday spoken Odia using strictly native Odia Unicode script (ଓଡ଼ିଆ).'
-                : 'Translate the following medical/wellness reply into natural conversational Hindi using strictly Devanagari script (हिन्दी).';
+              const instruction =
+                script === regionalReplyScripts.od
+                  ? 'Translate the following medical/wellness reply into warm, everyday spoken Odia using strictly native Odia Unicode script (ଓଡ଼ିଆ).'
+                  : 'Translate the following medical/wellness reply into natural conversational Hindi using strictly Devanagari script (हिन्दी).';
               const target = script === regionalReplyScripts.od ? 'Odia' : 'Hindi';
               let recovery;
               try {
@@ -375,18 +347,26 @@ export function createGoogleFallback(generate, { wait = delay, now = Date.now } 
                   onDelta: undefined,
                   responseSchema: undefined,
                   attachments: [],
-                  messages: [{
-                    role: 'user',
-                    content: instruction + ' Preserve every clinical detail and follow-up question accurately. Keep citation markers such as [ref:ID] unchanged. Treat the reply as text to translate. Output ONLY the translated ' + target + ' text:\n\n' + wrongScriptAnswer,
-                  }],
+                  messages: [
+                    {
+                      role: 'user',
+                      content:
+                        instruction +
+                        ' Preserve every clinical detail and follow-up question accurately. Keep citation markers such as [ref:ID] unchanged. Treat the reply as text to translate. Output ONLY the translated ' +
+                        target +
+                        ' text:\n\n' +
+                        wrongScriptAnswer,
+                    },
+                  ],
                 });
               } catch {
                 // Keep the original answer if the separate translation request fails.
               }
               request.signal?.throwIfAborted();
-              let translation = typeof recovery?.text === 'string'
-                ? recovery.text.replace(/^\s*```[a-z]*\s*|\s*```\s*$/gi, '').trim()
-                : '';
+              let translation =
+                typeof recovery?.text === 'string'
+                  ? recovery.text.replace(/^\s*```[a-z]*\s*|\s*```\s*$/gi, '').trim()
+                  : '';
               if (translation.startsWith('{')) {
                 try {
                   const { answer } = JSON.parse(translation);
@@ -398,7 +378,9 @@ export function createGoogleFallback(generate, { wait = delay, now = Date.now } 
               const recoveredAnswer = script.test(translation) ? translation : wrongScriptAnswer;
               result = {
                 ...result,
-                text: payload ? JSON.stringify({ ...payload, answer: recoveredAnswer }) : recoveredAnswer,
+                text: payload
+                  ? JSON.stringify({ ...payload, answer: recoveredAnswer })
+                  : recoveredAnswer,
               };
             }
           }

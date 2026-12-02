@@ -17,9 +17,7 @@ export async function speechRequest(
     method: request ? 'POST' : 'GET',
     headers: {
       Authorization: 'Bearer ' + token.trim(),
-      ...(request
-        ? { 'Content-Type': request.contentType, 'X-Ayu-Synthetic': 'true' }
-        : {}),
+      ...(request ? { 'Content-Type': request.contentType, 'X-Ayu-Synthetic': 'true' } : {}),
     },
     body: request?.body,
   });

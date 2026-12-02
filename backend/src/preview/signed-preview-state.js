@@ -18,19 +18,14 @@ export function createPreviewSigner(secret, now = Date.now) {
     return body + '.' + signature;
   }
   function verify(purpose, token, { maxStaleMs = 0 } = {}) {
-    if (
-      typeof token !== 'string' ||
-      token.length > 2048 ||
-      !/^[\w-]+\.[\w-]+$/.test(token)
-    )
+    if (typeof token !== 'string' || token.length > 2048 || !/^[\w-]+\.[\w-]+$/.test(token))
       throw invalid();
     const [body, signature] = token.split('.');
     const expected = createHmac('sha256', secret)
       .update(purpose + '.' + body)
       .digest();
     const actual = Buffer.from(signature, 'base64url');
-    if (actual.length !== expected.length || !timingSafeEqual(actual, expected))
-      throw invalid();
+    if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) throw invalid();
     let value;
     try {
       value = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
@@ -38,18 +33,13 @@ export function createPreviewSigner(secret, now = Date.now) {
       throw invalid();
     }
     if (!Number.isSafeInteger(value.exp) || value.exp + maxStaleMs <= now())
-      throw new ApiError(
-        401,
-        'preview_expired',
-        'This preview session expired. Open a new chat.',
-      );
+      throw new ApiError(401, 'preview_expired', 'This preview session expired. Open a new chat.');
     return value;
   }
   return {
     sign,
     verify,
-    historyHash: (history) =>
-      createHash('sha256').update(JSON.stringify(history)).digest('hex'),
+    historyHash: (history) => createHash('sha256').update(JSON.stringify(history)).digest('hex'),
   };
 }
 function invalid() {

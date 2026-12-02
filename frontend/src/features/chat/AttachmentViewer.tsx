@@ -11,7 +11,13 @@ export interface ViewedAttachment {
   fallback?: string;
 }
 
-export function AttachmentViewer({ item, onClose }: { item: ViewedAttachment | null; onClose: () => void }) {
+export function AttachmentViewer({
+  item,
+  onClose,
+}: {
+  item: ViewedAttachment | null;
+  onClose: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current;
@@ -34,8 +40,16 @@ export function AttachmentViewer({ item, onClose }: { item: ViewedAttachment | n
       {item && (
         <div className="attachment-viewer-frame">
           <header>
-            <span className="attachment-viewer-name" title={item.name}>{item.name}</span>
-            <button type="button" className="attachment-viewer-close" aria-label="Close preview" onClick={onClose} autoFocus>
+            <span className="attachment-viewer-name" title={item.name}>
+              {item.name}
+            </span>
+            <button
+              type="button"
+              className="attachment-viewer-close"
+              aria-label="Close preview"
+              onClick={onClose}
+              autoFocus
+            >
               <X size={18} />
             </button>
           </header>

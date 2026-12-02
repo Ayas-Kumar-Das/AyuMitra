@@ -1,10 +1,7 @@
 // Connects the landing pages, chats, Medicines page and profile screens into one website. It
 // opens AyuTann or AyuMann and chooses the chat connection that matches the current mode.
 
-import {
-  setPreferredGender,
-  usePreferredGender,
-} from '../features/voice/preferred-gender';
+import { setPreferredGender, usePreferredGender } from '../features/voice/preferred-gender';
 /** Connects the AyuTann and AyuMann landing scenes to navigation, chat, voice,
  * profiles and development test panels.
  */
@@ -38,21 +35,11 @@ import {
   type Profile,
   type Settings,
 } from '../services/api';
-import {
-  authAvailable,
-  getAuth,
-  getToken,
-  restoreIdentity,
-  type Identity,
-} from '../services/auth';
+import { authAvailable, getAuth, getToken, restoreIdentity, type Identity } from '../services/auth';
 import { AuthDialog } from '../features/AuthDialog';
 import { ChatDialog } from '../features/chat/ChatDialog';
 import { isComplete } from '../features/profile/ProfileEditor';
-import {
-  HistoryDialog,
-  InfoDialog,
-  UrgentDialog,
-} from '../features/InfoDialogs';
+import { HistoryDialog, InfoDialog, UrgentDialog } from '../features/InfoDialogs';
 import { useConversation } from '../features/chat/useConversation';
 import { useAvailability, useStored } from './preferences';
 import type { MotionPreference } from '../features/profile/ProfilePage';
@@ -62,11 +49,7 @@ import {
   type LocalStatus,
 } from '../services/temporaryChatClient';
 
-import {
-  LocalProfilePage,
-  LocalSignIn,
-  LocalOnboarding,
-} from '../features/profile/LocalProfile';
+import { LocalProfilePage, LocalSignIn, LocalOnboarding } from '../features/profile/LocalProfile';
 import {
   adult,
   readActiveLocalProfile,
@@ -86,12 +69,8 @@ const ProfilePage = lazy(() =>
     default: module.ProfilePage,
   })),
 );
-const SpeechTest = import.meta.env.DEV
-  ? lazy(() => import('../features/speech/SpeechTest'))
-  : null;
-const KnowledgeTest = import.meta.env.DEV
-  ? lazy(() => import('../features/KnowledgeTest'))
-  : null;
+const SpeechTest = import.meta.env.DEV ? lazy(() => import('../features/speech/SpeechTest')) : null;
+const KnowledgeTest = import.meta.env.DEV ? lazy(() => import('../features/KnowledgeTest')) : null;
 const previewDemo = import.meta.env.VITE_AYU_PREVIEW_DEMO === 'true';
 const anonymousLocal =
   previewDemo ||
@@ -99,23 +78,15 @@ const anonymousLocal =
     import.meta.env.VITE_AYU_LOCAL_CONVERSATION === 'true' &&
     ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname));
 type Overlay =
-  | 'auth'
-  | 'chat'
-  | 'history'
-  | 'about'
-  | 'terms'
-  | 'privacy'
-  | 'faq'
-  | 'urgent'
-  | null;
+  'auth' | 'chat' | 'history' | 'about' | 'terms' | 'privacy' | 'faq' | 'urgent' | null;
 
 function AppContent() {
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
   const speechOpen = Boolean(
     SpeechTest &&
-      ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) &&
-      new URLSearchParams(search).get('speech-test') === '1',
+    ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) &&
+    new URLSearchParams(search).get('speech-test') === '1',
   );
   const knowledgeOpen =
     !previewDemo &&
@@ -127,8 +98,7 @@ function AppContent() {
     params.delete(parameter);
     navigate({ pathname, search: params.toString(), hash }, { replace: true });
   }
-  const active: Module | null =
-    pathname === '/' ? 'tann' : pathname === '/ayumann' ? 'mann' : null;
+  const active: Module | null = pathname === '/' ? 'tann' : pathname === '/ayumann' ? 'mann' : null;
   const [last, setLast] = useState<Module>(active ?? 'tann');
   const persona: Persona = usePreferredGender() === 'female' ? 'feminine' : 'masculine';
   // There is no reply-language setting: each reply follows the language and script of the
@@ -265,12 +235,7 @@ function AppContent() {
     if (active) setLast(active);
   }, [active]);
   useEffect(() => {
-    if (
-      !anonymousLocal ||
-      temporary ||
-      !localProfile?.historyConsent ||
-      !adult(localProfile)
-    )
+    if (!anonymousLocal || temporary || !localProfile?.historyConsent || !adult(localProfile))
       return;
     try {
       for (const thread of [tannLocal, mannLocal])
@@ -281,7 +246,12 @@ function AppContent() {
               module: thread.session.module,
               updatedAt: Date.now(),
               messages: thread.turns.flatMap((turn) => [
-                { role: 'user' as const, text: turn.text, thumbnails: turn.thumbnails, documents: turn.documents },
+                {
+                  role: 'user' as const,
+                  text: turn.text,
+                  thumbnails: turn.thumbnails,
+                  documents: turn.documents,
+                },
                 {
                   role: 'assistant' as const,
                   text: turn.reply.text,
@@ -309,8 +279,7 @@ function AppContent() {
         setLocalProfile(readActiveLocalProfile());
         for (const target of [tannLocal, mannLocal]) {
           target.stopWaiting();
-          if (target.session)
-            void localClient.endSession(target.session.id).catch(() => {});
+          if (target.session) void localClient.endSession(target.session.id).catch(() => {});
           target.clear();
         }
         setTemporary(true);
@@ -318,13 +287,7 @@ function AppContent() {
     };
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
-  }, [
-    tannLocal.clear,
-    mannLocal.clear,
-    tannLocal.session,
-    mannLocal.session,
-    localClient,
-  ]);
+  }, [tannLocal.clear, mannLocal.clear, tannLocal.session, mannLocal.session, localClient]);
   function acceptLocal(p: LocalProfile) {
     try {
       const saved = saveLocalProfile(p);
@@ -332,29 +295,23 @@ function AppContent() {
       setLocalProfile(saved);
       tannLocal.stopWaiting();
       mannLocal.stopWaiting();
-      if (tannLocal.session)
-        void localClient.endSession(tannLocal.session.id).catch(() => {});
-      if (mannLocal.session)
-        void localClient.endSession(mannLocal.session.id).catch(() => {});
+      if (tannLocal.session) void localClient.endSession(tannLocal.session.id).catch(() => {});
+      if (mannLocal.session) void localClient.endSession(mannLocal.session.id).catch(() => {});
       tannLocal.clear();
       mannLocal.clear();
       setTemporary(!saved.historyConsent);
       open(null);
       setOnboarding(!saved.onboarded);
     } catch {
-      setNotice(
-        'Browser storage is unavailable. Enable local storage to save a test profile.',
-      );
+      setNotice('Browser storage is unavailable. Enable local storage to save a test profile.');
     }
   }
   function clearLocalHistory() {
     clearLocalChats();
     tannLocal.stopWaiting();
     mannLocal.stopWaiting();
-    if (tannLocal.session)
-      void localClient.endSession(tannLocal.session.id).catch(() => {});
-    if (mannLocal.session)
-      void localClient.endSession(mannLocal.session.id).catch(() => {});
+    if (tannLocal.session) void localClient.endSession(tannLocal.session.id).catch(() => {});
+    if (mannLocal.session) void localClient.endSession(mannLocal.session.id).catch(() => {});
     tannLocal.clear();
     mannLocal.clear();
   }
@@ -385,10 +342,8 @@ function AppContent() {
   function clearLocalHistorySessions() {
     tannLocal.stopWaiting();
     mannLocal.stopWaiting();
-    if (tannLocal.session)
-      void localClient.endSession(tannLocal.session.id).catch(() => {});
-    if (mannLocal.session)
-      void localClient.endSession(mannLocal.session.id).catch(() => {});
+    if (tannLocal.session) void localClient.endSession(tannLocal.session.id).catch(() => {});
+    if (mannLocal.session) void localClient.endSession(mannLocal.session.id).catch(() => {});
     tannLocal.clear();
     mannLocal.clear();
     open(null);
@@ -644,11 +599,7 @@ function AppContent() {
     )
       return;
     const anchor = event.target.closest<HTMLAnchorElement>('a[href]');
-    if (
-      !anchor ||
-      (anchor.target && anchor.target !== '_self') ||
-      anchor.hasAttribute('download')
-    )
+    if (!anchor || (anchor.target && anchor.target !== '_self') || anchor.hasAttribute('download'))
       return;
     const url = new URL(anchor.href);
     if (
@@ -670,9 +621,7 @@ function AppContent() {
     );
     void transition.finished
       .catch(() => {})
-      .finally(() =>
-        document.documentElement.classList.remove('profile-route-transition'),
-      );
+      .finally(() => document.documentElement.classList.remove('profile-route-transition'));
   }
 
   return (
@@ -893,9 +842,7 @@ function AppContent() {
           module={chatModule}
           greetingName={localProfile?.name}
           localTemporary={anonymousLocal ? temporary : undefined}
-          localHistoryEnabled={Boolean(
-            adult(localProfile) && localProfile?.historyConsent,
-          )}
+          localHistoryEnabled={Boolean(adult(localProfile) && localProfile?.historyConsent)}
           onLocalTemporary={anonymousLocal ? changeTemporary : undefined}
           threads={
             anonymousLocal
@@ -930,9 +877,7 @@ function AppContent() {
           conversation={conversation}
           signedIn={signedIn}
           openChat={startChat}
-          localSessions={
-            anonymousLocal ? { tann: tannLocal, mann: mannLocal } : undefined
-          }
+          localSessions={anonymousLocal ? { tann: tannLocal, mann: mannLocal } : undefined}
           signIn={() => signIn('history')}
           close={dismiss}
         />
@@ -943,9 +888,7 @@ function AppContent() {
       {(overlay === 'terms' ||
         overlay === 'about' ||
         overlay === 'privacy' ||
-        overlay === 'faq') && (
-        <InfoDialog kind={overlay} close={dismiss} onUrgent={urgent} />
-      )}
+        overlay === 'faq') && <InfoDialog kind={overlay} close={dismiss} onUrgent={urgent} />}
       {speechOpen && SpeechTest && (
         <Suspense fallback={null}>
           <SpeechTest close={() => closeTest('speech-test')} />

@@ -119,10 +119,7 @@ export function watchAudioDevices(update: () => void, delay = 300) {
   };
 }
 
-export function followDefaultAudioOutput(
-  context?: AudioContext,
-  audio?: HTMLAudioElement,
-) {
+export function followDefaultAudioOutput(context?: AudioContext, audio?: HTMLAudioElement) {
   function resumeContext() {
     if (context && context.state !== 'running' && context.state !== 'closed') {
       void context.resume().catch(() => {});
@@ -152,9 +149,7 @@ export async function defaultAudioInput() {
       ({ kind }) => kind === 'audioinput',
     );
     const device = inputs.find(({ deviceId }) => deviceId === 'default') ?? inputs[0];
-    return device
-      ? JSON.stringify([device.deviceId, device.groupId, device.label])
-      : undefined;
+    return device ? JSON.stringify([device.deviceId, device.groupId, device.label]) : undefined;
   } catch {
     return undefined;
   }
@@ -223,16 +218,12 @@ export function createMicrophoneInput(
     }
     changing = true;
     try {
-      const live = current?.stream
-        .getAudioTracks()
-        .some((track) => track.readyState === 'live');
+      const live = current?.stream.getAudioTracks().some((track) => track.readyState === 'live');
       const selected = live ? await defaultAudioInput() : undefined;
       if (closed) return;
       if (
         current?.stream.getAudioTracks().some((track) => track.readyState === 'live') &&
-        (selected === undefined ||
-          defaultInput === undefined ||
-          selected === defaultInput)
+        (selected === undefined || defaultInput === undefined || selected === defaultInput)
       ) {
         defaultInput = selected ?? defaultInput;
         return;

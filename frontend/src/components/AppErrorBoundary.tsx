@@ -1,10 +1,7 @@
 // Contains unexpected rendering failures without deleting the device's saved profile.
 import { Component, type ReactNode } from 'react';
 
-export class AppErrorBoundary extends Component<
-  { children: ReactNode },
-  { failed: boolean }
-> {
+export class AppErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };

@@ -5,12 +5,7 @@
 
 import { useRef, useState, type FormEvent } from 'react';
 import { ActionFeedback, useAction } from '../../components/ActionFeedback';
-import {
-  type Details,
-  type Fact,
-  type PrivateValue,
-  type Settings,
-} from '../../services/api';
+import { type Details, type Fact, type PrivateValue, type Settings } from '../../services/api';
 
 const personalKeys = [
   'dateOfBirth',
@@ -19,19 +14,9 @@ const personalKeys = [
   'height',
   'weight',
 ] as const;
-const factKeys = [
-  'conditions',
-  'allergies',
-  'medications',
-  'surgeries',
-  'history',
-] as const;
+const factKeys = ['conditions', 'allergies', 'medications', 'surgeries', 'history'] as const;
 const privateValues = ['unknown', 'prefer_not_to_say', 'not_applicable'] as const;
-type FieldKey =
-  | 'name'
-  | 'relationship'
-  | (typeof personalKeys)[number]
-  | (typeof factKeys)[number];
+type FieldKey = 'name' | 'relationship' | (typeof personalKeys)[number] | (typeof factKeys)[number];
 type Fields = Record<FieldKey, string>;
 const factLabels = {
   conditions: 'Known conditions',
@@ -71,8 +56,7 @@ function read(details: Details, name = ''): Fields {
 function clean(values: Fields, original: Details, family: boolean): Details {
   const previous = read(original);
   const build = (key: (typeof factKeys)[number]): Fact[] | PrivateValue => {
-    if (values[key] === previous[key] && original[key] !== undefined)
-      return original[key];
+    if (values[key] === previous[key] && original[key] !== undefined) return original[key];
     const parts = values[key]
       .split(/\r?\n/)
       .map((value) => value.trim())
@@ -84,9 +68,7 @@ function clean(values: Fields, original: Details, family: boolean): Details {
       if (/^prefer not to say$/i.test(parts[0])) return optionalDefault;
     }
     if (parts.length > 20 || parts.some((value) => value.length > 120)) {
-      throw new Error(
-        factLabels[key] + ' accepts up to 20 entries of 120 characters each.',
-      );
+      throw new Error(factLabels[key] + ' accepts up to 20 entries of 120 characters each.');
     }
     const existing = original[key];
     return parts.map((value) =>
@@ -96,8 +78,7 @@ function clean(values: Fields, original: Details, family: boolean): Details {
     );
   };
   const optional = (key: (typeof personalKeys)[number]) => {
-    if (values[key] === previous[key] && original[key] !== undefined)
-      return original[key];
+    if (values[key] === previous[key] && original[key] !== undefined) return original[key];
     const value = values[key].trim();
     if (!value || /^prefer not to say$/i.test(value)) return optionalDefault;
     if (/^unknown$/i.test(value)) return 'unknown';
@@ -125,11 +106,7 @@ function clean(values: Fields, original: Details, family: boolean): Details {
 }
 
 export const privacySettings = [
-  [
-    'memoryEnabled',
-    'Allow approved memory',
-    'Save facts you explicitly approve in your account.',
-  ],
+  ['memoryEnabled', 'Allow approved memory', 'Save facts you explicitly approve in your account.'],
   [
     'crossModuleContextEnabled',
     'Allow shared context across modules',
@@ -148,7 +125,6 @@ export const privacySettings = [
 ] as const;
 type PrivacyKey = (typeof privacySettings)[number][0];
 export type OnboardingSettings = Pick<Settings, PrivacyKey | 'language'>;
-
 
 export function PrivacyFields({
   value,
@@ -217,10 +193,7 @@ export function ProfileEditor({
       moveStep(step + 1);
       return;
     }
-    await feedback.run(
-      () => onSave(clean(fields, details, family), prefs),
-      'Profile saved.',
-    );
+    await feedback.run(() => onSave(clean(fields, details, family), prefs), 'Profile saved.');
   }
 
   return (
@@ -236,8 +209,8 @@ export function ProfileEditor({
       {step === 0 && (
         <>
           <p className="hint">
-            You can leave sensitive fields blank or enter “Prefer not to say” where text
-            is accepted.
+            You can leave sensitive fields blank or enter “Prefer not to say” where text is
+            accepted.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label>
@@ -317,8 +290,7 @@ export function ProfileEditor({
       {step === 1 && (
         <>
           <p className="hint">
-            Enter one item per line. You can enter “None”, “Unknown”, or leave a field
-            blank.
+            Enter one item per line. You can enter “None”, “Unknown”, or leave a field blank.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {factKeys.map((key) => (

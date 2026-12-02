@@ -61,20 +61,14 @@ export async function readIndexedPdf({ path, member }, signal) {
       let offset = 0,
         found;
       for (let i = 0; i < entries; i++) {
-        if (
-          offset + 46 > directory.length ||
-          directory.readUInt32LE(offset) !== 0x02014b50
-        )
+        if (offset + 46 > directory.length || directory.readUInt32LE(offset) !== 0x02014b50)
           throw new Error('Invalid ZIP entry');
         const nameLength = directory.readUInt16LE(offset + 28),
           extraLength = directory.readUInt16LE(offset + 30),
           commentLength = directory.readUInt16LE(offset + 32);
         if (offset + 46 + nameLength + extraLength + commentLength > directory.length)
           throw new Error('Invalid ZIP entry length');
-        if (
-          directory.subarray(offset + 46, offset + 46 + nameLength).toString('utf8') ===
-          member
-        ) {
+        if (directory.subarray(offset + 46, offset + 46 + nameLength).toString('utf8') === member) {
           found = {
             flags: directory.readUInt16LE(offset + 8),
             method: directory.readUInt16LE(offset + 10),
@@ -95,16 +89,12 @@ export async function readIndexedPdf({ path, member }, signal) {
       )
         throw new Error('Unsupported, missing or oversized PDF member');
       const header = await read(found.local, 30);
-      if (header.readUInt32LE(0) !== 0x04034b50)
-        throw new Error('Invalid ZIP local header');
+      if (header.readUInt32LE(0) !== 0x04034b50) throw new Error('Invalid ZIP local header');
       const start = found.local + 30 + header.readUInt16LE(26) + header.readUInt16LE(28);
-      if (start + found.compressed > position)
-        throw new Error('Invalid ZIP member bounds');
+      if (start + found.compressed > position) throw new Error('Invalid ZIP member bounds');
       const packed = await read(start, found.compressed);
-      bytes =
-        found.method === 0 ? packed : await inflate(packed, { maxOutputLength: limit });
-      if (bytes.length !== found.uncompressed)
-        throw new Error('Incomplete decompressed PDF');
+      bytes = found.method === 0 ? packed : await inflate(packed, { maxOutputLength: limit });
+      if (bytes.length !== found.uncompressed) throw new Error('Incomplete decompressed PDF');
     }
     signal?.throwIfAborted();
     if (bytes.subarray(0, 5).toString() !== '%PDF-') throw new Error('Not a PDF');

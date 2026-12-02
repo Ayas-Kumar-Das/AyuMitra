@@ -16,10 +16,7 @@ export function createClinicalQueryRewriter({
   now = Date.now,
 } = {}) {
   const key = env.GEMINI_API_KEY_TANN || env.GEMINI_API_KEY;
-  const configured = (env.AYUTANN_LLM_MODEL || env.GEMINI_MODEL || '').replace(
-    /^models\//,
-    '',
-  );
+  const configured = (env.AYUTANN_LLM_MODEL || env.GEMINI_MODEL || '').replace(/^models\//, '');
   const model = /^gemini-[\w.-]+flash(?:-[\w.-]+)?$/iu.test(configured)
     ? configured
     : 'gemini-3.1-flash-lite';
@@ -43,10 +40,7 @@ export function createClinicalQueryRewriter({
     if (cached?.expires > now()) return cached.words;
     if (active >= 8) return [];
     active++;
-    const deadline = AbortSignal.any([
-      AbortSignal.timeout(1200),
-      ...(signal ? [signal] : []),
-    ]);
+    const deadline = AbortSignal.any([AbortSignal.timeout(1200), ...(signal ? [signal] : [])]);
     try {
       const lookup = (async () => {
         const result = await fetcher(
@@ -85,9 +79,7 @@ export function createClinicalQueryRewriter({
         return Array.isArray(words) &&
           words.length <= 7 &&
           words.length >= 4 &&
-          words.every(
-            (word) => typeof word === 'string' && /^[a-z][a-z -]{1,60}$/i.test(word),
-          )
+          words.every((word) => typeof word === 'string' && /^[a-z][a-z -]{1,60}$/i.test(word))
           ? [...new Set(words)]
           : [];
       })();

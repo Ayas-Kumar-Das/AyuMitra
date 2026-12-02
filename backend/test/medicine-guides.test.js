@@ -15,10 +15,7 @@ test('offline Pan-D punctuation variants have direct uses and concise strength c
     for (const rows of guides) {
       assert.equal(rows[0].name, 'Pan-D');
       assert.match(rows[0].uses, /Relieves Acidity or stomach burning and acid reflux/);
-      assert.doesNotMatch(
-        rows[0].uses,
-        /Combination suitability|A verified patient-friendly/,
-      );
+      assert.doesNotMatch(rows[0].uses, /Combination suitability|A verified patient-friendly/);
     }
     const details = formulationDetails(
       'Pan-D Capsule PR',
@@ -100,10 +97,7 @@ test('Indian brands and generic names share complete cached patient guides', asy
       assert.ok(guide.urgentSigns.length, query);
     }
     assert.equal((await store.search('azee'))[0].genericName, 'Azithromycin');
-    assert.equal(
-      (await store.search('pan-d'))[0].genericName,
-      'Pantoprazole + Domperidone',
-    );
+    assert.equal((await store.search('pan-d'))[0].genericName, 'Pantoprazole + Domperidone');
     assert.equal((await store.search('candid'))[0].genericName, 'Clotrimazole');
   } finally {
     store.close();
@@ -123,10 +117,7 @@ test('public label simplifier requires consent gates, exact evidence and complet
       status: 'complete',
       text: JSON.stringify(
         Object.fromEntries(
-          Object.entries(sections).map(([key, value]) => [
-            key,
-            { text: value, evidence: value },
-          ]),
+          Object.entries(sections).map(([key, value]) => [key, { text: value, evidence: value }]),
         ),
       ),
     };
@@ -201,10 +192,7 @@ test('uncached labels keep original warnings with either simplification or deter
     try {
       const guide = await store.lookup('FixtureLabel');
       assert.equal(guide.genericName, 'Fixture ingredient');
-      assert.equal(
-        guide.status,
-        simplified ? 'source-grounded-summary' : 'label-excerpt',
-      );
+      assert.equal(guide.status, simplified ? 'source-grounded-summary' : 'label-excerpt');
       assert.match(guide.urgentSigns.join(' '), /Severe trouble breathing/);
       const count = calls;
       assert.deepEqual(await store.lookup('FixtureLabel'), guide);
@@ -245,10 +233,7 @@ test('offline household guides expose education without pharmacy fields', async 
         assert.equal(field in guide, false);
     }
     assert.equal(await store.lookup('nonexistent medicine'), null);
-    assert.equal(
-      await store.lookup('Dolo 650 extra unknown variant', { external: false }),
-      null,
-    );
+    assert.equal(await store.lookup('Dolo 650 extra unknown variant', { external: false }), null);
     assert.equal(store.medicationContext('I have pan discomfort.').length, 0);
     assert.equal(
       store
@@ -276,9 +261,7 @@ test('exact FDA identity is cached and mismatched labels cannot become a guide',
       calls++;
       if (url.includes('rxnav')) return Response.json({ idGroup: {} });
       return Response.json({
-        results: [
-          { openfda: { brand_name: ['FixtureBrand'], generic_name: ['ACETAMINOPHEN'] } },
-        ],
+        results: [{ openfda: { brand_name: ['FixtureBrand'], generic_name: ['ACETAMINOPHEN'] } }],
       });
     },
   });
@@ -302,19 +285,13 @@ test('Neon guide migration stores only public JSON and mirror errors keep offlin
   const { readFileSync } = await import('node:fs');
   const db = new PGlite();
   await db.exec(
-    readFileSync(
-      new URL('../migrations/002_medicine_guides.sql', import.meta.url),
-      'utf8',
-    ),
+    readFileSync(new URL('../migrations/002_medicine_guides.sql', import.meta.url), 'utf8'),
   );
   await db.query('INSERT INTO medicine_guides (key,data) VALUES ($1,$2)', [
     'fixture',
     JSON.stringify({ name: 'Fixture' }),
   ]);
-  assert.equal(
-    (await db.query('SELECT data FROM medicine_guides')).rows[0].data.name,
-    'Fixture',
-  );
+  assert.equal((await db.query('SELECT data FROM medicine_guides')).rows[0].data.name, 'Fixture');
   const sql = async (strings, ...values) => {
     let query = strings[0];
     for (let index = 0; index < values.length; index++)
@@ -324,9 +301,7 @@ test('Neon guide migration stores only public JSON and mirror errors keep offlin
   const mirrored = createMedicineGuides({ path: ':memory:', env: {}, sql });
   try {
     assert.equal((await mirrored.prewarm()).remoteStatus, 'ready');
-    assert.ok(
-      (await db.query('SELECT count(*) AS n FROM medicine_guides')).rows[0].n >= 40,
-    );
+    assert.ok((await db.query('SELECT count(*) AS n FROM medicine_guides')).rows[0].n >= 40);
   } finally {
     mirrored.close();
     await db.close();
@@ -440,17 +415,14 @@ test('Extensive enrichment requires matching ingredients and excludes commercial
   for (const field of ['price', 'manufacturer', 'manufacturer_name', 'pack_size'])
     assert.equal(field in row, false);
   assert.equal(
-    patientMedicineRow(
-      { name: 'Example Tablet', short_composition1: 'Ibuprofen' },
-      enrichment,
-    ).image_url,
+    patientMedicineRow({ name: 'Example Tablet', short_composition1: 'Ibuprofen' }, enrichment)
+      .image_url,
     '',
   );
 });
 test('four-salt catalog fallback has warnings, administration and verified alternatives', async () => {
   const store = createMedicineGuides({ path: ':memory:', env: {}, seed: [] });
-  const composition =
-    'Salbutamol (2mg) + Guaifenesin (100mg) + Bromhexine (4mg) + Menthol (1mg)';
+  const composition = 'Salbutamol (2mg) + Guaifenesin (100mg) + Bromhexine (4mg) + Menthol (1mg)';
   const row = {
     name: 'Example Syrup',
     salt_composition: composition,
@@ -495,9 +467,7 @@ test('medication context identifies duplicate paracetamol without approving a co
       catalog: { configured: false },
       guides: store,
     });
-    const matches = await service.medicationContext(
-      'Can I take Dolo 650 and Combiflam together?',
-    );
+    const matches = await service.medicationContext('Can I take Dolo 650 and Combiflam together?');
     assert.equal(matches.length, 2);
     assert.ok(matches.every((row) => row.duplicateIngredients.includes('paracetamol')));
     assert.match(matches[0].combinationNote, /does not verify/);

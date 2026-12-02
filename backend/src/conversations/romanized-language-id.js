@@ -42,7 +42,10 @@ function featuresOf(word, maxN) {
  * Latin words. Native-script text is left to the script checks in regional-languages.js.
  */
 export function guessRomanizedLanguage(text) {
-  const words = String(text ?? '').toLowerCase().match(/[a-z]+/g) ?? [];
+  const words =
+    String(text ?? '')
+      .toLowerCase()
+      .match(/[a-z]+/g) ?? [];
   if (!words.length) return;
   const { classes, floor, scale, maxN, index, weights } = load();
   const scores = Object.fromEntries(classes.map((code) => [code, 0]));
@@ -58,10 +61,13 @@ export function guessRomanizedLanguage(text) {
     classes.map((code) => [code, Math.exp((scores[code] - top) / Math.max(1, words.length))]),
   );
   const sum = Object.values(shares).reduce((a, b) => a + b, 0);
-  const ranked = classes
-    .map((code) => [code, shares[code] / sum])
-    .sort((a, b) => b[1] - a[1]);
-  return { language: ranked[0][0], confidence: ranked[0][1], runnerUp: ranked[1][0], words: words.length };
+  const ranked = classes.map((code) => [code, shares[code] / sum]).sort((a, b) => b[1] - a[1]);
+  return {
+    language: ranked[0][0],
+    confidence: ranked[0][1],
+    runnerUp: ranked[1][0],
+    words: words.length,
+  };
 }
 
 /** Plain-English names for the languages the model knows. */

@@ -1,9 +1,7 @@
 // Checks public routes without credentials. Optional synthetic greetings verify
 // actual model responses while keeping replies, cookies and session IDs private.
 // Run from another network too when a local TLS failure prevents HTTP access.
-const origin = new URL(
-  process.env.AYU_SMOKE_ORIGIN || 'https://ayumitra-care.vercel.app',
-);
+const origin = new URL(process.env.AYU_SMOKE_ORIGIN || 'https://ayumitra-care.vercel.app');
 if (origin.protocol !== 'https:' || origin.username || origin.password)
   throw new Error('Use an HTTPS preview origin without credentials.');
 const base = origin.origin;
@@ -26,27 +24,20 @@ async function check(path, kind) {
       path === '/' &&
       !/microphone=\(self\)/i.test(response.headers.get('permissions-policy') ?? '')
     )
-      flagFailure(
-        'Production microphone Permissions-Policy is missing same-origin access',
-      );
+      flagFailure('Production microphone Permissions-Policy is missing same-origin access');
     if (path === '/' && response.status === 200) indexHtml = content;
     const data = kind === 'html' ? null : JSON.parse(content);
     const valid =
       response.status === 200 &&
       (kind === 'html'
-        ? response.headers.get('content-type')?.includes('text/html') &&
-          /<html/i.test(content)
+        ? response.headers.get('content-type')?.includes('text/html') && /<html/i.test(content)
         : kind === 'health'
           ? data.status === 'ok'
           : data.llm?.tann === true && data.llm?.mann === true);
     console.log('GET ' + path + ': ' + response.status + ' ' + (valid ? 'PASS' : 'FAIL'));
     if (!valid)
       flagFailure(
-        'GET ' +
-          path +
-          ': HTTP ' +
-          response.status +
-          ' failed expected content/readiness',
+        'GET ' + path + ': HTTP ' + response.status + ' failed expected content/readiness',
       );
   } catch (error) {
     const issue = 'GET ' + path + ': FAIL ' + (error.cause?.code || error.name);
@@ -88,8 +79,7 @@ if (!failures && process.env.AYU_SMOKE_FONT !== 'false')
       throw new Error('invalid_font_asset');
     console.log('Bundled Seasons font and CSS URL: PASS');
   } catch (error) {
-    const issue =
-      'Bundled Seasons font and CSS URL: FAIL ' + (error.cause?.code || error.message);
+    const issue = 'Bundled Seasons font and CSS URL: FAIL ' + (error.cause?.code || error.message);
     console.log(issue);
     flagFailure(issue);
   }
@@ -154,8 +144,7 @@ if (process.env.AYU_SMOKE_CHAT === 'true' && !failures)
               (reply?.status ?? final?.error?.code ?? 'missing'),
           );
       } catch (error) {
-        const issue =
-          module + ' synthetic greeting: FAIL ' + (error.cause?.code || error.name);
+        const issue = module + ' synthetic greeting: FAIL ' + (error.cause?.code || error.name);
         console.log(issue);
         flagFailure(issue);
       } finally {

@@ -36,9 +36,7 @@ if (
   process.env.DATABASE_URL ||
   process.env.DATABASE_URL_UNPOOLED
 ) {
-  throw new Error(
-    'Use a development shell without a database URL to start anonymous local mode.',
-  );
+  throw new Error('Use a development shell without a database URL to start anonymous local mode.');
 }
 // Only import credential and model settings from ordinary backend files. Local
 // provider permission must be set explicitly in the conversation file or shell.
@@ -85,8 +83,7 @@ for (const port of [backendPort, frontendPort]) {
   if (!/^\d{4,5}$/.test(port) || Number(port) < 1024 || Number(port) > 65535)
     throw new Error('Use valid development port numbers.');
 }
-if (backendPort === frontendPort)
-  throw new Error('Use separate frontend and backend ports.');
+if (backendPort === frontendPort) throw new Error('Use separate frontend and backend ports.');
 console.log('AyuMitra website: http://localhost:' + frontendPort);
 
 const jobs = [

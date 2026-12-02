@@ -18,27 +18,18 @@ const instruction =
 export function createGeminiStt({ env = process.env, fetcher = fetch } = {}) {
   return async ({ audio, module, signal }) => {
     if (!geminiSttConfigured(env, module))
-      throw new ApiError(
-        503,
-        'stt_unavailable',
-        'Gemini transcription is not configured.',
-      );
+      throw new ApiError(503, 'stt_unavailable', 'Gemini transcription is not configured.');
     const wav = inspectWav(audio).audio;
     const flashModels = googlePriority.filter((model) => model.startsWith('gemini-'));
     const configured = chatConfig(module, env).model;
     const model = flashModels.includes(configured) ? configured : flashModels[0];
     try {
       const response = await fetcher(
-        'https://generativelanguage.googleapis.com/v1beta/models/' +
-          model +
-          ':generateContent',
+        'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent',
         {
           method: 'POST',
           redirect: 'error',
-          signal: AbortSignal.any([
-            AbortSignal.timeout(12000),
-            ...(signal ? [signal] : []),
-          ]),
+          signal: AbortSignal.any([AbortSignal.timeout(12000), ...(signal ? [signal] : [])]),
           headers: {
             'x-goog-api-key': keyFor(env, module),
             'content-type': 'application/json',
@@ -48,9 +39,7 @@ export function createGeminiStt({ env = process.env, fetcher = fetch } = {}) {
             contents: [
               {
                 role: 'user',
-                parts: [
-                  { inlineData: { mimeType: 'audio/wav', data: wav.toString('base64') } },
-                ],
+                parts: [{ inlineData: { mimeType: 'audio/wav', data: wav.toString('base64') } }],
               },
             ],
             generationConfig: {
@@ -69,20 +58,12 @@ export function createGeminiStt({ env = process.env, fetcher = fetch } = {}) {
             'provider_quota',
             'Gemini speech quota is exhausted. Try again later.',
           );
-        throw new ApiError(
-          502,
-          'stt_unavailable',
-          'Gemini transcription is unavailable.',
-        );
+        throw new ApiError(502, 'stt_unavailable', 'Gemini transcription is unavailable.');
       }
       const result = await response.json();
       const candidate = result.candidates?.[0];
       if (candidate?.finishReason !== 'STOP')
-        throw new ApiError(
-          502,
-          'stt_unavailable',
-          'Gemini could not complete the transcription.',
-        );
+        throw new ApiError(502, 'stt_unavailable', 'Gemini could not complete the transcription.');
       const text = (candidate.content?.parts ?? [])
         .filter((part) => !part.thought && typeof part.text === 'string')
         .map((part) => part.text)
@@ -93,11 +74,7 @@ export function createGeminiStt({ env = process.env, fetcher = fetch } = {}) {
     } catch (error) {
       if (error instanceof ApiError) throw error;
       if (['TimeoutError', 'AbortError'].includes(error.name))
-        throw new ApiError(
-          504,
-          'stt_timeout',
-          'Transcription timed out or was cancelled.',
-        );
+        throw new ApiError(504, 'stt_timeout', 'Transcription timed out or was cancelled.');
       throw new ApiError(502, 'stt_unavailable', 'Gemini transcription is unavailable.');
     }
   };

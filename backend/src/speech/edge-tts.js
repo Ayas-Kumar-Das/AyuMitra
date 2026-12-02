@@ -39,9 +39,7 @@ export function createEdgeTts({ env = process.env, launch = spawn } = {}) {
         stdio: ['pipe', 'pipe', 'ignore'],
         env: Object.fromEntries(
           Object.entries(process.env).filter(([key]) =>
-            /^(PATH|SYSTEMROOT|WINDIR|USERPROFILE|LOCALAPPDATA|APPDATA|HOME|LANG)$/i.test(
-              key,
-            ),
+            /^(PATH|SYSTEMROOT|WINDIR|USERPROFILE|LOCALAPPDATA|APPDATA|HOME|LANG)$/i.test(key),
           ),
         ),
       });
@@ -58,8 +56,7 @@ export function createEdgeTts({ env = process.env, launch = spawn } = {}) {
       });
       child.on('error', () => reject(unavailable()));
       child.on('close', (code) => {
-        if (code !== 0 || deadline.aborted || size === 0 || size > 1_000_000)
-          reject(unavailable());
+        if (code !== 0 || deadline.aborted || size === 0 || size > 1_000_000) reject(unavailable());
         else resolve(Buffer.concat(chunks));
       });
       child.stdin.end(JSON.stringify({ text, voice }));

@@ -96,8 +96,7 @@ const compileGlass = (gl) => {
 
 const resolveBackdrop = (backdrop) => {
   if (typeof window === 'undefined' || !backdrop) return null;
-  const node =
-    typeof backdrop === 'object' && 'current' in backdrop ? backdrop.current : backdrop;
+  const node = typeof backdrop === 'object' && 'current' in backdrop ? backdrop.current : backdrop;
   if (
     node instanceof HTMLImageElement ||
     node instanceof HTMLVideoElement ||
@@ -198,8 +197,7 @@ const blurLine = (src, dst, offset, stride, n, r) => {
   for (let i = 0; i < n; i++) {
     dst[offset + i * stride] = sum * scale;
     sum +=
-      src[offset + Math.min(i + r + 1, n - 1) * stride] -
-      src[offset + Math.max(i - r, 0) * stride];
+      src[offset + Math.min(i + r + 1, n - 1) * stride] - src[offset + Math.max(i - r, 0) * stride];
   }
 };
 
@@ -246,13 +244,7 @@ const traceShape = (image, width, height, ratio) => {
   canvas.width = w;
   canvas.height = h;
   const context = canvas.getContext('2d', { willReadFrequently: true });
-  context.drawImage(
-    image,
-    box.x * ratio,
-    box.y * ratio,
-    box.width * ratio,
-    box.height * ratio,
-  );
+  context.drawImage(image, box.x * ratio, box.y * ratio, box.width * ratio, box.height * ratio);
   const pixels = context.getImageData(0, 0, w, h).data;
   const outside = new Float32Array(w * h);
   const inside = new Float32Array(w * h);
@@ -264,8 +256,7 @@ const traceShape = (image, width, height, ratio) => {
   distanceGrid(outside, w, h);
   distanceGrid(inside, w, h);
   const depth = new Float32Array(w * h);
-  for (let i = 0; i < w * h; i++)
-    depth[i] = (Math.sqrt(inside[i]) - Math.sqrt(outside[i])) / ratio;
+  for (let i = 0; i < w * h; i++) depth[i] = (Math.sqrt(inside[i]) - Math.sqrt(outside[i])) / ratio;
   return {
     box,
     depth,
@@ -471,11 +462,7 @@ const GlassSurface = ({
     let map = '';
     let trace = null;
     if (shapeImage && w && h) {
-      const ratio = Math.min(
-        2,
-        window.devicePixelRatio || 1,
-        Math.sqrt(400000 / (w * h)),
-      );
+      const ratio = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(400000 / (w * h)));
       trace = traceRef.current;
       try {
         if (
@@ -507,8 +494,7 @@ const GlassSurface = ({
     }
     shapeMapRef.current = map;
     updateDisplacementMap();
-    if (shape && trace)
-      setArt({ src: shape, box: trace.box, line: trace.line, glow: trace.glow });
+    if (shape && trace) setArt({ src: shape, box: trace.box, line: trace.line, glow: trace.glow });
     else if (shape && loaded.src === shape) setArt({ src: shape, failed: true });
   }, [shape, loaded, boxSize, borderWidth, blur, opacity]);
 
@@ -563,11 +549,7 @@ const GlassSurface = ({
     const buffer = gl.createBuffer();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 3, -1, -1, 3]),
-      gl.STATIC_DRAW,
-    );
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -700,8 +682,7 @@ const GlassSurface = ({
       const scaleX = box.width / layoutWidth;
       const scaleY = box.height / layoutHeight;
       const texelsPerPixel = (picture.width / content.width) * (scaleX / ratio);
-      const spreadTexels =
-        (picture.width / content.width) * scaleX * Math.max(0, s.displace);
+      const spreadTexels = (picture.width / content.width) * scaleX * Math.max(0, s.displace);
       const lod = picture.mipmapped
         ? Math.max(0, Math.log2(Math.max(texelsPerPixel, spreadTexels * 0.5, 0.000001)))
         : 0;
@@ -728,11 +709,7 @@ const GlassSurface = ({
         s.distortionScale + s.greenOffset,
         s.distortionScale + s.blueOffset,
       );
-      gl.uniform2i(
-        uniforms.uChannel,
-        CHANNELS[s.xChannel] ?? 0,
-        CHANNELS[s.yChannel] ?? 1,
-      );
+      gl.uniform2i(uniforms.uChannel, CHANNELS[s.xChannel] ?? 0, CHANNELS[s.yChannel] ?? 1);
       gl.uniform1f(uniforms.uSpread, Math.max(0, s.displace));
       gl.uniform1f(uniforms.uLod, lod);
       gl.uniform1f(uniforms.uSaturation, s.saturation);
@@ -773,8 +750,7 @@ const GlassSurface = ({
       return false;
     }
 
-    const isWebkit =
-      /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+    const isWebkit = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
     const isFirefox = /Firefox/.test(navigator.userAgent);
 
     if (isWebkit || isFirefox) {
@@ -901,9 +877,7 @@ const GlassSurface = ({
         </defs>
       </svg>
 
-      {webgl && (
-        <canvas ref={canvasRef} className="glass-surface__canvas" aria-hidden="true" />
-      )}
+      {webgl && <canvas ref={canvasRef} className="glass-surface__canvas" aria-hidden="true" />}
       {webgl && (
         <span
           className="glass-surface__frame"

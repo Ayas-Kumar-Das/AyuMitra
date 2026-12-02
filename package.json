@@ -18,5 +18,8 @@
   ],
   "dependencies": {
     "@vercel/functions": "^3.11.4"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1"
   }
 }

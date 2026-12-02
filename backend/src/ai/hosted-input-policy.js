@@ -74,9 +74,7 @@ export function requireHostedInput(module, text, options) {
         : 'Please type a message so Ayu can reply. You can continue in this chat.';
   const error = new ApiError(
     400,
-    decision.category === 'private_data'
-      ? 'private_data_restricted'
-      : 'educational_scope_required',
+    decision.category === 'private_data' ? 'private_data_restricted' : 'educational_scope_required',
     message,
   );
   error.classification = {
@@ -130,8 +128,7 @@ export function prepareHostedMessages(
       educationalContext,
       hasAttachments: hasAttachments && index === messages.length - 1,
     });
-    educationalContext ||=
-      decision.category === 'education' || decision.category === 'synthetic';
+    educationalContext ||= decision.category === 'education' || decision.category === 'synthetic';
     // Keep the session's JSON representation internal. The provider receives a
     // normal user utterance after validation, without control or profile fields.
     // Only the current turn carries a language reminder, so an earlier turn's language never
@@ -149,7 +146,9 @@ export function prepareHostedMessages(
             : ['hi-Latn', 'hinglish'].includes(language)
               ? '[Reply in everyday Hinglish written in English letters] '
               : /^[a-z]{2}-Latn$/.test(language) && regionalNames[language.slice(0, 2)]
-                ? '[Reply in everyday ' + regionalNames[language.slice(0, 2)] + ' written in English letters, not Hindi] '
+                ? '[Reply in everyday ' +
+                  regionalNames[language.slice(0, 2)] +
+                  ' written in English letters, not Hindi] '
                 : '';
     return { role: 'user', content: directive + decision.text };
   });

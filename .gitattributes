@@ -1,0 +1,11 @@
+# Store every text file with Unix line endings, so a one-line change shows as one line.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.onnx binary
+*.zip binary
+*.gz binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

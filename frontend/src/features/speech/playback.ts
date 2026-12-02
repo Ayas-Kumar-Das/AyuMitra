@@ -9,7 +9,10 @@ import { followDefaultAudioOutput } from '../../services/audio-devices';
 // Unlock one reusable media element during the user's voice-start gesture.
 let voiceAudio: HTMLAudioElement | undefined;
 // A media element can have only one Web Audio source, so keep its graph across turns.
-const outputGraphs = new WeakMap<HTMLAudioElement, { context: AudioContext; analyser: AnalyserNode }>();
+const outputGraphs = new WeakMap<
+  HTMLAudioElement,
+  { context: AudioContext; analyser: AnalyserNode }
+>();
 function outputGraph(audio: HTMLAudioElement) {
   const existing = outputGraphs.get(audio);
   if (existing) return existing;
@@ -32,10 +35,20 @@ export function unlockVoicePlayback() {
   voiceAudio ??= new Audio();
   voiceAudio.setAttribute('playsinline', '');
   if (window.AudioContext) {
-    try { void outputGraph(voiceAudio).context.resume().catch(() => {}); } catch { /* Keep native media playback available. */ }
+    try {
+      void outputGraph(voiceAudio)
+        .context.resume()
+        .catch(() => {});
+    } catch {
+      /* Keep native media playback available. */
+    }
   }
-  voiceAudio.src = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
-  void voiceAudio.play().then(() => voiceAudio?.pause()).catch(() => {});
+  voiceAudio.src =
+    'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
+  void voiceAudio
+    .play()
+    .then(() => voiceAudio?.pause())
+    .catch(() => {});
 }
 
 export type PlaybackState = 'Playing' | 'Paused' | 'Finished' | 'Ready to play';
@@ -151,7 +164,9 @@ export function mediaPlayback(
   const measure = () => {
     if (!analyser || audio.paused) return;
     analyser.getByteTimeDomainData(samples);
-    const rms = Math.sqrt(samples.reduce((sum, value) => sum + ((value - 128) / 128) ** 2, 0) / samples.length);
+    const rms = Math.sqrt(
+      samples.reduce((sum, value) => sum + ((value - 128) / 128) ** 2, 0) / samples.length,
+    );
     smoothedLevel += (Math.min(1, rms * 5) - smoothedLevel) * 0.25;
     onLevel?.(smoothedLevel);
     frame = requestAnimationFrame(measure);
@@ -209,4 +224,6 @@ export function mediaPlayback(
   };
 }
 
-export function getVoicePlaybackElement() { return voiceAudio; }
+export function getVoicePlaybackElement() {
+  return voiceAudio;
+}

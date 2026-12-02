@@ -17,10 +17,7 @@ test('full catalog query bridges Pacimol/Paracip with strength, handling and no 
     ['Pacimol 650 Tablet', 'Paracetamol (650mg)'],
     ['Paracip 500 Tablet', 'Paracetamol (500mg)'],
     ['Pacimol MF Tablet', 'Paracetamol (500mg) + Mefenamic Acid (250mg)'],
-    [
-      'Zerodol-SP Tablet',
-      'Aceclofenac (100mg) + Paracetamol (325mg) + Serratiopeptidase (15mg)',
-    ],
+    ['Zerodol-SP Tablet', 'Aceclofenac (100mg) + Paracetamol (325mg) + Serratiopeptidase (15mg)'],
   ])
     await db.query('INSERT INTO indian_medicines VALUES($1,$2)', row);
   const terms = [];
@@ -39,9 +36,7 @@ test('full catalog query bridges Pacimol/Paracip with strength, handling and no 
   const service = createPatientMedicineSearch({ catalog, guides });
   try {
     for (const name of ['Pacimol', 'Paracip']) {
-      const guide = (await service.search(name)).find(
-        (row) => row.genericName === 'Paracetamol',
-      );
+      const guide = (await service.search(name)).find((row) => row.genericName === 'Paracetamol');
       assert.ok(guide);
       assert.match(guide.name, new RegExp(name));
       assert.ok(guide.uses);
@@ -58,15 +53,11 @@ test('full catalog query bridges Pacimol/Paracip with strength, handling and no 
     assert.ok(combo.unverifiedIngredients.includes('Serratiopeptidase'));
     assert.equal(combo.prescriptionCategory, 'prescription');
     assert.match(combo.sideEffects.join(' '), /Stomach|Indigestion/i);
-    const context = await service.medicationContext(
-      'I took Pacimol 650 and my stomach is burning',
-    );
+    const context = await service.medicationContext('I took Pacimol 650 and my stomach is burning');
     assert.equal(context[0].genericName, 'Paracetamol');
     assert.equal(context[0].reportedName, 'Pacimol 650');
     assert.ok(
-      terms
-        .flat()
-        .every((value) => typeof value !== 'string' || !value.includes('stomach')),
+      terms.flat().every((value) => typeof value !== 'string' || !value.includes('stomach')),
     );
     const ambiguous = await service.medicationContext("I'm taking Pacimol and feel sick");
     assert.equal(ambiguous[0].guideCoverage, 'ambiguous');
@@ -119,13 +110,11 @@ test('unavailable catalog keeps offline guides and never turns unknown medicines
     assert.equal((await service.search('Dolo'))[0].genericName, 'Paracetamol');
     assert.equal(catalog.status, 'unavailable');
     assert.equal(
-      formulationDetails('Unknown tablet', 'Unknown ingredient (10mg)')
-        .prescriptionCategory,
+      formulationDetails('Unknown tablet', 'Unknown ingredient (10mg)').prescriptionCategory,
       'unverified',
     );
     assert.equal(
-      formulationDetails('Paracetamol Infusion', 'Paracetamol (1000mg)')
-        .prescriptionCategory,
+      formulationDetails('Paracetamol Infusion', 'Paracetamol (1000mg)').prescriptionCategory,
       'unverified',
     );
     assert.match(
@@ -149,10 +138,7 @@ test('patient guide search shares concurrent lookups and caches the assembled re
   const guides = createMedicineGuides({ path: ':memory:', env: {} });
   try {
     const service = createPatientMedicineSearch({ catalog, guides });
-    const [first, concurrent] = await Promise.all([
-      service.search('Dolo'),
-      service.search('Dolo'),
-    ]);
+    const [first, concurrent] = await Promise.all([service.search('Dolo'), service.search('Dolo')]);
     assert.ok(first.length);
     assert.deepEqual(concurrent, first);
     assert.deepEqual(await service.search('Dolo'), first);
@@ -188,8 +174,7 @@ test('Pan-D punctuation variants group ingredient sets and retain individual for
     ['Pan-D Tablet', 'Pantoprazole (40mg) + Domperidone (10mg)'],
     ['Pan-D Capsule', 'Pantoprazole (40mg) + Domperidone (30mg)'],
   ];
-  for (const row of rows)
-    await db.query('INSERT INTO indian_medicines VALUES($1,$2)', row);
+  for (const row of rows) await db.query('INSERT INTO indian_medicines VALUES($1,$2)', row);
   const guides = createMedicineGuides({ path: ':memory:', env: {} }),
     catalog = createIndianMedicineCatalog({
       query: async (sql, args) => (await db.query(sql, args)).rows,

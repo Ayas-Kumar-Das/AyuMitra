@@ -63,12 +63,7 @@ function IconComponent({ size, ...props }: UploadProps) {
       {...props}
     >
       <motion.g variants={variants.group} initial="initial" animate={controls}>
-        <motion.path
-          d="M12 3v12"
-          variants={variants.path1}
-          initial="initial"
-          animate={controls}
-        />
+        <motion.path d="M12 3v12" variants={variants.path1} initial="initial" animate={controls} />
         <motion.path
           d="m17 8-5-5-5 5"
           variants={variants.path2}

@@ -7,13 +7,15 @@
 import type { Reply } from '../../services/api';
 
 export function cleanReplyText(text: string) {
-  return text
-    .replace(/[ \t]*\[ref:[^\]\r\n]*\]/gi, '')
-    .replace(/[ \t]*\[ref:[^\]\r\n]*$/gi, '')
-    // The hidden "how soon to get care" tag, whole or still arriving at the end of a stream.
-    .replace(/\s*\[urgency:[^\]\r\n]*\]/gi, '')
-    .replace(/\s*\[(?:u(?:r(?:g(?:e(?:n(?:c(?:y(?::[a-z]*)?)?)?)?)?)?)?)?$/i, '')
-    .trim();
+  return (
+    text
+      .replace(/[ \t]*\[ref:[^\]\r\n]*\]/gi, '')
+      .replace(/[ \t]*\[ref:[^\]\r\n]*$/gi, '')
+      // The hidden "how soon to get care" tag, whole or still arriving at the end of a stream.
+      .replace(/\s*\[urgency:[^\]\r\n]*\]/gi, '')
+      .replace(/\s*\[(?:u(?:r(?:g(?:e(?:n(?:c(?:y(?::[a-z]*)?)?)?)?)?)?)?)?$/i, '')
+      .trim()
+  );
 }
 
 /**
@@ -56,7 +58,10 @@ export function referenceLink(url?: string | null, page?: number, documentId?: s
   }
   if (!documentId || !/^[A-Za-z0-9_-]{1,140}$/.test(documentId)) return null;
   return {
-    href: '/api/dev/ayu/documents/' + encodeURIComponent(documentId) + '/pdf' +
+    href:
+      '/api/dev/ayu/documents/' +
+      encodeURIComponent(documentId) +
+      '/pdf' +
       (hasPage ? '#page=' + page : ''),
     label,
   };

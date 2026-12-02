@@ -302,18 +302,16 @@ const rows = [
     'Avoid alcohol during treatment and for 48 hours afterwards. Check interactions and follow the prescribed course.',
   ],
 ];
-export const householdGuides = rows.map(
-  ([name, aliases, slug, uses, effects, precautions]) => ({
-    id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-    name,
-    aliases: [name, ...aliases.split('|')],
-    uses,
-    sideEffects: [...effects.split('|'), warning],
-    precautions: precautions + ' ' + check,
-    sourceUrl: 'https://www.nhs.uk/medicines/' + slug + '/',
-    status: 'reviewed-summary',
-  }),
-);
+export const householdGuides = rows.map(([name, aliases, slug, uses, effects, precautions]) => ({
+  id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+  name,
+  aliases: [name, ...aliases.split('|')],
+  uses,
+  sideEffects: [...effects.split('|'), warning],
+  precautions: precautions + ' ' + check,
+  sourceUrl: 'https://www.nhs.uk/medicines/' + slug + '/',
+  status: 'reviewed-summary',
+}));
 // These combinations need their own warnings rather than a single-ingredient substitution.
 householdGuides.push({
   id: 'pan-d',
@@ -373,8 +371,7 @@ householdGuides.push({
     'Constipation',
     'A racing heartbeat, fainting or severe dizziness needs urgent help.',
   ],
-  precautions:
-    'Check heart rhythm problems and interactions with other medicines. ' + check,
+  precautions: 'Check heart rhythm problems and interactions with other medicines. ' + check,
   sourceUrl: 'https://medlineplus.gov/druginfo/meds/a601209.html',
   status: 'reviewed-summary',
 });

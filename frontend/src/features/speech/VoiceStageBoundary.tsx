@@ -16,8 +16,10 @@ export class VoiceStageBoundary extends Component<
     console.error('Voice stage rendering failed.', error, info);
   }
   componentDidUpdate(previous: Readonly<typeof this.props>) {
-    if (this.state.failed &&
-        (previous.resetKey !== this.props.resetKey || previous.children !== this.props.children)) {
+    if (
+      this.state.failed &&
+      (previous.resetKey !== this.props.resetKey || previous.children !== this.props.children)
+    ) {
       this.setState({ failed: false });
     }
   }
@@ -45,8 +47,10 @@ export class VoiceOrbBoundary extends Component<{ children: ReactNode }, { faile
     console.error('Voice visualizer rendering failed.', error, info);
   }
   render() {
-    return this.state.failed
-      ? <div className="voice-bars-orb" aria-hidden="true" />
-      : this.props.children;
+    return this.state.failed ? (
+      <div className="voice-bars-orb" aria-hidden="true" />
+    ) : (
+      this.props.children
+    );
   }
 }

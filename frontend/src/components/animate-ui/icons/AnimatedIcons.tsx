@@ -23,9 +23,7 @@ function useButtonMotion() {
     const button = ref.current?.closest('button,a');
     if (!button) return;
     const enter = (event: Event) => {
-      setState(
-        event instanceof PointerEvent && event.pointerType !== 'mouse' ? 'rest' : 'hover',
-      );
+      setState(event instanceof PointerEvent && event.pointerType !== 'mouse' ? 'rest' : 'hover');
     };
     const rest = () => setState('rest'),
       press = () => setState('press');
@@ -39,15 +37,13 @@ function useButtonMotion() {
       ['pointercancel', rest],
     ];
     handlers.forEach(([name, handler]) => button.addEventListener(name, handler));
-    return () =>
-      handlers.forEach(([name, handler]) => button.removeEventListener(name, handler));
+    return () => handlers.forEach(([name, handler]) => button.removeEventListener(name, handler));
   }, []);
   return { ref, state };
 }
 function Frame({ size = 20, active = false, children }: Props & { children: ReactNode }) {
   const { ref, state } = useButtonMotion();
-  const reduced =
-    useReducedMotion() || Boolean(document.querySelector('[data-motion-off="true"]'));
+  const reduced = useReducedMotion() || Boolean(document.querySelector('[data-motion-off="true"]'));
   return (
     <motion.svg
       ref={ref}
@@ -183,9 +179,7 @@ function animated(Icon: LucideIcon) {
 export function Copy(props: Props) {
   return (
     <Frame {...props}>
-      <motion.g
-        variants={{ rest: { x: 0, y: 0 }, hover: { x: 1, y: -1, transition: spring } }}
-      >
+      <motion.g variants={{ rest: { x: 0, y: 0 }, hover: { x: 1, y: -1, transition: spring } }}>
         <rect x="8" y="8" width="12" height="12" rx="2" />
         <path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1" />
       </motion.g>

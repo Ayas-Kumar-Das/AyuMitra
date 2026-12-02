@@ -59,6 +59,12 @@ test('fresh preview instances for every request still share one chat limit', asy
     });
     statuses.push(response.status);
   }
-  assert.ok(statuses.slice(0, 30).every((status) => status !== 429), statuses.join(','));
-  assert.ok(statuses.slice(30).every((status) => status === 429), statuses.join(','));
+  assert.ok(
+    statuses.slice(0, 30).every((status) => status !== 429),
+    statuses.join(','),
+  );
+  assert.ok(
+    statuses.slice(30).every((status) => status === 429),
+    statuses.join(','),
+  );
 });

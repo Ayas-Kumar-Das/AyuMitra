@@ -33,8 +33,7 @@ export function Modal({
   useLayoutEffect(() => {
     const dialog = element.current;
     if (!dialog) return;
-    const origin =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialog.showModal();
     header.current?.focus();
     return () => {

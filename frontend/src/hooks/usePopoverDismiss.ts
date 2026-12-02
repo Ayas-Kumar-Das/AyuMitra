@@ -13,8 +13,7 @@ export function usePopoverDismiss(
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !root.current?.contains(event.target))
-        close.current();
+      if (event.target instanceof Node && !root.current?.contains(event.target)) close.current();
     };
     const key = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.isComposing) return;

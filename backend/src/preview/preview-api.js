@@ -57,9 +57,7 @@ const messageSchema = z
     externalConsent: z.boolean().default(false),
     minorMode: z.boolean().default(false),
     userProfileContext: userProfileSchema.optional(),
-    language: z
-      .enum(conversationLanguages)
-      .optional(),
+    language: z.enum(conversationLanguages).optional(),
     turnId: z.string().uuid().optional(),
   })
   .strict();
@@ -113,8 +111,7 @@ export function createPreviewApi({
   const buckets = new Map();
   let active = 0,
     activeDictation = 0;
-  const getSigner = () =>
-    (signer ??= createPreviewSigner(env.AYU_PREVIEW_SESSION_SECRET, now));
+  const getSigner = () => (signer ??= createPreviewSigner(env.AYU_PREVIEW_SESSION_SECRET, now));
   const getNotes = () => (notes ??= retrieval ?? createRetrieval());
   const getClinical = () =>
     (clinical ??= clinicalRetrieval ?? createNeonKnowledgeSearch({ env, now }));
@@ -148,9 +145,9 @@ export function createPreviewApi({
     createHash('sha256')
       .update(
         String(
-          (env.VERCEL === '1'
-            ? request.headers['x-vercel-forwarded-for']
-            : undefined) ?? request.socket?.remoteAddress ?? 'unknown',
+          (env.VERCEL === '1' ? request.headers['x-vercel-forwarded-for'] : undefined) ??
+            request.socket?.remoteAddress ??
+            'unknown',
         ),
       )
       .digest('hex');
@@ -165,11 +162,7 @@ export function createPreviewApi({
     const minute = Math.floor(now() / 60000),
       entry = buckets.get(key);
     if (entry?.minute === minute && entry.count >= 30)
-      throw new ApiError(
-        429,
-        'preview_limit',
-        'The preview is busy. Please try again shortly.',
-      );
+      throw new ApiError(429, 'preview_limit', 'The preview is busy. Please try again shortly.');
     if (buckets.size > 1000)
       for (const [id, value] of buckets) if (value.minute !== minute) buckets.delete(id);
     if (buckets.size >= 2000 && !entry)
@@ -264,10 +257,7 @@ export function createPreviewApi({
     ) {
       const sources = await getClinical().searchAsync(module, text, options);
       return {
-        status:
-          getClinical().embeddingStatus === 'database_unavailable'
-            ? 'unavailable'
-            : 'ready',
+        status: getClinical().embeddingStatus === 'database_unavailable' ? 'unavailable' : 'ready',
         sources,
       };
     }
@@ -319,20 +309,12 @@ export function createPreviewApi({
         });
       if (url.pathname === '/api/v1/emergency-guidance' && request.method === 'GET')
         return send({
-          text: safetyReply(
-            { level: 'immediate' },
-            url.searchParams.get('language') ?? 'en',
-          ),
+          text: safetyReply({ level: 'immediate' }, url.searchParams.get('language') ?? 'en'),
         });
       if (url.pathname === '/api/medicines/search' && request.method === 'GET') {
         const values = url.searchParams.getAll('q'),
           text = values[0]?.trim();
-        if (
-          values.length !== 1 ||
-          !text ||
-          text.length > 100 ||
-          /[\p{Cc}\uFFFD]/u.test(text)
-        )
+        if (values.length !== 1 || !text || text.length > 100 || /[\p{Cc}\uFFFD]/u.test(text))
           throw new ApiError(
             400,
             'invalid_search',
@@ -356,26 +338,44 @@ export function createPreviewApi({
       if (!url.pathname.startsWith(scope + '/'))
         throw new ApiError(404, 'not_found', 'Route not found.');
       // Accept the existing development-client marker for preview smoke checks too.
-      if (
-        request.headers['x-ayu-preview'] !== '1' &&
-        request.headers['x-ayu-development'] !== '1'
-      )
+      if (request.headers['x-ayu-preview'] !== '1' && request.headers['x-ayu-development'] !== '1')
         throw new ApiError(403, 'preview_origin', 'Use the AyuMitra preview client.');
       if (url.pathname === scope + '/speech/synthesize' && request.method === 'POST') {
-        if (request.headers['x-ayu-preview'] !== '1' || request.headers['x-ayu-speech-consent'] !== '1')
+        if (
+          request.headers['x-ayu-preview'] !== '1' ||
+          request.headers['x-ayu-speech-consent'] !== '1'
+        )
           throw new ApiError(403, 'consent_required', 'Allow external speech processing first.');
-        if (activeDictation >= 2) throw new ApiError(429, 'speech_limit', 'Speech is busy. Try again.');
+        if (activeDictation >= 2)
+          throw new ApiError(429, 'speech_limit', 'Speech is busy. Try again.');
         activeDictation++;
         try {
           const body = await readJson(request);
-          if (!body || !['tann', 'mann'].includes(body.module) || typeof body.text !== 'string' ||
-              body.text.length > 12000 || !['masculine', 'feminine', 'male', 'female'].includes(body.voice || 'masculine'))
-            throw new ApiError(400, 'invalid_phrase', 'Use a supported assistant and voice with a short reply.');
-          const audio = await synthesize({ text: body.text, locale: body.locale || 'auto', languageCode: body.languageCode,
-            voice: body.voice, module: body.module, signal: controller.signal });
+          if (
+            !body ||
+            !['tann', 'mann'].includes(body.module) ||
+            typeof body.text !== 'string' ||
+            body.text.length > 12000 ||
+            !['masculine', 'feminine', 'male', 'female'].includes(body.voice || 'masculine')
+          )
+            throw new ApiError(
+              400,
+              'invalid_phrase',
+              'Use a supported assistant and voice with a short reply.',
+            );
+          const audio = await synthesize({
+            text: body.text,
+            locale: body.locale || 'auto',
+            languageCode: body.languageCode,
+            voice: body.voice,
+            module: body.module,
+            signal: controller.signal,
+          });
           response.setHeader('Content-Type', 'audio/mpeg');
           return response.end(audio);
-        } finally { activeDictation--; }
+        } finally {
+          activeDictation--;
+        }
       }
       if (url.pathname === scope + '/speech/transcribe' && request.method === 'POST') {
         if (request.headers['x-ayu-preview'] !== '1')
@@ -387,21 +387,15 @@ export function createPreviewApi({
             'Allow external audio processing before using cloud dictation.',
           );
         if (activeDictation >= 2)
-          throw new ApiError(
-            429,
-            'speech_limit',
-            'Dictation is busy. Try again shortly.',
-          );
+          throw new ApiError(429, 'speech_limit', 'Dictation is busy. Try again shortly.');
         activeDictation++;
         try {
           return send(
-            await transcribeRequest(
-              request,
-              url,
-              dictation.transcribe,
-              controller.signal,
-              { requireModule: true, rejectSilence: true, provider: dictation.provider(url.searchParams.get('module')) },
-            ),
+            await transcribeRequest(request, url, dictation.transcribe, controller.signal, {
+              requireModule: true,
+              rejectSilence: true,
+              provider: dictation.provider(url.searchParams.get('module')),
+            }),
           );
         } finally {
           activeDictation--;
@@ -412,8 +406,7 @@ export function createPreviewApi({
       const hosted = env.AYU_ALLOW_HOSTED_PROFILE_CONTEXT !== 'false';
       if (url.pathname === scope + '/status' && request.method === 'GET') {
         const ready =
-          env.AYU_DEV_GOOGLE_SYNTHETIC === 'true' &&
-          env.GEMINI_FREE_TIER_CONFIRMED === 'true';
+          env.AYU_DEV_GOOGLE_SYNTHETIC === 'true' && env.GEMINI_FREE_TIER_CONFIRMED === 'true';
         const rag = getClinical().enabled
           ? await getClinical().stats()
           : {
@@ -454,7 +447,7 @@ export function createPreviewApi({
             localStt: false,
             edge: false,
             browserPlayback: true,
-            model: sarvamSelected(env) ? (env.SARVAM_STT_MODEL || 'saaras:v4') : 'Cloud dictation',
+            model: sarvamSelected(env) ? env.SARVAM_STT_MODEL || 'saaras:v4' : 'Cloud dictation',
           },
         });
       }
@@ -495,10 +488,7 @@ export function createPreviewApi({
         const old = getSigner().verify('session', data.data.sessionToken, {
           maxStaleMs: 2 * 60 * 60_000,
         });
-        if (
-          !['tann', 'mann'].includes(old.module) ||
-          !z.string().uuid().safeParse(old.sub).success
-        )
+        if (!['tann', 'mann'].includes(old.module) || !z.string().uuid().safeParse(old.sub).success)
           throw new ApiError(401, 'preview_session', 'Invalid session proof.');
         const { turns: history, coping } = historyFor(data.data, old, 2 * 60 * 60_000);
         const claims = {
@@ -525,19 +515,14 @@ export function createPreviewApi({
           }),
         });
       }
-      const match =
-        /^\/api\/preview\/ayu\/sessions\/([\w.-]{1,2048})\/(messages|end)$/.exec(
-          url.pathname,
-        );
+      const match = /^\/api\/preview\/ayu\/sessions\/([\w.-]{1,2048})\/(messages|end)$/.exec(
+        url.pathname,
+      );
       if (!match || request.method !== 'POST')
         throw new ApiError(404, 'not_found', 'Preview route not found.');
       const session = getSigner().verify('session', match[1]);
       if (session.sub !== visitor.sub || !['tann', 'mann'].includes(session.module))
-        throw new ApiError(
-          403,
-          'preview_session',
-          'This chat belongs to another preview session.',
-        );
+        throw new ApiError(403, 'preview_session', 'This chat belongs to another preview session.');
       if (match[2] === 'end') return send({ status: 'ended' });
       const parsed = messageSchema.safeParse(await readJson(request));
       if (!parsed.success)
@@ -602,8 +587,7 @@ export function createPreviewApi({
           signal: controller.signal,
           attachments,
           externalConsent: true,
-          userProfileContext:
-            session.module === 'tann' ? body.userProfileContext : undefined,
+          userProfileContext: session.module === 'tann' ? body.userProfileContext : undefined,
           allowHostedProfileContext: hosted,
           minorMode: body.minorMode,
           turnId: body.turnId,
@@ -619,10 +603,7 @@ export function createPreviewApi({
             request.headers.accept === 'application/x-ndjson'
               ? (delta) => {
                   if (!response.headersSent)
-                    response.setHeader(
-                      'Content-Type',
-                      'application/x-ndjson; charset=utf-8',
-                    );
+                    response.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
                   response.write(JSON.stringify({ delta }) + '\n');
                 }
               : undefined,

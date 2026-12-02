@@ -23,14 +23,16 @@ import {
 /** Shows messages, draft controls, profile selection and voice for the active assistant. */
 
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Plus, History, Pencil, Trash2 } from 'lucide-react';
 import {
-  Pause,
-  Play,
-  Square,
-  Copy,
-  Check,
-} from '../../components/animate-ui/icons/AnimatedIcons';
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  History,
+  Pencil,
+  Trash2,
+} from 'lucide-react';
+import { Pause, Play, Square, Copy, Check } from '../../components/animate-ui/icons/AnimatedIcons';
 import { PanelLeft } from '../../components/animate-ui/icons/panel-left';
 import { MessageCircleDashed } from '../../components/animate-ui/icons/message-circle-dashed';
 import { Image as FileImage } from '@/components/animate-ui/icons/image';
@@ -70,22 +72,15 @@ import {
 
 export function availableProfiles(profiles: Profile[], module: Module) {
   return profiles.filter(
-    (profile) =>
-      profile.kind === 'self' || (module === 'tann' && profile.authorization?.granted),
+    (profile) => profile.kind === 'self' || (module === 'tann' && profile.authorization?.granted),
   );
 }
 export function profileName(profile?: Profile) {
   if (!profile) return 'Profile';
   const name = profile.details.name;
   const label =
-    name && !['unknown', 'not_applicable', 'prefer_not_to_say'].includes(name)
-      ? name
-      : undefined;
-  return profile.kind === 'self'
-    ? label
-      ? label + ' (self)'
-      : 'Self'
-    : label || 'Family member';
+    name && !['unknown', 'not_applicable', 'prefer_not_to_say'].includes(name) ? name : undefined;
+  return profile.kind === 'self' ? (label ? label + ' (self)' : 'Self') : label || 'Family member';
 }
 const attachmentTypes = [
   ['Image', FileImage],
@@ -219,7 +214,7 @@ export function ChatDialog({
   const voiceCapability = local?.voice;
   const serverStt = Boolean(
     voiceCapability?.enabled &&
-      (voiceCapability.sttByModule?.[actualModule] ?? voiceCapability.stt),
+    (voiceCapability.sttByModule?.[actualModule] ?? voiceCapability.stt),
   );
   const localStt = Boolean(
     voiceCapability?.localSttByModule?.[actualModule] ?? voiceCapability?.localStt,
@@ -260,8 +255,7 @@ export function ChatDialog({
     let text = draft.trimEnd();
     setBrowserSpeechError('');
     setBrowserListening(true);
-    const append = (part: string) =>
-      [text, part].filter(Boolean).join(' ').slice(0, 2000);
+    const append = (part: string) => [text, part].filter(Boolean).join(' ').slice(0, 2000);
     browserDictation.current.start({
       lang: replyLanguage,
       continuous: true,
@@ -283,15 +277,10 @@ export function ChatDialog({
 
   const list = useRef<HTMLDivElement>(null);
   const attachmentTrigger = useRef<HTMLButtonElement>(null);
-  usePopoverDismiss(
-    attachments,
-    attachmentRoot,
-    () => setAttachments(false),
-    attachmentTrigger,
-  );
+  usePopoverDismiss(attachments, attachmentRoot, () => setAttachments(false), attachmentTrigger);
   const hasContext = Boolean(
     settings?.memoryEnabled ||
-      settings?.[actualModule === 'tann' ? 'tannProfileEnabled' : 'mannProfileEnabled'],
+    settings?.[actualModule === 'tann' ? 'tannProfileEnabled' : 'mannProfileEnabled'],
   );
   const hasSwitch = session && session.module !== module;
   const activeProfile = options.find((option) => option.id === session?.profileId);
@@ -397,10 +386,7 @@ export function ChatDialog({
       toolbar = panel?.querySelector<HTMLElement>('.chat-toolbar');
     if (!dock || !panel || !header) return;
     const refresh = () => {
-      panel.style.setProperty(
-        '--chat-top-padding',
-        `${(toolbar?.offsetHeight ?? 0) + 56}px`,
-      );
+      panel.style.setProperty('--chat-top-padding', `${(toolbar?.offsetHeight ?? 0) + 56}px`);
       panel.style.setProperty('--composer-dock-height', `${dock.offsetHeight}px`);
     };
     refresh();
@@ -455,11 +441,14 @@ export function ChatDialog({
       setAttachedFiles([]);
       try {
         const sent = await send(
-          draft.trim() ||
-            (attachedFiles.length ? 'Please explain the attached content.' : ''),
+          draft.trim() || (attachedFiles.length ? 'Please explain the attached content.' : ''),
           hasContext && savedContext,
           externalConsent,
-          local ? (replyLanguage === 'auto' ? dictatedLanguage ?? replyLanguage : replyLanguage) : undefined,
+          local
+            ? replyLanguage === 'auto'
+              ? (dictatedLanguage ?? replyLanguage)
+              : replyLanguage
+            : undefined,
           sentFiles,
           recoverVoice,
         );
@@ -485,9 +474,7 @@ export function ChatDialog({
     const shortcut = (event: KeyboardEvent) => {
       if (event.ctrlKey && event.shiftKey && event.code === 'KeyD') {
         event.preventDefault();
-        document
-          .querySelector<HTMLButtonElement>('.composer-mic:not(:disabled)')
-          ?.click();
+        document.querySelector<HTMLButtonElement>('.composer-mic:not(:disabled)')?.click();
       }
     };
     document.addEventListener('keydown', shortcut);
@@ -501,28 +488,45 @@ export function ChatDialog({
     setAttachments(false);
     try {
       const files = Array.from(list);
-      const existing = new Map(attachedFiles.map(item => [item.fileId ?? item.id, item.fileKind ?? (item.isDocument ? 'document' : 'photo')]));
-      const documents = files.filter(file => file.type === 'application/pdf' || /\.(pdf|txt)$/i.test(file.name));
-      if ([...existing.values()].filter(kind => kind === 'photo').length + files.length - documents.length > maxPhotoFiles)
+      const existing = new Map(
+        attachedFiles.map((item) => [
+          item.fileId ?? item.id,
+          item.fileKind ?? (item.isDocument ? 'document' : 'photo'),
+        ]),
+      );
+      const documents = files.filter(
+        (file) => file.type === 'application/pdf' || /\.(pdf|txt)$/i.test(file.name),
+      );
+      if (
+        [...existing.values()].filter((kind) => kind === 'photo').length +
+          files.length -
+          documents.length >
+        maxPhotoFiles
+      )
         throw new Error('Attach up to 12 image files per message.');
-      if ([...existing.values()].filter(kind => kind === 'document').length + documents.length > maxDocumentFiles)
+      if (
+        [...existing.values()].filter((kind) => kind === 'document').length + documents.length >
+        maxDocumentFiles
+      )
         throw new Error('Attach up to 5 PDF or text files per message.');
       const next: ChatAttachment[] = [];
-      let remaining = 12 - attachedFiles.filter(item => item.kind === 'image' && item.isDocument).length;
+      let remaining =
+        12 - attachedFiles.filter((item) => item.kind === 'image' && item.isDocument).length;
       let documentsLeft = documents.length;
       for (const file of files) {
         const document = documents.includes(file);
-        const prepared = await readChatAttachment(file, document ? Math.ceil(remaining / Math.max(1, documentsLeft)) : 0);
+        const prepared = await readChatAttachment(
+          file,
+          document ? Math.ceil(remaining / Math.max(1, documentsLeft)) : 0,
+        );
         next.push(...prepared);
-        remaining -= prepared.filter(item => item.kind === 'image' && item.isDocument).length;
+        remaining -= prepared.filter((item) => item.kind === 'image' && item.isDocument).length;
         if (document) documentsLeft--;
       }
       const fitted = await fitChatAttachmentBatch([...attachedFiles, ...next]);
-      if (version === attachmentVersion.current)
-        setAttachedFiles(fitted);
+      if (version === attachmentVersion.current) setAttachedFiles(fitted);
     } catch (error) {
-      if (version === attachmentVersion.current)
-        setAttachmentError((error as Error).message);
+      if (version === attachmentVersion.current) setAttachmentError((error as Error).message);
     } finally {
       if (version === attachmentVersion.current) setReadingFile(false);
       if (uploadInput.current) uploadInput.current.value = '';
@@ -565,33 +569,41 @@ export function ChatDialog({
   const savedThreads = archiveEnabled
     ? readLocalChats().filter((thread) => thread.module === actualModule)
     : [];
-  const [editingTitle, setEditingTitle] = useState<{ id: string; value: string } | null>(
-    null,
-  );
+  const [editingTitle, setEditingTitle] = useState<{ id: string; value: string } | null>(null);
   const tray = useRef<HTMLDivElement>(null);
   const [trayEdges, setTrayEdges] = useState({ left: false, right: false });
-  const displayedFiles = attachedFiles.filter((file,index,items) =>
-    items.findIndex(item => (item.fileId ?? item.id) === (file.fileId ?? file.id)) === index);
+  const displayedFiles = attachedFiles.filter(
+    (file, index, items) =>
+      items.findIndex((item) => (item.fileId ?? item.id) === (file.fileId ?? file.id)) === index,
+  );
   useLayoutEffect(() => {
     const element = tray.current;
     if (!element) return;
-    const update = () => setTrayEdges({
-      left: element.scrollLeft > 1,
-      right: element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
-    });
+    const update = () =>
+      setTrayEdges({
+        left: element.scrollLeft > 1,
+        right: element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
+      });
     const observer = new ResizeObserver(update);
     observer.observe(element);
     for (const child of element.children) observer.observe(child);
     element.addEventListener('scroll', update);
     update();
-    return () => { observer.disconnect(); element.removeEventListener('scroll', update); };
+    return () => {
+      observer.disconnect();
+      element.removeEventListener('scroll', update);
+    };
   }, [attachedFiles, speechActive, session]);
   async function deleteThread(id: string) {
     if (pending) return;
     try {
-      if (!await conversation.removeThread(id)) return;
+      if (!(await conversation.removeThread(id))) return;
       deleteLocalThread(id);
-      setRenamed(titles => { const next = { ...titles }; delete next[id]; return next; });
+      setRenamed((titles) => {
+        const next = { ...titles };
+        delete next[id];
+        return next;
+      });
       setRenameError('');
     } catch {
       setRenameError('Could not delete this chat on this device.');
@@ -643,20 +655,26 @@ export function ChatDialog({
       />
     ) : (
       <span className="thread-actions">
-      <button
-        type="button"
-        disabled={Boolean(pending)}
-        className="icon-button thread-rename"
-        aria-label={'Rename ' + title}
-        data-tooltip="Rename"
-        onClick={() => editTitle(id, title)}
-      >
-        <Pencil size={14} />
-      </button>
-      <button type="button" className="icon-button thread-delete" disabled={Boolean(pending)}
-        aria-label={'Delete ' + title} data-tooltip="Delete" onClick={() => void deleteThread(id)}>
-        <Trash2 size={14} />
-      </button>
+        <button
+          type="button"
+          disabled={Boolean(pending)}
+          className="icon-button thread-rename"
+          aria-label={'Rename ' + title}
+          data-tooltip="Rename"
+          onClick={() => editTitle(id, title)}
+        >
+          <Pencil size={14} />
+        </button>
+        <button
+          type="button"
+          className="icon-button thread-delete"
+          disabled={Boolean(pending)}
+          aria-label={'Delete ' + title}
+          data-tooltip="Delete"
+          onClick={() => void deleteThread(id)}
+        >
+          <Trash2 size={14} />
+        </button>
       </span>
     );
   function measureTitle(row: HTMLDivElement) {
@@ -772,8 +790,7 @@ export function ChatDialog({
           className="dialog-body grid gap-4 min-w-0"
           onSubmit={(e) => {
             e.preventDefault();
-            const id =
-              options.find((option) => option.id === selection)?.id ?? options[0]?.id;
+            const id = options.find((option) => option.id === selection)?.id ?? options[0]?.id;
             if (id && online) void start(module, id, mode);
           }}
         >
@@ -798,9 +815,7 @@ export function ChatDialog({
                 </select>
               </label>
               {!options.length && (
-                <p className="notice">
-                  Complete your self profile to start a conversation.
-                </p>
+                <p className="notice">Complete your self profile to start a conversation.</p>
               )}
               <label className="switch-line">
                 <input
@@ -811,8 +826,8 @@ export function ChatDialog({
                 Temporary chat
               </label>
               <p className="hint">
-                Temporary chats save no transcript, summary or new memory. Active sessions
-                expire after 30 minutes.
+                Temporary chats save no transcript, summary or new memory. Active sessions expire
+                after 30 minutes.
               </p>
             </>
           )}
@@ -821,14 +836,9 @@ export function ChatDialog({
               {problem.message}
             </p>
           )}
-          {!online && (
-            <p className="notice">You’re offline. Reconnect to start a chat.</p>
-          )}
+          {!online && <p className="notice">You’re offline. Reconnect to start a chat.</p>}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 min-w-0">
-            <button
-              className="primary"
-              disabled={!online || !!pending || !options.length}
-            >
+            <button className="primary" disabled={!online || !!pending || !options.length}>
               {pending ? 'Opening…' : 'Start chat'}
             </button>
             {!local && (
@@ -913,15 +923,10 @@ export function ChatDialog({
                               <div
                                 className="thread-row"
                                 key={id}
-                                onPointerEnter={(event) =>
-                                  measureTitle(event.currentTarget)
-                                }
+                                onPointerEnter={(event) => measureTitle(event.currentTarget)}
                                 onFocus={(event) => measureTitle(event.currentTarget)}
                                 data-current={
-                                  id ===
-                                  (openingThread.length
-                                    ? 'opening-thread'
-                                    : currentThreadId)
+                                  id === (openingThread.length ? 'opening-thread' : currentThreadId)
                                     ? true
                                     : undefined
                                 }
@@ -932,9 +937,7 @@ export function ChatDialog({
                                     disabled={!!pending}
                                     aria-current={
                                       id ===
-                                      (openingThread.length
-                                        ? 'opening-thread'
-                                        : currentThreadId)
+                                      (openingThread.length ? 'opening-thread' : currentThreadId)
                                         ? 'true'
                                         : undefined
                                     }
@@ -960,9 +963,8 @@ export function ChatDialog({
                               (saved) =>
                                 !visibleThreads.some(
                                   (thread) =>
-                                    (('archiveId' in thread
-                                      ? thread.archiveId
-                                      : undefined) ?? thread.session.id) === saved.id,
+                                    (('archiveId' in thread ? thread.archiveId : undefined) ??
+                                      thread.session.id) === saved.id,
                                 ),
                             )
                             .map((saved) => {
@@ -975,9 +977,7 @@ export function ChatDialog({
                                 <div
                                   key={saved.id}
                                   className="thread-row"
-                                  onPointerEnter={(event) =>
-                                    measureTitle(event.currentTarget)
-                                  }
+                                  onPointerEnter={(event) => measureTitle(event.currentTarget)}
                                   onFocus={(event) => measureTitle(event.currentTarget)}
                                 >
                                   {editingTitle?.id !== saved.id && (
@@ -1074,10 +1074,7 @@ export function ChatDialog({
                 tabIndex={0}
               >
                 {voiceActive ? (
-                  <div
-                    className="voice-stage-slot"
-                    ref={geminiLive ? undefined : setVoiceStage}
-                  >
+                  <div className="voice-stage-slot" ref={geminiLive ? undefined : setVoiceStage}>
                     {geminiLive && !closing && (
                       <GeminiLiveCall
                         key={session.id}
@@ -1103,8 +1100,7 @@ export function ChatDialog({
                   <>
                     {local && !local.llm[module] && (
                       <p className="notice">
-                        Replies are temporarily unavailable. Urgent help is still
-                        available.
+                        Replies are temporarily unavailable. Urgent help is still available.
                       </p>
                     )}
                     {!turns.length && pending !== 'send' && (
@@ -1115,20 +1111,16 @@ export function ChatDialog({
                               key="temporary-status"
                               className="temporary-chat-status"
                               role="status"
-                              initial={
-                                noMotion ? false : { opacity: 0, y: 4, scale: 0.985 }
-                              }
+                              initial={noMotion ? false : { opacity: 0, y: 4, scale: 0.985 }}
                               animate={{ opacity: 1, y: 0, scale: 1 }}
-                              exit={
-                                noMotion ? undefined : { opacity: 0, y: -3, scale: 0.985 }
-                              }
+                              exit={noMotion ? undefined : { opacity: 0, y: -3, scale: 0.985 }}
                               transition={{
                                 duration: noMotion ? 0 : 0.2,
                                 ease: 'easeOut',
                               }}
                             >
-                              Temporary Chat is active — this conversation won’t be saved
-                              to your Chat History
+                              Temporary Chat is active — this conversation won’t be saved to your
+                              Chat History
                             </motion.p>
                           )}
                         </AnimatePresence>
@@ -1176,19 +1168,48 @@ export function ChatDialog({
                         <div className="user-message justify-self-end flex flex-col items-start gap-1.5">
                           <span className="sr-only">You</span>
                           {turn.documents?.map((document, index) => (
-                            <button type="button" key={index} className="sent-document"
+                            <button
+                              type="button"
+                              key={index}
+                              className="sent-document"
                               aria-label={'View ' + document.name}
-                              onClick={() => setViewing({ name: document.name, kind: /\.pdf$/i.test(document.name) || document.pageCount ? 'pdf' : 'text', url: document.url })}>
+                              onClick={() =>
+                                setViewing({
+                                  name: document.name,
+                                  kind:
+                                    /\.pdf$/i.test(document.name) || document.pageCount
+                                      ? 'pdf'
+                                      : 'text',
+                                  url: document.url,
+                                })
+                              }
+                            >
                               <FileText size={16} aria-hidden="true" />
                               <span className="sent-document-name">{document.name}</span>
-                              {document.pageCount ? <span className="sent-document-pages">{document.pageCount} {document.pageCount === 1 ? 'page' : 'pages'}</span> : null}
+                              {document.pageCount ? (
+                                <span className="sent-document-pages">
+                                  {document.pageCount} {document.pageCount === 1 ? 'page' : 'pages'}
+                                </span>
+                              ) : null}
                             </button>
                           ))}
                           {turn.thumbnails?.length ? (
                             <div className="sent-photos">
                               {turn.thumbnails.map((src, index) => (
-                                <button type="button" key={index} className="sent-photo" aria-label={'View photo ' + (index + 1)}
-                                  onClick={() => setViewing({ name: 'Photo ' + (index + 1), kind: 'photo', url: turn.photoUrls?.[index], fallback: src })}>
+                                <button
+                                  type="button"
+                                  key={index}
+                                  className="sent-photo"
+                                  aria-label={'View photo ' + (index + 1)}
+                                  onClick={() =>
+                                    setViewing({
+                                      name: 'Photo ' + (index + 1),
+                                      kind: 'photo',
+                                      url: turn.photoUrls?.[index],
+                                      fallback: src,
+                                    })
+                                  }
+                                >
                                   <img src={src} alt="" />
                                 </button>
                               ))}
@@ -1209,14 +1230,14 @@ export function ChatDialog({
                           )}
                           {actualModule === 'tann' &&
                             onSaveTakeaway &&
-                            (citedSources(turn.reply).length > 0 || (turn.reply.labMarkers?.length ?? 0) > 0 || cleanReplyText(turn.reply.text).length >= 340) &&
+                            (citedSources(turn.reply).length > 0 ||
+                              (turn.reply.labMarkers?.length ?? 0) > 0 ||
+                              cleanReplyText(turn.reply.text).length >= 340) &&
                             turn.reply.status !== 'safety_response' && (
                               <button
                                 className="save-takeaway"
                                 type="button"
-                                disabled={savedTakeawayIds.includes(
-                                  session.id + '-' + turn.id,
-                                )}
+                                disabled={savedTakeawayIds.includes(session.id + '-' + turn.id)}
                                 onClick={() => {
                                   onSaveTakeaway(
                                     cleanReplyText(turn.reply.text),
@@ -1236,22 +1257,22 @@ export function ChatDialog({
                           {actualModule === 'tann' && <UrgencyMarker level={turn.reply.urgency} />}
                           <ReplyText
                             text={cleanReplyText(turn.reply.text)}
-                            immediate={
-                              turn.reply.status === 'safety_response' || turn.streamed
-                            }
+                            immediate={turn.reply.status === 'safety_response' || turn.streamed}
                           />
                           {turn.reply.status === 'truncated' && (
                             <small>The service returned a shortened reply.</small>
                           )}
-                          {actualModule === 'tann' && <LabReportCard markers={turn.reply.labMarkers} />}
-                          {actualModule === 'tann' && showsSources(turn.reply) && <SourceBadge reply={turn.reply} />}
+                          {actualModule === 'tann' && (
+                            <LabReportCard markers={turn.reply.labMarkers} />
+                          )}
+                          {actualModule === 'tann' && showsSources(turn.reply) && (
+                            <SourceBadge reply={turn.reply} />
+                          )}
                           {actualModule === 'tann' && showsSources(turn.reply) ? (
                             <MessageSources
                               module={actualModule}
                               reply={turn.reply}
-                              actions={
-                                <MessageActions text={cleanReplyText(turn.reply.text)} />
-                              }
+                              actions={<MessageActions text={cleanReplyText(turn.reply.text)} />}
                             />
                           ) : (
                             <MessageActions text={cleanReplyText(turn.reply.text)} />
@@ -1262,11 +1283,24 @@ export function ChatDialog({
                     {pending === 'send' && (
                       <div className="user-message justify-self-end flex flex-col items-start gap-1.5 pending-message">
                         {conversation.submittedDocuments.map((doc, index) => (
-                          <span key={index} className="mb-2 inline-flex max-w-full rounded-lg border border-white/30 px-3 py-1 text-sm [overflow-wrap:anywhere]">
-                            📄 {doc.name}{doc.pageCount ? ' · ' + doc.pageCount + (doc.pageCount === 1 ? ' page' : ' pages') : ''}
+                          <span
+                            key={index}
+                            className="mb-2 inline-flex max-w-full rounded-lg border border-white/30 px-3 py-1 text-sm [overflow-wrap:anywhere]"
+                          >
+                            📄 {doc.name}
+                            {doc.pageCount
+                              ? ' · ' + doc.pageCount + (doc.pageCount === 1 ? ' page' : ' pages')
+                              : ''}
                           </span>
                         ))}
-                        {conversation.submittedThumbnails?.map((src,index)=><img key={index} src={src} alt="Uploaded attachment" className="mb-2 max-h-40 max-w-full rounded-lg" />)}
+                        {conversation.submittedThumbnails?.map((src, index) => (
+                          <img
+                            key={index}
+                            src={src}
+                            alt="Uploaded attachment"
+                            className="mb-2 max-h-40 max-w-full rounded-lg"
+                          />
+                        ))}
                         {submitted}
                       </div>
                     )}
@@ -1275,13 +1309,17 @@ export function ChatDialog({
                         className="ayu-message thinking-message inline-flex max-w-full items-center gap-2 px-3.5 py-2 rounded-2xl w-fit [overflow-wrap:anywhere]"
                         role="status"
                       >
-                        {actualModule === 'tann' && conversation.progress.length && !conversation.submittedDocuments.length && conversation.submittedAttachmentKind !== 'photo' ? (
+                        {actualModule === 'tann' &&
+                        conversation.progress.length &&
+                        !conversation.submittedDocuments.length &&
+                        conversation.submittedAttachmentKind !== 'photo' ? (
                           <ReplyProgressSteps steps={conversation.progress} />
                         ) : (
                           <span className="min-w-0">
                             {conversation.submittedDocuments.length
                               ? `Reviewing ${conversation.submittedDocuments[0].name}…`
-                              : actualModule === 'tann' && conversation.submittedAttachmentKind === 'photo'
+                              : actualModule === 'tann' &&
+                                  conversation.submittedAttachmentKind === 'photo'
                                 ? 'Analyzing image with clinical vision model…'
                                 : actualModule === 'mann'
                                   ? 'Typing…'
@@ -1374,8 +1412,7 @@ export function ChatDialog({
                           localStt,
                           model: voiceCapability?.model ?? 'browser',
                           edge: voiceCapability?.edge ?? false,
-                          browserPlayback:
-                            voiceCapability?.browserPlayback ?? browserVoice,
+                          browserPlayback: voiceCapability?.browserPlayback ?? browserVoice,
                         }}
                         module={actualModule}
                         persona={persona ?? 'feminine'}
@@ -1394,7 +1431,8 @@ export function ChatDialog({
                                 hasContext && savedContext,
                                 externalConsent,
                                 replyLanguage === 'auto'
-                                  ? speechLanguageHint(languageCode) ?? replyLanguage : replyLanguage,
+                                  ? (speechLanguageHint(languageCode) ?? replyLanguage)
+                                  : replyLanguage,
                                 undefined,
                                 true,
                               )
@@ -1419,18 +1457,13 @@ export function ChatDialog({
                       />
                     </VoiceStageBoundary>
                   ) : browserListening || browserPaused ? (
-                    <section
-                      className="composer-dictation input-capsule"
-                      aria-label="Dictation"
-                    >
+                    <section className="composer-dictation input-capsule" aria-label="Dictation">
                       <div className="dictation-input">{draft}</div>
                       <button
                         type="button"
                         className="icon-button speech-round"
                         disabled={browserPaused && browserListening}
-                        aria-label={
-                          browserPaused ? 'Resume dictation' : 'Pause dictation'
-                        }
+                        aria-label={browserPaused ? 'Resume dictation' : 'Pause dictation'}
                         onClick={() => {
                           if (browserPaused) toggleBrowserDictation();
                           else {
@@ -1470,27 +1503,113 @@ export function ChatDialog({
                         data-multiline={multiline}
                         data-attachments={attachedFiles.length > 0}
                       >
-                        {displayedFiles.length > 0 && <div className="attachment-tray">
-                          {trayEdges.left && <button type="button" className="attachment-scroll attachment-scroll-left" aria-label="Scroll attachments left"
-                            onClick={() => tray.current?.scrollBy({left:-220,behavior:noMotion?'instant':'smooth'})}><ChevronLeft size={16}/></button>}
-                          <div className="attachment-previews" ref={tray} role="region" aria-label="Attached files" tabIndex={0}>
-                            {displayedFiles.map(file => {
-                              const photo = !file.isDocument && file.kind === 'image';
-                              const name = file.originalName ?? file.name;
-                              const pdf = /\.pdf$/i.test(name) || Boolean(file.pageCount);
-                              return <div key={file.fileId ?? file.id} className={'attachment-card '+(photo?'attachment-photo':'attachment-document')}>
-                                <button type="button" className="attachment-open" aria-label={'View ' + name}
-                                  onClick={() => setViewing({ name, kind: photo ? 'photo' : pdf ? 'pdf' : 'text', url: file.previewUrl, fallback: photo ? file.thumbnail : undefined })} />
-                                {photo ? <img src={file.thumbnail ?? ('data:'+file.mimeType+';base64,'+file.data)} alt={name}/>
-                                  : <><span className="attachment-filename">{name}</span><span className="attachment-file-details"><b data-pdf={pdf}>{pdf?'PDF':'TXT'}</b>{file.pageCount ? file.pageCount+' pages' : pdf?'PDF':'Text file'}</span></>}
-                                <button type="button" className="attachment-remove" disabled={Boolean(pending)} aria-label={'Remove attachment '+name}
-                                  onClick={() => setAttachedFiles(items => items.filter(item => (item.fileId ?? item.id)!==(file.fileId ?? file.id)))}>×</button>
-                              </div>;
-                            })}
+                        {displayedFiles.length > 0 && (
+                          <div className="attachment-tray">
+                            {trayEdges.left && (
+                              <button
+                                type="button"
+                                className="attachment-scroll attachment-scroll-left"
+                                aria-label="Scroll attachments left"
+                                onClick={() =>
+                                  tray.current?.scrollBy({
+                                    left: -220,
+                                    behavior: noMotion ? 'instant' : 'smooth',
+                                  })
+                                }
+                              >
+                                <ChevronLeft size={16} />
+                              </button>
+                            )}
+                            <div
+                              className="attachment-previews"
+                              ref={tray}
+                              role="region"
+                              aria-label="Attached files"
+                              tabIndex={0}
+                            >
+                              {displayedFiles.map((file) => {
+                                const photo = !file.isDocument && file.kind === 'image';
+                                const name = file.originalName ?? file.name;
+                                const pdf = /\.pdf$/i.test(name) || Boolean(file.pageCount);
+                                return (
+                                  <div
+                                    key={file.fileId ?? file.id}
+                                    className={
+                                      'attachment-card ' +
+                                      (photo ? 'attachment-photo' : 'attachment-document')
+                                    }
+                                  >
+                                    <button
+                                      type="button"
+                                      className="attachment-open"
+                                      aria-label={'View ' + name}
+                                      onClick={() =>
+                                        setViewing({
+                                          name,
+                                          kind: photo ? 'photo' : pdf ? 'pdf' : 'text',
+                                          url: file.previewUrl,
+                                          fallback: photo ? file.thumbnail : undefined,
+                                        })
+                                      }
+                                    />
+                                    {photo ? (
+                                      <img
+                                        src={
+                                          file.thumbnail ??
+                                          'data:' + file.mimeType + ';base64,' + file.data
+                                        }
+                                        alt={name}
+                                      />
+                                    ) : (
+                                      <>
+                                        <span className="attachment-filename">{name}</span>
+                                        <span className="attachment-file-details">
+                                          <b data-pdf={pdf}>{pdf ? 'PDF' : 'TXT'}</b>
+                                          {file.pageCount
+                                            ? file.pageCount + ' pages'
+                                            : pdf
+                                              ? 'PDF'
+                                              : 'Text file'}
+                                        </span>
+                                      </>
+                                    )}
+                                    <button
+                                      type="button"
+                                      className="attachment-remove"
+                                      disabled={Boolean(pending)}
+                                      aria-label={'Remove attachment ' + name}
+                                      onClick={() =>
+                                        setAttachedFiles((items) =>
+                                          items.filter(
+                                            (item) =>
+                                              (item.fileId ?? item.id) !== (file.fileId ?? file.id),
+                                          ),
+                                        )
+                                      }
+                                    >
+                                      ×
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            {trayEdges.right && (
+                              <button
+                                type="button"
+                                className="attachment-scroll attachment-scroll-right"
+                                aria-label="Scroll attachments right"
+                                onClick={() =>
+                                  tray.current?.scrollBy({
+                                    left: 220,
+                                    behavior: noMotion ? 'instant' : 'smooth',
+                                  })
+                                }
+                              >
+                                <ChevronRight size={16} />
+                              </button>
+                            )}
                           </div>
-                          {trayEdges.right && <button type="button" className="attachment-scroll attachment-scroll-right" aria-label="Scroll attachments right"
-                            onClick={() => tray.current?.scrollBy({left:220,behavior:noMotion?'instant':'smooth'})}><ChevronRight size={16}/></button>}
-                        </div>}
+                        )}
 
                         <div
                           ref={attachmentRoot}
@@ -1528,26 +1647,28 @@ export function ChatDialog({
                             >
                               {attachmentTypes.map(([label, Icon]) => (
                                 <AnimateIcon key={label} asChild animateOnHover>
-                                <button
-                                  type="button"
-                                  className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-left transition-colors duration-150 hover:bg-[#02456d]/8"
-                                  disabled={!local || local.llm.provider === 'local'}
-                                  onClick={() => {
-                                    if (uploadInput.current) {
-                                      uploadInput.current.accept =
-                                        'image/png,image/jpeg,image/webp,.pdf,.txt';
-                                      uploadInput.current.click();
-                                    }
-                                  }}
-                                >
-                                  <Icon size={18} className="shrink-0" />
-                                  <span className="flex flex-col gap-1 leading-tight">
-                                    <span className="text-[0.95rem] font-medium">{label}</span>
-                                    <span className="text-xs opacity-65">
-                                      {label === 'Image' ? 'Up to 12 photos · 15 MB each' : 'Up to 5 PDFs · 15 MB each'}
+                                  <button
+                                    type="button"
+                                    className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-left transition-colors duration-150 hover:bg-[#02456d]/8"
+                                    disabled={!local || local.llm.provider === 'local'}
+                                    onClick={() => {
+                                      if (uploadInput.current) {
+                                        uploadInput.current.accept =
+                                          'image/png,image/jpeg,image/webp,.pdf,.txt';
+                                        uploadInput.current.click();
+                                      }
+                                    }}
+                                  >
+                                    <Icon size={18} className="shrink-0" />
+                                    <span className="flex flex-col gap-1 leading-tight">
+                                      <span className="text-[0.95rem] font-medium">{label}</span>
+                                      <span className="text-xs opacity-65">
+                                        {label === 'Image'
+                                          ? 'Up to 12 photos · 15 MB each'
+                                          : 'Up to 5 PDFs · 15 MB each'}
+                                      </span>
                                     </span>
-                                  </span>
-                                </button>
+                                  </button>
                                 </AnimateIcon>
                               ))}
                             </div>
@@ -1573,11 +1694,7 @@ export function ChatDialog({
                             placeholder="Write a message…"
                             rows={1}
                             onKeyDown={(e) => {
-                              if (
-                                e.key === 'Enter' &&
-                                !e.shiftKey &&
-                                !e.nativeEvent.isComposing
-                              ) {
+                              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                                 e.preventDefault();
                                 void submit();
                               }
@@ -1589,9 +1706,7 @@ export function ChatDialog({
                             <button
                               type="button"
                               className="icon-button composer-mic"
-                              disabled={
-                                !!pending || expired || (!externalConsent && !localStt)
-                              }
+                              disabled={!!pending || expired || (!externalConsent && !localStt)}
                               aria-label="Dictate message"
                               data-tooltip="Dictate"
                               data-shortcut="Ctrl+Shift+D"
@@ -1641,8 +1756,7 @@ export function ChatDialog({
                               onClick={(event) => {
                                 event.preventDefault();
                                 if (pending === 'send') stopWaiting();
-                                else if (draft.trim() || attachedFiles.length)
-                                  void submit();
+                                else if (draft.trim() || attachedFiles.length) void submit();
                                 else {
                                   browserDictation.current.dispose();
                                   setBrowserListening(false);
@@ -1691,14 +1805,11 @@ export function ChatDialog({
                   )}
                   {local && (
                     <small className="composer-note">
-                      Educational guidance only · Avoid sharing personal IDs or medical
-                      records.
+                      Educational guidance only · Avoid sharing personal IDs or medical records.
                     </small>
                   )}
                   {!local && (
-                    <small className="composer-note">
-                      Voice and dictation are coming soon.
-                    </small>
+                    <small className="composer-note">Voice and dictation are coming soon.</small>
                   )}
                 </form>
               </footer>

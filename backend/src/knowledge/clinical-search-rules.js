@@ -17,10 +17,22 @@ export function romanizedIndicLanguage(text) {
 }
 const romanizedCuesOf = (text) => romanizedSymptomCues(text, romanizedIndicLanguage(text));
 const concepts = {
-  throat: ['sore throat', 'throat irritation', 'throat burning', 'tanti poduchi',
-    'tanti poda', 'ତଣ୍ଟି ପୋଡ଼ୁଛି', 'ତଣ୍ଟି ପୋଡୁଛି', 'ଗଳା ଯନ୍ତ୍ରଣା',
-    'gale mein dard', 'गले में दर्द', 'गले में जलन', 'গলা ব্যথা',
-    'தொண்டை வலி', 'గొంతు నొప్పి'],
+  throat: [
+    'sore throat',
+    'throat irritation',
+    'throat burning',
+    'tanti poduchi',
+    'tanti poda',
+    'ତଣ୍ଟି ପୋଡ଼ୁଛି',
+    'ତଣ୍ଟି ପୋଡୁଛି',
+    'ଗଳା ଯନ୍ତ୍ରଣା',
+    'gale mein dard',
+    'गले में दर्द',
+    'गले में जलन',
+    'গলা ব্যথা',
+    'தொண்டை வலி',
+    'గొంతు నొప్పి',
+  ],
   hypertension: ['high blood pressure', 'bp', 'hypertension', 'रक्तचाप', 'ଉଚ୍ଚ ରକ୍ତଚାପ'],
   gastritis: [
     'acidity',
@@ -66,13 +78,7 @@ const concepts = {
   thyroid: ['thyroid', 'hypothyroidism', 'hyperthyroidism', 'tsh'],
   jaundice: ['jaundice', 'yellow eyes', 'piliya', 'पीलिया', 'କାମଳ'],
   dehydration: ['dehydration', 'ors', 'oral rehydration', 'electral', 'pani ki kami'],
-  sinus: [
-    'sinus',
-    'sinusitis',
-    'sinus pressure',
-    'eyebrow headache',
-    'pain above my eyebrow',
-  ],
+  sinus: ['sinus', 'sinusitis', 'sinus pressure', 'eyebrow headache', 'pain above my eyebrow'],
   urination: [
     'urination',
     'urinary',
@@ -90,13 +96,7 @@ const concepts = {
     'ପରିସ୍ରା ଜଳା',
     'parisra',
   ],
-  dysuria: [
-    'dysuria',
-    'burning urination',
-    'peshab mein jalan',
-    'peshab me jalan',
-    'ପରିସ୍ରାରେ ଜଳା',
-  ],
+  dysuria: ['dysuria', 'burning urination', 'peshab mein jalan', 'peshab me jalan', 'ପରିସ୍ରାରେ ଜଳା'],
   thirst: ['thirsty', 'thirst', 'polydipsia', 'pyaas', 'pyas', 'ପିଆସ', 'प्यास'],
   anemia: [
     'anemia',
@@ -161,12 +161,7 @@ const concepts = {
     'sugar ki bimari',
     'ମଧୁମେହ',
   ],
-  insulin: [
-    'insulin resistance',
-    'responding to insulin',
-    'insulin sensitivity',
-    'इंसुलिन प्रतिरोध',
-  ],
+  insulin: ['insulin resistance', 'responding to insulin', 'insulin sensitivity', 'इंसुलिन प्रतिरोध'],
   prevention: [
     'prevention',
     'prevent',
@@ -183,14 +178,7 @@ const concepts = {
     'learn to manage',
     'patient education',
   ],
-  anxiety: [
-    'anxiety',
-    'anxiety disorder',
-    'anxious',
-    'चिंता विकार',
-    'ghabrahat',
-    'ଉଦ୍ବେଗ',
-  ],
+  anxiety: ['anxiety', 'anxiety disorder', 'anxious', 'चिंता विकार', 'ghabrahat', 'ଉଦ୍ବେଗ'],
   relaxation: ['stress management', 'relaxation', 'mindfulness', 'unwind', 'relax'],
   psychological: [
     'psychological treatment',
@@ -240,14 +228,7 @@ const concepts = {
     'କ’ଣ',
   ],
   postnatal: ['postnatal', 'postpartum', 'after childbirth', 'प्रसव के बाद', 'ପ୍ରସବ ପରେ'],
-  duration: [
-    'duration',
-    'how long',
-    'how many weeks',
-    'six weeks',
-    'कितने सप्ताह',
-    'କେତେ ସପ୍ତାହ',
-  ],
+  duration: ['duration', 'how long', 'how many weeks', 'six weeks', 'कितने सप्ताह', 'କେତେ ସପ୍ତାହ'],
   complementaryFeeding: ['complementary feeding', 'पूरक आहार', 'ପୂରକ ଖାଦ୍ୟ'],
 };
 const stop = new Set(
@@ -292,14 +273,8 @@ const specialistScopes = [
     /infant and young child feeding|newborn|neonatal/i,
     /\b(?:child|children|infant|baby|newborn|neonatal|bacche|bachche)\b|बच्च|ଶିଶୁ/i,
   ],
-  [
-    /postpartum|postnatal/i,
-    /\b(?:postpartum|postnatal|childbirth|delivery)\b|प्रसव|ପ୍ରସବ/i,
-  ],
-  [
-    /abortion|termination of pregnancy/i,
-    /\b(?:abortion|miscarriage|termination of pregnancy)\b/i,
-  ],
+  [/postpartum|postnatal/i, /\b(?:postpartum|postnatal|childbirth|delivery)\b|प्रसव|ପ୍ରସବ/i],
+  [/abortion|termination of pregnancy/i, /\b(?:abortion|miscarriage|termination of pregnancy)\b/i],
   [
     /cancer|oncolog|tumou?r|chemotherap|Consensus Document for Management/i,
     /\b(?:cancer|oncology|tumou?r|chemotherapy|malignan\w*|myelodysplastic|mds)\b/i,
@@ -392,20 +367,17 @@ export function clinicalQueryCues(question) {
     ...Object.entries(concepts)
       .filter(
         ([name]) =>
-          !['definition', 'duration', 'education', 'children', 'prevention'].includes(
-            name,
-          ),
+          !['definition', 'duration', 'education', 'children', 'prevention'].includes(name),
       )
       .flatMap(([, terms]) => terms),
     ...extra,
   ];
-  return [...new Set([
-    ...aliases.filter((term) => clean.includes(' ' + term + ' ')),
-    ...romanizedCuesOf(question),
-  ])].slice(
-    0,
-    16,
-  );
+  return [
+    ...new Set([
+      ...aliases.filter((term) => clean.includes(' ' + term + ' ')),
+      ...romanizedCuesOf(question),
+    ]),
+  ].slice(0, 16);
 }
 const intent = (module, text) =>
   module === 'tann' ||
@@ -430,16 +402,7 @@ function supportsCoreTopic(question, evidence) {
     /standard treatment workf(?:l|\uFB02)ow[\s\S]{0,220}?(?=\bICD[ -])/iu,
   )?.[0];
   const focus = workflowHeading ?? evidence.slice(0, 650);
-  return focusedTopics.every(
-    ([query, passage]) => !query.test(question) || passage.test(focus),
-  );
+  return focusedTopics.every(([query, passage]) => !query.test(question) || passage.test(focus));
 }
 
-export {
-  supportsCoreTopic,
-  conceptsOf,
-  tokenize,
-  specialistScopes,
-  genericTerms,
-  intent,
-};
+export { supportsCoreTopic, conceptsOf, tokenize, specialistScopes, genericTerms, intent };

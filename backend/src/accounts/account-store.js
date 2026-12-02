@@ -111,10 +111,11 @@ export function createStore(query) {
         [id, memoryId, content, share, kind],
       ),
     removeMemory: (id, memoryId, kind) =>
-      first(
-        'DELETE FROM ayu.memory WHERE account_id=$1 AND id=$2 AND kind=$3 RETURNING id',
-        [id, memoryId, kind],
-      ),
+      first('DELETE FROM ayu.memory WHERE account_id=$1 AND id=$2 AND kind=$3 RETURNING id', [
+        id,
+        memoryId,
+        kind,
+      ]),
     purgeSummaries: () =>
       query(
         "DELETE FROM ayu.memory WHERE kind='summary' AND created_at <= now()-interval '30 days'",

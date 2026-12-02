@@ -86,9 +86,7 @@ export function useScene(requested: Scene, enabled: boolean, initialEntrance: bo
       time: readonly [number, number],
       easing = OUT,
     ) {
-      const targets = node.querySelectorAll<HTMLElement>(
-        '[data-motion="' + target + '"]',
-      );
+      const targets = node.querySelectorAll<HTMLElement>('[data-motion="' + target + '"]');
       for (const element of targets) {
         if (!element.animate) continue;
         animations.push(
@@ -105,8 +103,7 @@ export function useScene(requested: Scene, enabled: boolean, initialEntrance: bo
     async function run() {
       if (phase === 'waiting') {
         await prepareScene(scene.module, scene.persona);
-        if (current)
-          setPhase(enabled && shouldPlayIntro.current ? 'entering' : 'resting');
+        if (current) setPhase(enabled && shouldPlayIntro.current ? 'entering' : 'resting');
         return;
       }
 
@@ -125,19 +122,9 @@ export function useScene(requested: Scene, enabled: boolean, initialEntrance: bo
             opacity: fade ? 0 : 1,
           };
           const home = { transform: 'translate3d(0, 0, 0)', opacity: 1 };
-          animate(
-            part,
-            entering ? away : home,
-            entering ? home : away,
-            time,
-            entering ? OUT : IN,
-          );
+          animate(part, entering ? away : home, entering ? home : away, time, entering ? OUT : IN);
         };
-        const rotateRings = (
-          angle: string,
-          time: readonly [number, number],
-          axis = 'X',
-        ) => {
+        const rotateRings = (angle: string, time: readonly [number, number], axis = 'X') => {
           const away = {
             transform: 'perspective(1000px) rotate' + axis + '(' + angle + ')',
             opacity: 0,
@@ -165,13 +152,7 @@ export function useScene(requested: Scene, enabled: boolean, initialEntrance: bo
             transform: 'scale(1.12) rotate(var(--hand-angle))',
             translate: 'var(--hand-rest-shift)',
           };
-          animate(
-            'tilt',
-            entering ? straight : rest,
-            entering ? rest : straight,
-            time,
-            TURN,
-          );
+          animate('tilt', entering ? straight : rest, entering ? rest : straight, time, TURN);
         };
 
         if (kind === 'persona') {

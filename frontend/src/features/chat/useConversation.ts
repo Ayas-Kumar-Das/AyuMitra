@@ -61,7 +61,9 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState('');
   const [submitted, setSubmitted] = useState('');
-  const [submittedAttachmentKind, setSubmittedAttachmentKind] = useState<'document' | 'photo' | 'mixed' | undefined>();
+  const [submittedAttachmentKind, setSubmittedAttachmentKind] = useState<
+    'document' | 'photo' | 'mixed' | undefined
+  >();
   const [submittedThumbnails, setSubmittedThumbnails] = useState<string[]>([]);
   const [submittedDocuments, setSubmittedDocuments] = useState<NonNullable<Turn['documents']>>([]);
   const [pending, setPending] = useState<'start' | 'send' | 'end' | null>(null);
@@ -198,16 +200,14 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
         setHistory((items) => [
           ...items.filter(
             (item) =>
-              item.session.id !== session.id &&
-              Date.parse(item.session.expiresAt) > Date.now(),
+              item.session.id !== session.id && Date.parse(item.session.expiresAt) > Date.now(),
           ),
           { session, turns, draft, createdAt, archiveId },
         ]);
         setDraft('');
       }
       const scope = draftScope.current;
-      if (scope && (scope.profileId !== profileId || scope.module !== module))
-        setDraft('');
+      if (scope && (scope.profileId !== profileId || scope.module !== module)) setDraft('');
       draftScope.current = { module, profileId };
       creationClock.current = Math.max(Date.now(), creationClock.current + 1);
       setCreatedAt(creationClock.current);
@@ -219,8 +219,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
       setExpired(false);
       return true;
     } catch (error) {
-      if (attempt === generation.current)
-        setProblem({ message: errorText(error), retry: false });
+      if (attempt === generation.current) setProblem({ message: errorText(error), retry: false });
       return false;
     } finally {
       if (attempt === generation.current) {
@@ -242,8 +241,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     if (!saved) return;
     setHistory((items) => [
       ...items.filter(
-        (item) =>
-          item.session.id !== id && Date.parse(item.session.expiresAt) > Date.now(),
+        (item) => item.session.id !== id && Date.parse(item.session.expiresAt) > Date.now(),
       ),
       ...(!expired ? [{ session, turns, draft, createdAt, archiveId }] : []),
     ]);
@@ -270,8 +268,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
         ),
       Math.max(
         0,
-        Math.min(...history.map((item) => Date.parse(item.session.expiresAt))) -
-          Date.now(),
+        Math.min(...history.map((item) => Date.parse(item.session.expiresAt))) - Date.now(),
       ),
     );
     return () => window.clearTimeout(timer);
@@ -285,8 +282,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     attachments?: ChatAttachment[],
     recoverVoice = false,
   ) {
-    if (inFlight.current || !session || expired || restartRequired || !text.trim())
-      return false;
+    if (inFlight.current || !session || expired || restartRequired || !text.trim()) return false;
     const content = text.trim();
     const key = JSON.stringify([
       session.id,
@@ -308,16 +304,38 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
       currentSession.current?.id === session.id &&
       currentSession.current.module === session.module;
     const thumbnails =
-      attachments?.flatMap((item) => (!item.isDocument && item.sourceType !== 'document' && item.thumbnail ? [item.thumbnail] : [])) ?? [];
+      attachments?.flatMap((item) =>
+        !item.isDocument && item.sourceType !== 'document' && item.thumbnail
+          ? [item.thumbnail]
+          : [],
+      ) ?? [];
     const photoUrls =
-      attachments?.flatMap((item) => (!item.isDocument && item.sourceType !== 'document' && item.thumbnail ? [item.previewUrl] : [])) ?? [];
-    const hasDocuments = attachments?.some(item => item.kind === 'text' || item.isDocument || item.sourceType === 'document');
-    const photos = attachments?.some(item => item.kind === 'image' && !item.isDocument && item.sourceType !== 'document');
-    setSubmittedAttachmentKind(hasDocuments && photos ? 'mixed' : hasDocuments ? 'document' : photos ? 'photo' : undefined);
-    const documents = attachments?.filter((item, index, items) =>
-      (item.isDocument || item.kind === 'text' || item.sourceType === 'document') &&
-      items.findIndex(row => (row.fileId ?? row.id) === (item.fileId ?? item.id)) === index
-    ).map(item => ({ name: item.originalName ?? item.name, pageCount: item.pageCount, url: item.previewUrl })) ?? [];
+      attachments?.flatMap((item) =>
+        !item.isDocument && item.sourceType !== 'document' && item.thumbnail
+          ? [item.previewUrl]
+          : [],
+      ) ?? [];
+    const hasDocuments = attachments?.some(
+      (item) => item.kind === 'text' || item.isDocument || item.sourceType === 'document',
+    );
+    const photos = attachments?.some(
+      (item) => item.kind === 'image' && !item.isDocument && item.sourceType !== 'document',
+    );
+    setSubmittedAttachmentKind(
+      hasDocuments && photos ? 'mixed' : hasDocuments ? 'document' : photos ? 'photo' : undefined,
+    );
+    const documents =
+      attachments
+        ?.filter(
+          (item, index, items) =>
+            (item.isDocument || item.kind === 'text' || item.sourceType === 'document') &&
+            items.findIndex((row) => (row.fileId ?? row.id) === (item.fileId ?? item.id)) === index,
+        )
+        .map((item) => ({
+          name: item.originalName ?? item.name,
+          pageCount: item.pageCount,
+          url: item.previewUrl,
+        })) ?? [];
     setSubmittedThumbnails(thumbnails);
     setSubmittedDocuments(documents);
     setSubmitted(content);
@@ -370,9 +388,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
               ].includes(error.code)
             )
               throw error;
-            await new Promise((resolve) =>
-              window.setTimeout(resolve, 250 * 2 ** retries++),
-            );
+            await new Promise((resolve) => window.setTimeout(resolve, 250 * 2 ** retries++));
           }
         }
       })();
@@ -406,8 +422,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
         !temporaryOnly &&
         error instanceof ApiError &&
         (error.code === 'connection' ||
-          (error.status >= 500 &&
-            ['request_failed', 'invalid_response'].includes(error.code)));
+          (error.status >= 500 && ['request_failed', 'invalid_response'].includes(error.code)));
       if (uncertain) setRestartRequired(true);
       const message = gone
         ? 'This chat expired. Start a new chat to send your draft.'
@@ -427,8 +442,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
             : errorText(error);
       setProblem({
         message,
-        retry:
-          !gone && !uncertain && !(error instanceof ApiError && error.status === 401),
+        retry: !gone && !uncertain && !(error instanceof ApiError && error.status === 401),
       });
       return false;
     } finally {
@@ -490,8 +504,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
       }
       return true;
     } catch (error) {
-      if (attempt === generation.current)
-        setProblem({ message: errorText(error), retry: false });
+      if (attempt === generation.current) setProblem({ message: errorText(error), retry: false });
       return false;
     } finally {
       if (attempt === generation.current) {
@@ -503,14 +516,14 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
   /** Removes a retained thread, replacing an active one with a fresh empty session. */
   async function removeThread(id: string) {
     if (inFlight.current) return false;
-    const removed = history.filter(item => item.session.id === id || item.archiveId === id);
+    const removed = history.filter((item) => item.session.id === id || item.archiveId === id);
     const active = session && (session.id === id || archiveId === id);
     if (active) {
       const previous = session;
-      if (!await start(previous.module, previous.profileId, previous.mode)) return false;
+      if (!(await start(previous.module, previous.profileId, previous.mode))) return false;
       void api.endSession(previous.id).catch(() => {});
     }
-    setHistory(items => items.filter(item => item.session.id !== id && item.archiveId !== id));
+    setHistory((items) => items.filter((item) => item.session.id !== id && item.archiveId !== id));
     for (const item of removed) void api.endSession(item.session.id).catch(() => {});
     return true;
   }

@@ -40,32 +40,52 @@ test('only completed Tann turns include the explanation record', async () => {
       mode: 'temporary',
       profileId: 'fixture',
     });
-    const result = await service.send(
-      'fixture',
-      session.id,
-      { text: 'Explain hydration.' },
-      {},
-    );
+    const result = await service.send('fixture', session.id, { text: 'Explain hydration.' }, {});
     assert.equal(Boolean(result.explainability), module === 'tann');
-    const crisis = await service.send(
-      'fixture',
-      session.id,
-      { text: 'I cannot breathe.' },
-      {},
-    );
+    const crisis = await service.send('fixture', session.id, { text: 'I cannot breathe.' }, {});
     assert.equal(crisis.explainability, undefined);
   }
 });
 
-test('photo explanation lists actual uploads without handwriting or empty profile claims',()=>{
- const info=replyExplainability({language:'en',text:'What is this rash?',retrievalText:'What is this rash?',context:{uploadKind:'photo'},profileHints:{conditions:[],allergies:[],medications:[]},sources:[],cited:new Set()});
- assert.deepEqual(info.lookedAt,['Your question','Your uploaded photo']);
- assert.doesNotMatch(JSON.stringify(info.featureImportance),/handwriting|Saved conditions|allergies factored/);
+test('photo explanation lists actual uploads without handwriting or empty profile claims', () => {
+  const info = replyExplainability({
+    language: 'en',
+    text: 'What is this rash?',
+    retrievalText: 'What is this rash?',
+    context: { uploadKind: 'photo' },
+    profileHints: { conditions: [], allergies: [], medications: [] },
+    sources: [],
+    cited: new Set(),
+  });
+  assert.deepEqual(info.lookedAt, ['Your question', 'Your uploaded photo']);
+  assert.doesNotMatch(
+    JSON.stringify(info.featureImportance),
+    /handwriting|Saved conditions|allergies factored/,
+  );
 });
 
 test('explanation disclosure requires supporting evidence or clinical context', () => {
-  const base = { language: 'en', text: 'How long?', retrievalText: 'How long?', context: {}, sources: [], cited: new Set() };
+  const base = {
+    language: 'en',
+    text: 'How long?',
+    retrievalText: 'How long?',
+    context: {},
+    sources: [],
+    cited: new Set(),
+  };
   assert.equal(replyExplainability(base).hasSupportingContext, false);
-  assert.equal(replyExplainability({ ...base, context: { labMarkers: [{ name: 'Hemoglobin', status: 'out_of_range' }] } }).hasSupportingContext, true);
-  assert.equal(replyExplainability({ ...base, sources: [{ id: 'fever', title: 'Fever guideline', excerpt: 'Seek care for warning signs.' }] }).hasSupportingContext, true);
+  assert.equal(
+    replyExplainability({
+      ...base,
+      context: { labMarkers: [{ name: 'Hemoglobin', status: 'out_of_range' }] },
+    }).hasSupportingContext,
+    true,
+  );
+  assert.equal(
+    replyExplainability({
+      ...base,
+      sources: [{ id: 'fever', title: 'Fever guideline', excerpt: 'Seek care for warning signs.' }],
+    }).hasSupportingContext,
+    true,
+  );
 });

@@ -1,0 +1,15 @@
+# Generated, vendored or data files are not hand-formatted.
+node_modules
+**/dist
+**/test-results
+**/playwright-report
+backend/datasets
+backend/models
+backend/src/conversations/data
+frontend/public
+frontend/source-assets
+package-lock.json
+**/*.md
+**/*.json
+**/*.sql
+**/*.html

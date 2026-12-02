@@ -2,8 +2,8 @@
 @layer components {
   /* Reusable utility recipes preserve the captured design and native control semantics. */
   .site-shell {
-    background: var(--paper) url('../assets/hero-background.webp') center top / 100% auto
-      no-repeat fixed;
+    background: var(--paper) url('../assets/hero-background.webp') center top / 100% auto no-repeat
+      fixed;
   }
   .utility {
     @apply w-[min(100%,_76rem)] min-h-svh;
@@ -97,9 +97,7 @@
     @apply block;
   }
   :where(.site-shell, .surface-dialog) label:has(> span:not(.sr-only) + input) > input,
-  :where(.site-shell, .surface-dialog)
-    label:has(> span:not(.sr-only) + textarea)
-    > textarea {
+  :where(.site-shell, .surface-dialog) label:has(> span:not(.sr-only) + textarea) > textarea {
     @apply mt-[.38rem];
   }
   :where(.site-shell, .surface-dialog) input:not([type='checkbox']),

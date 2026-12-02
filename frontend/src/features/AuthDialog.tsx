@@ -53,9 +53,7 @@ export function AuthDialog({
         : await auth.signIn.email(credentials);
       if (result.error) {
         if (result.error.code === 'EMAIL_NOT_VERIFIED') setVerification(true);
-        setError(
-          result.error.message ?? 'Unable to sign in. Check your details and try again.',
-        );
+        setError(result.error.message ?? 'Unable to sign in. Check your details and try again.');
         return;
       }
       const identity = await restoreIdentity(true);
@@ -81,14 +79,10 @@ export function AuthDialog({
     setPending(true);
     setError('');
     setNotice('');
-    const otp = String(new FormData(event.currentTarget).get('otp') ?? '').replace(
-      /[^0-9]/g,
-      '',
-    );
+    const otp = String(new FormData(event.currentTarget).get('otp') ?? '').replace(/[^0-9]/g, '');
     try {
       const failure = await verifyEmail(email.trim().toLowerCase(), otp);
-      if (failure)
-        setError(failure.message ?? 'Check the verification code and try again.');
+      if (failure) setError(failure.message ?? 'Check the verification code and try again.');
       else {
         setVerification(false);
         setNotice('Email verified. Sign in to continue.');
@@ -103,16 +97,14 @@ export function AuthDialog({
   return (
     <Modal
       title={create ? 'Create your account' : 'Sign in to AyuMitra'}
-      subtitle={
-        expired ? 'Your sign-in session expired. Sign in again to continue.' : undefined
-      }
+      subtitle={expired ? 'Your sign-in session expired. Sign in again to continue.' : undefined}
       onClose={onClose}
     >
       <div className="dialog-body grid gap-4 min-w-0">
         {!authAvailable && (
           <p className="notice" role="status">
-            Account sign-in is unavailable in this environment. The site owner can connect
-            it to Neon Auth.
+            Account sign-in is unavailable in this environment. The site owner can connect it to
+            Neon Auth.
           </p>
         )}
         {error && (
@@ -173,12 +165,7 @@ export function AuthDialog({
           <form onSubmit={verify} className="grid gap-4 min-w-0">
             <label>
               Email verification code
-              <input
-                name="otp"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                required
-              />
+              <input name="otp" inputMode="numeric" autoComplete="one-time-code" required />
             </label>
             <button className="secondary" disabled={pending || !authAvailable}>
               Verify code

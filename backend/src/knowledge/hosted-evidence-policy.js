@@ -12,10 +12,7 @@ import { cleanClinicalExcerpt } from './clinical-text.js';
 import { digest, root } from './knowledge-db.js';
 
 const approvals = new Map(
-  JSON.parse(readFileSync(new URL('inventory.json', root), 'utf8')).map((note) => [
-    note.id,
-    note,
-  ]),
+  JSON.parse(readFileSync(new URL('inventory.json', root), 'utf8')).map((note) => [note.id, note]),
 );
 
 // Public publisher provenance is checked against the preserved manifest and the
@@ -95,8 +92,7 @@ function permitsClinicalPassage(source, canonicalDb) {
       stored.sourceHash === source.sourceHash &&
       stored.hash === source.hash &&
       (!stored.reviewRequired || readableClinicalExcerpt(stored.excerpt)) &&
-      (stored.bulk ? cleanClinicalExcerpt(stored.excerpt) : stored.excerpt) ===
-        source.excerpt
+      (stored.bulk ? cleanClinicalExcerpt(stored.excerpt) : stored.excerpt) === source.excerpt
     );
   } finally {
     if (!canonicalDb) db.close();
@@ -105,8 +101,7 @@ function permitsClinicalPassage(source, canonicalDb) {
 
 export function permitsHostedEvidence(source, operation, { db } = {}) {
   const note = approvals.get(source.id);
-  if (!note)
-    return operation === 'google-synthetic' && permitsClinicalPassage(source, db);
+  if (!note) return operation === 'google-synthetic' && permitsClinicalPassage(source, db);
   if (
     !note ||
     !note.permissions ||

@@ -38,8 +38,7 @@ export function CleanTooltipLayer() {
         return;
       }
       const half = element.offsetWidth / 2;
-      element.style.left =
-        Math.max(half + 8, Math.min(innerWidth - half - 8, tip.x)) + 'px';
+      element.style.left = Math.max(half + 8, Math.min(innerWidth - half - 8, tip.x)) + 'px';
     } catch {
       /* Fixed-position fallback on older browsers. */
     }
@@ -76,24 +75,14 @@ export function CleanTooltipLayer() {
             side,
             label: target.dataset.tooltip || target.getAttribute('aria-label') || '',
             shortcut: target.dataset.shortcut,
-            x:
-              side === 'left'
-                ? r.left - 10
-                : side === 'right'
-                  ? r.right + 10
-                  : r.x + r.width / 2,
-            y: side
-              ? r.y + r.height / 2
-              : r.bottom + 42 > innerHeight
-                ? r.top - 38
-                : r.bottom + 8,
+            x: side === 'left' ? r.left - 10 : side === 'right' ? r.right + 10 : r.x + r.width / 2,
+            y: side ? r.y + r.height / 2 : r.bottom + 42 > innerHeight ? r.top - 38 : r.bottom + 8,
           }),
         150,
       );
     };
     const leave = (event: Event) => {
-      if (event instanceof PointerEvent && active?.contains(event.relatedTarget as Node))
-        return;
+      if (event instanceof PointerEvent && active?.contains(event.relatedTarget as Node)) return;
       hide();
     };
     document.addEventListener('pointerover', show);

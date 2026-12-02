@@ -2,8 +2,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-if (!process.env.npm_execpath)
-  throw new Error('Run this build using npm run build:preview.');
+if (!process.env.npm_execpath) throw new Error('Run this build using npm run build:preview.');
 const child = spawn(
   process.execPath,
   [process.env.npm_execpath, 'run', 'build', '--prefix', 'frontend'],

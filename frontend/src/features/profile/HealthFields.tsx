@@ -60,8 +60,7 @@ export function Tags({
         .medicines(draft.trim(), c.signal)
         .then((r) => setRemote(r.results.map((m) => m.name)))
         .catch(() => {
-          if (!c.signal.aborted)
-            setError('Search unavailable. You can still add your own entry.');
+          if (!c.signal.aborted) setError('Search unavailable. You can still add your own entry.');
         })
         .finally(() => {
           if (!c.signal.aborted) setBusy(false);
@@ -115,10 +114,7 @@ export function Tags({
       />
       <small role="status">{busy ? 'Searching…' : error}</small>
       <div className="local-tags">
-        {(draft
-          ? options
-          : suggestions.filter((x) => !value.includes(x)).slice(0, 3)
-        ).map((x) => (
+        {(draft ? options : suggestions.filter((x) => !value.includes(x)).slice(0, 3)).map((x) => (
           <button type="button" key={x} onClick={() => add(x)}>
             {x}
           </button>
@@ -143,12 +139,7 @@ export function Measurements({
     value.heightIn,
     value.weightKg,
   );
-  const number = (
-    key: keyof HealthMeasurements,
-    label: string,
-    min: number,
-    max: number,
-  ) => (
+  const number = (key: keyof HealthMeasurements, label: string, min: number, max: number) => (
     <label>
       {label}
       <input
@@ -157,9 +148,7 @@ export function Measurements({
         max={max}
         step="any"
         value={value[key] ?? ''}
-        onChange={(e) =>
-          onChange({ [key]: e.target.value === '' ? null : Number(e.target.value) })
-        }
+        onChange={(e) => onChange({ [key]: e.target.value === '' ? null : Number(e.target.value) })}
       />
     </label>
   );
@@ -235,19 +224,15 @@ export function Measurements({
           className="bmi-range"
           aria-label={bmi ? 'BMI category: ' + bmi.category : 'BMI not calculated'}
         >
-          {[
-            'Underweight',
-            'Normal',
-            'Overweight',
-            'Obesity Class I',
-            'Obesity Class II+',
-          ].map((x) => (
-            <span key={x} data-tooltip={x} data-active={x === bmi?.category} />
-          ))}
+          {['Underweight', 'Normal', 'Overweight', 'Obesity Class I', 'Obesity Class II+'].map(
+            (x) => (
+              <span key={x} data-tooltip={x} data-active={x === bmi?.category} />
+            ),
+          )}
         </div>
         <small>
-          Adult screening measure, not a diagnosis. Pregnancy, age and body composition
-          affect interpretation.
+          Adult screening measure, not a diagnosis. Pregnancy, age and body composition affect
+          interpretation.
         </small>
       </div>
     </>

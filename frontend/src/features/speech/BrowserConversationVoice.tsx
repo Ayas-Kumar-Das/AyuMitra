@@ -17,9 +17,7 @@ import {
   speakWithBrowserTts,
   stopBrowserTts,
 } from '../../services/browserSpeech';
-const VoiceOrb = lazy(() =>
-  import('./VoiceOrb').then((module) => ({ default: module.VoiceOrb })),
-);
+const VoiceOrb = lazy(() => import('./VoiceOrb').then((module) => ({ default: module.VoiceOrb })));
 export function BrowserConversationVoice({
   persona,
   language = 'en',
@@ -92,8 +90,7 @@ export function BrowserConversationVoice({
         }
       },
       onEnd: () => {
-        if (!alive.current || version !== epoch.current || mutedRef.current || failed)
-          return;
+        if (!alive.current || version !== epoch.current || mutedRef.current || failed) return;
         if (!final.trim()) {
           if (retries < 2) reconnect();
           else setPhase('Ready');
@@ -161,12 +158,7 @@ export function BrowserConversationVoice({
       },
     })
       .then((result) => {
-        if (
-          result === 'ended' &&
-          alive.current &&
-          version === epoch.current &&
-          !mutedRef.current
-        )
+        if (result === 'ended' && alive.current && version === epoch.current && !mutedRef.current)
           listen();
       })
       .catch((failure) => {
@@ -211,14 +203,12 @@ export function BrowserConversationVoice({
   const content = (
     <div className="voice-stage" aria-label="Voice conversation">
       <VoiceOrbBoundary>
-      <Suspense fallback={<div className="voice-bars-orb" />}>
-        <VoiceOrb
-          state={state}
-          volume={
-            phase === 'Speaking' ? outputLevel : phase === 'Listening' ? inputLevel : 0
-          }
-        />
-      </Suspense>
+        <Suspense fallback={<div className="voice-bars-orb" />}>
+          <VoiceOrb
+            state={state}
+            volume={phase === 'Speaking' ? outputLevel : phase === 'Listening' ? inputLevel : 0}
+          />
+        </Suspense>
       </VoiceOrbBoundary>
       <p role="status" className="voice-stage-caption">
         {error ||

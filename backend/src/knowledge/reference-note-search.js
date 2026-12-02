@@ -14,9 +14,7 @@ const ignored = new Set(
 );
 const words = (value) => [
   ...new Set(
-    (value.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(
-      (word) => !ignored.has(word),
-    ),
+    (value.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter((word) => !ignored.has(word)),
   ),
 ];
 
@@ -26,9 +24,7 @@ export function createRetrieval(root = defaultRoot) {
     const inventory = JSON.parse(readFileSync(new URL('inventory.json', root), 'utf8'));
     if (!Array.isArray(inventory) || !inventory.length || inventory.length > 40)
       throw new Error('Inventory invalid');
-    db.exec(
-      'CREATE VIRTUAL TABLE refs USING fts5(id UNINDEXED, module UNINDEXED, terms, excerpt)',
-    );
+    db.exec('CREATE VIRTUAL TABLE refs USING fts5(id UNINDEXED, module UNINDEXED, terms, excerpt)');
     const add = db.prepare('INSERT INTO refs VALUES (?,?,?,?)');
     const sources = new Map();
     const required = new Map();
@@ -50,8 +46,7 @@ export function createRetrieval(root = defaultRoot) {
         throw new Error('Reference is ineligible');
       }
       const excerpt = readFileSync(new URL(file, root), 'utf8').trim();
-      if (!excerpt || excerpt.length > 1200)
-        throw new Error('Reference chunk is invalid');
+      if (!excerpt || excerpt.length > 1200) throw new Error('Reference chunk is invalid');
       sources.set(source.id, { ...source, hosted: true, kind: 'author_note', excerpt });
       required.set(source.id, requires);
       add.run(source.id, source.module, terms, excerpt);

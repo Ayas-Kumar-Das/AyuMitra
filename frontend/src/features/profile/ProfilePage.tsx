@@ -47,8 +47,8 @@ function FamilyProfiles({
   return (
     <div className="grid gap-4 min-w-0">
       <p>
-        AyuTann can use an authorized family profile. Authorization is your attestation.
-        AyuMann uses your self profile.
+        AyuTann can use an authorized family profile. Authorization is your attestation. AyuMann
+        uses your self profile.
       </p>
       {!family.length && <p className="hint">You have no family profiles yet.</p>}
       {family.length > 0 && (
@@ -94,9 +94,7 @@ function FamilyProfiles({
                     {allowed && (
                       <button
                         className="text-button"
-                        onClick={() =>
-                          setEditing(editing === profile.id ? null : profile.id)
-                        }
+                        onClick={() => setEditing(editing === profile.id ? null : profile.id)}
                       >
                         {editing === profile.id ? 'Close editor' : 'Edit health details'}
                       </button>
@@ -293,14 +291,12 @@ function PrivacyPanel({
         }}
       >
         <p>
-          Changing these preferences ends any active chats. Temporary chats keep messages
-          only for the life of the session.
+          Changing these preferences ends any active chats. Temporary chats keep messages only for
+          the life of the session.
         </p>
         <PrivacyFields
           value={prefs}
-          onChange={(key, value) =>
-            setPrefs((previous) => ({ ...previous, [key]: value }))
-          }
+          onChange={(key, value) => setPrefs((previous) => ({ ...previous, [key]: value }))}
         />
         <button className="secondary" disabled={action.busy || !dirty}>
           {action.busy ? 'Saving…' : 'Save privacy preferences'}
@@ -372,9 +368,7 @@ export function ProfilePage({
     if (!self) return;
     if (prefs) {
       const changed = Object.fromEntries(
-        Object.entries(prefs).filter(
-          ([key, value]) => settings?.[key as keyof Settings] !== value,
-        ),
+        Object.entries(prefs).filter(([key, value]) => settings?.[key as keyof Settings] !== value),
       );
       if (Object.keys(changed).length) await onSettings(changed);
     }
@@ -383,10 +377,7 @@ export function ProfilePage({
   }
   return (
     <main className="utility profile-page" id="main" tabIndex={-1}>
-      <Link
-        to={back}
-        className="back-link inline-flex items-center gap-[.5rem] min-h-[44px]"
-      >
+      <Link to={back} className="back-link inline-flex items-center gap-[.5rem] min-h-[44px]">
         <ArrowLeft size={18} /> Back
       </Link>
       <header className="utility-heading">
@@ -423,8 +414,7 @@ export function ProfilePage({
           <div>
             <h2>Sign in to manage your account</h2>
             <p>
-              Sign in to personalize greetings, health context, and optional saved chat
-              history.
+              Sign in to personalize greetings, health context, and optional saved chat history.
             </p>
           </div>
           <button className="primary" onClick={onSignIn}>
@@ -542,8 +532,8 @@ export function ProfilePage({
           {remove && (
             <div className="notice grid gap-4 min-w-0">
               <p>
-                This permanently deletes the AyuMitra profiles and approved memory for
-                this account. Your Neon Auth sign-in remains active until you sign out.
+                This permanently deletes the AyuMitra profiles and approved memory for this account.
+                Your Neon Auth sign-in remains active until you sign out.
               </p>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 min-w-0">
                 <button

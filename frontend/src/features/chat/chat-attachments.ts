@@ -3,9 +3,18 @@ export function redactAttachmentText(input: string) {
   return input
     .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/giu, '[redacted]')
     .replace(/\b(?:my name is|i am called)[ \t]+[^.\r\n]+/giu, '[redacted]')
-    .replace(/\b(?:patient[ \t]*name|name)[ \t]*[:=][ \t]*[^\n\r]*?(?=[ \t]+\b(?:age|sex|gender|date|dob|medical record(?:[ \t]*(?:number|no|id))?|uhid|mrn|patient[ \t]*id|hemoglobin|haemoglobin|platelet|test|result)\b|[\r\n]|$)/giu, '[redacted]')
-    .replace(/\b(?:medical record(?:[ \t]*(?:number|no|id))?|uhid|mrn|patient[ \t]*id|lab[ \t]*id|hospital[ \t]*id|passport(?:[ \t]*(?:no|number))?|aadha?ar(?:[ \t]*(?:no|number))?)[ \t]*[:=#-]?[ \t]*[a-z0-9][a-z0-9/-]*/giu, '[redacted]')
-    .replace(/\b(?:phone|mobile|tel)[ \t]*[:=]?[ \t]*(?:\+91[ -]?)?\d[\d ()-]{8,16}\d/giu, '[redacted]')
+    .replace(
+      /\b(?:patient[ \t]*name|name)[ \t]*[:=][ \t]*[^\n\r]*?(?=[ \t]+\b(?:age|sex|gender|date|dob|medical record(?:[ \t]*(?:number|no|id))?|uhid|mrn|patient[ \t]*id|hemoglobin|haemoglobin|platelet|test|result)\b|[\r\n]|$)/giu,
+      '[redacted]',
+    )
+    .replace(
+      /\b(?:medical record(?:[ \t]*(?:number|no|id))?|uhid|mrn|patient[ \t]*id|lab[ \t]*id|hospital[ \t]*id|passport(?:[ \t]*(?:no|number))?|aadha?ar(?:[ \t]*(?:no|number))?)[ \t]*[:=#-]?[ \t]*[a-z0-9][a-z0-9/-]*/giu,
+      '[redacted]',
+    )
+    .replace(
+      /\b(?:phone|mobile|tel)[ \t]*[:=]?[ \t]*(?:\+91[ -]?)?\d[\d ()-]{8,16}\d/giu,
+      '[redacted]',
+    )
     .replace(/\b\d{4}[ -]?\d{4}[ -]?\d{4}\b/g, '[redacted]')
     .replace(/(?<!\w)(?:\+91[ -]?)?\d{10}\b/g, '[redacted]')
     .replace(/\b[A-Z]\d{7}\b/g, '[redacted]')
@@ -74,12 +83,21 @@ function imageCanvas(width: number, height: number) {
 }
 
 function encodedBatchBytes(items: ChatAttachment[]) {
-  return new TextEncoder().encode(JSON.stringify(items.map((item) =>
-    item.kind === 'text'
-      ? { kind: item.kind, text: item.text }
-      : { kind: item.kind, mimeType: item.mimeType, data: item.data,
-          sourceType: item.sourceType, isDocument: item.isDocument },
-  ))).length;
+  return new TextEncoder().encode(
+    JSON.stringify(
+      items.map((item) =>
+        item.kind === 'text'
+          ? { kind: item.kind, text: item.text }
+          : {
+              kind: item.kind,
+              mimeType: item.mimeType,
+              data: item.data,
+              sourceType: item.sourceType,
+              isDocument: item.isDocument,
+            },
+      ),
+    ),
+  ).length;
 }
 
 // Recompress a large mixed selection as a batch rather than asking the user to split files.
@@ -90,10 +108,14 @@ export async function fitChatAttachmentBatch(items: ChatAttachment[]) {
   if (encodedBatchBytes(items) <= maxBatchBytes) return items;
   const images = items.filter((item) => item.kind === 'image');
   const textBytes = encodedBatchBytes(items.filter((item) => item.kind === 'text'));
-  const imageBudget = Math.min(maxImageEncodedBytes,
-    Math.floor((maxBatchBytes - textBytes - 12000) / Math.max(1, images.length)));
+  const imageBudget = Math.min(
+    maxImageEncodedBytes,
+    Math.floor((maxBatchBytes - textBytes - 12000) / Math.max(1, images.length)),
+  );
   if (!images.length || imageBudget < 12000)
-    throw new Error('This combined upload exceeds the safe request size. Remove a file and try again.');
+    throw new Error(
+      'This combined upload exceeds the safe request size. Remove a file and try again.',
+    );
   const fitted: ChatAttachment[] = [];
   for (const item of items) {
     if (item.kind !== 'image' || (item.data?.length ?? 0) <= imageBudget) {
@@ -105,11 +127,16 @@ export async function fitChatAttachmentBatch(items: ChatAttachment[]) {
     await photo.decode();
     const canvas = imageCanvas(photo.naturalWidth, photo.naturalHeight);
     canvas.getContext('2d')!.drawImage(photo, 0, 0, canvas.width, canvas.height);
-    fitted.push({ ...item, mimeType: 'image/jpeg',
-      data: await compressCanvas(canvas, imageBudget) });
+    fitted.push({
+      ...item,
+      mimeType: 'image/jpeg',
+      data: await compressCanvas(canvas, imageBudget),
+    });
   }
   if (encodedBatchBytes(fitted) > maxBatchBytes)
-    throw new Error('This combined upload is too large to send safely. Remove a file and try again.');
+    throw new Error(
+      'This combined upload is too large to send safely. Remove a file and try again.',
+    );
   return fitted;
 }
 
@@ -122,10 +149,13 @@ export async function readChatAttachment(file: File, renderLimit = 12): Promise<
 
 async function readAttachmentParts(file: File, renderLimit: number): Promise<ChatAttachment[]> {
   const fileId = crypto.randomUUID();
-  if (file.size > 15 * 1024 * 1024)
-    throw new Error('Choose a file smaller than 15 MB.');
+  if (file.size > 15 * 1024 * 1024) throw new Error('Choose a file smaller than 15 MB.');
   const originalName = file.name.slice(0, 100);
-  const name = file.type.startsWith('image/') ? 'image-1.jpg' : /\.pdf$/i.test(file.name) ? 'document-1.pdf' : 'document-1.txt';
+  const name = file.type.startsWith('image/')
+    ? 'image-1.jpg'
+    : /\.pdf$/i.test(file.name)
+      ? 'document-1.pdf'
+      : 'document-1.txt';
   const image = async (data: string, suffix = ''): Promise<ChatAttachment> => {
     const picture = new Image();
     picture.src = 'data:image/jpeg;base64,' + data;
@@ -137,9 +167,16 @@ async function readAttachmentParts(file: File, renderLimit: number): Promise<Cha
     canvas.getContext('2d')!.drawImage(picture, 0, 0, canvas.width, canvas.height);
     const thumbnail = canvas.toDataURL('image/jpeg', 0.45);
     return {
-      id: crypto.randomUUID(), fileId, fileKind: suffix ? 'document' : 'photo', name: name + suffix, originalName, kind: 'image',
-      sourceType: suffix ? 'document' : 'photo', isDocument: Boolean(suffix),
-      mimeType: 'image/jpeg', data,
+      id: crypto.randomUUID(),
+      fileId,
+      fileKind: suffix ? 'document' : 'photo',
+      name: name + suffix,
+      originalName,
+      kind: 'image',
+      sourceType: suffix ? 'document' : 'photo',
+      isDocument: Boolean(suffix),
+      mimeType: 'image/jpeg',
+      data,
       thumbnail: thumbnail.length <= 30000 ? thumbnail : undefined,
     };
   };
@@ -175,32 +212,52 @@ async function readAttachmentParts(file: File, renderLimit: number): Promise<Cha
         const page = await pdf.getPage(i);
         try {
           const content = await page.getTextContent();
-          const raw = content.items.map(item => 'str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : '').join('');
+          const raw = content.items
+            .map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : ''))
+            .join('');
           if (raw.trim().length < 150) lowText.push(i);
           const label = '[Page ' + i + '] ';
           const available = Math.max(0, allowance - label.length - 1);
           pageTexts.push(label + redactAttachmentText(raw).slice(0, available));
-        } finally { page.cleanup(); }
+        } finally {
+          page.cleanup();
+        }
       }
       text = pageTexts.join('\n').slice(0, maxDocumentCharacters);
       // Low-text pages need visual analysis most. Opening pages provide document context.
       const selected = [...new Set([...lowText, 1, 2, 3])]
-        .filter(number => number <= pdf.numPages).slice(0, renderLimit);
+        .filter((number) => number <= pdf.numPages)
+        .slice(0, renderLimit);
       for (const number of selected) {
         const page = await pdf.getPage(number);
         try {
           const base = page.getViewport({ scale: 1 });
-          const viewport = page.getViewport({ scale: Math.min(2, maxImageDimension / Math.max(base.width, base.height)) });
+          const viewport = page.getViewport({
+            scale: Math.min(2, maxImageDimension / Math.max(base.width, base.height)),
+          });
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.floor(viewport.width));
           canvas.height = Math.max(1, Math.floor(viewport.height));
           await page.render({ canvas, canvasContext: canvas.getContext('2d')!, viewport }).promise;
-          pages.push(await image(await compressCanvas(canvas), ' — page ' + number + ' of ' + pdf.numPages));
-        } finally { page.cleanup(); }
+          pages.push(
+            await image(await compressCanvas(canvas), ' — page ' + number + ' of ' + pdf.numPages),
+          );
+        } finally {
+          page.cleanup();
+        }
       }
       return [
-        {id: crypto.randomUUID(), fileId, fileKind: 'document', name, originalName, pageCount: pdf.numPages, kind: 'text', isDocument: true,
-          text: text.slice(0, maxDocumentCharacters)},
+        {
+          id: crypto.randomUUID(),
+          fileId,
+          fileKind: 'document',
+          name,
+          originalName,
+          pageCount: pdf.numPages,
+          kind: 'text',
+          isDocument: true,
+          text: text.slice(0, maxDocumentCharacters),
+        },
         ...pages,
       ];
     } finally {
@@ -212,7 +269,16 @@ async function readAttachmentParts(file: File, renderLimit: number): Promise<Cha
   if (!text.trim()) throw new Error('No readable text found.');
 
   return fitChatAttachmentBatch([
-    { id: crypto.randomUUID(), fileId, fileKind: 'document', name, originalName, kind: 'text', text: redactAttachmentText(text).slice(0,maxDocumentCharacters), isDocument: true },
+    {
+      id: crypto.randomUUID(),
+      fileId,
+      fileKind: 'document',
+      name,
+      originalName,
+      kind: 'text',
+      text: redactAttachmentText(text).slice(0, maxDocumentCharacters),
+      isDocument: true,
+    },
     ...pages,
   ]);
 }

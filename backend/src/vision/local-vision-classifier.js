@@ -8,15 +8,10 @@ async function load() {
     ort.env.wasm.numThreads = 1;
     ort.env.wasm.proxy = false;
     const labels = JSON.parse(
-      await readFile(
-        new URL('../../models/labels_4domain.json', import.meta.url),
-        'utf8',
-      ),
+      await readFile(new URL('../../models/labels_4domain.json', import.meta.url), 'utf8'),
     );
     const session = await ort.InferenceSession.create(
-      await readFile(
-        new URL('../../models/ayumitra_vision_4domain.onnx', import.meta.url),
-      ),
+      await readFile(new URL('../../models/ayumitra_vision_4domain.onnx', import.meta.url)),
       { executionProviders: ['wasm'] },
     );
     return { ort, labels, session };

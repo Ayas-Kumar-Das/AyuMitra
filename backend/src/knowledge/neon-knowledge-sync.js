@@ -11,8 +11,7 @@ export const clinicalMigration = readFileSync(
 );
 
 export async function syncClinicalKnowledge(sql, records, { progress = () => {} } = {}) {
-  if (records.integrity !== 'ok')
-    throw new Error('SQLite integrity must be ok before syncing.');
+  if (records.integrity !== 'ok') throw new Error('SQLite integrity must be ok before syncing.');
   // Split only between fixed CREATE statements, preserving the SQL function body.
   // Every operation is additive and idempotent if a later import batch fails.
   const statements = clinicalMigration

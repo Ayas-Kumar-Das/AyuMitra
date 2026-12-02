@@ -10,9 +10,7 @@ export function useStored<T extends string>(
 ) {
   const [value, setValue] = useState<T>(() => {
     try {
-      const setting = (scope === 'session' ? sessionStorage : localStorage).getItem(
-        key,
-      ) as T;
+      const setting = (scope === 'session' ? sessionStorage : localStorage).getItem(key) as T;
       if (supported.includes(setting)) return setting;
     } catch {
       /* Storage can be unavailable. */

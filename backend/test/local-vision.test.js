@@ -20,9 +20,7 @@ test('supplied vision model returns three stable softmax matches on RGB pixels',
   assert.equal(result.predictions.length, 3);
   assert.ok(Math.abs(result.probabilitySum - 1) < 1e-6);
   assert.ok(
-    result.predictions.every(
-      (row) => row.confidence >= 0 && row.confidence <= 1 && row.condition,
-    ),
+    result.predictions.every((row) => row.confidence >= 0 && row.confidence <= 1 && row.condition),
   );
   assert.ok(result.predictions.reduce((sum, row) => sum + row.confidence, 0) <= 1.000001);
   assert.deepEqual(await classifyImageLocally(Buffer.from('invalid')), {
@@ -67,10 +65,7 @@ test('Tann uses visual matches as unverified possibilities and preserves the med
       attachments: [{ kind: 'image', mimeType: 'image/jpeg', data: '/9j/' }],
     },
   );
-  assert.equal(
-    result.explainability.visionScreening.topPredictions[0].condition,
-    'Clubbing',
-  );
+  assert.equal(result.explainability.visionScreening.topPredictions[0].condition, 'Clubbing');
   assert.match(prompt, /Never prescribe topical steroids, antibiotics or eye drops/);
   assert.match(prompt, /never diagnoses or calibrated medical probabilities/);
 });
@@ -84,10 +79,23 @@ test('health readiness initializes the WASM model and reports all classes', asyn
   });
 });
 
-test('high-confidence visual matches stay within the top body domain',async()=>{
- const {selectVisualMatches,everydayVisionLabel}=await import('../src/vision/local-vision-classifier.js');
- const rows=[{domain:'Skin',confidence:0.8},{domain:'Eye',confidence:0.1},{domain:'Skin',confidence:0.05},{domain:'Nail',confidence:0.03},{domain:'Skin',confidence:0.02}];
- assert.deepEqual(selectVisualMatches(rows).map(row=>row.domain),['Skin','Skin','Skin']);
- assert.equal(everydayVisionLabel('Tinea Ringworm & Fungal Infection'),'Ringworm / Fungal Skin Infection');
- assert.equal(everydayVisionLabel('Cataract'),'Eye Cloudiness (Cataract)');
+test('high-confidence visual matches stay within the top body domain', async () => {
+  const { selectVisualMatches, everydayVisionLabel } =
+    await import('../src/vision/local-vision-classifier.js');
+  const rows = [
+    { domain: 'Skin', confidence: 0.8 },
+    { domain: 'Eye', confidence: 0.1 },
+    { domain: 'Skin', confidence: 0.05 },
+    { domain: 'Nail', confidence: 0.03 },
+    { domain: 'Skin', confidence: 0.02 },
+  ];
+  assert.deepEqual(
+    selectVisualMatches(rows).map((row) => row.domain),
+    ['Skin', 'Skin', 'Skin'],
+  );
+  assert.equal(
+    everydayVisionLabel('Tinea Ringworm & Fungal Infection'),
+    'Ringworm / Fungal Skin Infection',
+  );
+  assert.equal(everydayVisionLabel('Cataract'), 'Eye Cloudiness (Cataract)');
 });

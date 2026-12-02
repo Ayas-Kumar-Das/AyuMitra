@@ -42,8 +42,7 @@ export default function SpeechTest({ close }: { close: () => void }) {
   const transcription = useRef<AbortController | null>(null);
   const synthesis = useRef<AbortController | null>(null);
   const player = useRef<Playback | null>(null);
-  const pendingCapture =
-    captureStatus === 'Requesting microphone' || captureStatus === 'Recording';
+  const pendingCapture = captureStatus === 'Requesting microphone' || captureStatus === 'Recording';
 
   useEffect(() => {
     const refresh = () => setVoices(installedVoices());
@@ -158,9 +157,7 @@ export default function SpeechTest({ close }: { close: () => void }) {
       if (controller.signal.aborted) return;
       if (state === 'Playing' && !started) {
         started = true;
-        setPlayTiming(
-          `${Math.round(performance.now() - start)} ms to playback${providerTiming}`,
-        );
+        setPlayTiming(`${Math.round(performance.now() - start)} ms to playback${providerTiming}`);
       }
       setPlayStatus(state);
     };
@@ -189,9 +186,7 @@ export default function SpeechTest({ close }: { close: () => void }) {
         const blob = await response.blob();
         controller.signal.throwIfAborted();
         player.current = mediaPlayback(blob, notify, () =>
-          failed(
-            'Could not play the Edge TTS audio. You can try an installed browser voice.',
-          ),
+          failed('Could not play the Edge TTS audio. You can try an installed browser voice.'),
         );
       }
       await player.current.play();
@@ -209,8 +204,8 @@ export default function SpeechTest({ close }: { close: () => void }) {
     >
       <div className="dialog-body grid gap-4 min-w-0">
         <p className="hint">
-          Use fictional phrases only. Transcription and Edge playback send test material
-          to external providers. The installed browser voice plays locally.
+          Use fictional phrases only. Transcription and Edge playback send test material to external
+          providers. The installed browser voice plays locally.
         </p>
         <label>
           Local speech test token
@@ -235,10 +230,7 @@ export default function SpeechTest({ close }: { close: () => void }) {
           <h3 id="speech-capture">Transcription</h3>
           <label>
             Recording language
-            <select
-              value={language}
-              onChange={(event) => setLanguage(event.target.value)}
-            >
+            <select value={language} onChange={(event) => setLanguage(event.target.value)}>
               <option value="auto">Auto detect (try for mixed speech)</option>
               <option value="en">English</option>
               <option value="hi">Hindi</option>
@@ -252,20 +244,12 @@ export default function SpeechTest({ close }: { close: () => void }) {
             >
               Record
             </button>
-            <button
-              className="secondary"
-              disabled={!pendingCapture}
-              onClick={stopRecording}
-            >
-              {captureStatus === 'Requesting microphone'
-                ? 'Cancel recording'
-                : 'Stop recording'}
+            <button className="secondary" disabled={!pendingCapture} onClick={stopRecording}>
+              {captureStatus === 'Requesting microphone' ? 'Cancel recording' : 'Stop recording'}
             </button>
             <button
               className="primary"
-              disabled={
-                !clip || !synthetic || !token.trim() || pendingCapture || transcribeBusy
-              }
+              disabled={!clip || !synthetic || !token.trim() || pendingCapture || transcribeBusy}
               onClick={() => void transcribe()}
             >
               Transcribe
@@ -282,9 +266,7 @@ export default function SpeechTest({ close }: { close: () => void }) {
                 event.target.value = '';
                 if (!file) return;
                 setTranscript('');
-                setCaptureError(
-                  file.size > 3_000_000 ? 'Choose a WAV file under 3 MB.' : '',
-                );
+                setCaptureError(file.size > 3_000_000 ? 'Choose a WAV file under 3 MB.' : '');
                 setClip(file.size <= 3_000_000 ? file : null);
                 setCaptureStatus(file.size <= 3_000_000 ? 'Audio ready' : 'Idle');
               }}
@@ -351,10 +333,7 @@ export default function SpeechTest({ close }: { close: () => void }) {
             <>
               <label>
                 Voice language
-                <select
-                  value={locale}
-                  onChange={(event) => setLocale(event.target.value)}
-                >
+                <select value={locale} onChange={(event) => setLocale(event.target.value)}>
                   <option value="en-IN">English (India)</option>
                   <option value="hi-IN">Hindi (India)</option>
                 </select>
@@ -397,9 +376,7 @@ export default function SpeechTest({ close }: { close: () => void }) {
             <button
               className="secondary"
               disabled={
-                !['Playing', 'Paused', 'Preparing audio', 'Ready to play'].includes(
-                  playStatus,
-                )
+                !['Playing', 'Paused', 'Preparing audio', 'Ready to play'].includes(playStatus)
               }
               onClick={stopPlayback}
             >

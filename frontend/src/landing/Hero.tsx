@@ -21,13 +21,7 @@ import { useScene } from './useScene';
 import { usePopoverDismiss } from '../hooks/usePopoverDismiss';
 
 export type AvatarState =
-  | 'idle'
-  | 'listening'
-  | 'thinking'
-  | 'speaking'
-  | 'reassuring'
-  | 'celebrating'
-  | 'paused';
+  'idle' | 'listening' | 'thinking' | 'speaking' | 'reassuring' | 'celebrating' | 'paused';
 const paths = { tann: '/', mann: '/ayumann' };
 
 function TalkActions({
@@ -63,7 +57,10 @@ function TalkActions({
             aria-label="Tap to Speak"
             data-tooltip-disabled
             disabled={!onVoice}
-            onClick={() => { unlockVoicePlayback(); onVoice?.(); }}
+            onClick={() => {
+              unlockVoicePlayback();
+              onVoice?.();
+            }}
           >
             <AudioLines size={21} animateOnHover animation="path" />
             <span className="ml-2 whitespace-nowrap">Tap to Speak</span>
@@ -227,11 +224,7 @@ export function Hero({
   onTerms: () => void;
   onUrgent: () => void;
 }) {
-  const { stage, scene, phase, movement } = useScene(
-    { module, persona },
-    enabled,
-    initialEntrance,
-  );
+  const { stage, scene, phase, movement } = useScene({ module, persona }, enabled, initialEntrance);
   const tann = scene.module === 'tann';
   const canInteract = phase === 'resting';
   const opposite = tann ? 'mann' : 'tann';
@@ -246,8 +239,7 @@ export function Hero({
     if (phase !== 'resting') return;
     const warm = () => {
       void prepareScene(opposite, persona);
-      if (!tann)
-        void prepareScene('mann', persona === 'masculine' ? 'feminine' : 'masculine');
+      if (!tann) void prepareScene('mann', persona === 'masculine' ? 'feminine' : 'masculine');
     };
     const id = window.setTimeout(warm, 260);
     return () => window.clearTimeout(id);
@@ -347,17 +339,12 @@ export function Hero({
         )}
         {tann ? (
           <div className="tann-hero-column">
-            <span
-              className="hero-title hero-title-left"
-              data-motion="left"
-              aria-hidden="true"
-            >
+            <span className="hero-title hero-title-left" data-motion="left" aria-hidden="true">
               Namaste
             </span>
             <p className="hero-intro z-2 text-pretty" data-motion="intro">
-              Your health deserves more than answers, it deserves understanding. AyuTann
-              is here to listen, guide, and empower you with knowledge, because every
-              story deserves care.
+              Your health deserves more than answers, it deserves understanding. AyuTann is here to
+              listen, guide, and empower you with knowledge, because every story deserves care.
             </p>
             {controls}
           </div>
@@ -373,10 +360,7 @@ export function Hero({
           </p>
         )}
       </div>
-      <footer
-        className="hero-footer z-2 flex justify-between items-center"
-        role="contentinfo"
-      >
+      <footer className="hero-footer z-2 flex justify-between items-center" role="contentinfo">
         <button className="urgent-help" onClick={onUrgent}>
           <PhoneCall size={15} aria-hidden="true" />
           Urgent help

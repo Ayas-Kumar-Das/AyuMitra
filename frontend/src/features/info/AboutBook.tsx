@@ -41,8 +41,7 @@ export function AboutBook({ close }: { close: () => void }) {
     to: number;
     direction: number;
   } | null>(null);
-  const reduced =
-    useReducedMotion() || Boolean(document.querySelector('[data-motion-off="true"]'));
+  const reduced = useReducedMotion() || Boolean(document.querySelector('[data-motion-off="true"]'));
   const move = (direction: number) => {
     if (turn) return;
     const target = Math.max(0, Math.min(pages.length - 1, page + direction));

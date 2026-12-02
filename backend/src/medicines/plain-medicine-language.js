@@ -25,10 +25,7 @@ export function plainMedicineLanguage(value = '') {
     text = text.replaceAll(term, `\uE000${index}\uE001`);
   });
   return text
-    .replace(
-      pattern,
-      (match) => terms.find(([re]) => new RegExp(re.source, 'i').test(match))[1],
-    )
+    .replace(pattern, (match) => terms.find(([re]) => new RegExp(re.source, 'i').test(match))[1])
     .replace(/\uE000(\d+)\uE001/g, (_, index) => protectedTerms[Number(index)])
     .replace(/\s+/g, ' ')
     .trim();
@@ -86,9 +83,8 @@ export function normalizedIngredient(value) {
   return aliases[String(value).toLowerCase().trim()] ?? aliases[key] ?? key;
 }
 export const usIngredientName = (value) =>
-  ({ paracetamol: 'acetaminophen', salbutamol: 'albuterol' })[
-    normalizedIngredient(value)
-  ] ?? normalizedIngredient(value);
+  ({ paracetamol: 'acetaminophen', salbutamol: 'albuterol' })[normalizedIngredient(value)] ??
+  normalizedIngredient(value);
 export const activeIngredients = (value) => [
   ...new Set(
     String(value ?? '')
@@ -113,10 +109,7 @@ export function howToTake(name, composition, habitForming = false) {
           : 'Follow the pack instructions for this exact form. Swallow standard tablets or capsules with water; do not crush modified-release products. Dispersible or chewable products have different instructions.';
   advice +=
     ' The exact dose and timing must come from your doctor or the product label. Food instructions differ between medicines; check the label or pharmacist rather than assuming all antibiotics or painkillers are taken after food.';
-  if (
-    habitForming ||
-    /metformin|insulin|telmisartan|amlodipine|losartan/i.test(composition)
-  )
+  if (habitForming || /metformin|insulin|telmisartan|amlodipine|losartan/i.test(composition))
     advice +=
       ' Do not stop prescribed treatment suddenly; ask your doctor how to change or stop it safely.';
   return advice;

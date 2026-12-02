@@ -38,10 +38,7 @@ export function inspectWav(buffer) {
     position = start + size + (size % 2);
     if (position > buffer.length) reject();
     if (kind === 'fmt ') {
-      if (
-        rate ||
-        (size !== 16 && !(size === 18 && buffer.readUInt16LE(start + 16) === 0))
-      )
+      if (rate || (size !== 16 && !(size === 18 && buffer.readUInt16LE(start + 16) === 0)))
         reject();
       rate = buffer.readUInt32LE(start + 4);
       if (
@@ -61,10 +58,7 @@ export function inspectWav(buffer) {
     }
   }
   const durationSeconds = data?.length / (2 * rate);
-  if (
-    position !== buffer.length ||
-    !(durationSeconds >= 0.25 && durationSeconds <= maxSeconds)
-  )
+  if (position !== buffer.length || !(durationSeconds >= 0.25 && durationSeconds <= maxSeconds))
     reject();
   // Forward a normalized container with no file metadata or extra chunks.
   const audio = Buffer.allocUnsafe(44 + data.length);

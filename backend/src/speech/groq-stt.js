@@ -82,10 +82,7 @@ export function createGroqStt({ env = process.env, fetcher = fetch } = {}) {
         method: 'POST',
         redirect: 'error',
         body: form,
-        signal: AbortSignal.any([
-          AbortSignal.timeout(15000),
-          ...(signal ? [signal] : []),
-        ]),
+        signal: AbortSignal.any([AbortSignal.timeout(15000), ...(signal ? [signal] : [])]),
         headers: { Authorization: 'Bearer ' + key },
       });
       if (!response.ok) {
@@ -100,23 +97,17 @@ export function createGroqStt({ env = process.env, fetcher = fetch } = {}) {
         throw new ApiError(502, 'stt_unavailable', 'Groq transcription is unavailable.');
       }
       const result = await response.json();
-      if (typeof result?.text !== 'string' || result.text.length > 8000)
-        throw new Error();
+      if (typeof result?.text !== 'string' || result.text.length > 8000) throw new Error();
       return {
         text: cleanWhisperTranscript(result.text),
-        language:
-          typeof result.language === 'string' ? result.language.slice(0, 40) : null,
+        language: typeof result.language === 'string' ? result.language.slice(0, 40) : null,
         provider: 'groq',
         model,
       };
     } catch (error) {
       if (error instanceof ApiError) throw error;
       if (['TimeoutError', 'AbortError'].includes(error.name)) {
-        throw new ApiError(
-          504,
-          'stt_timeout',
-          'Transcription timed out or was cancelled.',
-        );
+        throw new ApiError(504, 'stt_timeout', 'Transcription timed out or was cancelled.');
       }
       throw new ApiError(502, 'stt_unavailable', 'Groq transcription is unavailable.');
     }

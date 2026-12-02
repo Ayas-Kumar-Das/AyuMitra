@@ -11,10 +11,19 @@ import { patientMedicineSearch } from './patient-medicine-search.js';
 // Everyday medicines shown on the Medicines home screen, grouped by what people use them for.
 // Keys are generic keys from the import; missing ones are skipped automatically.
 export const everydayGenerics = [
-  ['Fever & pain', ['paracetamol', 'ibuprofen+paracetamol', 'aceclofenac+paracetamol', 'diclofenac']],
+  [
+    'Fever & pain',
+    ['paracetamol', 'ibuprofen+paracetamol', 'aceclofenac+paracetamol', 'diclofenac'],
+  ],
   ['Acidity & stomach', ['pantoprazole', 'domperidone+pantoprazole', 'omeprazole', 'ondansetron']],
-  ['Allergy & cold', ['cetirizine', 'levocetirizine', 'fexofenadine', 'levocetirizine+montelukast']],
-  ['Infections', ['amoxycillin+clavulanic acid', 'azithromycin', 'cefixime', 'ofloxacin+ornidazole']],
+  [
+    'Allergy & cold',
+    ['cetirizine', 'levocetirizine', 'fexofenadine', 'levocetirizine+montelukast'],
+  ],
+  [
+    'Infections',
+    ['amoxycillin+clavulanic acid', 'azithromycin', 'cefixime', 'ofloxacin+ornidazole'],
+  ],
   ['Everyday care', ['metformin', 'amlodipine', 'telmisartan', 'cholecalciferol']],
 ];
 
@@ -113,7 +122,9 @@ export function createMedicineGenerics({ env = process.env, query, reviewedGuide
       );
       let fuzzy = false;
       // Exact brand or generic name typed: show only those medicines, not look-alike names.
-      const exact = rows.filter((row) => baseKeys(row.label).includes(key) || searchKey(row.label) === key);
+      const exact = rows.filter(
+        (row) => baseKeys(row.label).includes(key) || searchKey(row.label) === key,
+      );
       if (exact.length) rows = exact;
       else if (!rows.length && key.length >= 4) {
         // Probable typo: compare with popular names sharing the first two letters.
@@ -127,8 +138,11 @@ export function createMedicineGenerics({ env = process.env, query, reviewedGuide
         rows = candidates
           .map((row) => ({
             ...row,
-            distance: Math.min(...[...baseKeys(row.label), searchKey(row.label)].map((name) =>
-              Math.min(editDistance(key, name), editDistance(key, name.slice(0, key.length + 1))))),
+            distance: Math.min(
+              ...[...baseKeys(row.label), searchKey(row.label)].map((name) =>
+                Math.min(editDistance(key, name), editDistance(key, name.slice(0, key.length + 1))),
+              ),
+            ),
           }))
           .filter((row) => row.distance <= allowed)
           .sort((a, b) => a.distance - b.distance || b.rank - a.rank);
@@ -163,7 +177,8 @@ export function createMedicineGenerics({ env = process.env, query, reviewedGuide
 
     /** Full record for one generic, plus a reviewed guide with official links when one exists. */
     async detail(genericKey) {
-      if (!query || typeof genericKey !== 'string' || !genericKey || genericKey.length > 300) return null;
+      if (!query || typeof genericKey !== 'string' || !genericKey || genericKey.length > 300)
+        return null;
       const cached = details.get(genericKey);
       if (cached && cached.until > Date.now()) return cached.value;
       const [row] = await query(
@@ -212,7 +227,9 @@ export function createMedicineGenerics({ env = process.env, query, reviewedGuide
             strengthsSold: [...row.strengths]
               .sort((a, b) => b.brandCount - a.brandCount)
               .slice(0, 4)
-              .map((item) => (item.form ? item.strength + ' ' + item.form.toLowerCase() : item.strength)),
+              .map((item) =>
+                item.form ? item.strength + ' ' + item.form.toLowerCase() : item.strength,
+              ),
             brandsInIndia: row.brand_count,
           },
         ]),
@@ -248,7 +265,10 @@ async function defaultReviewedGuide(name) {
     patientMedicineSearch().search(name),
     new Promise((resolve) => setTimeout(() => resolve([]), 6000)),
   ]);
-  if (!guide || !['reviewed-summary', 'source-grounded-summary', 'label-excerpt'].includes(guide.status))
+  if (
+    !guide ||
+    !['reviewed-summary', 'source-grounded-summary', 'label-excerpt'].includes(guide.status)
+  )
     return null;
   return {
     uses: guide.uses ?? null,

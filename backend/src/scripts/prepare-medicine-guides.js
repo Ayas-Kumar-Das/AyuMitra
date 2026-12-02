@@ -4,9 +4,7 @@ import { medicineGuides, findMedicineCsvs } from '../medicines/medicine-guides.j
 import { fileURLToPath } from 'node:url';
 const store = medicineGuides();
 try {
-  const files = findMedicineCsvs(
-    fileURLToPath(new URL('../../datasets/', import.meta.url)),
-  );
+  const files = findMedicineCsvs(fileURLToPath(new URL('../../datasets/', import.meta.url)));
   let aliasesAdded = 0;
   for (const path of files) aliasesAdded += await store.importCsv(path);
   console.log(

@@ -25,21 +25,31 @@ export function createDictation({
       const selected = env.VOICE_PROVIDER || 'auto';
       const primary = voiceProvider(env, input.module);
       if (primary === 'browser')
-        throw new ApiError(503, 'stt_unavailable', 'Cloud dictation is unavailable. Use browser dictation.');
+        throw new ApiError(
+          503,
+          'stt_unavailable',
+          'Cloud dictation is unavailable. Use browser dictation.',
+        );
       if (primary === 'sarvam') {
-        try { return await sarvam(input); }
-        catch (error) {
+        try {
+          return await sarvam(input);
+        } catch (error) {
           input.signal?.throwIfAborted();
           if (input.mimeType && input.mimeType.split(';')[0] !== 'audio/wav') throw error;
           if (![429, 502, 503, 504].includes(error.status)) throw error;
-          if (!groqSttConfigured(env, input.module) && !geminiSttConfigured(env, input.module)) throw error;
+          if (!groqSttConfigured(env, input.module) && !geminiSttConfigured(env, input.module))
+            throw error;
         }
       }
       const groqReady = groqSttConfigured(env, input.module);
       const geminiReady = geminiSttConfigured(env, input.module);
       if (!groqReady && !geminiReady)
         throw new ApiError(503, 'stt_unavailable', 'Cloud dictation is unavailable.');
-      const preferGemini = geminiReady && (selected === 'gemini' || (selected !== 'groq' && (['od', 'od-IN', 'or-IN'].includes(input.language) || !groqReady)));
+      const preferGemini =
+        geminiReady &&
+        (selected === 'gemini' ||
+          (selected !== 'groq' &&
+            (['od', 'od-IN', 'or-IN'].includes(input.language) || !groqReady)));
       try {
         return await (preferGemini ? gemini : groq)(input);
       } catch (error) {
@@ -51,8 +61,7 @@ export function createDictation({
           [429, 502, 503, 504].includes(error.status)
         )
           return groq(input);
-        if (!preferGemini && geminiReady && [429, 503].includes(error.status))
-          return gemini(input);
+        if (!preferGemini && geminiReady && [429, 503].includes(error.status)) return gemini(input);
         throw error;
       }
     },
@@ -68,7 +77,9 @@ export async function transcribeRequest(
   { rejectSilence = false, requireModule = false, provider } = {},
 ) {
   const mimeType = request.headers['content-type'] || '';
-  const compressed = ['audio/webm', 'audio/mp4', 'audio/ogg'].includes(mimeType.split(';')[0].trim());
+  const compressed = ['audio/webm', 'audio/mp4', 'audio/ogg'].includes(
+    mimeType.split(';')[0].trim(),
+  );
   const language = url.searchParams.get('language') ?? 'auto';
   const module = url.searchParams.get('module') ?? undefined;
   if (
@@ -85,7 +96,8 @@ export async function transcribeRequest(
   if (compressed && provider !== 'sarvam')
     throw new ApiError(400, 'invalid_audio', 'This provider requires a PCM WAV recording.');
   const { audio, durationSeconds } = await inspectRecordedAudio(
-    await readSpeechBody(request, maxAudioBytes), mimeType,
+    await readSpeechBody(request, maxAudioBytes),
+    mimeType,
   );
   if (rejectSilence && !compressed) {
     let voicedSamples = 0;
@@ -109,8 +121,7 @@ export async function transcribeRequest(
 }
 
 export async function readSpeechBody(request, limit) {
-  const tooLarge = () =>
-    new ApiError(413, 'body_limit', 'The speech request is too large.');
+  const tooLarge = () => new ApiError(413, 'body_limit', 'The speech request is too large.');
   if (Number(request.headers['content-length']) > limit) throw tooLarge();
   const chunks = [];
   let size = 0;

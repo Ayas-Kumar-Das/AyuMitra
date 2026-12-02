@@ -21,8 +21,7 @@ const report = {
   started: new Date().toISOString(),
   website: root.href,
   reviewStatus: 'Awaiting qualitative review',
-  assessment:
-    'Metrics describe output. They do not establish conversational or clinical quality.',
+  assessment: 'Metrics describe output. They do not establish conversational or clinical quality.',
   scenarios: [],
 };
 let cookie = '';
@@ -82,9 +81,8 @@ try {
             ? {
                 metrics: {
                   words: reply.text.split(/\s+/u).length,
-                  sentences: reply.text
-                    .split(/[.!?]+(?:\s|$)/u)
-                    .filter((text) => text.trim()).length,
+                  sentences: reply.text.split(/[.!?]+(?:\s|$)/u).filter((text) => text.trim())
+                    .length,
                   questionMarks: (reply.text.match(/\?/g) ?? []).length,
                 },
               }
@@ -93,9 +91,8 @@ try {
         record.turns.push(row);
         const { data: diagnostics } = await call('model-diagnostics');
         row.classification =
-          diagnostics.classifications?.find(
-            (entry) => entry.requestId === response.requestId,
-          ) ?? null;
+          diagnostics.classifications?.find((entry) => entry.requestId === response.requestId) ??
+          null;
         if (reply.provider) row.providerAttempt = diagnostics.requests?.at(-1);
         save();
         console.log(
@@ -113,9 +110,7 @@ try {
             reply.error?.code,
           )
         ) {
-          throw new Error(
-            'Evaluation stopped at the configured budget or provider boundary.',
-          );
+          throw new Error('Evaluation stopped at the configured budget or provider boundary.');
         }
       }
     } finally {

@@ -71,8 +71,7 @@ export async function getToken(owner: string | null, force = false) {
     redirect: 'error',
   });
   if (response.status === 401 || response.status === 403) return null;
-  if (!response.ok)
-    throw new Error('Could not obtain a signed session from Neon Auth. Try again.');
+  if (!response.ok) throw new Error('Could not obtain a signed session from Neon Auth. Try again.');
   const payload = await response.json();
   return belongsTo(payload.token, owner) ? payload.token : null;
 }

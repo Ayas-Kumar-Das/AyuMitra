@@ -79,9 +79,7 @@ const safeName = (name) =>
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Separate SQL migration keeps live schema changes reviewable. This module never
 // creates or alters a remote table automatically on a user's search request.
-const knowledgePath = fileURLToPath(
-  new URL('../../.ayu-knowledge.sqlite', import.meta.url),
-);
+const knowledgePath = fileURLToPath(new URL('../../.ayu-knowledge.sqlite', import.meta.url));
 // A single insertion, deletion or substitution can suggest a spelling only.
 function oneEditApart(left, right) {
   if (Math.abs(left.length - right.length) > 1 || left === right) return false;
@@ -122,8 +120,7 @@ export function createMedicineGuides({
   function remember(guide, persist = true) {
     const original = seed.find(
       (row) =>
-        row.id === guide.id ||
-        (row.sourceUrl === guide.sourceUrl && row.uses === guide.uses),
+        row.id === guide.id || (row.sourceUrl === guide.sourceUrl && row.uses === guide.uses),
     );
     guide = plainMedicineGuide({
       ...guide,
@@ -167,9 +164,8 @@ export function createMedicineGuides({
     publicGuide({
       ...guide,
       name:
-        guide.aliases?.find(
-          (alias) => normalizeMedicine(alias) === normalizeMedicine(name),
-        ) ?? guide.name,
+        guide.aliases?.find((alias) => normalizeMedicine(alias) === normalizeMedicine(name)) ??
+        guide.name,
     });
   async function mirror(guide) {
     if (!sql) return;
@@ -221,9 +217,7 @@ export function createMedicineGuides({
         );
         if (names.length) {
           const ingredients = names
-            .map((value) =>
-              normalizeMedicine(value === 'acetaminophen' ? 'paracetamol' : value),
-            )
+            .map((value) => normalizeMedicine(value === 'acetaminophen' ? 'paracetamol' : value))
             .sort();
           const match = [...new Set(cache.values())].find(
             (guide) =>
@@ -252,9 +246,7 @@ export function createMedicineGuides({
         ' OR openfda.generic_name.exact:' +
         JSON.stringify(usIngredientName(name));
       const data = await json(
-        'https://api.fda.gov/drug/label.json?search=' +
-          encodeURIComponent(query) +
-          '&limit=3',
+        'https://api.fda.gov/drug/label.json?search=' + encodeURIComponent(query) + '&limit=3',
       );
       const labels =
         data.results?.filter((row) =>
@@ -262,10 +254,7 @@ export function createMedicineGuides({
             (value) => normalizedIngredient(value) === normalizedIngredient(name),
           ),
         ) ?? [];
-      if (
-        new Set(labels.map((row) => JSON.stringify(row.openfda?.generic_name ?? [])))
-          .size > 1
-      )
+      if (new Set(labels.map((row) => JSON.stringify(row.openfda?.generic_name ?? []))).size > 1)
         return null;
       const label = labels[0];
       if (!label) return null;
@@ -288,9 +277,7 @@ export function createMedicineGuides({
           .trim();
       if (!section('indications_and_usage') && !section('purpose')) return null;
       const excerpt = (text) =>
-        text.length > 650
-          ? text.slice(0, 650) + '… Read the complete official label.'
-          : text;
+        text.length > 650 ? text.slice(0, 650) + '… Read the complete official label.' : text;
       const guide = {
         id: normalizeMedicine(name).replaceAll(' ', '-'),
         name,
@@ -327,9 +314,7 @@ export function createMedicineGuides({
       });
       // Keep original warning text available even when a model simplifies other
       // fields. AI-generated label summaries are not used as reviewed chat facts.
-      return summary
-        ? { ...guide, ...summary, status: 'source-grounded-summary' }
-        : guide;
+      return summary ? { ...guide, ...summary, status: 'source-grounded-summary' } : guide;
     } catch {
       return null;
     }
@@ -341,9 +326,7 @@ export function createMedicineGuides({
     get guideCount() {
       return new Set([...cache.values()].map((guide) => guide.id)).size;
     },
-    allGuides: () => [
-      ...new Map([...cache.values()].map((guide) => [guide.id, guide])).values(),
-    ],
+    allGuides: () => [...new Map([...cache.values()].map((guide) => [guide.id, guide])).values()],
     saveGuide: (guide) => {
       const saved = remember(guide);
       if (!readOnly) void mirror(saved);
@@ -353,8 +336,7 @@ export function createMedicineGuides({
     async lookup(name, { external = true } = {}) {
       if (!safeName(name)) return null;
       if (cached(name)) return present(cached(name), name);
-      if (!external || (misses.get(normalizeMedicine(name)) ?? 0) > Date.now())
-        return null;
+      if (!external || (misses.get(normalizeMedicine(name)) ?? 0) > Date.now()) return null;
       // Autocomplete is not permission to forward sentences or a stream of
       // keystrokes. Only short name-shaped queries leave the backend, within a
       // conservative shared budget. Known local names remain available offline.
@@ -394,8 +376,7 @@ export function createMedicineGuides({
         .filter(([alias]) => medicineSearchKey(alias).startsWith(key))
         .map(([alias, guide]) => ({
           ...guide,
-          name:
-            guide.aliases.find((name) => normalizeMedicine(name) === alias) ?? guide.name,
+          name: guide.aliases.find((name) => normalizeMedicine(name) === alias) ?? guide.name,
         }));
       if (!results.length) {
         const guide = await this.lookup(prefix, { external });
@@ -412,9 +393,7 @@ export function createMedicineGuides({
               !oneEditApart(key, name)
             )
               continue;
-            const display = candidate.aliases.find(
-              (value) => normalizeMedicine(value) === alias,
-            );
+            const display = candidate.aliases.find((value) => normalizeMedicine(value) === alias);
             if (display && !didYouMean.includes(display)) didYouMean.push(display);
             if (didYouMean.length === 3) break;
           }
@@ -435,17 +414,13 @@ export function createMedicineGuides({
       const normalized = normalizeMedicine(text),
         found = [];
       for (const [alias, guide] of cache) {
-        const reportedName = guide.aliases.find(
-          (name) => normalizeMedicine(name) === alias,
-        );
+        const reportedName = guide.aliases.find((name) => normalizeMedicine(name) === alias);
         // A base name must not match a different hyphenated combination such as
         // Zerodol-SP. Keep literal product boundaries in addition to normalized search.
         const literal =
           reportedName &&
           new RegExp(
-            '(?:^|[^\\p{L}\\p{N}])' +
-              escapeRegex(reportedName) +
-              '(?=$|[^\\p{L}\\p{N}-])',
+            '(?:^|[^\\p{L}\\p{N}])' + escapeRegex(reportedName) + '(?=$|[^\\p{L}\\p{N}-])',
             'iu',
           ).test(text);
         if (

@@ -94,8 +94,7 @@ export function GeminiLiveCall({
     await call.current?.finish();
     completed.current.forEach((turn) => onTurn(turn, turn.incomplete));
     const remaining = partial.current;
-    if (remaining && (remaining.input.trim() || remaining.output.trim()))
-      onTurn(remaining, true);
+    if (remaining && (remaining.input.trim() || remaining.output.trim())) onTurn(remaining, true);
     onDone();
   }
 
