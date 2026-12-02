@@ -1,0 +1,85 @@
+/* AyuTann reply status: live steps, how-soon-to-get-care marker and the guideline line. */
+.reply-progress {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  color: #45555c;
+}
+.reply-progress li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.reply-progress li[data-done='false'] {
+  color: #02456d;
+  font-weight: 600;
+}
+.reply-progress-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid #02456d;
+  color: #fff;
+}
+.reply-progress li[data-done='true'] .reply-progress-mark {
+  background: #2f6b46;
+  border-color: #2f6b46;
+}
+.reply-progress li[data-done='false'] .reply-progress-mark {
+  border-color: #02456d55;
+  border-top-color: #02456d;
+  animation: reply-progress-spin 900ms linear infinite;
+}
+@keyframes reply-progress-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reply-progress li[data-done='false'] .reply-progress-mark {
+    animation: none;
+  }
+}
+.chat-workspace .thinking-message:has(.reply-progress) {
+  align-items: flex-start;
+  padding: 12px 14px;
+}
+.urgency-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 0 0 8px;
+  padding: 4px 12px 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.urgency-marker[data-level='home'] {
+  background: #e4f1e8;
+  color: #245a39;
+}
+.urgency-marker[data-level='soon'] {
+  background: #fbefd9;
+  color: #7a4f00;
+}
+.urgency-marker[data-level='now'] {
+  background: #f8e1de;
+  color: #8d2e28;
+}
+.source-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  color: #2f5d62;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}

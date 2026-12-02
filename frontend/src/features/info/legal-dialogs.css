@@ -1,0 +1,52 @@
+/* Terms, Privacy and FAQ dialogs: short headed sections and a tap-to-open question list. */
+.legal-body h3 {
+  margin: 4px 0 -8px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.legal-body p {
+  margin: 0;
+  line-height: 1.6;
+}
+.legal-body .legal-contact {
+  padding-top: 12px;
+  border-top: 1px solid #02456d1f;
+}
+.faq-list {
+  display: grid;
+}
+.faq-list details {
+  border-bottom: 1px solid #02456d1f;
+}
+.faq-list summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.faq-list summary::-webkit-details-marker {
+  display: none;
+}
+.faq-list summary::after {
+  content: '+';
+  flex: none;
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: #02456d;
+  transition: transform 150ms ease;
+}
+.faq-list details[open] summary::after {
+  transform: rotate(45deg);
+}
+.faq-list details p {
+  padding-bottom: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq-list summary::after {
+    transition: none;
+  }
+}

@@ -5,6 +5,7 @@
 import { Check, Clock, House, Siren, BookOpenCheck } from 'lucide-react';
 import type { Reply, ReplyProgress } from '../../services/api';
 import { citedSources } from './reply-references';
+import './reply-status.css';
 
 const stepText = (step: ReplyProgress) =>
   step.stage === 'understanding'

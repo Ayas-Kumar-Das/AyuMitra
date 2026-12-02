@@ -1,6 +1,7 @@
 /** Full-size view of a photo or PDF the person attached, opened from the chat or the composer. */
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
+import './attachment-viewer.css';
 
 export interface ViewedAttachment {
   name: string;

@@ -11,6 +11,7 @@ import { ActionFeedback, useAction } from '../../components/ActionFeedback';
 import { errorText, modules, publicApi, type Language, type Module } from '../../services/api';
 
 import type { Conversation } from '../chat/useConversation';
+import './legal-dialogs.css';
 
 export function UrgentDialog({ language, close }: { language: Language; close: () => void }) {
   const [, setContent] = useState('');
