@@ -88,7 +88,7 @@ test('both hero scenes have one clean voice pill and no starter chips', async ({
     for (const route of ['/', '/ayumann']) {
       await page.goto('http://localhost:5178' + route);
       await expect(page.locator('.hero[data-phase="resting"]')).toBeVisible();
-      const voice = page.getByRole('button', { name: 'Open voice chat', exact: true });
+      const voice = page.getByRole('button', { name: 'Tap to Speak', exact: true });
       await expect(voice).toHaveCount(1);
       await expect(voice).toContainText('Tap to Speak');
       await expect(page.locator('.voice-starters')).toHaveCount(0);

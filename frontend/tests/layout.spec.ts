@@ -14,7 +14,7 @@ test('Tann mockup keeps a shared left edge, one action row and transparent profi
   const other=await page.getByRole('link',{name:'AyuMann',exact:true}).boundingBox()
   const talk=await page.getByRole('button',{name:'Open text chat'}).boundingBox()
   expect(other!.y).toBeCloseTo(talk!.y,0)
-  const voice=await page.getByRole('button',{name:'Open voice chat'}).boundingBox()
+  const voice=await page.getByRole('button',{name:'Tap to Speak'}).boundingBox()
   expect([other!.height,talk!.height,voice!.height]).toEqual([44,44,44])
   expect(voice!.y).toBeCloseTo(talk!.y,0)
   const profile=page.getByRole('link',{name:'Profile',exact:true})

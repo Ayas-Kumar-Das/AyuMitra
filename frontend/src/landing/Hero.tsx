@@ -60,7 +60,7 @@ function TalkActions({
         <AnimateIcon asChild animateOnHover animation="path">
           <button
             className="hero-button icon-action"
-            aria-label="Open voice chat"
+            aria-label="Tap to Speak"
             data-tooltip-disabled
             disabled={!onVoice}
             onClick={() => { unlockVoicePlayback(); onVoice?.(); }}

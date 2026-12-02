@@ -15,7 +15,7 @@ test('local voice remains available during startup and a failed check is recover
   await page.goto('http://localhost:5177/')
   await expect(page.locator('.hero[data-phase="resting"]')).toBeVisible()
 
-  const voice=page.getByRole('button',{name:'Open voice chat',exact:true})
+  const voice=page.getByRole('button',{name:'Tap to Speak',exact:true})
   await expect(voice).toBeEnabled()
   await expect(page.getByText(/coming soon/i)).toHaveCount(0)
   await voice.click()

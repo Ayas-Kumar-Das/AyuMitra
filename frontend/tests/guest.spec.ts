@@ -5,7 +5,7 @@ const resting = (page: Page) => page.locator('.hero[data-phase="resting"]')
 async function openTalk(page: Page) {
   await expect(resting(page)).toBeVisible()
 
-  await expect(page.getByRole('button', { name: 'Open voice chat' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Tap to Speak' })).toBeDisabled()
   await page.getByRole('button', { name: 'Open text chat' }).click()
 }
 
