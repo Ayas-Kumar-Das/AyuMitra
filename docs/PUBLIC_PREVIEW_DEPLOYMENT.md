@@ -75,3 +75,7 @@ The public preview now offers browser dictation and voice chat when the browser 
 Gemini Live is enabled on the canonical production origin when the preview and Gemini free-tier gates are on and the persona key is available. The browser sends microphone audio directly to Google after opening voice mode. The preview API uses signed voice capabilities that survive function cold starts and uses the Neon clinical mirror or reviewed reference notes for AyuTann.
 
 Token issuance is limited to 10 attempts per IP per hour per warm function instance. This is a lightweight limit, so cold starts and horizontal scaling do not share counters. Short-lived signed capabilities remain valid until expiry across instances. Closing the call closes the Gemini WebSocket and the browser applies its existing transcript history preferences.
+
+## Shared request limit
+
+Every Vercel instance keeps its own memory, so the per-minute limit is also counted in Neon (`ayumitra_rate_limits`, created by `backend/migrations/007_rate_limits.sql`). Chat replies and new sessions allow 30 requests a minute per anonymous client, and speech (paid Sarvam calls) allows 20. The client key is a SHA-256 hash of the address, never the address itself. If `DATABASE_URL` is missing or the database does not answer within 800 ms, the in-memory limit still applies. See `backend/src/preview/shared-rate-limit.js`.

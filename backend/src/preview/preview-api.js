@@ -32,6 +32,7 @@ import { previewRequestOrigin } from './preview-request-origin.js';
 import { createNeonKnowledgeSearch } from '../knowledge/neon-knowledge-search.js';
 import { createMedicineGenerics } from '../medicines/medicine-generics.js';
 import { handleMedicineGenericRoute } from '../routes/medicine-generic-routes.js';
+import { createSharedRateLimit } from './shared-rate-limit.js';
 
 const scope = '/api/preview/ayu',
   cookieName = 'ayu_preview_identity',
@@ -106,6 +107,7 @@ export function createPreviewApi({
   background,
   dictation = createDictation({ env }),
   synthesize = createSarvamTts({ env }),
+  sharedLimit = createSharedRateLimit({ env, now }),
 } = {}) {
   let signer, notes, provider, medicineSearch, medicineGuides, clinical;
   const buckets = new Map();
@@ -126,6 +128,32 @@ export function createPreviewApi({
         AYU_MODEL_TIMEOUT_MS: '28000',
         AYU_MODEL_RETRIES: '0',
       }));
+  // Costly routes (chat replies, speech, new sessions) also count against a limit shared by
+  // every Vercel instance. A database hiccup falls back to the in-memory limit above.
+  async function limitShared(request, url) {
+    if (!sharedLimit || request.method !== 'POST' || !url.pathname.startsWith(scope)) return;
+    const speech = url.pathname.includes('/speech/');
+    try {
+      const count = await Promise.race([
+        sharedLimit((speech ? 'speech:' : 'chat:') + clientKey(request)),
+        new Promise((resolve) => setTimeout(() => resolve(0), 800)),
+      ]);
+      if (count > (speech ? 20 : 30))
+        throw new ApiError(429, 'preview_limit', 'The preview is busy. Please try again shortly.');
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+    }
+  }
+  const clientKey = (request) =>
+    createHash('sha256')
+      .update(
+        String(
+          (env.VERCEL === '1'
+            ? request.headers['x-vercel-forwarded-for']
+            : undefined) ?? request.socket?.remoteAddress ?? 'unknown',
+        ),
+      )
+      .digest('hex');
   function limit(request) {
     const address =
       env.VERCEL === '1'
@@ -281,6 +309,7 @@ export function createPreviewApi({
       if (url.pathname.startsWith('/api/voice/live-'))
         return await voiceLive.handle(request, response);
       limit(request);
+      await limitShared(request, url);
       if (url.pathname === '/health' && request.method === 'GET')
         return send({
           status: 'ok',
