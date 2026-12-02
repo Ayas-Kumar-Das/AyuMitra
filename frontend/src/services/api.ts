@@ -124,7 +124,15 @@ export interface LabMarker {
   status: 'normal' | 'borderline' | 'out_of_range' | 'info';
   plainMeaning: string;
 }
+/** A live step while AyuTann prepares a reply, reported by the server as it happens. */
+export interface ReplyProgress {
+  stage: 'understanding' | 'searching' | 'found' | 'writing';
+  count?: number;
+  publishers?: string[];
+}
 export interface Reply {
+  /** How soon to get care, for AyuTann symptom replies: at home, see a doctor soon, or now. */
+  urgency?: 'home' | 'soon' | 'now';
   labMarkers?: LabMarker[];
   explainability?: ReplyExplainability;
   text: string;

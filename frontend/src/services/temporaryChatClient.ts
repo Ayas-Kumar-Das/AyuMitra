@@ -11,6 +11,7 @@ import {
   type Module,
   type Profile,
   type Reply,
+  type ReplyProgress,
   type Session,
 } from './api';
 
@@ -175,7 +176,7 @@ export function createLocalConversationClient(
       text: string,
       _saved: boolean,
       signal: AbortSignal,
-      update?: (text: string) => void,
+      update?: (text: string, progress?: ReplyProgress) => void,
       externalConsent = false,
       language?: LocalReplyLanguage,
       turnId?: string,
@@ -337,6 +338,10 @@ export function createLocalConversationClient(
                 });
               }
               return item.reply;
+            }
+            if (typeof item.stage === 'string') {
+              update?.(partial, { stage: item.stage, count: item.count, publishers: item.publishers });
+              continue;
             }
             if (typeof item.delta === 'string') {
               partial += item.delta;

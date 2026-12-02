@@ -578,6 +578,14 @@ export function createPreviewApi({
           allowHostedProfileContext: hosted,
           minorMode: body.minorMode,
           turnId: body.turnId,
+          onStage:
+            request.headers.accept === 'application/x-ndjson'
+              ? (stage, detail) => {
+                  if (!response.headersSent)
+                    response.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+                  response.write(JSON.stringify({ stage, ...detail }) + '\n');
+                }
+              : undefined,
           onDelta:
             request.headers.accept === 'application/x-ndjson'
               ? (delta) => {

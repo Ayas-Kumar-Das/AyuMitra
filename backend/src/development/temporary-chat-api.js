@@ -539,6 +539,12 @@ export function createLocalApi({
           externalConsent: body.externalConsent,
           turnId: body.turnId,
           requestId,
+          onStage: wantsStream
+            ? (stage, detail) => {
+                begin();
+                event({ stage, ...detail });
+              }
+            : undefined,
           onDelta: wantsStream
             ? (delta) => {
                 begin();

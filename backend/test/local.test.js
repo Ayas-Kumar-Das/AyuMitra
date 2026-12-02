@@ -82,7 +82,11 @@ test('loopback API isolates identities and modules, streams real adapter fragmen
   const turn = (session, text, key = first) => post('sessions/' + session.id + '/messages', { text }, key, 'application/x-ndjson');
   assert.equal((await turn(tann, 'other identity', second)).status, 404);
   const answer = await turn(tann, 'Do antibiotics treat the common cold? Example synthetic@invalid.test');
-  const rows = (await answer.text()).trim().split('\n').map(line => JSON.parse(line));
+  const lines = (await answer.text()).trim().split('\n').map(line => JSON.parse(line));
+  // Progress steps arrive first, in order; the reply is the final line.
+  assert.deepEqual(lines.filter(line => line.stage).map(line => line.stage), ['understanding', 'searching', 'found', 'writing']);
+  assert.ok(lines.find(line => line.stage === 'found').count >= 1);
+  const rows = lines.filter(line => line.reply);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].reply.evidence.sources[0].id, 'cdc-common-cold-antibiotics');
   assert.deepEqual(rows[0].reply.evidence.citedIds, ['cdc-common-cold-antibiotics']);
@@ -98,14 +102,20 @@ test('loopback API isolates identities and modules, streams real adapter fragmen
   const invalidLanguage = await post('sessions/' + mann.id + '/messages', { text: 'Hello', language: 'invalid' });
   assert.equal(invalidLanguage.status, 400);
   const urgency = await turn(tann, "I can't breathe");
-  assert.match(await urgency.text(), /safety_response/);
+  const urgentText = await urgency.text();
+  assert.match(urgentText, /safety_response/);
+  // Emergencies always carry the red "Go now" marker.
+  assert.match(urgentText, /"urgency":"now"/);
   assert.equal(packets.length, 3);
-  const blocked = await turn(tann, 'common cold antibiotics contradiction fixture');
-  assert.equal(blocked.status, 502);
-  assert.equal((await blocked.json()).error.code, 'evidence_conflict');
-  const repetitive = await turn(tann, 'Odia repetition fixture');
-  assert.equal(repetitive.status, 502);
-  assert.equal((await repetitive.json()).error.code, 'response_blocked');
+  // Progress steps open the stream first, so a later failure arrives as the stream's last line.
+  const streamError = async response => {
+    if (response.status !== 200) return (await response.json()).error.code;
+    const last = (await response.text()).trim().split(String.fromCharCode(10)).map(line => JSON.parse(line)).at(-1);
+    assert.equal(last.reply, undefined);
+    return last.error.code;
+  };
+  assert.equal(await streamError(await turn(tann, 'common cold antibiotics contradiction fixture')), 'evidence_conflict');
+  assert.equal(await streamError(await turn(tann, 'Odia repetition fixture')), 'response_blocked');
   // A speech tag selects the reply language for this turn; a plain 'od' preference would not.
   const sameTurn = { text: 'Hello', language: 'od-IN', turnId: '12345678-9abc-4def-9012-123456789abc' };
   const explicitLanguage = await (await post('sessions/' + mann.id + '/messages', sameTurn)).json();

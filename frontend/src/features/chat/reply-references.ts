@@ -10,6 +10,9 @@ export function cleanReplyText(text: string) {
   return text
     .replace(/[ \t]*\[ref:[^\]\r\n]*\]/gi, '')
     .replace(/[ \t]*\[ref:[^\]\r\n]*$/gi, '')
+    // The hidden "how soon to get care" tag, whole or still arriving at the end of a stream.
+    .replace(/\s*\[urgency:[^\]\r\n]*\]/gi, '')
+    .replace(/\s*\[(?:u(?:r(?:g(?:e(?:n(?:c(?:y(?::[a-z]*)?)?)?)?)?)?)?)?$/i, '')
     .trim();
 }
 

@@ -457,3 +457,9 @@ Composer attachments are grouped by source file inside the message capsule, with
 - `frontend/src/styles/mobile.css` holds every phone rule (up to 760px wide) in one place, loaded after the other global styles.
 - `frontend/src/components/MobileTabBar.tsx` is the bottom tab bar on phones: AyuTann, AyuMann, Medicines, Profile and a More sheet (About, Contact us, FAQs, Privacy Policy, Terms). The phone top bar is solid and shows the logo and an Urgent help button.
 - On phones the home screen fits between the top bar and the tab bar, chat opens full screen with chat history as a slide-over drawer (tap the chat to close it), Medicines uses a sticky search with swipeable rows and tabs, and Profile keeps the Save bar just above the tab bar. The layout is app-shaped so a future app can reuse the same screens.
+
+## AyuTann reply status (3 December 2026)
+
+- While AyuTann prepares a reply, the server streams real progress steps (`understanding`, `searching`, `found` with a count and publishers, `writing`) as NDJSON lines before the text (`onStage` in `conversation-manager.js`, written by `preview-api.js` and `temporary-chat-api.js`). `frontend/src/features/chat/ReplyStatus.tsx` shows them as a ticking list instead of a plain "Thinking"; AyuMann shows "Typing…".
+- AyuTann ends symptom replies with a hidden `[urgency:home|soon|now]` tag. The manager strips it and returns `reply.urgency`; replies from the deterministic safety checks for emergencies always return `urgency: 'now'`. The chat shows a green "Okay to care for at home", amber "See a doctor in 1–2 days" or red "Get medical care now" marker above the answer.
+- Explanatory replies that cite sources show "Based on ICMR and WHO guidelines" (publishers shortened from the cited sources) above the Sources list.

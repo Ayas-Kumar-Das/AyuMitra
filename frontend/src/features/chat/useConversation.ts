@@ -14,6 +14,7 @@ import {
   type Mode,
   type Module,
   type Reply,
+  type ReplyProgress,
   type Session,
 } from '../../services/api';
 import type { LocalReplyLanguage } from '../../services/temporaryChatClient';
@@ -43,7 +44,7 @@ type ConversationClient = Pick<AyuClient, 'startSession' | 'endSession'> & {
     text: string,
     useSavedContext: boolean,
     signal: AbortSignal,
-    update?: (text: string) => void,
+    update?: (text: string, progress?: ReplyProgress) => void,
     externalConsent?: boolean,
     language?: LocalReplyLanguage,
     turnId?: string,
@@ -65,6 +66,8 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
   const [submittedDocuments, setSubmittedDocuments] = useState<NonNullable<Turn['documents']>>([]);
   const [pending, setPending] = useState<'start' | 'send' | 'end' | null>(null);
   const [partial, setPartial] = useState('');
+  // Completed and current steps while AyuTann prepares the reply.
+  const [progress, setProgress] = useState<ReplyProgress[]>([]);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [expired, setExpired] = useState(false);
   const [restartRequired, setRestartRequired] = useState(false);
@@ -320,6 +323,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     setSubmitted(content);
     setDraft('');
     setPending('send');
+    setProgress([]);
     setPartial('');
     setProblem(null);
     let interrupted = false;
@@ -331,11 +335,14 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
           content,
           useSavedContext,
           controller.signal,
-          (value) => {
-            if (isCurrent()) {
-              streamed = true;
-              setPartial(cleanReplyText(value));
+          (value, step) => {
+            if (!isCurrent()) return;
+            if (step) {
+              setProgress((steps) => [...steps.filter((item) => item.stage !== step.stage), step]);
+              return;
             }
+            streamed = true;
+            setPartial(cleanReplyText(value));
           },
           externalConsent,
           language,
@@ -530,6 +537,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     submittedDocuments,
     submittedAttachmentKind,
     partial,
+    progress,
     problem,
     clear,
     start,

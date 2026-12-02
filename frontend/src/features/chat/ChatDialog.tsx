@@ -56,6 +56,7 @@ import { VoiceStageBoundary } from '../speech/VoiceStageBoundary';
 import { ConversationVoice } from '../speech/ConversationVoice';
 import type { Conversation } from './useConversation';
 import { LabReportCard } from './LabReportCard';
+import { ReplyProgressSteps, SourceBadge, UrgencyMarker } from './ReplyStatus';
 import { AttachmentViewer, type ViewedAttachment } from './AttachmentViewer';
 import { MessageSources } from './MessageSources';
 import { citedSources, cleanReplyText, showsSources } from './reply-references';
@@ -1232,6 +1233,7 @@ export function ChatDialog({
                                   : 'Save takeaway'}
                               </button>
                             )}
+                          {actualModule === 'tann' && <UrgencyMarker level={turn.reply.urgency} />}
                           <ReplyText
                             text={cleanReplyText(turn.reply.text)}
                             immediate={
@@ -1242,6 +1244,7 @@ export function ChatDialog({
                             <small>The service returned a shortened reply.</small>
                           )}
                           {actualModule === 'tann' && <LabReportCard markers={turn.reply.labMarkers} />}
+                          {actualModule === 'tann' && showsSources(turn.reply) && <SourceBadge reply={turn.reply} />}
                           {actualModule === 'tann' && showsSources(turn.reply) ? (
                             <MessageSources
                               module={actualModule}
@@ -1272,13 +1275,19 @@ export function ChatDialog({
                         className="ayu-message thinking-message inline-flex max-w-full items-center gap-2 px-3.5 py-2 rounded-2xl w-fit [overflow-wrap:anywhere]"
                         role="status"
                       >
-                        <span className="min-w-0">
-                          {conversation.submittedDocuments.length
-                            ? `Reviewing ${conversation.submittedDocuments[0].name}…`
-                            : actualModule === 'tann' && conversation.submittedAttachmentKind === 'photo'
-                              ? 'Analyzing image with clinical vision model…'
-                              : 'Thinking'}
-                        </span>
+                        {actualModule === 'tann' && conversation.progress.length && !conversation.submittedDocuments.length && conversation.submittedAttachmentKind !== 'photo' ? (
+                          <ReplyProgressSteps steps={conversation.progress} />
+                        ) : (
+                          <span className="min-w-0">
+                            {conversation.submittedDocuments.length
+                              ? `Reviewing ${conversation.submittedDocuments[0].name}…`
+                              : actualModule === 'tann' && conversation.submittedAttachmentKind === 'photo'
+                                ? 'Analyzing image with clinical vision model…'
+                                : actualModule === 'mann'
+                                  ? 'Typing…'
+                                  : 'Thinking'}
+                          </span>
+                        )}
                         {!noMotion && (
                           <span className="inline-flex items-center" aria-hidden="true">
                             {actualModule === 'tann' ? (

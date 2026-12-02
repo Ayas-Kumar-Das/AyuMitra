@@ -258,9 +258,19 @@ export function createConversations({
             usage: null,
             language,
             safety,
+            ...(session.module === 'tann' && safety.level === 'immediate' ? { urgency: 'now' } : {}),
           });
         }
         mayUseProfile(profile, session.module);
+        // Progress for the chat screen: real steps, reported as they happen.
+        const stage = (name, detail) => {
+          try {
+            options.onStage?.(name, detail);
+          } catch {
+            // A closed stream must not interrupt the reply.
+          }
+        };
+        if (session.module === 'tann') stage('understanding');
         const contextualFollowUp =
           session.localSafetyTopic && /\b(?:it|that|those|these|this|they)\b/i.test(text);
         const prepared = prepareTurn?.(
@@ -540,6 +550,7 @@ export function createConversations({
           signal: options.signal,
           profileHints,
         };
+        if (session.module === 'tann' && !openingTriage && retrieve) stage('searching');
         let evidence = openingTriage
           ? undefined
           : await retrieve?.(session.module, retrievalText, retrievalOptions);
@@ -717,6 +728,10 @@ export function createConversations({
             release -= safe.length;
           }
         };
+        if (session.module === 'tann') {
+          if (sources.length) stage('found', { count: sources.length, publishers: [...new Set(sources.map((source) => source.publisher).filter(Boolean))].slice(0, 3) });
+          stage('writing');
+        }
         // Hold evidence-backed replies until citation and answer checks can run on the complete response.
         const result = await generate({
           module: session.module,
@@ -736,7 +751,13 @@ export function createConversations({
         if (labMarkers.length) context.labMarkers = labMarkers;
         options.signal?.throwIfAborted();
         const cited = new Set();
-        const reply = result.text
+        // AyuTann tags symptom replies with how soon to get care; the tag never reaches the user.
+        let urgency;
+        const tagged = result.text.replace(/\s*\[urgency:\s*(home|soon|now)\s*\]\s*/gi, (_, level) => {
+          urgency = level.toLowerCase();
+          return ' ';
+        });
+        const reply = tagged
           .replace(/[ \t]*\[ref:\s*([^\]\r\n]+)\]/gi, (_, value) => {
             // Google sometimes groups exact IDs in one marker. Validate every member independently.
             for (const member of value.split(/[,;]/)) {
@@ -816,6 +837,7 @@ export function createConversations({
             : result;
         return remember({
           ...visibleResult,
+          ...(session.module === 'tann' && urgency ? { urgency } : {}),
           labMarkers,
           ...(session.module === 'mann' && sources.length
             ? {
