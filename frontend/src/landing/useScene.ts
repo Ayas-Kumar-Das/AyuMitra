@@ -35,7 +35,7 @@ const TIMING = {
     tilt: [270, 880],
     rings: [170, 1060],
     left: [620, 760],
-    right: [460, 760],
+    right: [620, 760],
     actions: [760, 760],
   },
   moduleOut: {
@@ -43,7 +43,7 @@ const TIMING = {
     tilt: [0, 560],
     rings: [110, 660],
     left: [0, 320],
-    right: [120, 530],
+    right: [0, 320],
     actions: [0, 420],
   },
   personaIn: { figure: [0, 920], rings: [0, 840] },

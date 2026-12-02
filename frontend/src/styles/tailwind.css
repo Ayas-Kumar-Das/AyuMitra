@@ -1734,3 +1734,8 @@ html.profile-route-transition::view-transition-new(root) {
   width: 1.45em;
   height: 1.45em;
 }
+/* The icon's circle sits low in its box; lift it onto the text's centre line. */
+.ayu-pill-nav .pill-nav__face svg,
+.ayu-pill-nav .pill-nav__face-alt svg {
+  translate: 0 -2px;
+}
