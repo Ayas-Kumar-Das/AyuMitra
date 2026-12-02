@@ -184,12 +184,16 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
       setExpired(false);
       setRestartRequired(true);
     }
+    // Text typed while the new session is opening belongs to it and must not be wiped.
+    const draftBeforeStart = draft;
+    const clearOldDraft = () =>
+      setDraft((current) => (current === draftBeforeStart ? '' : current));
     try {
       const created = await api.startSession({ module, profileId, mode });
       if (attempt !== generation.current) return false;
       if (discardHistory) {
         setHistory([]);
-        setDraft('');
+        clearOldDraft();
       }
       if (
         keepCurrent &&
@@ -205,7 +209,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
           ),
           { session, turns, draft, createdAt, archiveId },
         ]);
-        setDraft('');
+        clearOldDraft();
       }
       const scope = draftScope.current;
       if (scope && (scope.profileId !== profileId || scope.module !== module)) setDraft('');
