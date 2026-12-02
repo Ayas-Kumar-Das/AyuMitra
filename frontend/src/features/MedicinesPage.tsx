@@ -105,6 +105,11 @@ export default function MedicinesPage({ back }: { back: string }) {
       const { medicine: value } = await publicApi.genericMedicine(key);
       setMedicine(value);
       setTab('uses');
+      // Phones stack the list above the details, so bring the chosen medicine into view.
+      if (matchMedia('(max-width: 760px)').matches)
+        requestAnimationFrame(() =>
+          document.querySelector('.medicines-panel')?.scrollIntoView({ block: 'start', behavior: 'smooth' }),
+        );
     } catch (failure) {
       setError(errorText(failure));
     } finally {
@@ -277,7 +282,7 @@ export default function MedicinesPage({ back }: { back: string }) {
               <p>
                 {loadingKey
                   ? 'Opening…'
-                  : 'Pick a medicine on the left or search for one. You will see what it is for, how it is usually taken, side effects and its brands.'}
+                  : 'Pick a medicine or search for one. You will see what it is for, how it is usually taken, side effects and its brands.'}
               </p>
             </motion.div>
           )}

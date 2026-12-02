@@ -451,3 +451,9 @@ Composer attachments are grouped by source file inside the message capsule, with
 
 - The landing hero positions "Namaste", the intro, the buttons and "Mitra!" from the centre of the screen in the same unit as the hand (`--unit`), so the words keep the same distance from the hand on every desktop size. The rules are at the end of `frontend/src/styles/tailwind.css`.
 - `frontend/src/features/InfoDialogs.tsx` has plain-language Terms, Privacy Policy and a tap-to-open FAQ (doctor, data, languages, cost, reports, medicines, family, emergencies). Urgent help is a red pill on the home page instead of a link inside every dialog.
+
+## Phone layout (2 December 2026)
+
+- `frontend/src/styles/mobile.css` holds every phone rule (up to 760px wide) in one place, loaded after the other global styles.
+- `frontend/src/components/MobileTabBar.tsx` is the bottom tab bar on phones: AyuTann, AyuMann, Medicines, Profile and a More sheet (About, Contact us, FAQs, Privacy Policy, Terms). The phone top bar is solid and shows the logo and an Urgent help button.
+- On phones the home screen fits between the top bar and the tab bar, chat opens full screen with chat history as a slide-over drawer (tap the chat to close it), Medicines uses a sticky search with swipeable rows and tabs, and Profile keeps the Save bar just above the tab bar. The layout is app-shaped so a future app can reuse the same screens.

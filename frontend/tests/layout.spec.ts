@@ -30,7 +30,7 @@ test('Tann mockup keeps a shared left edge, one action row and transparent profi
   expect(talk!.x-other!.x-other!.width).toBeCloseTo(12,0)
 })
 
-test('navigation remains transparent on every public route and the compact menu stays on screen', async ({ page }) => {
+test('navigation is transparent on wider screens, solid with a bottom tab bar on phones, and menus stay on screen', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const width of [320, 375, 430, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
@@ -38,11 +38,28 @@ test('navigation remains transparent on every public route and the compact menu 
       await page.goto(route)
       const header = page.getByRole('banner')
       await expect(header).toBeVisible()
-      expect(await header.evaluate(el => ({ background: getComputedStyle(el).backgroundColor, border: getComputedStyle(el).borderBottomWidth })))
-        .toEqual({ background: 'rgba(0, 0, 0, 0)', border: '0px' })
+      const style = await header.evaluate(el => ({ background: getComputedStyle(el).backgroundColor, border: getComputedStyle(el).borderBottomWidth }))
+      if (width <= 760) {
+        // Phones: a solid bar so content never shows through while scrolling.
+        expect(style.background).not.toBe('rgba(0, 0, 0, 0)')
+        await expect(page.locator('.mobile-tabbar')).toBeVisible()
+      } else {
+        expect(style).toEqual({ background: 'rgba(0, 0, 0, 0)', border: '0px' })
+        await expect(page.locator('.mobile-tabbar')).toBeHidden()
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     }
-    if (width <= 940) {
+    if (width <= 760) {
+      // The tab bar reaches Profile directly and the More sheet holds the rest.
+      const profile = page.locator('.mobile-tabbar').getByRole('link', { name: 'Profile', exact: true })
+      const box = await profile.boundingBox()
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width)
+      const more = page.getByRole('button', { name: 'More' })
+      await more.click()
+      await expect(page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'FAQs' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(more).toBeFocused()
+    } else if (width <= 940) {
       const menu = page.getByRole('button', { name: 'Open menu' })
       await menu.click()
       const profile = page.getByRole('link', { name: 'Profile', exact: true })

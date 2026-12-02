@@ -83,7 +83,7 @@ test('signup, onboarding, family selection, real session lifecycle and draft rec
   await expect(dialog.getByText('Safety guidance', { exact: true })).toBeVisible()
   await expect(draft).toHaveValue('')
   await dialog.getByRole('button', { name: 'Attachment options' }).click()
-  await expect(dialog.getByText('Sent to the model with this turn only. Avoid identifiers.')).toBeVisible()
+  await expect(dialog.getByText('Up to 12 photos · 15 MB each')).toBeVisible()
   await page.mouse.click(5, 5)
   await expect(dialog).toHaveAccessibleName('AyuTann')
 

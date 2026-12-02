@@ -12,7 +12,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from 'react';
-import { Menu } from 'lucide-react';
+import { Menu, PhoneCall } from 'lucide-react';
 import { CircleUserRound } from './animate-ui/icons/circle-user-round';
 import { Link } from 'react-router-dom';
 import { modules, type Module } from '../services/api';
@@ -184,6 +184,10 @@ export function Header({
           />
         </GlassSurface>
       </div>
+      <button type="button" className="mobile-urgent" onClick={onUrgent}>
+        <PhoneCall size={15} aria-hidden="true" />
+        Urgent help
+      </button>
       <nav className="mobile-nav" aria-label="Main navigation" data-header-motion="nav">
         <Link to={moduleRoutes[active ?? last]}>{modules[active ?? last]}</Link>
         <HeaderMenu label="Open menu" icon={<Menu size={23} />}>

@@ -336,12 +336,12 @@ test('whole digital PDFs and twelve scanned pages prepare without splitting', as
 test('upload menu welcomes mixed files and shows twelve selected previews', async ({ page }, info) => {
   await mountChat(page);
   await page.getByRole('button', { name: 'Attachment options', exact: true }).click();
-  await expect(page.locator('.attachment-menu')).toContainText('up to 12 photos/pages, 15 MB max per file');
+  await expect(page.locator('.attachment-menu')).toContainText('Up to 12 photos · 15 MB each');
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=', 'base64');
   await page.locator('input[type=file]').setInputFiles(Array.from({ length: 12 }, (_, index) => ({
     name: 'photo-' + index + '.png', mimeType: 'image/png', buffer: png,
   })));
-  await expect(page.locator('.attachment-previews > span')).toHaveCount(12);
+  await expect(page.locator('.attachment-previews > .attachment-card')).toHaveCount(12);
   await expect(page.getByText('Reading attachment…', { exact: true })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('twelve-attachment-previews.png') });
   await page.setViewportSize({ width: 390, height: 844 });

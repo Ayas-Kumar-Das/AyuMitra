@@ -12,7 +12,7 @@ async function renderChat(page: Page, module: 'tann' | 'mann', citedIds: string[
     const { ChatDialog } = await load('/src/features/chat/ChatDialog.tsx')
     const { useConversation } = await load('/src/features/chat/useConversation.ts')
     const profile = { id: 'synthetic-profile', kind: 'self', details: { name: 'Test reader' }, authorization: null }
-    const reply = { text: 'Synthetic test answer. [ref:source-1]', status: 'complete', language: 'en',
+    const reply = { text: 'Synthetic test answer. It explains the guideline in plain words. [ref:source-1]', status: 'complete', language: 'en',
       evidence: { status: 'retrieved', citedIds, sources: [
         { id: 'source-1', title: 'ICMR clinical workflow', publisher: 'ICMR', url, section: 'Section 1.3', page: 12, documentId, excerpt: 'Synthetic reference excerpt for interface testing.\nThis is not medical advice.' },
         { id: 'uncited', title: 'Uncited source', publisher: 'ICMR', url: '', excerpt: 'Must not appear.' },
@@ -60,12 +60,13 @@ test('cited Tann sources expand below the answer with compact citation and PDF p
   await expect(link).not.toHaveAttribute('download')
   await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
   await expect(dialog.getByText('Uncited source', { exact: true })).toHaveCount(0)
-  expect(await page.evaluate(() => (window as any).storedReplyText)).toBe('Synthetic test answer.')
+  expect(await page.evaluate(() => (window as any).storedReplyText)).toBe('Synthetic test answer. It explains the guideline in plain words.')
   await page.screenshot({ path: testInfo.outputPath('sources-desktop.png') })
   await page.setViewportSize({ width: 390, height: 844 })
   const historyToggle = dialog.getByRole('button', {name:'Toggle chat history'})
   if (await historyToggle.getAttribute('aria-expanded') === 'true') await historyToggle.click()
-  await expect(dialog.getByRole('complementary', {name:'Chat history'})).toHaveCSS('width','56px')
+  // Phones hide chat history until it is opened as a drawer.
+  await expect(dialog.getByRole('complementary', {name:'Chat history'})).toHaveCSS('width','0px')
   await expect(dialog.locator('.chat-main')).toHaveCSS('transform','none')
   await expect(link).toBeVisible()
   expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
@@ -81,8 +82,9 @@ test('chat keeps its current dimensions, composer and SVG controls across viewpo
     const dialog = await renderChat(page, 'tann', [])
     const bounds = await dialog.boundingBox()
     expect(bounds).not.toBeNull()
-    expect(bounds!.width).toBeCloseTo(Math.min(1152, width - (width >= 640 ? 48 : 32)), 0)
-    expect(bounds!.height).toBeCloseTo(774, 0)
+    // Phones open chat full screen; wider screens keep the centred card.
+    expect(bounds!.width).toBeCloseTo(width <= 760 ? width : Math.min(1152, width - (width >= 640 ? 48 : 32)), 0)
+    expect(bounds!.height).toBeCloseTo(width <= 760 ? 900 : 774, 0)
     expect(bounds!.x + bounds!.width / 2).toBeCloseTo(width / 2, 0)
     expect(bounds!.y + bounds!.height / 2).toBeCloseTo(450, 0)
     expect(bounds!.x).toBeGreaterThanOrEqual(0)

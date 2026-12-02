@@ -27,6 +27,7 @@ import { isBrowserSttSupported, isBrowserTtsSupported } from '../services/browse
 import { primeLiveAudio } from '../services/audio-devices';
 import { CleanTooltipLayer } from '../components/CleanTooltip';
 import { Header, moduleRoutes } from '../components/Header';
+import { MobileTabBar } from '../components/MobileTabBar';
 import { Hero } from '../landing/Hero';
 import {
   createAyuClient,
@@ -693,6 +694,13 @@ function AppContent() {
           onAbout={() => open('about')}
           onLanguage={() => {}}
           onUrgent={urgent}
+        />
+        <MobileTabBar
+          page={pathname}
+          onAbout={() => open('about')}
+          onFaq={() => open('faq')}
+          onPrivacy={() => open('privacy')}
+          onTerms={() => open('terms')}
         />
       </MotionConfig>
       {!online && (

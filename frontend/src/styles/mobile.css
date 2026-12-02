@@ -1,0 +1,630 @@
+/* Phone layout (up to 760px wide). Loaded after the other global styles. Rules use an extra
+   `html` prefix so they also win over page styles that load later with their routes.
+   The shape is app-like on purpose: a solid top bar, a bottom tab bar and full-screen
+   chat, so a future app can keep the same screens. */
+
+.mobile-tabbar,
+.mobile-urgent,
+.mobile-sheet-backdrop {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --header: 56px;
+    --tabbar: calc(60px + env(safe-area-inset-bottom));
+  }
+
+  /* Top bar: solid, so nothing shows through while scrolling. */
+  html .site-header,
+  html .site-header[data-app='true'] {
+    height: var(--header);
+    padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+    background: #f6efe4;
+    border-bottom: 1px solid #02456d14;
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+  html .site-header .wordmark {
+    min-height: 40px;
+  }
+  /* The logo is a cropped image; size its frame and keep the crop proportions. */
+  html .site-header .brand-image,
+  html .site-header[data-page='/medicines'] .brand-image {
+    height: 30px;
+    width: 130px;
+  }
+  html .site-header .mobile-nav,
+  html .site-header .header-pills {
+    display: none;
+  }
+  html .site-header .mobile-urgent {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1.5px solid var(--danger);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--danger) 8%, #fffaf3);
+    color: var(--danger);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* Bottom tab bar */
+  html .mobile-tabbar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 6;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    height: var(--tabbar);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: #fffcf7;
+    border-top: 1px solid #02456d1a;
+    box-shadow: 0 -6px 20px #02456d0d;
+  }
+  html .mobile-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 0;
+    padding: 6px 2px 4px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #5b6b73;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1.1;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html .mobile-tab[aria-current='page'],
+  html .mobile-tab[aria-expanded='true'] {
+    color: #02456d;
+    font-weight: 700;
+  }
+  html .mobile-tab[aria-current='page'] svg {
+    padding: 2px 14px;
+    box-sizing: content-box;
+    border-radius: 999px;
+    background: #02456d14;
+  }
+  html .mobile-tab:focus-visible {
+    outline: 2px solid #02456d;
+    outline-offset: -4px;
+  }
+
+  /* "More" sheet */
+  html .mobile-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 7;
+    display: flex;
+    align-items: flex-end;
+    background: #0a233366;
+  }
+  html .mobile-sheet {
+    display: grid;
+    width: 100%;
+    padding: 8px 8px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+    background: #fffcf7;
+    animation: mobile-sheet-in 220ms ease-out both;
+  }
+  html .mobile-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 8px 8px 16px;
+    color: #17252d;
+    font-weight: 700;
+  }
+  html .mobile-sheet-head button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #02456d;
+  }
+  html .mobile-sheet > :is(button, a) {
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: #02456d;
+    font-size: 1rem;
+    text-align: left;
+    text-decoration: none;
+  }
+  html .mobile-sheet > :is(button, a):active {
+    background: #02456d0f;
+  }
+  @keyframes mobile-sheet-in {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+  }
+
+  /* Pages leave room for the tab bar. */
+  html main#main {
+    padding-bottom: calc(var(--tabbar) + 16px);
+  }
+  html .page-toast {
+    bottom: calc(var(--tabbar) + 12px);
+  }
+}
+
+/* Home (AyuTann and AyuMann): the whole hero fits between the top bar and the tab bar. */
+@media (max-width: 760px) {
+  html main.hero {
+    min-height: calc(100svh - var(--tabbar));
+    height: auto;
+    padding-bottom: var(--tabbar);
+  }
+  html .hero .hero-footer {
+    display: none;
+  }
+  html .hero--tann .hero-scene {
+    --hand-stage: min(112cqw, calc(100svh - var(--header) - var(--tabbar) - 165px));
+  }
+  html .hero--tann .tann-hero-column {
+    padding: 20px 20px 12px;
+  }
+  html .hero--tann .tann-hero-column .hero-intro {
+    margin-top: max(12px, calc(var(--hand-stage) - 20px - var(--headline) * 0.87));
+    margin-bottom: 16px;
+    padding: 0;
+    width: 100%;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+  html .hero--mann .hero-scene {
+    --avatar-stage: min(124cqw, calc(100svh - var(--header) - var(--tabbar) - 96px));
+  }
+  /* One row of actions: switch assistant, chat, speak. */
+  html .hero .hero-controls {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 0 16px 12px;
+  }
+  html .hero--tann .tann-hero-column .hero-controls {
+    justify-content: flex-start;
+    padding: 0;
+  }
+  html .hero .hero-controls .talk-actions {
+    min-width: 0;
+  }
+  html .hero .hero-controls .hero-button {
+    height: 44px;
+    min-height: 44px;
+    min-width: 0;
+    padding-inline: 14px;
+    font-size: 0.9375rem;
+  }
+  html .hero .hero-controls .clean-tooltip-anchor .icon-action {
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
+  html .hero .hero-controls .talk-actions .glass-surface:last-child,
+  html .hero .hero-controls .talk-actions .glass-surface:last-child .hero-button {
+    width: auto !important;
+    min-width: max-content;
+  }
+  html .hero .hero-controls .talk-actions {
+    gap: 8px;
+  }
+  html .hero .switch-button-art {
+    width: 104px;
+    height: 21px;
+  }
+  html .hero .hero-controls .glass-surface {
+    width: auto !important;
+  }
+}
+
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  html .mobile-sheet {
+    animation: none;
+  }
+}
+
+/* Chat: full screen on phones, like a messaging app. History slides in over the chat. */
+@media (max-width: 760px) {
+  html .chat-workspace.chat-dialog[open] {
+    --chat-gutter: 0px;
+    inset: 0;
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding-top: env(safe-area-inset-top);
+  }
+  html .chat-workspace.chat-dialog[style*='--chat-keyboard-top'][open] {
+    inset-block: var(--chat-keyboard-top) auto;
+    height: var(--chat-keyboard-height);
+  }
+  html .chat-workspace .dialog-header,
+  html .chat-workspace.sidebar-open .dialog-header {
+    flex: 0 0 56px;
+    height: 56px;
+    min-height: 56px;
+    gap: 8px;
+    padding: 0 8px;
+    border-bottom: 1px solid #02456d14;
+    background: #f6efe4;
+  }
+  html .chat-workspace .header-title h2 {
+    font-size: 24px;
+  }
+  html .chat-workspace .header-title p {
+    display: none;
+  }
+  html .chat-workspace .temporary-indicator {
+    padding: 6px;
+  }
+  html .chat-workspace .temporary-indicator span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  html .chat-workspace .chat-layout {
+    position: relative;
+    padding: 0;
+  }
+  /* The collapsed rail takes no space; the history drawer overlays the chat. */
+  html .chat-workspace .chat-sidebar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 12;
+    width: 0;
+    height: 100%;
+    background: #f6efe4;
+    box-shadow: none;
+    transition: width 220ms ease-out, box-shadow 220ms ease-out;
+  }
+  html .chat-workspace.sidebar-open .chat-sidebar {
+    width: min(84vw, 320px);
+    height: 100%;
+    inset: 0 auto 0 0;
+    box-shadow: 12px 0 40px #0a233340;
+  }
+  html .chat-workspace .sidebar-content {
+    width: min(84vw, 320px);
+    height: 100%;
+    padding: 12px;
+  }
+  html .chat-workspace .chat-history-rail {
+    display: none;
+  }
+  html .chat-workspace .chat-main,
+  html .chat-workspace.sidebar-open .chat-main {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  html .chat-workspace .chat-messages {
+    padding-inline: 14px;
+  }
+  html .chat-workspace .user-message {
+    max-width: 86%;
+  }
+  html .chat-workspace .ayu-message:not(.thinking-message) {
+    max-width: 100%;
+  }
+  html .chat-composer-dock {
+    padding: 20px 10px calc(8px + env(safe-area-inset-bottom));
+  }
+  html .chat-workspace .composer-note {
+    font-size: 10px;
+  }
+  html .chat-workspace .chat-welcome h3 {
+    font-size: clamp(1.7rem, 8vw, 2.2rem);
+  }
+}
+@media (max-width: 760px) {
+  /* The history drawer covers the message box too. */
+  html .chat-workspace .chat-sidebar {
+    z-index: 30;
+  }
+  html .chat-workspace .chat-main {
+    position: relative;
+    z-index: 0;
+  }
+  /* A short message keeps the box to one row: attach, text, mic, send. */
+  html .chat-workspace .input-capsule:not([data-multiline='true']):not([data-attachments='true']) .composer-center {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  html .chat-workspace .input-capsule:not([data-multiline='true']):not([data-attachments='true']) :is(.attachment-control, .composer-mic, .composer-primary) {
+    grid-row: 1;
+  }
+  html .chat-workspace .chat-composer-dock .input-capsule:not(.composer-dictation) {
+    grid-template-columns: 40px minmax(0, 1fr) 40px 44px;
+    column-gap: 10px;
+    padding: 6px 6px 6px 8px;
+    align-items: center;
+  }
+}
+
+/* Medicines on phones: compact header, sticky search, swipeable chip rows and tabs. */
+@media (max-width: 760px) {
+  html .medicines-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    height: auto;
+    min-height: 100svh;
+    padding: calc(var(--header) + 16px) 0 calc(var(--tabbar) + 24px);
+  }
+  html .medicines-page .medicines-rail {
+    min-width: 0;
+  }
+  html .medicines-page .medicines-back {
+    display: none;
+  }
+  html .medicines-page :is(.medicines-title, .medicines-lede) {
+    margin-inline: 16px;
+  }
+  html .medicines-page .medicines-title {
+    margin-top: 0;
+    font-size: 2.1rem;
+  }
+  html .medicines-page .medicines-lede {
+    margin-bottom: 12px;
+    font-size: 0.9375rem;
+  }
+  html .medicines-page .medicines-search {
+    position: sticky;
+    top: var(--header);
+    z-index: 4;
+    padding: 8px 16px;
+    background: #f5ede1;
+  }
+  html .medicines-page .medicines-search input {
+    min-height: 48px;
+    font-size: 1rem;
+  }
+  html .medicines-page .medicines-everyday {
+    overflow: visible;
+    margin-top: 8px;
+  }
+  html .medicines-page .medicines-everyday h2 {
+    margin-inline: 16px;
+  }
+  html .medicines-page .medicines-everyday ul {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 2px 16px 6px;
+    scroll-padding-inline: 16px;
+    scrollbar-width: none;
+  }
+  html .medicines-page .medicines-everyday ul::-webkit-scrollbar {
+    display: none;
+  }
+  html .medicines-page .medicines-everyday li,
+  html .medicines-page .medicines-everyday button {
+    flex: none;
+    white-space: nowrap;
+  }
+  html .medicines-page .medicines-everyday button {
+    min-height: 40px;
+  }
+  html .medicines-page .medicines-panel {
+    min-width: 0;
+    margin: 0 12px;
+    scroll-margin-top: calc(var(--header) + 72px);
+  }
+  html .medicines-page .medicine-strip {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px;
+  }
+  html .medicines-page .medicine-strip-image {
+    width: 64px;
+    height: 64px;
+  }
+  html .medicines-page .medicine-strip h2 {
+    font-size: 1.75rem;
+    overflow-wrap: anywhere;
+  }
+  html .medicines-page .medicine-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-inline: 8px;
+  }
+  html .medicines-page .medicine-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  html .medicines-page .medicine-tabs button {
+    flex: none;
+    white-space: nowrap;
+    min-height: 44px;
+  }
+  html .medicines-page .medicine-tabpanel {
+    padding: 16px;
+  }
+  html .medicines-page .medicine-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html .medicines-page .medicines-start {
+    padding: 32px 24px;
+  }
+}
+@media (max-width: 760px) {
+  /* The Medicines page uses a pixel crop of the logo; scale it to the phone bar height. */
+  html .site-header[data-page='/medicines'] .brand-image {
+    width: 120.36px;
+    height: 30px;
+  }
+  html .site-header[data-page='/medicines'] .brand-image img {
+    width: 133.15px;
+    height: 74.86px;
+    left: -7.08px;
+    top: -25.79px;
+  }
+  html .medicines-page .medicines-search .medicines-search-icon {
+    left: calc(16px + 0.95rem);
+  }
+  html .medicines-page .medicines-search .medicines-clear {
+    right: calc(16px + 0.35rem);
+  }
+}
+
+/* Profile on phones: compact title, a slim health card, one-line tabs and a save bar that
+   sits above the tab bar. */
+@media (max-width: 760px) {
+  html .profile-workspace.profile-tab-workspace {
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
+    padding: calc(var(--header) + 16px) 12px calc(var(--tabbar) + 88px);
+  }
+  html .profile-workspace.profile-tab-workspace > header {
+    grid-template-columns: 1fr auto;
+    margin-bottom: 14px;
+    padding-inline: 4px;
+  }
+  html .profile-workspace.profile-tab-workspace > header > a {
+    display: none;
+  }
+  html .profile-workspace.profile-tab-workspace > header h1 {
+    font-size: 1.9rem;
+  }
+  html .profile-workspace.profile-tab-workspace > header > .profile-sample {
+    min-height: 40px;
+    padding: 0 4px;
+    font-size: 0.8125rem;
+  }
+  html .profile-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  html .health-card {
+    gap: 14px;
+    padding: 18px;
+    border-radius: 18px;
+  }
+  html .health-card-monogram {
+    width: 44px;
+    height: 44px;
+    font-size: 1.1rem;
+  }
+  html .profile-workspace .health-card .health-card-name {
+    font-size: 1.3rem;
+  }
+  html .health-card-vitals {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    padding: 10px 0;
+  }
+  html .health-card-vitals > div {
+    padding-left: 10px !important;
+    border-left: 1px solid #f4f1ea2e !important;
+  }
+  html .health-card-vitals > div:first-child {
+    padding-left: 0 !important;
+    border-left: 0 !important;
+  }
+  html .health-card-vitals dd {
+    font-size: 1.2rem;
+  }
+  html .health-card-groups {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  html .health-card-chips li {
+    font-size: 0.75rem;
+  }
+  html .profile-shell .profile-tab-card {
+    padding: 12px;
+    border-radius: 18px;
+  }
+  html .profile-shell .profile-tabs {
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  html .profile-shell .profile-tabs button {
+    min-height: 40px;
+    padding: 0 14px;
+    white-space: nowrap;
+    font-size: 0.875rem;
+  }
+  html .profile-shell .profile-tabs::before {
+    display: none;
+  }
+  html .profile-shell .profile-tabs button[aria-selected='true'] {
+    background: #fffdf9;
+    box-shadow: 0 1px 4px #02456d14;
+  }
+  html .profile-shell .profile-basics-grid,
+  html .profile-shell .health-field-grid,
+  html .profile-shell .measurement-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  html .profile-shell .profile-basics-grid > label:first-child {
+    grid-column: 1 / -1;
+  }
+  html .profile-shell .health-field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Save bar floats above the tab bar so it is always in reach. */
+  html .profile-shell .profile-tab-footer {
+    position: fixed;
+    inset: auto 0 var(--tabbar);
+    z-index: 5;
+    margin: 0;
+    padding: 10px 16px;
+    border-radius: 0;
+    border-top: 1px solid #02456d1a;
+    background: #fffcf7f2;
+    backdrop-filter: blur(8px);
+  }
+  html .profile-shell .profile-tab-footer button.primary {
+    min-height: 44px;
+  }
+  html .profile-export-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html .profile-export-actions button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 760px) {
+  /* The search and chips already explain the page; skip the empty placeholder panel. */
+  html .medicines-page .medicines-panel:has(> .medicines-start:only-child) {
+    display: none;
+  }
+}

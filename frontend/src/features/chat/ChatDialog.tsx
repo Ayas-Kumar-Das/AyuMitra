@@ -1020,7 +1020,13 @@ export function ChatDialog({
                 )}
               </div>
             </aside>
-            <div className="chat-main min-w-0 min-h-0">
+            <div
+              className="chat-main min-w-0 min-h-0"
+              onPointerDown={() => {
+                // On phones the history drawer overlays the chat; tapping the chat closes it.
+                if (sidebar && matchMedia('(max-width: 760px)').matches) setSidebar(false);
+              }}
+            >
               <div className="chat-toolbar gap-[.5rem] items-center flex-wrap">
                 {options.length > 1 && !expired && (
                   <label className="inline-select flex items-center gap-[.2rem]">
