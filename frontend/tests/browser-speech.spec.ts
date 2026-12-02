@@ -111,6 +111,26 @@ async function mockUnavailableCloud(page: Page) {
     });
   });
 }
+// Reports cloud transcription as available, so these tests do not depend on a speech key
+// being configured on the machine that runs them.
+async function mockAvailableCloud(page: Page) {
+  await page.route('**/api/preview/ayu/status', async (route) => {
+    const response = await route.fetch(),
+      status = await response.json();
+    await route.fulfill({
+      response,
+      json: {
+        ...status,
+        voice: {
+          ...status.voice,
+          enabled: true,
+          stt: true,
+          sttByModule: { tann: true, mann: true },
+        },
+      },
+    });
+  });
+}
 async function openChat(page: Page, module = 'tann') {
   await page.goto('http://localhost:5178/' + (module === 'mann' ? 'ayumann' : ''));
 
@@ -210,6 +230,7 @@ test('continuous Odia dictation retries in English after unsupported language wi
   });
 });
 test.describe('cloud dictation', () => {
+  test.beforeEach(async ({ page }) => mockAvailableCloud(page));
   test('prefers a WAV recording to browser recognition and returns an editable draft', async ({
     page,
   }) => {

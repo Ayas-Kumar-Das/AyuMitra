@@ -20,16 +20,19 @@ const load = (path) => JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, 
 export function createLocalPdfDocuments({ indexPath = knowledgePath } = {}) {
   const originals = new Map();
   for (const name of ['icmr', 'clinical-resources']) {
-    const manifest = load(
-      resolve(datasetRoot, 'medical-knowledge/processed', name, 'manifest.json'),
-    );
+    // The processed manifests stay outside Git and Vercel; without them there are simply no
+    // local PDF originals to open (public source links still work).
+    const path = resolve(datasetRoot, 'medical-knowledge/processed', name, 'manifest.json');
+    if (!existsSync(path)) continue;
+    const manifest = load(path);
     for (const doc of manifest.documents)
       originals.set(doc.sha256, {
         path: resolve(backendRoot, manifest.archive.path),
         member: (doc.archivePaths || doc.sourcePaths)[0],
       });
   }
-  for (const doc of load(resolve(datasetRoot, 'local-reference/documents.json'))) {
+  const references = resolve(datasetRoot, 'local-reference/documents.json');
+  for (const doc of existsSync(references) ? load(references) : []) {
     if (doc.file && doc.sha256) originals.set(doc.sha256, { path: resolve(datasetRoot, doc.file) });
   }
   function location(id) {

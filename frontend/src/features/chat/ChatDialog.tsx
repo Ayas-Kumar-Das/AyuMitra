@@ -304,7 +304,8 @@ export function ChatDialog({
   }, [session, speechActive, attachedFiles.length]);
 
   useEffect(() => {
-    const query = matchMedia('(max-width: 700px)');
+    // Switching to the phone layout closes the history drawer so it never covers the chat.
+    const query = matchMedia('(max-width: 760px)');
     const compact = () => {
       if (query.matches) setSidebar(false);
     };

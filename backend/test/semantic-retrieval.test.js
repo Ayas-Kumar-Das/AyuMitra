@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -97,76 +97,85 @@ test('embedding minute limits back off at least 65 seconds and daily limits stop
   assert.equal(embeddingRateLimitWait({ status: 403 }), null);
 });
 
-test('clinical job sends 25 passage batches, pauses 13 seconds and retries temporary quota once', async (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'ayu-embed-pacing-'));
-  t.after(() => rmSync(directory, { recursive: true }));
-  const path = join(directory, 'index.sqlite'),
-    db = initKnowledge(path);
-  const manifest = JSON.parse(
-    readFileSync(
-      new URL('../datasets/medical-knowledge/processed/icmr/manifest.json', import.meta.url),
-      'utf8',
-    ).replace(/^\uFEFF/, ''),
-  );
-  const authority = manifest.documents.find(
-    (row) =>
-      (row.officialSourceUrl || row.sourceUrl)?.startsWith('https://www.icmr.gov.in/') &&
-      /Indian Council of Medical Research/.test(row.publisher),
-  );
-  for (let i = 0; i < 26; i++) {
-    const excerpt = 'Synthetic pacing fixture ' + i + '. This is not medical guidance.';
-    const source = {
-      id: 'pacing-' + i,
-      module: 'tann',
-      kind: 'pdf_excerpt',
-      bulk: true,
-      hosted: false,
-      title: 'Synthetic fixture',
-      publisher: authority.publisher,
-      url: authority.officialSourceUrl || authority.sourceUrl,
-      sourceHash: authority.sha256,
-      excerpt,
-      hash: digest(excerpt),
-    };
-    db.prepare('INSERT INTO documents VALUES(?,?,?)').run(source.id, 'fixture', '{}');
-    db.prepare('INSERT INTO passages VALUES(?,?,?,?,?,?)').run(
-      source.id,
-      source.id,
-      'tann',
-      0,
-      JSON.stringify(source),
-      source.hash,
+// Uses the real ICMR manifest, which stays outside Git; skipped where it is not available.
+const icmrManifest = new URL(
+  '../datasets/medical-knowledge/processed/icmr/manifest.json',
+  import.meta.url,
+);
+test(
+  'clinical job sends 25 passage batches, pauses 13 seconds and retries temporary quota once',
+  { skip: !existsSync(icmrManifest) && 'local ICMR manifest not available' },
+  async (t) => {
+    const directory = mkdtempSync(join(tmpdir(), 'ayu-embed-pacing-'));
+    t.after(() => rmSync(directory, { recursive: true }));
+    const path = join(directory, 'index.sqlite'),
+      db = initKnowledge(path);
+    const manifest = JSON.parse(
+      readFileSync(
+        new URL('../datasets/medical-knowledge/processed/icmr/manifest.json', import.meta.url),
+        'utf8',
+      ).replace(/^\uFEFF/, ''),
     );
-  }
-  db.close();
-  const batches = [],
-    waits = [];
-  let first = true;
-  const client = {
-    discover: async () => 'gemini-embedding-2',
-    batch: async (_model, texts) => {
-      batches.push(texts.length);
-      if (first) {
-        first = false;
-        const error = new Error('Synthetic minute quota');
-        error.status = 429;
-        error.retryAfter = 2;
-        error.limits = [{ id: 'TokensPerMinute', value: '30000' }];
-        throw error;
-      }
-      return texts.map(() => vectorBlob(values));
-    },
-  };
-  const result = await embedClinicalPassages({
-    path,
-    client,
-    onProgress: () => {},
-    wait: async (delay) => waits.push(delay),
-  });
-  assert.deepEqual(batches, [25, 25, 1]);
-  assert.deepEqual(waits, [65000, 13000]);
-  assert.equal(result.coveredPassages, 26);
-});
+    const authority = manifest.documents.find(
+      (row) =>
+        (row.officialSourceUrl || row.sourceUrl)?.startsWith('https://www.icmr.gov.in/') &&
+        /Indian Council of Medical Research/.test(row.publisher),
+    );
+    for (let i = 0; i < 26; i++) {
+      const excerpt = 'Synthetic pacing fixture ' + i + '. This is not medical guidance.';
+      const source = {
+        id: 'pacing-' + i,
+        module: 'tann',
+        kind: 'pdf_excerpt',
+        bulk: true,
+        hosted: false,
+        title: 'Synthetic fixture',
+        publisher: authority.publisher,
+        url: authority.officialSourceUrl || authority.sourceUrl,
+        sourceHash: authority.sha256,
+        excerpt,
+        hash: digest(excerpt),
+      };
+      db.prepare('INSERT INTO documents VALUES(?,?,?)').run(source.id, 'fixture', '{}');
+      db.prepare('INSERT INTO passages VALUES(?,?,?,?,?,?)').run(
+        source.id,
+        source.id,
+        'tann',
+        0,
+        JSON.stringify(source),
+        source.hash,
+      );
+    }
+    db.close();
+    const batches = [],
+      waits = [];
+    let first = true;
+    const client = {
+      discover: async () => 'gemini-embedding-2',
+      batch: async (_model, texts) => {
+        batches.push(texts.length);
+        if (first) {
+          first = false;
+          const error = new Error('Synthetic minute quota');
+          error.status = 429;
+          error.retryAfter = 2;
+          error.limits = [{ id: 'TokensPerMinute', value: '30000' }];
+          throw error;
+        }
+        return texts.map(() => vectorBlob(values));
+      },
+    };
+    const result = await embedClinicalPassages({
+      path,
+      client,
+      onProgress: () => {},
+      wait: async (delay) => waits.push(delay),
+    });
+    assert.deepEqual(batches, [25, 25, 1]);
+    assert.deepEqual(waits, [65000, 13000]);
+    assert.equal(result.coveredPassages, 26);
+  },
+);
 
 test('discovery prioritizes active embedding models and uses version-correct task formatting', async () => {
   const calls = [];

@@ -151,9 +151,7 @@ test('cited Tann sources expand below the answer with compact citation and PDF p
   );
   await page.screenshot({ path: testInfo.outputPath('sources-desktop.png') });
   await page.setViewportSize({ width: 390, height: 844 });
-  const historyToggle = dialog.getByRole('button', { name: 'Toggle chat history' });
-  if ((await historyToggle.getAttribute('aria-expanded')) === 'true') await historyToggle.click();
-  // Phones hide chat history until it is opened as a drawer.
+  // Shrinking to phone size closes the history drawer by itself; phones show it on demand.
   await expect(dialog.getByRole('complementary', { name: 'Chat history' })).toHaveCSS(
     'width',
     '0px',
@@ -201,13 +199,11 @@ test('chat keeps its current dimensions, composer and SVG controls across viewpo
       .boundingBox();
     expect(sendBounds!.x - micBounds!.x - micBounds!.width).toBeGreaterThanOrEqual(10);
     expect(
-      await send
-        .locator('svg')
-        .evaluate((el) => ({
-          width: el.getBoundingClientRect().width,
-          fill: getComputedStyle(el).fill,
-          stroke: getComputedStyle(el).strokeWidth,
-        })),
+      await send.locator('svg').evaluate((el) => ({
+        width: el.getBoundingClientRect().width,
+        fill: getComputedStyle(el).fill,
+        stroke: getComputedStyle(el).strokeWidth,
+      })),
     ).toEqual({ width: 19, fill: 'none', stroke: '2px' });
     expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     if (width >= 900) {
