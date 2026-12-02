@@ -33,6 +33,7 @@ import { createNeonKnowledgeSearch } from '../knowledge/neon-knowledge-search.js
 import { createMedicineGenerics } from '../medicines/medicine-generics.js';
 import { handleMedicineGenericRoute } from '../routes/medicine-generic-routes.js';
 import { createSharedRateLimit } from './shared-rate-limit.js';
+import { createReplyStream } from '../routes/reply-stream.js';
 
 const scope = '/api/preview/ayu',
   cookieName = 'ayu_preview_identity',
@@ -291,6 +292,8 @@ export function createPreviewApi({
     let service, account, internal;
     let acquired = false;
     const send = (value) => response.end(JSON.stringify(value));
+    // Streams chat replies (progress, text, final reply or error) the same way as local dev.
+    const stream = createReplyStream(request, response);
     try {
       if (env.AYU_PREVIEW_DEMO !== 'true')
         throw new ApiError(404, 'not_found', 'Preview demo is disabled.');
@@ -591,22 +594,7 @@ export function createPreviewApi({
           allowHostedProfileContext: hosted,
           minorMode: body.minorMode,
           turnId: body.turnId,
-          onStage:
-            request.headers.accept === 'application/x-ndjson'
-              ? (stage, detail) => {
-                  if (!response.headersSent)
-                    response.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
-                  response.write(JSON.stringify({ stage, ...detail }) + '\n');
-                }
-              : undefined,
-          onDelta:
-            request.headers.accept === 'application/x-ndjson'
-              ? (delta) => {
-                  if (!response.headersSent)
-                    response.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
-                  response.write(JSON.stringify({ delta }) + '\n');
-                }
-              : undefined,
+          ...stream.callbacks,
         },
       );
       const recentHistory =
@@ -625,11 +613,7 @@ export function createPreviewApi({
         coping: service.copingState(account, internal.id),
       });
       const result = { ...reply, recentHistory, historyReceipt };
-      if (request.headers.accept === 'application/x-ndjson') {
-        if (!response.headersSent)
-          response.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
-        response.end(JSON.stringify({ reply: result }) + '\n');
-      } else send(result);
+      stream.finish(result);
     } catch (error) {
       if (response.destroyed) return;
       const issue =
@@ -640,17 +624,7 @@ export function createPreviewApi({
               controller.signal.aborted ? 'provider_timeout' : 'preview_unavailable',
               'The preview could not finish this request. Please try again.',
             );
-      if (response.headersSent)
-        response.end(
-          JSON.stringify({
-            error: { code: issue.code, message: issue.message },
-            status: issue.status,
-          }) + '\n',
-        );
-      else {
-        response.statusCode = issue.status;
-        send({ error: { code: issue.code, message: issue.message } });
-      }
+      stream.fail(issue);
     } finally {
       clearTimeout(timer);
       response.removeListener('close', onClose);

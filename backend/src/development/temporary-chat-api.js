@@ -23,6 +23,7 @@ import { classifyHostedInput, requireHostedInput } from '../ai/hosted-input-poli
 import { createWindowsStt } from '../speech/windows-stt.js';
 import { localTtsConfigured } from '../speech/local-language-tts.js';
 import { createLocalPdfDocuments } from '../knowledge/local-pdf-documents.js';
+import { createReplyStream } from '../routes/reply-stream.js';
 
 const header = 'x-ayu-development';
 const ttl = 20 * 60_000;
@@ -269,8 +270,8 @@ export function createLocalApi({
     const abort = new AbortController();
     const onClose = () => abort.abort();
     response.once('close', onClose);
-    let streaming = false;
-    const event = (value) => response.write(JSON.stringify(value) + '\n');
+    // Streams chat replies (progress, text, final reply or error) the same way as the preview.
+    const stream = createReplyStream(request, response);
     try {
       // Browser PDF navigation cannot attach our fetch-only development header.
       // Only this GET route permits its absence; loopback/origin/cookie checks remain.
@@ -483,12 +484,6 @@ export function createLocalApi({
           );
         profileContext = parsed.data;
       }
-      const wantsStream = request.headers.accept === 'application/x-ndjson';
-      function begin() {
-        if (streaming) return;
-        response.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
-        streaming = true;
-      }
       const result = await service.send(
         key,
         id,
@@ -505,18 +500,7 @@ export function createLocalApi({
           externalConsent: body.externalConsent,
           turnId: body.turnId,
           requestId,
-          onStage: wantsStream
-            ? (stage, detail) => {
-                begin();
-                event({ stage, ...detail });
-              }
-            : undefined,
-          onDelta: wantsStream
-            ? (delta) => {
-                begin();
-                event({ delta });
-              }
-            : undefined,
+          ...stream.callbacks,
         },
       );
       if (result.evidence) {
@@ -532,10 +516,7 @@ export function createLocalApi({
         const cited = new Set(result.evidence.citedIds ?? []);
         result.citations = result.evidence.sources.filter((source) => cited.has(source.id));
       }
-      if (!wantsStream) return send(result);
-      begin();
-      event({ reply: result });
-      response.end();
+      stream.finish(result);
     } catch (error) {
       if (abort.signal.aborted || response.destroyed) return;
       const issue =
@@ -564,17 +545,9 @@ export function createLocalApi({
         status: issue.status,
         ...(error.classification ? { classification: error.classification } : {}),
       });
-      const payload = { error: { code: issue.code, message: issue.message, requestId } };
-      if (streaming) {
-        event({ ...payload, status: issue.status });
-        response.end();
-      } else {
-        if (issue.status === 413) response.setHeader('Connection', 'close');
-        response.writeHead(issue.status, {
-          'Content-Type': 'application/json; charset=utf-8',
-        });
-        send(payload);
-      }
+      // Locally, an oversized upload also closes the connection so the rest isn't read.
+      if (issue.status === 413 && !stream.open) response.setHeader('Connection', 'close');
+      stream.fail(issue, { requestId });
     } finally {
       response.removeListener('close', onClose);
     }
