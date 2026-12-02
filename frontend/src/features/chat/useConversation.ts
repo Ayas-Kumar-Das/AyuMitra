@@ -19,7 +19,7 @@ import {
 } from '../../services/api';
 import type { LocalReplyLanguage } from '../../services/temporaryChatClient';
 import { cleanReplyText } from './reply-references';
-interface Turn {
+export interface Turn {
   id: number;
   text: string;
   reply: Reply;

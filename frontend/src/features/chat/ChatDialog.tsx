@@ -32,7 +32,7 @@ import {
   Pencil,
   Trash2,
 } from 'lucide-react';
-import { Pause, Play, Square, Copy, Check } from '../../components/animate-ui/icons/AnimatedIcons';
+import { Pause, Play, Square } from '../../components/animate-ui/icons/AnimatedIcons';
 import { PanelLeft } from '../../components/animate-ui/icons/panel-left';
 import { MessageCircleDashed } from '../../components/animate-ui/icons/message-circle-dashed';
 import { Image as FileImage } from '@/components/animate-ui/icons/image';
@@ -42,7 +42,6 @@ import { AudioLines } from '../../components/animate-ui/icons/audio-lines';
 import { Send } from '../../components/animate-ui/icons/send';
 import { AnimateIcon } from '@animate-ui/react/icons';
 import { motion, AnimatePresence, MotionConfig, useReducedMotion } from 'motion/react';
-import { ReplyText } from './ReplyText';
 import { Modal } from '../../components/Modal';
 import {
   modules,
@@ -57,11 +56,14 @@ import type { LocalStatus } from '../../services/temporaryChatClient';
 import { VoiceStageBoundary } from '../speech/VoiceStageBoundary';
 import { ConversationVoice } from '../speech/ConversationVoice';
 import type { Conversation } from './useConversation';
-import { LabReportCard } from './LabReportCard';
-import { ReplyProgressSteps, SourceBadge, UrgencyMarker } from './ReplyStatus';
+import { availableProfiles, profileName } from '../profile/profile-names';
+import { useFeedFollow } from './hooks/useFeedFollow';
+import { useKeyboardViewport } from './hooks/useKeyboardViewport';
+import { ChatTurn } from './messages/ChatTurn';
+import { ChatWelcome } from './messages/ChatWelcome';
+import { PendingReply } from './messages/PendingReply';
 import { AttachmentViewer, type ViewedAttachment } from './AttachmentViewer';
-import { MessageSources } from './MessageSources';
-import { citedSources, cleanReplyText, showsSources } from './reply-references';
+import { citedSources, cleanReplyText } from './reply-references';
 import { usePopoverDismiss } from '../../hooks/usePopoverDismiss';
 import {
   createBrowserDictation,
@@ -70,51 +72,10 @@ import {
   stopBrowserTts,
 } from '../../services/browserSpeech';
 
-export function availableProfiles(profiles: Profile[], module: Module) {
-  return profiles.filter(
-    (profile) => profile.kind === 'self' || (module === 'tann' && profile.authorization?.granted),
-  );
-}
-export function profileName(profile?: Profile) {
-  if (!profile) return 'Profile';
-  const name = profile.details.name;
-  const label =
-    name && !['unknown', 'not_applicable', 'prefer_not_to_say'].includes(name) ? name : undefined;
-  return profile.kind === 'self' ? (label ? label + ' (self)' : 'Self') : label || 'Family member';
-}
 const attachmentTypes = [
   ['Image', FileImage],
   ['Document', FileText],
 ] as const;
-
-function MessageActions({ text }: { text: string }) {
-  const [status, setStatus] = useState('');
-  const [copied, setCopied] = useState(false);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setStatus('Reply copied.');
-    } catch {
-      setStatus('Clipboard is unavailable. You can select and copy the reply text.');
-    }
-  }
-  return (
-    <div className="message-actions flex items-center gap-[.15rem]">
-      <button
-        className="icon-button compact"
-        onClick={copy}
-        aria-label="Copy reply"
-        data-tooltip="Copy reply"
-      >
-        {copied ? <Check size={16} /> : <Copy size={16} />}
-      </button>
-      <span role="status" className="sr-only">
-        {status}
-      </span>
-    </div>
-  );
-}
 
 export function ChatDialog({
   instantWorkspace = false,
@@ -285,72 +246,17 @@ export function ChatDialog({
   const hasSwitch = session && session.module !== module;
   const activeProfile = options.find((option) => option.id === session?.profileId);
 
-  // Follows the newest text while the person is reading at the bottom of the conversation.
-  const pinnedToBottom = useRef(true);
-  useEffect(() => {
-    pinnedToBottom.current = true;
-    if (list.current)
-      list.current.scrollTo({
-        top: turns.length || submitted || partial ? list.current.scrollHeight : 0,
-        behavior: noMotion ? 'instant' : 'smooth',
-      });
-  }, [session?.id, turns.length, submitted, pending, noMotion, voiceActive]);
-  useEffect(() => {
-    const feed = list.current;
-    if (!feed) return;
-    let lastTop = feed.scrollTop;
-    const onScroll = () => {
-      const gap = feed.scrollHeight - feed.scrollTop - feed.clientHeight;
-      // Scrolling up to reread releases the pin; returning near the bottom restores it.
-      if (feed.scrollTop < lastTop - 4 && gap > 80) pinnedToBottom.current = false;
-      else if (gap < 80) pinnedToBottom.current = true;
-      lastTop = feed.scrollTop;
-    };
-    const follow = () => {
-      if (pinnedToBottom.current && (turns.length || submitted || partial))
-        feed.scrollTop = feed.scrollHeight;
-    };
-    const resize = new ResizeObserver(follow);
-    const watch = () => Array.from(feed.children).forEach((child) => resize.observe(child));
-    const mutations = new MutationObserver(() => {
-      watch();
-      follow();
-    });
-    watch();
-    mutations.observe(feed, { childList: true, subtree: true, characterData: true });
-    feed.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      resize.disconnect();
-      mutations.disconnect();
-      feed.removeEventListener('scroll', onScroll);
-    };
-  }, [session?.id, voiceActive, turns.length, submitted, partial]);
-
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    const dialog = list.current?.closest('dialog');
-    if (!viewport || !dialog) return;
-    // Mobile keyboards can shrink the visible viewport without resizing the layout viewport.
-    const refresh = () => {
-      const keyboard = viewport.height + 60 < window.innerHeight;
-      if (keyboard) {
-        dialog.style.setProperty('--chat-keyboard-height', viewport.height + 'px');
-        dialog.style.setProperty('--chat-keyboard-top', viewport.offsetTop + 'px');
-      } else {
-        dialog.style.removeProperty('--chat-keyboard-height');
-        dialog.style.removeProperty('--chat-keyboard-top');
-      }
-    };
-    viewport.addEventListener('resize', refresh);
-    viewport.addEventListener('scroll', refresh);
-    refresh();
-    return () => {
-      viewport.removeEventListener('resize', refresh);
-      viewport.removeEventListener('scroll', refresh);
-      dialog.style.removeProperty('--chat-keyboard-height');
-      dialog.style.removeProperty('--chat-keyboard-top');
-    };
-  }, [session]);
+  // Follow the newest text while a reply arrives, and keep the chat above a phone keyboard.
+  useFeedFollow(list, {
+    sessionId: session?.id,
+    turnCount: turns.length,
+    submitted,
+    partial,
+    pending,
+    voiceActive,
+    noMotion,
+  });
+  useKeyboardViewport(list, session);
 
   useLayoutEffect(() => {
     const field = input.current,
@@ -1104,245 +1010,49 @@ export function ChatDialog({
                       </p>
                     )}
                     {!turns.length && pending !== 'send' && (
-                      <div className="chat-welcome p-[.25rem_0]">
-                        <AnimatePresence initial={false}>
-                          {isTemporaryChat && (
-                            <motion.p
-                              key="temporary-status"
-                              className="temporary-chat-status"
-                              role="status"
-                              initial={noMotion ? false : { opacity: 0, y: 4, scale: 0.985 }}
-                              animate={{ opacity: 1, y: 0, scale: 1 }}
-                              exit={noMotion ? undefined : { opacity: 0, y: -3, scale: 0.985 }}
-                              transition={{
-                                duration: noMotion ? 0 : 0.2,
-                                ease: 'easeOut',
-                              }}
-                            >
-                              Temporary Chat is active — this conversation won’t be saved to your
-                              Chat History
-                            </motion.p>
-                          )}
-                        </AnimatePresence>
-                        <h3>
-                          {greetingName
-                            ? actualModule === 'tann'
-                              ? `What would you like to understand, ${greetingName}?`
-                              : `Hey ${greetingName}, what’s on your mind?`
-                            : actualModule === 'tann'
-                              ? 'What would you like to understand?'
-                              : 'What’s on your mind?'}
-                        </h3>
-                        <p>
-                          {actualModule === 'tann'
-                            ? 'A little clarity for your health questions.'
-                            : 'There’s room for your everyday thoughts here.'}
-                        </p>
-                        {local && (
-                          <div className="chat-suggestions flex flex-wrap mt-[.85rem]">
-                            {(actualModule === 'tann'
-                              ? [
-                                  'Why do I feel tired and dizzy lately?',
-                                  'What warning signs matter in high fever?',
-                                ]
-                              : [
-                                  'Yaar aaj dimaag bohot heavy lag raha hai',
-                                  'I need to vent about something',
-                                ]
-                            ).map((question) => (
-                              <button
-                                type="button"
-                                className="secondary"
-                                key={question}
-                                onClick={() => setDraft(question)}
-                              >
-                                {question}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                      <ChatWelcome
+                        module={actualModule}
+                        greetingName={greetingName}
+                        isTemporaryChat={isTemporaryChat}
+                        noMotion={noMotion}
+                        showExamples={Boolean(local)}
+                        onExample={setDraft}
+                      />
                     )}
-                    {turns.map((turn) => (
-                      <div className="chat-turn grid" key={turn.id}>
-                        <div className="user-message justify-self-end flex flex-col items-start gap-1.5">
-                          <span className="sr-only">You</span>
-                          {turn.documents?.map((document, index) => (
-                            <button
-                              type="button"
-                              key={index}
-                              className="sent-document"
-                              aria-label={'View ' + document.name}
-                              onClick={() =>
-                                setViewing({
-                                  name: document.name,
-                                  kind:
-                                    /\.pdf$/i.test(document.name) || document.pageCount
-                                      ? 'pdf'
-                                      : 'text',
-                                  url: document.url,
-                                })
-                              }
-                            >
-                              <FileText size={16} aria-hidden="true" />
-                              <span className="sent-document-name">{document.name}</span>
-                              {document.pageCount ? (
-                                <span className="sent-document-pages">
-                                  {document.pageCount} {document.pageCount === 1 ? 'page' : 'pages'}
-                                </span>
-                              ) : null}
-                            </button>
-                          ))}
-                          {turn.thumbnails?.length ? (
-                            <div className="sent-photos">
-                              {turn.thumbnails.map((src, index) => (
-                                <button
-                                  type="button"
-                                  key={index}
-                                  className="sent-photo"
-                                  aria-label={'View photo ' + (index + 1)}
-                                  onClick={() =>
-                                    setViewing({
-                                      name: 'Photo ' + (index + 1),
-                                      kind: 'photo',
-                                      url: turn.photoUrls?.[index],
-                                      fallback: src,
-                                    })
-                                  }
-                                >
-                                  <img src={src} alt="" />
-                                </button>
-                              ))}
-                            </div>
-                          ) : null}
-                          {turn.text}
-                        </div>
-                        <div
-                          className={
-                            'ayu-message group' +
-                            (turn.reply.status === 'safety_response'
-                              ? ' safety-message p-[.7rem_.9rem] rounded-[.625rem]'
-                              : '')
-                          }
-                        >
-                          {turn.reply.status === 'safety_response' && (
-                            <strong>Safety guidance</strong>
-                          )}
-                          {actualModule === 'tann' &&
+                    {turns.map((turn) => {
+                      const savedId = session.id + '-' + turn.id;
+                      return (
+                        <ChatTurn
+                          key={turn.id}
+                          turn={turn}
+                          module={actualModule}
+                          saved={savedTakeawayIds.includes(savedId)}
+                          onView={setViewing}
+                          onSaveTakeaway={
                             onSaveTakeaway &&
-                            (citedSources(turn.reply).length > 0 ||
-                              (turn.reply.labMarkers?.length ?? 0) > 0 ||
-                              cleanReplyText(turn.reply.text).length >= 340) &&
-                            turn.reply.status !== 'safety_response' && (
-                              <button
-                                className="save-takeaway"
-                                type="button"
-                                disabled={savedTakeawayIds.includes(session.id + '-' + turn.id)}
-                                onClick={() => {
-                                  onSaveTakeaway(
-                                    cleanReplyText(turn.reply.text),
-                                    citedSources(turn.reply).map((s) => s.id),
-                                  );
-                                  setSavedTakeawayIds((ids) => [
-                                    ...ids,
-                                    session.id + '-' + turn.id,
-                                  ]);
-                                }}
-                              >
-                                {savedTakeawayIds.includes(session.id + '-' + turn.id)
-                                  ? 'Takeaway saved'
-                                  : 'Save takeaway'}
-                              </button>
-                            )}
-                          {actualModule === 'tann' && <UrgencyMarker level={turn.reply.urgency} />}
-                          <ReplyText
-                            text={cleanReplyText(turn.reply.text)}
-                            immediate={turn.reply.status === 'safety_response' || turn.streamed}
-                          />
-                          {turn.reply.status === 'truncated' && (
-                            <small>The service returned a shortened reply.</small>
-                          )}
-                          {actualModule === 'tann' && (
-                            <LabReportCard markers={turn.reply.labMarkers} />
-                          )}
-                          {actualModule === 'tann' && showsSources(turn.reply) && (
-                            <SourceBadge reply={turn.reply} />
-                          )}
-                          {actualModule === 'tann' && showsSources(turn.reply) ? (
-                            <MessageSources
-                              module={actualModule}
-                              reply={turn.reply}
-                              actions={<MessageActions text={cleanReplyText(turn.reply.text)} />}
-                            />
-                          ) : (
-                            <MessageActions text={cleanReplyText(turn.reply.text)} />
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                    {pending === 'send' && (
-                      <div className="user-message justify-self-end flex flex-col items-start gap-1.5 pending-message">
-                        {conversation.submittedDocuments.map((doc, index) => (
-                          <span
-                            key={index}
-                            className="mb-2 inline-flex max-w-full rounded-lg border border-white/30 px-3 py-1 text-sm [overflow-wrap:anywhere]"
-                          >
-                            📄 {doc.name}
-                            {doc.pageCount
-                              ? ' · ' + doc.pageCount + (doc.pageCount === 1 ? ' page' : ' pages')
-                              : ''}
-                          </span>
-                        ))}
-                        {conversation.submittedThumbnails?.map((src, index) => (
-                          <img
-                            key={index}
-                            src={src}
-                            alt="Uploaded attachment"
-                            className="mb-2 max-h-40 max-w-full rounded-lg"
-                          />
-                        ))}
-                        {submitted}
-                      </div>
-                    )}
-                    {pending === 'send' && !partial && (
-                      <div
-                        className="ayu-message thinking-message inline-flex max-w-full items-center gap-2 px-3.5 py-2 rounded-2xl w-fit [overflow-wrap:anywhere]"
-                        role="status"
-                      >
-                        {actualModule === 'tann' &&
-                        conversation.progress.length &&
-                        !conversation.submittedDocuments.length &&
-                        conversation.submittedAttachmentKind !== 'photo' ? (
-                          <ReplyProgressSteps steps={conversation.progress} />
-                        ) : (
-                          <span className="min-w-0">
-                            {conversation.submittedDocuments.length
-                              ? `Reviewing ${conversation.submittedDocuments[0].name}…`
-                              : actualModule === 'tann' &&
-                                  conversation.submittedAttachmentKind === 'photo'
-                                ? 'Analyzing image with clinical vision model…'
-                                : actualModule === 'mann'
-                                  ? 'Typing…'
-                                  : 'Thinking'}
-                          </span>
-                        )}
-                        {!noMotion && (
-                          <span className="inline-flex items-center" aria-hidden="true">
-                            {actualModule === 'tann' ? (
-                              <Cardio size="22" stroke="2.5" speed="2" color="#02456d" />
-                            ) : (
-                              <Mirage size="28" speed="2.5" color="#02456d" />
-                            )}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    {partial && (
-                      <div className="ayu-message" aria-live="off">
-                        {!pending && <strong>Incomplete reply</strong>}
-                        {partial}
-                      </div>
-                    )}
+                            (() => {
+                              onSaveTakeaway(
+                                cleanReplyText(turn.reply.text),
+                                citedSources(turn.reply).map((source) => source.id),
+                              );
+                              setSavedTakeawayIds((ids) => [...ids, savedId]);
+                            })
+                          }
+                        />
+                      );
+                    })}
+                    <PendingReply
+                      module={actualModule}
+                      sending={pending === 'send'}
+                      waiting={Boolean(pending)}
+                      submitted={submitted}
+                      documents={conversation.submittedDocuments}
+                      thumbnails={conversation.submittedThumbnails}
+                      attachmentKind={conversation.submittedAttachmentKind}
+                      progress={conversation.progress}
+                      partial={partial}
+                      noMotion={noMotion}
+                    />
                   </>
                 )}
               </div>

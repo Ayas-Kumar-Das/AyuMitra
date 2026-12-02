@@ -13,7 +13,7 @@ import {
   type Profile,
   type RecordPath,
 } from '../../services/api';
-import { profileName } from '../chat/ChatDialog';
+import { profileName } from './profile-names';
 
 export function ApprovedMemory({
   api,

@@ -17,7 +17,7 @@ import {
   privacySettings,
   type OnboardingSettings,
 } from './ProfileEditor';
-import { profileName } from '../chat/ChatDialog';
+import { profileName } from './profile-names';
 import type { AyuClient, Persona, Profile, Settings } from '../../services/api';
 import type { Identity } from '../../services/auth';
 
