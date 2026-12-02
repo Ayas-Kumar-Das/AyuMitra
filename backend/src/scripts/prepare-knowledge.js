@@ -142,7 +142,8 @@ function fingerprint(spec) {
   return digest(JSON.stringify([version, spec, size, mtimeMs, extraction]));
 }
 
-// Run the existing Python worker with one approved document selection and read the returned page data.
+// Run the existing Python worker with one approved document selection and read the returned page
+// data.
 function extract(spec) {
   if (spec.note)
     return {

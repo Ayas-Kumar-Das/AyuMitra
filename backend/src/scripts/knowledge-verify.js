@@ -1,4 +1,5 @@
-// Checks retrieved source IDs and reply citations against independent expected results in the development API.
+// Checks retrieved source IDs and reply citations against independent expected results in the
+// development API.
 
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';

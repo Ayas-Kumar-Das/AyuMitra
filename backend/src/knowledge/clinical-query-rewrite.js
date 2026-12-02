@@ -32,7 +32,8 @@ export function createClinicalQueryRewriter({
       !hostedQueryAllowed('tann', question)
     )
       return [];
-    // Allowlist locally recognized terms. Arbitrary names and profile fields never enter this request.
+    // Allowlist locally recognized terms. Arbitrary names and profile fields never enter this
+    // request.
     const cues = clinicalQueryCues(question);
     if (!cues.length) return [];
     const signature = createHash('sha256').update(cues.join('|')).digest('hex');

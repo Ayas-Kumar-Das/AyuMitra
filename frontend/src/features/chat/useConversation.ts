@@ -171,7 +171,8 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
         });
         index++;
       }
-      // An old preview receipt cannot be reused. Show the device copy while opening a fresh session.
+      // An old preview receipt cannot be reused. Show the device copy while opening a fresh
+      // session.
       setArchiveId(archive.id);
       setTurns(restored);
       setDraft('');

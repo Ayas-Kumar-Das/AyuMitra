@@ -5,7 +5,8 @@ test('educational ovulation conversation works through real UI and recovers afte
   page,
 }, testInfo) => {
   const replies: any[] = [];
-  // Observe a cloned stream: Chrome cannot read a body after the app cancels its completed NDJSON reader.
+  // Observe a cloned stream: Chrome cannot read a body after the app cancels its completed NDJSON
+  // reader.
   await page.addInitScript(() => {
     const original = window.fetch.bind(window);
     (window as any).educationResponses = [];

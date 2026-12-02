@@ -321,7 +321,8 @@ export function createGeminiLive(options: {
       }
       if (content.outputTranscription?.text && !outputBlocked) {
         turn.output += content.outputTranscription.text;
-        // Stop queued audio and give a brief explanation when the transcript includes blocked details.
+        // Stop queued audio and give a brief explanation when the transcript includes blocked
+        // details.
         if (blockedSpeech.test(turn.output)) {
           outputBlocked = true;
           suppressPlayback = true;

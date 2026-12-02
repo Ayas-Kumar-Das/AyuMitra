@@ -1,10 +1,11 @@
+// Transcribes bounded WAV recordings for AyuTann and AyuMann using Sarvam's REST API.
+// Audio stays in memory and is sent only after the speech route has checked consent.
+
 import {
   indicativeSpeechCode,
   canonicalLanguage,
   regionalReplyScripts,
 } from '../conversations/regional-languages.js';
-// Transcribes bounded WAV recordings for AyuTann and AyuMann using Sarvam's REST API.
-// Audio stays in memory and is sent only after the speech route has checked consent.
 import { ApiError } from '../routes/api-error.js';
 import { inspectRecordedAudio } from './recorded-audio.js';
 import { cleanWhisperTranscript } from './groq-stt.js';

@@ -70,7 +70,9 @@ const ProfilePage = lazy(() =>
   })),
 );
 const SpeechTest = import.meta.env.DEV ? lazy(() => import('../features/speech/SpeechTest')) : null;
-const KnowledgeTest = import.meta.env.DEV ? lazy(() => import('../features/developer/KnowledgeTest')) : null;
+const KnowledgeTest = import.meta.env.DEV
+  ? lazy(() => import('../features/developer/KnowledgeTest'))
+  : null;
 const previewDemo = import.meta.env.VITE_AYU_PREVIEW_DEMO === 'true';
 const anonymousLocal =
   previewDemo ||

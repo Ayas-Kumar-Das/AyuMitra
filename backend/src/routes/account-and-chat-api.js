@@ -38,7 +38,8 @@ async function readJson(request) {
   }
 }
 
-// Build the signed-in request handler using the injected identity checker, store and model function.
+// Build the signed-in request handler using the injected identity checker, store and model
+// function.
 export function createAyuApi({ store, authenticate, generate, refs = references }) {
   let auth = authenticate;
   const conversations = createConversations({ store, generate });

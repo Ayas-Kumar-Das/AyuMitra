@@ -1,6 +1,7 @@
-import { regionalCodes } from '../conversations/regional-languages.js';
 // Chooses the voice provider for both assistants without exposing credentials.
 // Legacy Gemini Live remains available when no switch is set; explicit choices take priority.
+
+import { regionalCodes } from '../conversations/regional-languages.js';
 import { groqSttConfigured } from './groq-stt.js';
 import { geminiSttConfigured } from './gemini-stt.js';
 

@@ -1,4 +1,5 @@
-// Checks script retries, recovered report answers and resolved physical events without provider calls.
+// Checks script retries, recovered report answers and resolved physical events without provider
+// calls.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { languageFor, buildMessages } from '../src/conversations/model-messages.js';

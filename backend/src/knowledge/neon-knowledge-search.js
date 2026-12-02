@@ -1,7 +1,8 @@
-import { createMannSupportSearch } from './mann-support-search.js';
 // Searches public clinical guidelines stored in Neon for AyuTann, using matching words and
 // similarity in meaning. Preview text chat and clinical voice tools use the ranked passages
 // and source details.
+
+import { createMannSupportSearch } from './mann-support-search.js';
 
 /** Read-only serverless hybrid retrieval over the synced clinical tables.
  * Cosine is computed in Postgres; only a bounded text shortlist crosses the wire.

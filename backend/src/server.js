@@ -1,6 +1,7 @@
-import { getVisionClassifierStatus } from './vision/local-vision-classifier.js';
 // Starts the web API and selects the request handlers for the configured server mode.
 // This is the entry point for both AyuTann and AyuMann.
+
+import { getVisionClassifierStatus } from './vision/local-vision-classifier.js';
 
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';

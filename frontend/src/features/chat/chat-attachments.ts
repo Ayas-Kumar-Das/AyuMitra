@@ -206,7 +206,8 @@ async function readAttachmentParts(file: File, renderLimit: number): Promise<Cha
       const pdf = await task.promise;
       const pageTexts: string[] = [];
       const lowText: number[] = [];
-      // Visit every page, retaining a fair text allowance for each rather than rejecting large PDFs.
+      // Visit every page, retaining a fair text allowance for each rather than rejecting large
+      // PDFs.
       const allowance = Math.max(1, Math.floor((maxDocumentCharacters - 1000) / pdf.numPages));
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);

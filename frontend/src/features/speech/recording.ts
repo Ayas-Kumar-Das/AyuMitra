@@ -15,7 +15,8 @@ import { createVoiceSilenceGate } from '../../services/voice-silence';
 
 export const maxRecordingSeconds = 15;
 
-// Request the microphone, collect samples until stopped, and release recording resources on cancellation.
+// Request the microphone, collect samples until stopped, and release recording resources on
+// cancellation.
 export async function startRecording(
   signal: AbortSignal,
   onLimit: () => void,

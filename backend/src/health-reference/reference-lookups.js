@@ -1,4 +1,5 @@
-// Connects the signed-in API to medicine and ICD-11 lookup and declares the status of other integrations.
+// Connects the signed-in API to medicine and ICD-11 lookup and declares the status of other
+// integrations.
 
 import { searchMedicines } from './medicine-search.js';
 import { searchIcd11 } from './icd11-search.js';

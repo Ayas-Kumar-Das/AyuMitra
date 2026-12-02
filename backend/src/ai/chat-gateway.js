@@ -235,7 +235,8 @@ export function createGateway({ env = process.env, fetcher = fetch, now = Date.n
           : undefined,
     };
     const result = await adapters[provider](request).catch(async (error) => {
-      // Fetch may surface a generic AbortError while reading the SSE body. Preserve the actual deadline reason.
+      // Fetch may surface a generic AbortError while reading the SSE body. Preserve the actual
+      // deadline reason.
       if (stream && streamSignal.aborted) throw streamSignal.reason;
       if (stream || !retry || error.code !== 'provider_overloaded') throw error;
       takeRequest();
@@ -255,7 +256,8 @@ export function createGateway({ env = process.env, fetcher = fetch, now = Date.n
   return generate;
 }
 
-// Try the configured models in order. Access, safety, cancellation and partial replies have their own stop conditions.
+// Try the configured models in order. Access, safety, cancellation and partial replies have their
+// own stop conditions.
 // Try the next Google model only when the current attempt fails in a recoverable way.
 export function createGoogleFallback(generate, { wait = delay, now = Date.now } = {}) {
   const diagnostics = [];
@@ -393,7 +395,8 @@ export function createGoogleFallback(generate, { wait = delay, now = Date.now } 
               ? 'provider_timeout'
               : (error.code ?? 'stream_interrupted');
           attempts.at(-1).error = category;
-          // Once any text is visible, changing models could join two different answers in the same reply.
+          // Once any text is visible, changing models could join two different answers in the same
+          // reply.
           if (
             request.signal?.aborted ||
             disclosed ||

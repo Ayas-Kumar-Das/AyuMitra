@@ -181,7 +181,8 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
         });
         if (!response.ok) {
           await response.body?.cancel().catch(() => {});
-          // Try the next persona or model once on a rejected request; never retry quota/auth errors.
+          // Try the next persona or model once on a rejected request; never retry quota/auth
+          // errors.
           if (response.status === 400 && index < attempts.length - 1) continue;
           throw new ApiError(
             response.status === 429 ? 429 : 503,

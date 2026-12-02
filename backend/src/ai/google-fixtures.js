@@ -40,7 +40,8 @@ export const googleFixtures = Object.freeze({
   ]),
 });
 
-// Permit variations of non-sensitive conversation without classifying arbitrary personal text as safe.
+// Permit variations of non-sensitive conversation without classifying arbitrary personal text as
+// safe.
 const conversationalPatterns = [
   /^(?:(?:hey|hi|hello|namaste)(?: (?:ayu|ayu ?tann?|ayu ?mann?|tann?|mann))?(?: (?:how are you|how are you doing|how is it going))?|how are you(?: doing)?)$/,
   /^(?:what can you (?:do|help me with)|tell me (?:something interesting|a joke|a fun fact)|(?:let s|can we (?:just )?) ?talk|help me think through something)$/,

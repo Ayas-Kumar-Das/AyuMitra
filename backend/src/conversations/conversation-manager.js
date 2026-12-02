@@ -1,10 +1,11 @@
+// Runs each AyuTann or AyuMann turn, from checking the session and safety to finding relevant
+// context and validating the reply. The chat routes use it to coordinate model calls,
+// citations and short-term conversation history.
+
 import { regionalCodes, regionalNames } from './regional-languages.js';
 import { expandClinicalQuery } from '../knowledge/clinical-search-rules.js';
 import { classifyImageLocally } from '../vision/local-vision-classifier.js';
 import { reportHistoryText, reportTurn, validateLabMarkers } from './lab-report.js';
-// Runs each AyuTann or AyuMann turn, from checking the session and safety to finding relevant
-// context and validating the reply. The chat routes use it to coordinate model calls,
-// citations and short-term conversation history.
 
 import { mannCopingTurn, mannOfferedExercise } from '../knowledge/mann-coping-guides.js';
 /** Manages temporary turns for both assistants. Checks which profile can be used,
@@ -133,7 +134,8 @@ export function createConversations({
       const prior = history.filter((turn) => turn.role === 'user').at(-1);
       if (prior) session.replyLanguage = languageFor(prior.text, 'auto');
     },
-    // Clear conversation history when the selected person changes so context stays with its original profile.
+    // Clear conversation history when the selected person changes so context stays with its
+    // original profile.
     async select(account, id, { profileId, language }) {
       const session = get(account, id);
       if (session.busy)
@@ -169,7 +171,8 @@ export function createConversations({
           { hosted: Boolean(prepareTurn) },
         ),
       };
-      // A retry after a lost final event can recover the last completed turn without appending it twice.
+      // A retry after a lost final event can recover the last completed turn without appending it
+      // twice.
       const key =
         options.turnId &&
         JSON.stringify([
@@ -715,7 +718,8 @@ export function createConversations({
           sources = sources.slice(0, -1);
           messages = assembleTurn();
         }
-        // Hold back part of each streamed reply so an unsafe phrase split across pieces stays hidden.
+        // Hold back part of each streamed reply so an unsafe phrase split across pieces stays
+        // hidden.
         const sendDelta = sources.length || language === 'od' ? undefined : options.onDelta;
         const heldDeltas = [];
         let pendingDelta = '';
@@ -759,7 +763,8 @@ export function createConversations({
             });
           stage('writing');
         }
-        // Hold evidence-backed replies until citation and answer checks can run on the complete response.
+        // Hold evidence-backed replies until citation and answer checks can run on the complete
+        // response.
         const result = await generate({
           module: session.module,
           messages,

@@ -1,6 +1,8 @@
+// Handles local development chat and speech requests for both assistants. It connects the browser
+// to in-memory sessions, model access and clinical search.
+
 import { conversationLanguages } from '../conversations/regional-languages.js';
 import { voiceProvider, sarvamSelected, geminiLiveSelected } from '../speech/voice-provider.js';
-// Handles local development chat and speech requests for both assistants. It connects the browser to in-memory sessions, model access and clinical search.
 
 import { validateReply } from '../conversations/reply-validation.js';
 import { userProfileSchema } from '../conversations/user-profile-context.js';
@@ -527,7 +529,8 @@ export function createLocalApi({
               'local_unavailable',
               'The local conversation service is unavailable.',
             );
-      // Log fixed metadata only: no bodies, URLs, cookies, session IDs, provider payloads or stack messages.
+      // Log fixed metadata only: no bodies, URLs, cookies, session IDs, provider payloads or stack
+      // messages.
       const stage = error.classification
         ? 'classification'
         : /^(?:response_|evidence_|reply_)/.test(issue.code)

@@ -1,10 +1,11 @@
+// Connects temporary development conversations to a local inference server or an
+// approved hosted provider. Hosted tests follow provider gates and consent checks.
+
 import {
   reportTurn,
   labMarkerJsonSchema,
   validateLabMarkers,
 } from '../conversations/lab-report.js';
-// Connects temporary development conversations to a local inference server or an
-// approved hosted provider. Hosted tests follow provider gates and consent checks.
 
 import { ApiError } from '../routes/api-error.js';
 import {
@@ -149,7 +150,8 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
             'google_gate',
             'Google generation is disabled. Confirm the configured key belongs to the intended Free project with billing disabled, then enable synthetic evaluation.',
           );
-        // Recheck history and adult profile permission at the transport boundary; strip structured user wrappers.
+        // Recheck history and adult profile permission at the transport boundary; strip structured
+        // user wrappers.
         const prepared = prepareHostedMessages(module, messages, {
           hasAttachments: attachments.length > 0,
           allowHostedUserInput:

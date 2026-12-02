@@ -88,13 +88,11 @@ test('image and PDF attachments are removable and travel with only their selecte
   await expect(page.locator('.attachment-previews')).toHaveCount(0);
   const pdf = new jsPDF();
   pdf.text('Synthetic public education excerpt.', 10, 10);
-  await page
-    .getByLabel('Choose chat attachment')
-    .setInputFiles({
-      name: 'synthetic.pdf',
-      mimeType: 'application/pdf',
-      buffer: Buffer.from(pdf.output('arraybuffer')),
-    });
+  await page.getByLabel('Choose chat attachment').setInputFiles({
+    name: 'synthetic.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(pdf.output('arraybuffer')),
+  });
   await expect(page.getByRole('button', { name: 'Remove attachment synthetic.pdf' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('attachment-chip.png') });
   await page
@@ -250,7 +248,8 @@ test('pending document shows its filename and replies show no reasoning panel', 
   }
   await expect(page.locator('.chat-turn .user-message')).toHaveCSS('flex-direction', 'column');
   await expect(page.getByRole('button', { name: 'Save takeaway' })).toHaveCount(0);
-  // Everyday users see only the Sources list when a reply cites something; the reasoning panel is gone.
+  // Everyday users see only the Sources list when a reply cites something; the reasoning panel is
+  // gone.
   await expect(page.getByRole('button', { name: 'Sources & reasoning' })).toHaveCount(0);
 });
 

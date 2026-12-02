@@ -463,3 +463,10 @@ Composer attachments are grouped by source file inside the message capsule, with
 - While AyuTann prepares a reply, the server streams real progress steps (`understanding`, `searching`, `found` with a count and publishers, `writing`) as NDJSON lines before the text (`onStage` in `conversation-manager.js`, written by `preview-api.js` and `temporary-chat-api.js`). `frontend/src/features/chat/ReplyStatus.tsx` shows them as a ticking list instead of a plain "Thinking"; AyuMann shows "Typing…".
 - AyuTann ends symptom replies with a hidden `[urgency:home|soon|now]` tag. The manager strips it and returns `reply.urgency`; replies from the deterministic safety checks for emergencies always return `urgency: 'now'`. The chat shows a green "Okay to care for at home", amber "See a doctor in 1–2 days" or red "Get medical care now" marker above the answer.
 - Explanatory replies that cite sources show "Based on ICMR and WHO guidelines" (publishers shortened from the cited sources) above the Sources list.
+
+## Code style and checks (3 December 2026)
+
+- Every source file starts with a short comment saying what it does; comments wrap at 100 characters.
+- Prettier formats the code (`.prettierrc.json`): run `npm run format`, or `npm run format:check` to verify. `.gitattributes` keeps Unix line endings.
+- `.github/workflows/tests.yml` runs the backend tests, the frontend type-check/build and the browser tests on every push and pull request. Tests that need local-only data (the processed ICMR manifest, the SQLite index) skip when it is missing.
+

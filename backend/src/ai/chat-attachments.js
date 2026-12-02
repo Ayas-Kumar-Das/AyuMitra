@@ -1,6 +1,7 @@
-import { redactAttachmentText } from './attachment-redaction.js';
 // Checks that a file attached to a chat has an allowed type and size. The chat routes use
 // these checks to decide which attachments AyuTann and AyuMann can receive.
+
+import { redactAttachmentText } from './attachment-redaction.js';
 
 /** Bounded transient attachments; nothing here writes files, objects or database rows. */
 import { z } from 'zod';

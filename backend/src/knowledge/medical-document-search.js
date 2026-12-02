@@ -26,7 +26,8 @@ import {
 export { cleanClinicalExcerpt } from './clinical-text.js';
 import { cleanClinicalExcerpt } from './clinical-text.js';
 
-// Open the index for searches scoped to the assistant and the model’s permission to receive the source.
+// Open the index for searches scoped to the assistant and the model’s permission to receive the
+// source.
 export function createPersistentRetrieval(
   path = knowledgePath,
   {
@@ -129,7 +130,8 @@ export function createPersistentRetrieval(
 
       method: 'SQLite FTS5 + local concepts' + (useVectors ? ' + Gemini semantic vectors' : ''),
       search(module, question, { hosted = false, queryVector, publicOnly = false } = {}) {
-        // Ordinary conversation can skip document search. Hosted queries use only sources approved for that model path.
+        // Ordinary conversation can skip document search. Hosted queries use only sources approved
+        // for that model path.
         if (!intent(module, question)) return [];
         const terms = tokenize(question).slice(0, 24);
         if (!terms.length) return [];

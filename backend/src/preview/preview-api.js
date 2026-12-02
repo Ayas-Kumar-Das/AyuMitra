@@ -1,10 +1,11 @@
+// Handles public preview requests for AyuTann and AyuMann, including text chat and dictation.
+// It checks requests before handing them to the conversation or speech services, and restores
+// approved recent turns across server restarts.
+
 import { conversationLanguages } from '../conversations/regional-languages.js';
 import { createSarvamTts } from '../speech/sarvam-tts.js';
 import { voiceProvider, sarvamSelected } from '../speech/voice-provider.js';
 import { getVisionClassifierStatus } from '../vision/local-vision-classifier.js';
-// Handles public preview requests for AyuTann and AyuMann, including text chat and dictation.
-// It checks requests before handing them to the conversation or speech services, and restores
-// approved recent turns across server restarts.
 
 import { createVoiceLive, publicVoiceOrigin } from '../routes/voice-live.js';
 import { createDictation, transcribeRequest } from '../speech/dictation.js';
@@ -116,7 +117,8 @@ export function createPreviewApi({
   const getNotes = () => (notes ??= retrieval ?? createRetrieval());
   const getClinical = () =>
     (clinical ??= clinicalRetrieval ?? createNeonKnowledgeSearch({ env, now }));
-  // Cancel a request after 45 seconds so it can still return an error before Vercel stops it at 60 seconds.
+  // Cancel a request after 45 seconds so it can still return an error before Vercel stops it at 60
+  // seconds.
   const getModel = () =>
     (provider ??=
       model ??
@@ -475,7 +477,8 @@ export function createPreviewApi({
           expiresAt: new Date(claims.exp).toISOString(),
         });
       }
-      // Reopening a chat requires its previous session token and the exact history signed by the server.
+      // Reopening a chat requires its previous session token and the exact history signed by the
+      // server.
       // It transfers no database records and never accepts invented client history.
       if (url.pathname === scope + '/sessions/recover' && request.method === 'POST') {
         const data = z

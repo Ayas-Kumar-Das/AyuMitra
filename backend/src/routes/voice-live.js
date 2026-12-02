@@ -1,7 +1,8 @@
-import { geminiLiveSelected } from '../speech/voice-provider.js';
 // Creates short-lived credentials for AyuTann and AyuMann to talk with Gemini Live. It also
 // checks access to the clinical guideline and medicine tools available to AyuTann during a
 // call.
+
+import { geminiLiveSelected } from '../speech/voice-provider.js';
 
 import {
   angerGuidance,
@@ -96,7 +97,8 @@ export function createVoiceLive({
     });
 
   async function clinicalSources(query) {
-    // Reuse public guideline results under a hash of the query so the cache keeps no raw question text.
+    // Reuse public guideline results under a hash of the query so the cache keeps no raw question
+    // text.
     const key = createHash('sha256')
       .update(query.normalize('NFKC').toLowerCase().replace(/\s+/gu, ' '))
       .digest('hex');

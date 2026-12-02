@@ -42,7 +42,8 @@ export async function generateChatWithGemini({
     maxOutputTokens: module === 'mann' ? Math.min(outputTokens, 360) : outputTokens,
     thinkingConfig: { thinkingLevel: 'MINIMAL' },
   };
-  // Constrain citation metadata on supported Gemini models. Keep the existing Gemma transport unchanged.
+  // Constrain citation metadata on supported Gemini models. Keep the existing Gemma transport
+  // unchanged.
   const structured = responseSchema && model.startsWith('gemini-');
   if (structured) {
     generationConfig.responseMimeType = 'application/json';

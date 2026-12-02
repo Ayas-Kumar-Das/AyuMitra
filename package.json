@@ -7,7 +7,9 @@
     "build": "npm run build --prefix frontend",
     "test:preview": "node --test backend/test/preview-api.test.js",
     "build:preview": "node scripts/build-preview.js",
-    "verify:preview": "node scripts/verify-public-preview.js"
+    "verify:preview": "node scripts/verify-public-preview.js",
+    "format": "prettier --write \"frontend/src/**/*.{ts,tsx,js,jsx,css}\" \"frontend/tests/**/*.ts\" \"backend/src/**/*.js\" \"backend/test/**/*.js\" \"api/**/*.js\" \"scripts/**/*.js\"",
+    "format:check": "prettier --check \"frontend/src/**/*.{ts,tsx,js,jsx,css}\" \"frontend/tests/**/*.ts\" \"backend/src/**/*.js\" \"backend/test/**/*.js\" \"api/**/*.js\" \"scripts/**/*.js\""
   },
   "engines": {
     "node": "24.x"

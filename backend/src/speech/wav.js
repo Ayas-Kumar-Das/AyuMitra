@@ -11,7 +11,8 @@ export const maxSeconds = 15;
 
 // Accept the canonical PCM WAV we produce in the browser or an equivalent WAV
 // with bounded metadata chunks. Duration comes from validated sample data.
-// Check the recording structure and compute duration from its samples instead of trusting client metadata.
+// Check the recording structure and compute duration from its samples instead of trusting client
+// metadata.
 export function inspectWav(buffer) {
   const reject = () => {
     throw new ApiError(

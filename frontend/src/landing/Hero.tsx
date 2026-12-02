@@ -1,7 +1,8 @@
-import { PhoneCall } from 'lucide-react';
-import { unlockVoicePlayback } from '../features/speech/playback';
 // Shows the main landing scene and the controls that open AyuTann or AyuMann chat and voice.
 // It passes those actions back to App, which opens the selected assistant.
+
+import { PhoneCall } from 'lucide-react';
+import { unlockVoicePlayback } from '../features/speech/playback';
 
 import GlassSurface from '../components/GlassSurface.jsx';
 import tannButton from '../assets/ayutann-button.png';

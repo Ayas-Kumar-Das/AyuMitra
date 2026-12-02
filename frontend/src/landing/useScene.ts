@@ -17,7 +17,8 @@ const TURN = 'cubic-bezier(0.55, 0.12, 0.34, 0.93)';
 const PHONE_TIMING_SCALE = 0.86;
 // Intro: art leads, headings follow, navigation resolves, then actions.
 // Module: clear the previous scene, lift the replacement, settle its rings and headings.
-// Appearance: lower the figure as the rings turn edge-on, then open the new rings with the new figure.
+// Appearance: lower the figure as the rings turn edge-on, then open the new rings with the new
+// figure.
 const TIMING = {
   intro: {
     figure: [0, 2010],

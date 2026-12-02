@@ -1,13 +1,15 @@
-import { requestsRomanOdia } from '../conversations/model-messages.js';
-import { canonicalLanguage, regionalNames } from '../conversations/regional-languages.js';
-import { containsIdentifiers, redactPersonalText } from './attachment-redaction.js';
 // Decides which parts of an AyuTann or AyuMann turn may go to an outside model service. The
 // chat path uses it to enforce input rules and keep restricted profile information out of
 // those requests.
 
+import { requestsRomanOdia } from '../conversations/model-messages.js';
+import { canonicalLanguage, regionalNames } from '../conversations/regional-languages.js';
+import { containsIdentifiers, redactPersonalText } from './attachment-redaction.js';
+
 import { permittedUserProfile } from '../conversations/user-profile-context.js';
 /** Classifies development text locally before retrieval or hosted generation.
- * Preserves the existing personal-health demo policy while rejecting identifiers and unsafe requests.
+ * Preserves the existing personal-health demo policy while rejecting identifiers and unsafe
+ * requests.
  * This is a bounded rule policy, not a trained classifier or a clinical assessment.
  */
 import { googleFixtures } from './google-fixtures.js';
@@ -122,7 +124,8 @@ export function prepareHostedMessages(
         'private_data_restricted',
         'Hosted profile context requires server permission and explicit adult consent.',
       );
-    // Server-owned category metadata survives history trimming. It can only enable narrow, nonpersonal follow-ups.
+    // Server-owned category metadata survives history trimming. It can only enable narrow,
+    // nonpersonal follow-ups.
     educationalContext ||= data.educational === true;
     const decision = requireHostedInput(module, data.message, {
       educationalContext,

@@ -104,7 +104,8 @@ export function createBrowserDictation() {
             selectedInput = input;
             if (!moved || switching) return;
             switching = true;
-            // Recognition owns its microphone. Finalize available words before opening the new default.
+            // Recognition owns its microphone. Finalize available words before opening the new
+            // default.
             try {
               current.stop();
             } catch {
