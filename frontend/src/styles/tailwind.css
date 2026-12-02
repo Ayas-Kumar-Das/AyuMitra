@@ -1696,3 +1696,41 @@ html.profile-route-transition::view-transition-new(root) {
     transition: none;
   }
 }
+
+/* Hand offsets: the resting offset suits the tilted wrist; the upright offset centres the hand
+   on screen while it rises or falls during the AyuTann/AyuMann switch (see useScene.ts). */
+.hero {
+  --hand-rest-shift: calc(-11.5 * var(--unit)) calc(9 * var(--unit));
+  --hand-straight-shift: calc(-3.3 * var(--unit)) calc(9 * var(--unit));
+}
+.hero .hand {
+  translate: var(--hand-rest-shift);
+}
+@media (max-width: 760px), (max-aspect-ratio: 5/6) {
+  .hero {
+    --hand-rest-shift: 0 0;
+    --hand-straight-shift: 0 0;
+  }
+}
+
+/* Wide screens: open the AyuTann words outwards by the same amount on both sides, so the
+   spacing around the hand stays symmetric while the page no longer looks squeezed. */
+@media (min-width: 761px) and (min-aspect-ratio: 5/6) {
+  .hero.hero--tann {
+    --tann-spread: calc((1cqw - var(--unit)) * 18);
+  }
+  .hero.hero--tann .tann-hero-column {
+    left: calc(50% - 44.5 * var(--unit) - var(--tann-spread));
+    right: calc(50% - 44.5 * var(--unit) + var(--tann-spread));
+  }
+  .hero.hero--tann .hero-title-right {
+    left: calc(50% + 17.5 * var(--unit) + var(--tann-spread));
+  }
+}
+
+/* Profile icon: same visual weight and centre line as the text items. */
+.ayu-pill-nav .pill-nav__face svg,
+.ayu-pill-nav .pill-nav__face-alt svg {
+  width: 1.45em;
+  height: 1.45em;
+}

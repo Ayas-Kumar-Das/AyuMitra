@@ -34,15 +34,15 @@ const TIMING = {
     figure: [0, 1190],
     tilt: [270, 880],
     rings: [170, 1060],
-    left: [320, 790],
+    left: [620, 760],
     right: [460, 760],
-    actions: [620, 780],
+    actions: [760, 760],
   },
   moduleOut: {
     figure: [180, 700],
     tilt: [0, 560],
     rings: [110, 660],
-    left: [0, 520],
+    left: [0, 320],
     right: [120, 530],
     actions: [0, 420],
   },
@@ -155,8 +155,16 @@ export function useScene(requested: Scene, enabled: boolean, initialEntrance: bo
           );
         };
         const tilt = (time: readonly [number, number]) => {
-          const straight = { transform: 'scale(1.12) rotate(0deg)' };
-          const rest = { transform: 'scale(1.12) rotate(var(--hand-angle))' };
+          // The resting offset suits the tilted wrist; while upright the hand moves to the
+          // screen centre so it rises and falls in the middle, clear of the headline.
+          const straight = {
+            transform: 'scale(1.12) rotate(0deg)',
+            translate: 'var(--hand-straight-shift)',
+          };
+          const rest = {
+            transform: 'scale(1.12) rotate(var(--hand-angle))',
+            translate: 'var(--hand-rest-shift)',
+          };
           animate(
             'tilt',
             entering ? straight : rest,
