@@ -628,3 +628,24 @@
     display: none;
   }
 }
+
+/* Touch screens have no hover, so hover labels would get stuck after a tap. */
+@media (hover: none), (max-width: 760px) {
+  html .clean-tooltip {
+    display: none !important;
+  }
+}
+
+/* With chat history open on a phone, its toggle sits at the drawer's right edge, where the
+   thumb is, instead of staying at the far left. */
+@media (max-width: 760px) {
+  html .chat-workspace.sidebar-open .dialog-header > .icon-button:first-child {
+    position: absolute;
+    left: calc(min(84vw, 320px) - 48px);
+    z-index: 31;
+    transition: left 220ms ease-out;
+  }
+  html .chat-workspace.sidebar-open .dialog-header .header-title {
+    padding-left: 8px;
+  }
+}
