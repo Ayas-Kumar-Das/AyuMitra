@@ -683,7 +683,13 @@ function AppContent() {
             module={active}
             persona={persona}
             enabled={enabled}
-            paused={Boolean(overlay) || speechOpen || !pageVisible}
+            paused={
+              // AyuMann voice chat stays on the landing figure, so keep it animating there.
+              (Boolean(overlay) &&
+                !(overlay === 'chat' && voiceOpen && chatModule === 'mann' && active === 'mann')) ||
+              speechOpen ||
+              !pageVisible
+            }
             initialEntrance={!introPlayed.current}
             onReady={() => {
               introPlayed.current = true;

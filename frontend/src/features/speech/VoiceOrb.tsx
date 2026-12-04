@@ -1,8 +1,10 @@
 // Shows the animated voice indicator for AyuTann and AyuMann. Voice call components pass it
-// the current activity and audio level.
+// the current activity and audio level, which it also shares with the AyuMann 3D figure.
 
 /** Maps the existing conversation and audio signals to the passive orb-ui bars theme. */
+import { useEffect } from 'react';
 import { Orb, type OrbState } from 'orb-ui';
+import { avatarSignal } from '../avatar/avatar-signal';
 
 const barsTheme = {
   name: 'bars',
@@ -19,6 +21,16 @@ const barsTheme = {
 } as const;
 
 export function VoiceOrb({ state, volume }: { state: OrbState; volume: number }) {
+  useEffect(() => {
+    avatarSignal.setVoice(true);
+    return () => avatarSignal.setVoice(false);
+  }, []);
+  useEffect(() => {
+    avatarSignal.setActivity(state === 'error' ? 'idle' : state);
+  }, [state]);
+  useEffect(() => {
+    avatarSignal.setVolume(state === 'listening' || state === 'speaking' ? volume : 0);
+  }, [state, volume]);
   return (
     <div className="voice-bars-orb" data-state={state} aria-hidden="true">
       <Orb

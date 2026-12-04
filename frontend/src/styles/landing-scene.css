@@ -77,6 +77,22 @@
   .avatar-box[data-persona='feminine'] {
     @apply left-[50.99%] h-[89.84%] bottom-[-3.97%];
   }
+  /* The live 3D figure sits exactly over the portrait, on a wider transparent canvas so arm
+     gestures are not clipped. The portrait stays underneath until the first 3D frame is drawn. */
+  .avatar-stage-3d {
+    @apply absolute top-0 left-[50%] h-full pointer-events-none;
+    aspect-ratio: 1.35;
+    translate: -50% 0;
+  }
+  .avatar-stage-3d canvas {
+    @apply block w-full h-full;
+  }
+  .avatar-box .avatar-portrait {
+    transition: opacity 500ms var(--out);
+  }
+  .avatar-box[data-figure3d='ready'] .avatar-portrait {
+    @apply opacity-0;
+  }
   .rings-plane {
     @apply [inset:0];
     transform-origin: 50% 55%;
@@ -348,7 +364,8 @@
     .avatar-box {
       @apply h-[calc(var(--avatar-stage)_*_.86)] top-[calc(var(--avatar-stage)_*_.14)] bottom-[auto];
     }
-    .avatar-box > img {
+    .avatar-box > img,
+    .avatar-stage-3d {
       mask-image: linear-gradient(to bottom, black 87%, transparent 100%);
     }
     .avatar-box[data-persona='feminine'] {
@@ -412,6 +429,90 @@
       @apply top-[77%];
     }
   }
+}
+
+/* AyuMann voice chat: the chat dialog becomes see-through so the person talks to the 3D figure
+   on the landing page itself. Only the status line and voice controls stay, docked at the bottom.
+   The orb stays mounted (it reports activity and loudness to the figure) but is not shown. */
+.chat-workspace.chat-dialog.avatar-stage-mode[open] {
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.chat-workspace.avatar-stage-mode::backdrop,
+.chat-transition.avatar-stage-mode[open]::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.avatar-stage-mode
+  :is(.chat-layout, .chat-main, .chat-messages, .chat-composer-dock, .chat-composer) {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+.avatar-stage-mode :is(.chat-composer, .dialog-header)::before,
+.avatar-stage-mode .dialog-header::after {
+  content: none !important;
+}
+/* Sit the close button below the site header so "Urgent help" stays visible. */
+.avatar-stage-mode .dialog-header {
+  margin-top: var(--header, 4rem);
+  background: transparent !important;
+  border-color: transparent !important;
+}
+.avatar-stage-mode
+  :is(.chat-sidebar, .chat-toolbar, .header-title, .temporary-indicator, .composer-note) {
+  display: none !important;
+}
+/* Keep its space so the close button stays on the right, but hide the history toggle. */
+.avatar-stage-mode .dialog-header > .icon-button[aria-controls='chat-sidebar'] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.avatar-stage-mode .chat-main {
+  grid-column: 1 / -1;
+}
+.avatar-stage-mode .voice-stage {
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+}
+.avatar-stage-mode .voice-bars-orb {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+/* The landing buttons under the see-through dialog would compete with the voice controls. */
+body:has(.avatar-stage-mode[open])
+  :is(
+    .hero-controls,
+    .hero-intro,
+    .other-action,
+    .talk-position,
+    .hero-footer,
+    .avatar-controls,
+    .mobile-tabbar
+  ) {
+  visibility: hidden;
+}
+.avatar-stage-mode .voice-stage-caption {
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  background: #f7efe2d9;
+  color: var(--ink, #02456d);
+  backdrop-filter: blur(8px);
 }
 
 /* Keep the setup notice separate from the glass voice controls. */

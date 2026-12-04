@@ -64,7 +64,9 @@ For a live demo, see the [teacher and judge walkthrough](JUDGE_WALKTHROUGH.md) f
 | File | What it does | Used by |
 |---|---|---|
 | [`frontend/src/features/speech/ConversationVoice.tsx`](../frontend/src/features/speech/ConversationVoice.tsx) | Connects recording and playback to the chat draft and reply. | Shared |
-| [`frontend/src/features/speech/VoiceOrb.tsx`](../frontend/src/features/speech/VoiceOrb.tsx) | Passive orb-ui bars using the microphone level, conversation state and playback signal. | Shared |
+| [`frontend/src/features/speech/VoiceOrb.tsx`](../frontend/src/features/speech/VoiceOrb.tsx) | Passive orb-ui bars using the microphone level, conversation state and playback signal; also publishes activity and loudness to the AyuMann 3D figure. | Shared |
+| [`frontend/src/features/avatar/avatar-signal.ts`](../frontend/src/features/avatar/avatar-signal.ts) | Small external store carrying voice activity, loudness and the reply gesture label from the chat to the landing figure. | AyuMann |
+| [`frontend/src/features/avatar/AyuMannActor.tsx`](../frontend/src/features/avatar/AyuMannActor.tsx) | Lazy three.js renderer for the rigged AyuMann figure (`frontend/public/models/ayumann-{male,female}.glb`, Draco decoder in `frontend/public/draco/`). Plays Idle/Listen/Think/Calm loops and Explain/Reassure/Open/Greet one-shots, adds nods, speaking micro-motion, pointer look-at and a head glow. Falls back to the 2D portrait without WebGL or on load failure. | AyuMann |
 | [`frontend/src/features/speech/microphone-level.ts`](../frontend/src/features/speech/microphone-level.ts) | Samples microphone amplitude for browser dictation and voice meters and releases the stream when disabled. | Shared |
 | [`frontend/src/features/speech/VoiceStageBoundary.tsx`](../frontend/src/features/speech/VoiceStageBoundary.tsx) | Contains voice rendering/module failures and offers recovery without losing the conversation. | Shared |
 | [`frontend/CHAT_AUDIT_FIXES.md`](../frontend/CHAT_AUDIT_FIXES.md) | Current audit fixes, browser evidence, frame sample, retrieval verification and practical limits. | Shared |
@@ -96,6 +98,7 @@ For a live demo, see the [teacher and judge walkthrough](JUDGE_WALKTHROUGH.md) f
 | [`backend/src/routes/account-and-chat-api.js`](../backend/src/routes/account-and-chat-api.js) | Handles authenticated API routes. | Shared |
 | [`backend/src/accounts/verify-identity.js`](../backend/src/accounts/verify-identity.js) | Validates identity tokens. | Shared |
 | [`backend/src/conversations/conversation-manager.js`](../backend/src/conversations/conversation-manager.js) | Manages temporary turns and authorized profile context. | Shared |
+| [`backend/src/conversations/reply-gesture.js`](../backend/src/conversations/reply-gesture.js) | Strips AyuMann's hidden `[gesture:…]` tag and returns the body-language label for the 3D figure. | AyuMann |
 | [`backend/src/conversations/model-messages.js`](../backend/src/conversations/model-messages.js) | Builds separate model instructions for the two assistants. | Shared |
 | [`backend/src/conversations/safety-checks.js`](../backend/src/conversations/safety-checks.js) | Matches supported safety cases and builds direct replies. | Shared |
 | [`backend/src/accounts/account-store.js`](../backend/src/accounts/account-store.js) | Reads and writes account, profile and approved memory records. | Shared |
@@ -461,6 +464,7 @@ Composer attachments are grouped by source file inside the message capsule, with
 ## AyuTann reply status (3 December 2026)
 
 - While AyuTann prepares a reply, the server streams real progress steps (`understanding`, `searching`, `found` with a count and publishers, `writing`) as NDJSON lines before the text (`onStage` in `conversation-manager.js`, written by `preview-api.js` and `temporary-chat-api.js`). `frontend/src/features/chat/ReplyStatus.tsx` shows them as a ticking list instead of a plain "Thinking"; AyuMann shows "Typing…".
+- AyuMann ends replies with a hidden `[gesture:greet|reassure|explain|open|calm|think|nod]` tag. The manager strips it from every module's text and returns `reply.gesture` only for AyuMann; AyuMann safety replies always return `gesture: 'calm'`. The frontend and TTS cleaners also remove the tag, so it is never shown or spoken. During AyuMann voice chat the chat dialog becomes see-through (`avatar-stage-mode`) and the 3D figure on the landing page listens, thinks and gestures with each reply. The rigging and export scripts live outside Git in `work/3d-sources/rigged/` (Blender 5.3: `rig.py`, `fingers.py`, `gestures.py`, `export_web.py`).
 - AyuTann ends symptom replies with a hidden `[urgency:home|soon|now]` tag. The manager strips it and returns `reply.urgency`; replies from the deterministic safety checks for emergencies always return `urgency: 'now'`. The chat shows a green "Okay to care for at home", amber "See a doctor in 1–2 days" or red "Get medical care now" marker above the answer.
 - Explanatory replies that cite sources show "Based on ICMR and WHO guidelines" (publishers shortened from the cited sources) above the Sources list.
 

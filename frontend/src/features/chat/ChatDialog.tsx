@@ -66,6 +66,7 @@ import { PendingReply } from './messages/PendingReply';
 import { AttachmentViewer, type ViewedAttachment } from './AttachmentViewer';
 import { citedSources, cleanReplyText } from './reply-references';
 import { usePopoverDismiss } from '../../hooks/usePopoverDismiss';
+import { avatarSignal, isAvatarGesture } from '../avatar/avatar-signal';
 import {
   createBrowserDictation,
   isBrowserSttSupported,
@@ -191,6 +192,16 @@ export function ChatDialog({
   const geminiLive = Boolean(voiceOpen && liveAvailable);
   const voiceActive = Boolean(voiceOpen && (liveAvailable || serverStt || browserVoice));
   const speechActive = dictating || voiceActive;
+  // AyuMann voice chat happens over the landing page's 3D figure instead of in the chat panel.
+  const avatarStage = actualModule === 'mann' && voiceActive && !dictating;
+  const lastTurn = turns.at(-1);
+  useEffect(() => {
+    if (actualModule !== 'mann' || !lastTurn?.reply) return;
+    const { status, gesture } = lastTurn.reply;
+    if (status === 'safety_response') avatarSignal.gesture('calm');
+    else if (isAvatarGesture(gesture)) avatarSignal.gesture(gesture);
+    // Only a newly finished turn should move the figure.
+  }, [lastTurn?.id, actualModule]);
   useEffect(() => {
     if (!geminiLive) return;
     setDictating(false);
@@ -673,6 +684,7 @@ export function ChatDialog({
       kind={
         'chat-transition' +
         (closing ? ' chat-closing' : '') +
+        (avatarStage && session ? ' avatar-stage-mode' : '') +
         (session || instantWorkspace
           ? ' chat-dialog overflow-hidden chat-workspace' +
             (session && sidebar ? ' sidebar-open' : '')

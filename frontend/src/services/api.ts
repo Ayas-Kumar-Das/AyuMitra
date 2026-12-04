@@ -133,6 +133,8 @@ export interface ReplyProgress {
 export interface Reply {
   /** How soon to get care, for AyuTann symptom replies: at home, see a doctor soon, or now. */
   urgency?: 'home' | 'soon' | 'now';
+  /** AyuMann body-language label for the 3D figure (see features/avatar/avatar-signal.ts). */
+  gesture?: string;
   labMarkers?: LabMarker[];
   explainability?: ReplyExplainability;
   text: string;

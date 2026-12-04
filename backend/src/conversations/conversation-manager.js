@@ -18,6 +18,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { ApiError, found, requireCondition } from '../routes/api-error.js';
 import { buildMessages, languageFor, relevantMemory } from './model-messages.js';
 import { hasBlockedReplyContent } from './reply-validation.js';
+import { takeReplyGesture } from './reply-gesture.js';
 import { replyExplainability } from './reply-explainability.js';
 import { inspectSafety, safetyReply } from './safety-checks.js';
 import {
@@ -252,6 +253,8 @@ export function createConversations({
             ...(session.module === 'tann' && safety.level === 'immediate'
               ? { urgency: 'now' }
               : {}),
+            // The AyuMann figure always holds a calm, open posture for safety replies.
+            ...(session.module === 'mann' ? { gesture: 'calm' } : {}),
           });
         }
         mayUseProfile(profile, session.module);
@@ -790,7 +793,9 @@ export function createConversations({
             return ' ';
           },
         );
-        const reply = tagged
+        // AyuMann tags replies with body language for the 3D figure; stripped for every module.
+        const { text: untagged, gesture } = takeReplyGesture(tagged);
+        const reply = untagged
           .replace(/[ \t]*\[ref:\s*([^\]\r\n]+)\]/gi, (_, value) => {
             // Google sometimes groups exact IDs in one marker. Validate every member independently.
             for (const member of value.split(/[,;]/)) {
@@ -868,6 +873,7 @@ export function createConversations({
         return remember({
           ...visibleResult,
           ...(session.module === 'tann' && urgency ? { urgency } : {}),
+          ...(session.module === 'mann' && gesture ? { gesture } : {}),
           labMarkers,
           ...(session.module === 'mann' && sources.length
             ? {

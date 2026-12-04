@@ -14,6 +14,9 @@ export function cleanReplyText(text: string) {
       // The hidden "how soon to get care" tag, whole or still arriving at the end of a stream.
       .replace(/\s*\[urgency:[^\]\r\n]*\]/gi, '')
       .replace(/\s*\[(?:u(?:r(?:g(?:e(?:n(?:c(?:y(?::[a-z]*)?)?)?)?)?)?)?)?$/i, '')
+      // AyuMann's hidden body-language tag for the 3D figure, handled the same way.
+      .replace(/\s*\[gesture:[^\]\r\n]*\]/gi, '')
+      .replace(/\s*\[g(?:e(?:s(?:t(?:u(?:r(?:e(?::[a-z]*)?)?)?)?)?)?)?$/i, '')
       .trim()
   );
 }

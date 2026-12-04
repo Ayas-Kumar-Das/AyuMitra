@@ -12,6 +12,7 @@ import { sarvamSelected, sarvamLanguage, sarvamLanguages } from './voice-provide
 export function trimSpokenText(input, limit = 600) {
   const text = String(input || '')
     .replace(/\[ref:[^\]]*\]/g, '')
+    .replace(/\[(?:urgency|gesture):[^\]]*\]/gi, '')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/\[\d+\]/g, '')
     .replace(/^\s*[-+•]\s+/gm, '')

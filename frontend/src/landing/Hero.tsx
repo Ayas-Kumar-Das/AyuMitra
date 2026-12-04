@@ -9,7 +9,8 @@ import tannButton from '../assets/ayutann-button.png';
 import mannButton from '../assets/ayumann-button.png';
 /** Displays the shared landing scene with content and artwork for the selected assistant. */
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
 import { Mars, Venus } from 'lucide-react';
 import { MessageCircle } from '../components/animate-ui/icons/message-circle';
 import { AudioLines } from '../components/animate-ui/icons/audio-lines';
@@ -24,6 +25,21 @@ import { usePopoverDismiss } from '../hooks/usePopoverDismiss';
 export type AvatarState =
   'idle' | 'listening' | 'thinking' | 'speaking' | 'reassuring' | 'celebrating' | 'paused';
 const paths = { tann: '/', mann: '/ayumann' };
+const AyuMannActor = lazy(() => import('../features/avatar/AyuMannActor'));
+
+function webglAvailable() {
+  // Automated browsers render WebGL in software, which slows every other check on the page;
+  // they keep the 2D portrait. Add ?figure3d to the URL to force the 3D figure in a test.
+  if (navigator.webdriver && !new URLSearchParams(location.search).has('figure3d')) return false;
+  try {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+    return Boolean(context);
+  } catch {
+    return false;
+  }
+}
 
 function TalkActions({
   onChat,
@@ -85,6 +101,10 @@ function AvatarRenderer({
 }) {
   const [opened, setOpened] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [webgl] = useState(webglAvailable);
+  const [figure3d, setFigure3d] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const reduced = Boolean(useReducedMotion());
+  useEffect(() => setFigure3d('loading'), [persona]);
   const room = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -118,8 +138,26 @@ function AvatarRenderer({
           draggable={false}
         />
       </div>
-      <div className="figure-box avatar-box" data-persona={persona} data-motion="figure">
+      <div
+        className="figure-box avatar-box"
+        data-persona={persona}
+        data-motion="figure"
+        data-figure3d={webgl ? figure3d : 'failed'}
+      >
+        {webgl && figure3d !== 'failed' && (
+          <Suspense fallback={null}>
+            <AyuMannActor
+              key={persona}
+              persona={persona}
+              live={state !== 'paused'}
+              reducedMotion={reduced}
+              onReady={() => setFigure3d('ready')}
+              onFail={() => setFigure3d('failed')}
+            />
+          </Suspense>
+        )}
         <img
+          className="avatar-portrait"
           src={avatars[persona].figure}
           alt={avatars[persona].label + ', a faceless silver figure in formalwear'}
           width={persona === 'masculine' ? 715 : 700}
