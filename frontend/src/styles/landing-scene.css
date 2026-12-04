@@ -474,8 +474,17 @@
   -webkit-backdrop-filter: none !important;
   border-color: transparent !important;
 }
+/* No text composer strip and no close button: the voice controls' stop button ends the call. */
 .avatar-stage-mode
-  :is(.chat-sidebar, .chat-toolbar, .header-title, .temporary-indicator, .composer-note) {
+  :is(
+    .chat-sidebar,
+    .chat-toolbar,
+    .header-title,
+    .temporary-indicator,
+    .composer-note,
+    .chat-composer-dock,
+    .dialog-header
+  ) {
   display: none !important;
 }
 /* Keep its space so the close button stays on the right, but hide the history toggle. */
