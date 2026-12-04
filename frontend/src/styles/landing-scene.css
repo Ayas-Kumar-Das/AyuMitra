@@ -446,7 +446,6 @@
   background: transparent;
   box-shadow: none;
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 /* Keyed on voice state alone, so the page never blurs while the session opens or reconnects. */
 .chat-transition.avatar-stage-backdrop::backdrop,
@@ -454,7 +453,6 @@
 .chat-transition.avatar-stage-mode[open]::backdrop {
   background: transparent !important;
   backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
 }
 .avatar-stage-mode
   :is(.chat-layout, .chat-main, .chat-messages, .chat-composer-dock, .chat-composer) {
@@ -471,7 +469,6 @@
   margin-top: var(--header, 4rem);
   background: transparent !important;
   backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
   border-color: transparent !important;
 }
 /* No text composer strip and no close button: the voice controls' stop button ends the call. */
@@ -544,7 +541,6 @@ body:has(.avatar-stage-mode[open])
   background: transparent;
   box-shadow: none;
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 .avatar-stage-mode .chat-startup {
   background: transparent;

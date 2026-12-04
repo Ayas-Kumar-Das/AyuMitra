@@ -44,22 +44,6 @@ export function Modal({
   useEffect(() => {
     if (element.current?.open) header.current?.focus({ preventScroll: true });
   }, [title]);
-  // Some browsers keep the ::backdrop drawn with the style it opened with. Reopening the dialog
-  // rebuilds it, so the AyuMann voice stage really drops the blur (and text chat gets it back).
-  const seeThrough = /\bavatar-stage-backdrop\b/.test(kind);
-  const firstStage = useRef(true);
-  useLayoutEffect(() => {
-    if (firstStage.current) {
-      firstStage.current = false;
-      return;
-    }
-    const dialog = element.current;
-    if (!dialog?.open) return;
-    const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog.close();
-    dialog.showModal();
-    if (focused?.isConnected && dialog.contains(focused)) focused.focus({ preventScroll: true });
-  }, [seeThrough]);
   return (
     <dialog
       ref={element}
