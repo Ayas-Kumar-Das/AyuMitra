@@ -6,21 +6,19 @@ import { useEffect, useRef } from 'react';
 import {
   AnimationAction,
   AnimationMixer,
-  BackSide,
   Bone,
-  BoxGeometry,
-  Color,
-  DirectionalLight,
+  CanvasTexture,
   DoubleSide,
+  LinearFilter,
+  DirectionalLight,
+  EquirectangularReflectionMapping,
   LoopOnce,
   LoopRepeat,
-  MathUtils,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   NoToneMapping,
-  PerspectiveCamera,
-  PlaneGeometry,
+  OrthographicCamera,
   PMREMGenerator,
   Quaternion,
   Scene,
@@ -36,53 +34,43 @@ import { avatarSignal, type AvatarActivity, type AvatarGesture } from './avatar-
 
 /** Vertical span of the model (metres) that fills the canvas height. It is the 2D portrait's crop
  * (top of the head to mid-thigh) measured in head widths, so the figure lands exactly on the portrait. */
-const framing: Record<Persona, { top: number; bottom: number; glow: string; silver: number }> = {
-  masculine: { top: 1.8244, bottom: 0.6627, glow: '#9cc4ff', silver: 1 },
-  feminine: { top: 1.8696, bottom: 0.6682, glow: '#ffb3bd', silver: 1 },
+// The portrait's whole frame in model metres, as printed by project_bake.py ("ORTHO"). An
+// orthographic camera over exactly this frame puts every visible surface of the resting figure on
+// its own portrait pixel: the 3D head, clothing and body overlay the 2D artwork one to one.
+const framing: Record<Persona, { top: number; centreX: number; width: number; height: number; silver: number }> = {
+  masculine: { top: 1.82434, centreX: 0.00116, width: 0.55117, height: 1.1563, silver: 1.3 },
+  feminine: { top: 1.86954, centreX: -0.00381, width: 0.53293, height: 1.142, silver: 1.3 },
 };
 
-/** A photo-studio box for the silver to reflect, like the 2D portraits: bright ceiling softbox and
- * front, darker side walls and floor (the dark edges on the head), and two tall strip lights that
- * draw the vertical highlights on the cheeks. */
-function studioScene() {
-  const studio = new Scene();
-  const wall = (hex: string, scale = 1) => {
-    const color = new Color(hex).multiplyScalar(scale);
-    return new MeshBasicMaterial({ color, side: BackSide });
-  };
-  // BoxGeometry faces: +x, -x, +y (ceiling), -y (floor), +z (front, behind the camera), -z.
-  const room = new Mesh(new BoxGeometry(20, 12, 20), [
-    wall('#cfcfd4'),
-    wall('#cfcfd4'),
-    wall('#ffffff', 1.5),
-    wall('#b0b0b6'),
-    wall('#ffffff', 1.1),
-    wall('#d8d8dc'),
-  ]);
-  room.position.y = 3;
-  studio.add(room);
-  const panel = (w: number, h: number, scale: number, x: number, y: number, z: number) => {
-    const light = new Mesh(
-      new PlaneGeometry(w, h),
-      new MeshBasicMaterial({ color: new Color(1, 1, 1).multiplyScalar(scale), side: DoubleSide }),
-    );
-    light.position.set(x, y, z);
-    light.lookAt(0, 1.6, 0);
-    studio.add(light);
-  };
-  panel(6, 3, 3, 0, 7, 4);
-  panel(0.8, 6, 2.2, -4, 2.5, 3);
-  panel(0.8, 6, 2.2, 4, 2.5, 3);
-  return studio;
+/** The silver's surroundings, painted as a soft panorama so the polished head and hands look like
+ * the portraits' glass-silver: a light room, a soft dark band behind the figure that rims its
+ * edges, a rounded window up and to the left, and two tall soft strips that edge the cheeks.
+ * Columns run around the figure: 0.75 faces the camera, 0.25 is behind, 1.0 is to its right. */
+function studioPanorama() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 512;
+  const g = canvas.getContext('2d');
+  if (!g) return null;
+  const sky = g.createLinearGradient(0, 0, 0, 512);
+  sky.addColorStop(0, '#fbfbfd');
+  sky.addColorStop(0.45, '#eeeff2');
+  sky.addColorStop(0.62, '#dfe0e5');
+  sky.addColorStop(1, '#e6e7eb');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, 1024, 512);
+  g.filter = 'blur(28px)';
+  g.fillStyle = '#3c3e44';
+  g.fillRect(150, 170, 210, 190);
+  g.filter = 'blur(10px)';
+  g.fillStyle = '#ffffff';
+  for (const x of [790, 862]) g.fillRect(x, 120, 58, 96);
+  g.fillRect(612, 90, 26, 320);
+  g.fillRect(944, 90, 22, 320);
+  g.filter = 'none';
+  return canvas;
 }
 
-function disposeScene(root: Object3D) {
-  root.traverse((object) => {
-    if (!(object instanceof Mesh)) return;
-    object.geometry.dispose();
-    for (const material of [object.material].flat()) material.dispose();
-  });
-}
 const gestureClip: Record<AvatarGesture, string | null> = {
   explain: 'Explain',
   reassure: 'Reassure',
@@ -158,7 +146,9 @@ export default function AyuMannActor({
       callbacks.current.onFail();
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    // Twice the screen's resolution (capped): the portrait textures are then drawn near 1:1 and the
+    // browser shrinks the canvas the same way it shrinks the 2D <img>, so edges are equally crisp.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio * 2, 3));
     renderer.outputColorSpace = SRGBColorSpace;
     // No tone mapping: the textures carry colours sampled from the 2D portrait, and any tone curve
     // shifts the dark navy and maroon suits away from them.
@@ -174,9 +164,15 @@ export default function AyuMannActor({
 
     const scene = new Scene();
     const pmrem = new PMREMGenerator(renderer);
-    const studio = studioScene();
-    const environment = pmrem.fromScene(studio, 0.02).texture;
-    disposeScene(studio);
+    const panorama = studioPanorama();
+    const environment = panorama
+      ? pmrem.fromEquirectangular(
+          Object.assign(new CanvasTexture(panorama), {
+            mapping: EquirectangularReflectionMapping,
+            colorSpace: SRGBColorSpace,
+          }),
+        ).texture
+      : null;
     scene.environment = environment;
     // The clothing is unlit (the portrait's shading is in its texture); these lights and the
     // studio reflections only shape the polished silver head and hands.
@@ -187,16 +183,24 @@ export default function AyuMannActor({
     scene.add(key, rim);
 
     const frame = framing[persona];
-    const camera = new PerspectiveCamera(16, 1, 0.1, 50);
+    const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 50);
+    camera.position.set(0, 0, 10);
     const resize = () => {
-      const { width, height } = element.getBoundingClientRect();
-      if (!width || !height) return;
-      renderer.setSize(width, height, false);
-      camera.aspect = width / height;
-      const span = frame.top - frame.bottom;
-      const distance = span / 2 / Math.tan(MathUtils.degToRad(camera.fov / 2));
-      camera.position.set(0, (frame.top + frame.bottom) / 2, distance);
-      camera.lookAt(0, (frame.top + frame.bottom) / 2, 0);
+      const box = element.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      renderer.setSize(box.width, box.height, false);
+      // Map the portrait image's on-page rectangle to its frame in metres, then extend that
+      // mapping over the wider canvas, so the figure lands exactly where the 2D portrait is drawn.
+      const portrait = element.parentElement?.querySelector('.avatar-portrait');
+      const shown = portrait?.getBoundingClientRect();
+      const image = shown && shown.width && shown.height ? shown : box;
+      const perPixel = frame.height / image.height;
+      const left = frame.centreX - frame.width / 2 + (box.left - image.left) * perPixel;
+      const top = frame.top - (box.top - image.top) * perPixel;
+      camera.left = left;
+      camera.right = left + box.width * perPixel;
+      camera.top = top;
+      camera.bottom = top - box.height * perPixel;
       camera.updateProjectionMatrix();
       draw();
     };
@@ -205,8 +209,6 @@ export default function AyuMannActor({
     let mixer: AnimationMixer | undefined;
     const actions = new Map<string, AnimationAction>();
     const bones = new Map<string, Bone>();
-    let headMaterial: MeshStandardMaterial | undefined;
-    const glow = new Color(frame.glow);
     let base: AnimationAction | undefined;
     let oneShot: AnimationAction | undefined;
     let pending: AvatarGesture | null = null;
@@ -225,8 +227,24 @@ export default function AyuMannActor({
     let lookX = 0;
     let lookY = 0;
 
+    // The outline cut (alpha test on clothing and hands) is exact only in the resting pose: once a
+    // gesture or another loop moves the arms, the cut parts would show as holes, so it is lifted.
+    const cutMaterials: MeshBasicMaterial[] = [];
+    let cutOn = true;
+    const updateCut = () => {
+      const idle = actions.get('Idle');
+      const atRest = !oneShot && [...actions.values()].every((a) => a === idle || !a.isRunning() || a.getEffectiveWeight() < 0.01);
+      if (atRest === cutOn) return;
+      cutOn = atRest;
+      for (const material of cutMaterials) {
+        material.alphaTest = atRest ? 0.5 : 0;
+        material.needsUpdate = true;
+      }
+    };
     const draw = () => {
-      if (!disposed) renderer.render(scene, camera);
+      if (disposed) return;
+      updateCut();
+      renderer.render(scene, camera);
     };
     const fadeTo = (name: string) => {
       const next = actions.get(name);
@@ -327,20 +345,41 @@ export default function AyuMannActor({
             const materials = list.map((material) => {
               if (!(material instanceof MeshStandardMaterial)) return material;
               if (material.name === 'Chrome' || material.name === 'Head') return material;
-              // Clothing texture is the 2D portrait projected onto the body, shading included.
-              const flat = new MeshBasicMaterial({ name: material.name, map: material.map });
+              // Head and clothing show the 2D portrait projected onto the body, shading included.
+              const cut = ['Fabric', 'Shirt', 'PortraitHands'].includes(material.name);
+              if (cut && material.map) {
+                // Mipmaps would average the outline alpha with neighbouring texels, so a thin cut
+                // (a sliver beside a finger) would pass the alpha test; the canvas supersamples instead.
+                material.map.generateMipmaps = false;
+                material.map.minFilter = LinearFilter;
+                material.map.needsUpdate = true;
+              }
+              const flat = new MeshBasicMaterial({
+                name: material.name,
+                map: material.map,
+                // The traced head and the painted hands can show either face of a thin part.
+                side: material.name.startsWith('Portrait') ? DoubleSide : material.side,
+                // The clothing and hand textures' alpha is the portrait's outline: at rest the figure
+                // stops at the 2D edge.
+                alphaTest: cut ? 0.5 : 0,
+              });
+              if (cut) cutMaterials.push(flat);
               material.dispose();
               return flat;
             });
             object.material = Array.isArray(object.material) ? materials : materials[0];
+            if (materials.some((material) => material.name === 'PortraitHands')) {
+              // The hands are drawn last, depth-tested only against each other: a thigh, hip or
+              // sleeve hem never cuts into them, at rest or in any gesture. Their wrist inside the
+              // sleeve carries the portrait's cuff pixels, so it reads as the 2D cuff.
+              object.renderOrder = 1;
+              object.onBeforeRender = (target) => target.clearDepth();
+            }
             for (const material of materials) {
               if (!(material instanceof MeshStandardMaterial)) continue;
               material.envMapIntensity = frame.silver;
-              if (material.name === 'Head') {
-                headMaterial = material;
-                material.emissive = glow.clone();
-                material.emissiveIntensity = 0;
-              }
+              // Polished like the portraits' glass-silver: crisp window highlights, no haze.
+              material.roughness = 0.05;
             }
           }
         });
@@ -431,12 +470,6 @@ export default function AyuMannActor({
         nudge(bones.get('lowerArmL'), talk * 0.1 * (0.6 + 0.4 * Math.sin(elapsed * 2.6 + 1)));
       }
 
-      if (headMaterial) {
-        const pulse = activity === 'thinking' ? 0.12 + 0.08 * Math.sin(elapsed * 3) : 0;
-        const intensity = activity === 'speaking' ? 0.08 + level * 1.4 : pulse;
-        headMaterial.emissiveIntensity +=
-          (intensity - headMaterial.emissiveIntensity) * Math.min(1, delta * 12);
-      }
       draw();
     };
     raf = requestAnimationFrame(tick);
@@ -463,7 +496,7 @@ export default function AyuMannActor({
           }
         }
       });
-      environment.dispose();
+      environment?.dispose();
       pmrem.dispose();
       draco.dispose();
       renderer.dispose();
