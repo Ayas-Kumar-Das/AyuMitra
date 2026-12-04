@@ -195,6 +195,25 @@ export function ChatDialog({
   // AyuMann voice chat happens over the landing page's 3D figure instead of in the chat panel.
   const avatarStage = actualModule === 'mann' && voiceActive && !dictating;
   const lastTurn = turns.at(-1);
+  // The voice controls take the place of the landing chat and Tap to Speak buttons: the
+  // stage CSS docks them at the spot measured here, so the buttons appear to turn into them.
+  useEffect(() => {
+    if (!avatarStage) return;
+    const root = document.documentElement;
+    const place = () => {
+      const spot = document.querySelector('.hero .talk-position')?.getBoundingClientRect();
+      if (!spot || !spot.width) return root.style.removeProperty('--voice-dock-x');
+      root.style.setProperty('--voice-dock-x', spot.left + spot.width / 2 + 'px');
+      root.style.setProperty('--voice-dock-y', spot.top + spot.height / 2 + 'px');
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('resize', place);
+      root.style.removeProperty('--voice-dock-x');
+      root.style.removeProperty('--voice-dock-y');
+    };
+  }, [avatarStage]);
   useEffect(() => {
     if (actualModule !== 'mann' || !lastTurn?.reply) return;
     const { status, gesture } = lastTurn.reply;

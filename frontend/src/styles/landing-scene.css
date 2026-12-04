@@ -512,6 +512,35 @@ body:has(.avatar-stage-mode[open])
   ) {
   visibility: hidden;
 }
+/* The voice controls take over the landing buttons' spot (measured by ChatDialog), with the
+   status line just above them. Without a measurement they stay docked at the bottom. */
+.avatar-stage-mode .voice-call-controls {
+  position: fixed;
+  left: var(--voice-dock-x, 50%);
+  top: var(--voice-dock-y, auto);
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  animation: voice-dock-in 0.32s ease-out both;
+}
+.avatar-stage-mode .voice-stage-caption {
+  position: fixed;
+  left: var(--voice-dock-x, 50%);
+  top: calc(var(--voice-dock-y, 100dvh) - 3.4rem);
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+@keyframes voice-dock-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar-stage-mode .voice-call-controls {
+    animation: none;
+  }
+}
 .avatar-stage-mode .voice-stage-caption {
   padding: 0.35rem 0.9rem;
   border-radius: 999px;
