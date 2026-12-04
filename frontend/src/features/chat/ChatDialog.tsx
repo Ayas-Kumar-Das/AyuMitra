@@ -194,11 +194,14 @@ export function ChatDialog({
   const speechActive = dictating || voiceActive;
   // AyuMann voice chat happens over the landing page's 3D figure instead of in the chat panel.
   const avatarStage = actualModule === 'mann' && voiceActive && !dictating;
+  // Tap to Speak on AyuMann opens straight onto the see-through stage: while the session connects
+  // only a status line shows over the figure, never the chat box and its blurred backdrop.
+  const connectingStage = actualModule === 'mann' && Boolean(voiceOpen) && !session;
   const lastTurn = turns.at(-1);
   // The voice controls take the place of the landing chat and Tap to Speak buttons: the
   // stage CSS docks them at the spot measured here, so the buttons appear to turn into them.
   useEffect(() => {
-    if (!avatarStage) return;
+    if (!avatarStage && !connectingStage) return;
     const root = document.documentElement;
     const place = () => {
       const spot = document.querySelector('.hero .talk-position')?.getBoundingClientRect();
@@ -213,7 +216,7 @@ export function ChatDialog({
       root.style.removeProperty('--voice-dock-x');
       root.style.removeProperty('--voice-dock-y');
     };
-  }, [avatarStage]);
+  }, [avatarStage, connectingStage]);
   useEffect(() => {
     if (actualModule !== 'mann' || !lastTurn?.reply) return;
     const { status, gesture } = lastTurn.reply;
@@ -703,8 +706,8 @@ export function ChatDialog({
       kind={
         'chat-transition' +
         (closing ? ' chat-closing' : '') +
-        (avatarStage ? ' avatar-stage-backdrop' : '') +
-        (avatarStage && session ? ' avatar-stage-mode' : '') +
+        (avatarStage || connectingStage ? ' avatar-stage-backdrop' : '') +
+        ((avatarStage && session) || connectingStage ? ' avatar-stage-mode' : '') +
         (session || instantWorkspace
           ? ' chat-dialog overflow-hidden chat-workspace' +
             (session && sidebar ? ' sidebar-open' : '')

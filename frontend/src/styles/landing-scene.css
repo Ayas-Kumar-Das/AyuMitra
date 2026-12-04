@@ -532,6 +532,24 @@ body:has(.avatar-stage-mode[open])
   padding: 0;
   animation: voice-dock-in 0.32s ease-out both;
 }
+/* While the voice session connects, only its status line shows, where the controls will be. */
+.surface-dialog.avatar-stage-mode[open] {
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.avatar-stage-mode .chat-startup {
+  background: transparent;
+}
+.avatar-stage-mode .chat-startup p,
 .avatar-stage-mode .voice-stage-caption {
   position: fixed;
   left: var(--voice-dock-x, 50%);
@@ -550,6 +568,7 @@ body:has(.avatar-stage-mode[open])
     animation: none;
   }
 }
+.avatar-stage-mode .chat-startup p,
 .avatar-stage-mode .voice-stage-caption {
   padding: 0.35rem 0.9rem;
   border-radius: 999px;
