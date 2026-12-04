@@ -6,17 +6,21 @@ import { useEffect, useRef } from 'react';
 import {
   AnimationAction,
   AnimationMixer,
+  BackSide,
   Bone,
+  BoxGeometry,
   Color,
   DirectionalLight,
-  HemisphereLight,
+  DoubleSide,
   LoopOnce,
   LoopRepeat,
   MathUtils,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   NoToneMapping,
   PerspectiveCamera,
+  PlaneGeometry,
   PMREMGenerator,
   Quaternion,
   Scene,
@@ -27,17 +31,58 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Persona } from '../../services/api';
 import { avatarSignal, type AvatarActivity, type AvatarGesture } from './avatar-signal';
 
 /** Vertical span of the model (metres) that fills the canvas height. It is the 2D portrait's crop
  * (top of the head to mid-thigh) measured in head widths, so the figure lands exactly on the portrait. */
-const framing: Record<Persona, { top: number; bottom: number; glow: string; hands: number }> = {
-  masculine: { top: 1.8244, bottom: 0.6627, glow: '#9cc4ff', hands: 1 },
-  // The feminine hands turn toward the key light, so they are toned down to the portrait's grey.
-  feminine: { top: 1.8696, bottom: 0.6682, glow: '#ffb3bd', hands: 0.83 },
+const framing: Record<Persona, { top: number; bottom: number; glow: string; silver: number }> = {
+  masculine: { top: 1.8244, bottom: 0.6627, glow: '#9cc4ff', silver: 1 },
+  feminine: { top: 1.8696, bottom: 0.6682, glow: '#ffb3bd', silver: 1 },
 };
+
+/** A photo-studio box for the silver to reflect, like the 2D portraits: bright ceiling softbox and
+ * front, darker side walls and floor (the dark edges on the head), and two tall strip lights that
+ * draw the vertical highlights on the cheeks. */
+function studioScene() {
+  const studio = new Scene();
+  const wall = (hex: string, scale = 1) => {
+    const color = new Color(hex).multiplyScalar(scale);
+    return new MeshBasicMaterial({ color, side: BackSide });
+  };
+  // BoxGeometry faces: +x, -x, +y (ceiling), -y (floor), +z (front, behind the camera), -z.
+  const room = new Mesh(new BoxGeometry(20, 12, 20), [
+    wall('#cfcfd4'),
+    wall('#cfcfd4'),
+    wall('#ffffff', 1.5),
+    wall('#b0b0b6'),
+    wall('#ffffff', 1.1),
+    wall('#d8d8dc'),
+  ]);
+  room.position.y = 3;
+  studio.add(room);
+  const panel = (w: number, h: number, scale: number, x: number, y: number, z: number) => {
+    const light = new Mesh(
+      new PlaneGeometry(w, h),
+      new MeshBasicMaterial({ color: new Color(1, 1, 1).multiplyScalar(scale), side: DoubleSide }),
+    );
+    light.position.set(x, y, z);
+    light.lookAt(0, 1.6, 0);
+    studio.add(light);
+  };
+  panel(6, 3, 3, 0, 7, 4);
+  panel(0.8, 6, 2.2, -4, 2.5, 3);
+  panel(0.8, 6, 2.2, 4, 2.5, 3);
+  return studio;
+}
+
+function disposeScene(root: Object3D) {
+  root.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+    object.geometry.dispose();
+    for (const material of [object.material].flat()) material.dispose();
+  });
+}
 const gestureClip: Record<AvatarGesture, string | null> = {
   explain: 'Explain',
   reassure: 'Reassure',
@@ -129,16 +174,17 @@ export default function AyuMannActor({
 
     const scene = new Scene();
     const pmrem = new PMREMGenerator(renderer);
-    const environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const studio = studioScene();
+    const environment = pmrem.fromScene(studio, 0.02).texture;
+    disposeScene(studio);
     scene.environment = environment;
-    // Neutral, soft studio light like the portrait, calibrated so the rendered suit, shirt and
-    // glass match colours sampled from the 2D artwork.
-    scene.environmentIntensity = 0.68;
-    const key = new DirectionalLight('#ffffff', 1.02);
+    // The clothing is unlit (the portrait's shading is in its texture); these lights and the
+    // studio reflections only shape the polished silver head and hands.
+    const key = new DirectionalLight('#ffffff', 1.2);
     key.position.set(1.6, 3, 3);
-    const rim = new DirectionalLight('#ffffff', 0.51);
+    const rim = new DirectionalLight('#ffffff', 0.6);
     rim.position.set(-2, 2.5, -2);
-    scene.add(key, rim, new HemisphereLight('#ffffff', '#d8d2ca', 0.51));
+    scene.add(key, rim);
 
     const frame = framing[persona];
     const camera = new PerspectiveCamera(16, 1, 0.1, 50);
@@ -276,12 +322,19 @@ export default function AyuMannActor({
           if (object instanceof Bone) bones.set(object.name, object);
           if (object instanceof Mesh) {
             object.frustumCulled = false;
-            const materials = Array.isArray(object.material) ? object.material : [object.material];
+            const list = Array.isArray(object.material) ? object.material : [object.material];
+            const materials = list.map((material) => {
+              if (!(material instanceof MeshStandardMaterial)) return material;
+              if (material.name === 'Chrome' || material.name === 'Head') return material;
+              // Clothing texture is the 2D portrait projected onto the body, shading included.
+              const flat = new MeshBasicMaterial({ name: material.name, map: material.map });
+              material.dispose();
+              return flat;
+            });
+            object.material = Array.isArray(object.material) ? materials : materials[0];
             for (const material of materials) {
               if (!(material instanceof MeshStandardMaterial)) continue;
-              // Keeps the front-lit face and the hands ("Chrome") at the portrait's pale grey.
-              if (material.name === 'Head') material.color.multiplyScalar(0.76);
-              if (material.name === 'Chrome') material.color.multiplyScalar(frame.hands);
+              material.envMapIntensity = frame.silver;
               if (material.name === 'Head') {
                 headMaterial = material;
                 material.emissive = glow.clone();
