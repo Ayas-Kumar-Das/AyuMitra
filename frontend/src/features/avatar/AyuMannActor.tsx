@@ -9,6 +9,7 @@ import {
   Bone,
   CanvasTexture,
   DoubleSide,
+  LessEqualDepth,
   LinearFilter,
   DirectionalLight,
   EquirectangularReflectionMapping,
@@ -22,6 +23,7 @@ import {
   PMREMGenerator,
   Quaternion,
   Scene,
+  SkinnedMesh,
   SRGBColorSpace,
   Vector3,
   WebGLRenderer,
@@ -231,6 +233,16 @@ export default function AyuMannActor({
     // gesture or another loop moves the arms, the cut parts would show as holes, so it is lifted.
     const cutMaterials: MeshBasicMaterial[] = [];
     let cutOn = true;
+    // The painted hands show the 2D hands as seen from the front, exact at rest; turned in a
+    // gesture that painting streaks. A lit silver copy of the hands fades in over them whenever the
+    // figure leaves the resting pose, and out again once it settles.
+    const litHands: MeshStandardMaterial[] = [];
+    // The GLB's 'Fitted' morph is the body fitted to the portrait outline vertex by vertex: exact at
+    // rest, crumpled once arms and hands move. It is blended out with the same fade, so gestures move
+    // the clean mesh.
+    const fitted: Mesh[] = [];
+    let litLevel = 0;
+    let litTime = performance.now();
     const updateCut = () => {
       const idle = actions.get('Idle');
       const atRest = !oneShot && [...actions.values()].every((a) => a === idle || !a.isRunning() || a.getEffectiveWeight() < 0.01);
@@ -244,6 +256,19 @@ export default function AyuMannActor({
     const draw = () => {
       if (disposed) return;
       updateCut();
+      const now = performance.now();
+      const step = Math.min((now - litTime) / 1000, 0.1) / 0.3;
+      litTime = now;
+      const target = cutOn ? 0 : 1;
+      litLevel = reducedRef.current ? target : litLevel + Math.max(-step, Math.min(step, target - litLevel));
+      for (const material of litHands) {
+        material.opacity = litLevel;
+        material.visible = litLevel > 0.001;
+      }
+      for (const mesh of fitted) {
+        const index = mesh.morphTargetDictionary?.Fitted;
+        if (index !== undefined && mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = 1 - litLevel;
+      }
       renderer.render(scene, camera);
     };
     const fadeTo = (name: string) => {
@@ -341,6 +366,7 @@ export default function AyuMannActor({
           if (object instanceof Bone) bones.set(object.name, object);
           if (object instanceof Mesh) {
             object.frustumCulled = false;
+            if (object.morphTargetDictionary?.Fitted !== undefined) fitted.push(object);
             const list = Array.isArray(object.material) ? object.material : [object.material];
             const materials = list.map((material) => {
               if (!(material instanceof MeshStandardMaterial)) return material;
@@ -374,6 +400,30 @@ export default function AyuMannActor({
               // sleeve carries the portrait's cuff pixels, so it reads as the 2D cuff.
               object.renderOrder = 1;
               object.onBeforeRender = (target) => target.clearDepth();
+              if (object instanceof SkinnedMesh) {
+                const lit = new MeshStandardMaterial({
+                  name: 'HandsLit',
+                  color: '#ececf0',
+                  metalness: 1,
+                  roughness: 0.05,
+                  envMapIntensity: frame.silver,
+                  side: DoubleSide,
+                  transparent: true,
+                  opacity: 0,
+                  depthFunc: LessEqualDepth,
+                  polygonOffset: true,
+                  polygonOffsetFactor: -1,
+                  polygonOffsetUnits: -1,
+                });
+                lit.visible = false;
+                const copy = new SkinnedMesh(object.geometry, lit);
+                copy.bind(object.skeleton, object.bindMatrix);
+                copy.frustumCulled = false;
+                copy.renderOrder = 2;
+                if (copy.morphTargetDictionary?.Fitted !== undefined) fitted.push(copy);
+                object.parent?.add(copy);
+                litHands.push(lit);
+              }
             }
             for (const material of materials) {
               if (!(material instanceof MeshStandardMaterial)) continue;
@@ -497,6 +547,7 @@ export default function AyuMannActor({
         }
       });
       environment?.dispose();
+      for (const material of litHands) material.dispose();
       pmrem.dispose();
       draco.dispose();
       renderer.dispose();
