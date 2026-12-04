@@ -9,7 +9,6 @@ import {
   Bone,
   CanvasTexture,
   DoubleSide,
-  LessEqualDepth,
   LinearFilter,
   DirectionalLight,
   EquirectangularReflectionMapping,
@@ -238,9 +237,31 @@ export default function AyuMannActor({
     let lookX = 0;
     let lookY = 0;
 
-    // The outline cut (alpha test on clothing and hands) is exact only in the resting pose: once a
-    // gesture or another loop moves the arms, the cut parts would show as holes, so it is lifted.
-    const cutMaterials: MeshBasicMaterial[] = [];
+    // The outline cut (alpha test on clothing and hands) is exact only in the resting pose for the
+    // arms: once a gesture or another loop moves them, their cut parts would show as holes, so it is
+    // lifted there. The GLB's vertex colour is each vertex's arm share; head, torso and legs keep
+    // their fitted shape and their cut in every pose.
+    const restCut = { value: 1 };
+    const cutClothing = (material: MeshBasicMaterial) => {
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.restCut = restCut;
+        shader.vertexShader =
+          'attribute vec4 color;\nvarying float vArmShare;\n' +
+          shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\n\tvArmShare = color.r;',
+          );
+        shader.fragmentShader =
+          'uniform float restCut;\nvarying float vArmShare;\n' +
+          shader.fragmentShader.replace(
+            '#include <alphatest_fragment>',
+            'if ( diffuseColor.a < alphaTest && max( restCut, step( vArmShare, 0.5 ) ) > 0.5 ) discard;',
+          );
+      };
+    };
+    // The painted hands fade out under the lit copy while the figure moves (drawn over the sleeves,
+    // their wrist inside the sleeve would otherwise show as white frills).
+    const paintedHands: MeshBasicMaterial[] = [];
     let cutOn = true;
     // The painted hands show the 2D hands as seen from the front, exact at rest; turned in a
     // gesture that painting streaks. A lit silver copy of the hands fades in over them whenever the
@@ -261,10 +282,7 @@ export default function AyuMannActor({
         );
       if (atRest === cutOn) return;
       cutOn = atRest;
-      for (const material of cutMaterials) {
-        material.alphaTest = atRest ? 0.5 : 0;
-        material.needsUpdate = true;
-      }
+      restCut.value = atRest ? 1 : 0;
     };
     const draw = () => {
       if (disposed) return;
@@ -279,6 +297,15 @@ export default function AyuMannActor({
       for (const material of litHands) {
         material.opacity = litLevel;
         material.visible = litLevel > 0.001;
+      }
+      for (const material of paintedHands) {
+        const fading = litLevel > 0.001;
+        if (material.transparent !== fading) {
+          material.transparent = fading;
+          material.needsUpdate = true;
+        }
+        material.opacity = 1 - litLevel;
+        material.visible = litLevel < 0.999;
       }
       for (const mesh of fitted) {
         const index = mesh.morphTargetDictionary?.Fitted;
@@ -404,7 +431,11 @@ export default function AyuMannActor({
             const list = Array.isArray(object.material) ? object.material : [object.material];
             const materials = list.map((material) => {
               if (!(material instanceof MeshStandardMaterial)) return material;
-              if (material.name === 'Chrome' || material.name === 'Head') return material;
+              if (material.name === 'Chrome' || material.name === 'Head') {
+                // The vertex colour is the arm share for the clothing cut, not a tint.
+                material.vertexColors = false;
+                return material;
+              }
               // Head and clothing show the 2D portrait projected onto the body, shading included.
               const cut = ['Fabric', 'Shirt', 'PortraitHands'].includes(material.name);
               if (cut && material.map) {
@@ -423,7 +454,8 @@ export default function AyuMannActor({
                 // stops at the 2D edge.
                 alphaTest: cut ? 0.5 : 0,
               });
-              if (cut) cutMaterials.push(flat);
+              if (material.name === 'PortraitHands') paintedHands.push(flat);
+              else if (cut) cutClothing(flat);
               material.dispose();
               return flat;
             });
@@ -435,28 +467,48 @@ export default function AyuMannActor({
               object.renderOrder = 1;
               object.onBeforeRender = (target) => target.clearDepth();
               if (object instanceof SkinnedMesh) {
-                const lit = new MeshStandardMaterial({
-                  name: 'HandsLit',
-                  color: '#ececf0',
-                  metalness: 1,
-                  roughness: 0.05,
-                  envMapIntensity: frame.silver,
-                  side: DoubleSide,
-                  transparent: true,
-                  opacity: 0,
-                  depthFunc: LessEqualDepth,
-                  polygonOffset: true,
-                  polygonOffsetFactor: -1,
-                  polygonOffsetUnits: -1,
-                });
-                lit.visible = false;
-                const copy = new SkinnedMesh(object.geometry, lit);
-                copy.bind(object.skeleton, object.bindMatrix);
-                copy.frustumCulled = false;
-                copy.renderOrder = 2;
-                if (copy.morphTargetDictionary?.Fitted !== undefined) fitted.push(copy);
-                object.parent?.add(copy);
-                litHands.push(lit);
+                // Two lit copies: one drawn over everything like the painted hands, so cuff and
+                // sleeve rims crossing a turned wrist never notch the hand, but only up to the wrist
+                // (the GLB's vertex green is the hand share; the forearm inside the sleeve is left
+                // out); and one depth-tested in full, which closes the wrist between hand and cuff.
+                const addLit = (onTop: boolean) => {
+                  const lit = new MeshStandardMaterial({
+                    name: 'HandsLit',
+                    color: '#ececf0',
+                    metalness: 1,
+                    roughness: 0.05,
+                    envMapIntensity: frame.silver,
+                    side: DoubleSide,
+                    transparent: true,
+                    opacity: 0,
+                  });
+                  lit.visible = false;
+                  if (onTop)
+                    lit.onBeforeCompile = (shader) => {
+                      shader.vertexShader =
+                        'attribute vec4 color;\nvarying float vHandShare;\n' +
+                        shader.vertexShader.replace(
+                          '#include <begin_vertex>',
+                          '#include <begin_vertex>\n\tvHandShare = color.g;',
+                        );
+                      shader.fragmentShader =
+                        'varying float vHandShare;\n' +
+                        shader.fragmentShader.replace(
+                          '#include <clipping_planes_fragment>',
+                          '#include <clipping_planes_fragment>\n\tif ( vHandShare < 0.5 ) discard;',
+                        );
+                    };
+                  const copy = new SkinnedMesh(object.geometry, lit);
+                  copy.bind(object.skeleton, object.bindMatrix);
+                  copy.frustumCulled = false;
+                  copy.renderOrder = onTop ? 2 : 0;
+                  if (onTop) copy.onBeforeRender = (target) => target.clearDepth();
+                  if (copy.morphTargetDictionary?.Fitted !== undefined) fitted.push(copy);
+                  object.parent?.add(copy);
+                  litHands.push(lit);
+                };
+                addLit(false);
+                addLit(true);
               }
             }
             for (const material of materials) {
