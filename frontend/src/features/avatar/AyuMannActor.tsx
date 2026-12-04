@@ -262,6 +262,8 @@ export default function AyuMannActor({
     // The painted hands fade out under the lit copy while the figure moves (drawn over the sleeves,
     // their wrist inside the sleeve would otherwise show as white frills).
     const paintedHands: MeshBasicMaterial[] = [];
+    // Plain cuff rings (the GLB's 'CuffClean') replace the source cuffs while the figure moves.
+    const cleanCuffs: MeshBasicMaterial[] = [];
     let cutOn = true;
     // The painted hands show the 2D hands as seen from the front, exact at rest; turned in a
     // gesture that painting streaks. A lit silver copy of the hands fades in over them whenever the
@@ -295,6 +297,10 @@ export default function AyuMannActor({
         ? target
         : litLevel + Math.max(-step, Math.min(step, target - litLevel));
       for (const material of litHands) {
+        material.opacity = litLevel;
+        material.visible = litLevel > 0.001;
+      }
+      for (const material of cleanCuffs) {
         material.opacity = litLevel;
         material.visible = litLevel > 0.001;
       }
@@ -455,7 +461,14 @@ export default function AyuMannActor({
                 alphaTest: cut ? 0.5 : 0,
               });
               if (material.name === 'PortraitHands') paintedHands.push(flat);
-              else if (cut) cutClothing(flat);
+              else if (material.name === 'CuffClean') {
+                flat.color.set('#f2f0ec');
+                flat.side = DoubleSide;
+                flat.transparent = true;
+                flat.opacity = 0;
+                flat.visible = false;
+                cleanCuffs.push(flat);
+              } else if (cut) cutClothing(flat);
               material.dispose();
               return flat;
             });
