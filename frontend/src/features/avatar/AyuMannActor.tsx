@@ -4,7 +4,6 @@
 /** Draws the 3D AyuMann figure on a transparent canvas and reports when its first frame is ready. */
 import { useEffect, useRef } from 'react';
 import {
-  ACESFilmicToneMapping,
   AnimationAction,
   AnimationMixer,
   Bone,
@@ -16,6 +15,7 @@ import {
   MathUtils,
   Mesh,
   MeshStandardMaterial,
+  NoToneMapping,
   PerspectiveCamera,
   PMREMGenerator,
   Quaternion,
@@ -31,10 +31,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Persona } from '../../services/api';
 import { avatarSignal, type AvatarActivity, type AvatarGesture } from './avatar-signal';
 
-/** Vertical span of the model (metres) that fills the canvas height, matched to the 2D artwork. */
-const framing: Record<Persona, { top: number; bottom: number; glow: string }> = {
-  masculine: { top: 1.765, bottom: 0.58, glow: '#9cc4ff' },
-  feminine: { top: 1.765, bottom: 0.6, glow: '#ffb3bd' },
+/** Vertical span of the model (metres) that fills the canvas height. It is the 2D portrait's crop
+ * (top of the head to mid-thigh) measured in head widths, so the figure lands exactly on the portrait. */
+const framing: Record<Persona, { top: number; bottom: number; glow: string; hands: number }> = {
+  masculine: { top: 1.8244, bottom: 0.6627, glow: '#9cc4ff', hands: 1 },
+  // The feminine hands turn toward the key light, so they are toned down to the portrait's grey.
+  feminine: { top: 1.8696, bottom: 0.6682, glow: '#ffb3bd', hands: 0.83 },
 };
 const gestureClip: Record<AvatarGesture, string | null> = {
   explain: 'Explain',
@@ -113,8 +115,9 @@ export default function AyuMannActor({
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     renderer.outputColorSpace = SRGBColorSpace;
-    renderer.toneMapping = ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    // No tone mapping: the textures carry colours sampled from the 2D portrait, and any tone curve
+    // shifts the dark navy and maroon suits away from them.
+    renderer.toneMapping = NoToneMapping;
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.setAttribute('aria-hidden', 'true');
     element.appendChild(renderer.domElement);
@@ -128,12 +131,14 @@ export default function AyuMannActor({
     const pmrem = new PMREMGenerator(renderer);
     const environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = environment;
-    scene.environmentIntensity = 0.9;
-    const key = new DirectionalLight('#fff4e6', 2.2);
+    // Neutral, soft studio light like the portrait, calibrated so the rendered suit, shirt and
+    // glass match colours sampled from the 2D artwork.
+    scene.environmentIntensity = 0.68;
+    const key = new DirectionalLight('#ffffff', 1.02);
     key.position.set(1.6, 3, 3);
-    const rim = new DirectionalLight('#dfe8ff', 1.4);
+    const rim = new DirectionalLight('#ffffff', 0.51);
     rim.position.set(-2, 2.5, -2);
-    scene.add(key, rim, new HemisphereLight('#fff8ef', '#b9a58f', 0.5));
+    scene.add(key, rim, new HemisphereLight('#ffffff', '#d8d2ca', 0.51));
 
     const frame = framing[persona];
     const camera = new PerspectiveCamera(16, 1, 0.1, 50);
@@ -274,11 +279,9 @@ export default function AyuMannActor({
             const materials = Array.isArray(object.material) ? object.material : [object.material];
             for (const material of materials) {
               if (!(material instanceof MeshStandardMaterial)) continue;
-              if (material.name === 'Fabric') material.color.setScalar(0.62);
-              if (material.name === 'Chrome' || material.name === 'Head') {
-                material.color.setScalar(1.15);
-                material.envMapIntensity = 1.3;
-              }
+              // Keeps the front-lit face and the hands ("Chrome") at the portrait's pale grey.
+              if (material.name === 'Head') material.color.multiplyScalar(0.76);
+              if (material.name === 'Chrome') material.color.multiplyScalar(frame.hands);
               if (material.name === 'Head') {
                 headMaterial = material;
                 material.emissive = glow.clone();
