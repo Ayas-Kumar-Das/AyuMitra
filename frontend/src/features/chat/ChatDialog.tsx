@@ -684,6 +684,7 @@ export function ChatDialog({
       kind={
         'chat-transition' +
         (closing ? ' chat-closing' : '') +
+        (avatarStage ? ' avatar-stage-backdrop' : '') +
         (avatarStage && session ? ' avatar-stage-mode' : '') +
         (session || instantWorkspace
           ? ' chat-dialog overflow-hidden chat-workspace' +

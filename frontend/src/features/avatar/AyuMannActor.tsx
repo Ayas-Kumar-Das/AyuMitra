@@ -239,9 +239,10 @@ export default function AyuMannActor({
         return;
       }
       if (oneShot) {
-        // Wait for the gesture to finish; it hands back to the new base loop.
+        // Wait for the gesture to finish; it hands back to the new base loop. A zero weight here
+        // would stick (fadeIn scales the weight), leaving the bones in the arms-out bind pose.
         base?.stop();
-        next.reset().setLoop(LoopRepeat, Infinity).setEffectiveWeight(0).play();
+        next.reset().setLoop(LoopRepeat, Infinity).setEffectiveWeight(1);
       } else {
         next.reset().setLoop(LoopRepeat, Infinity).setEffectiveWeight(1).fadeIn(0.45).play();
         base?.fadeOut(0.45);
@@ -352,7 +353,7 @@ export default function AyuMannActor({
             oneShot = undefined;
             if (base) {
               base.enabled = true;
-              base.fadeIn(0.4);
+              base.play().fadeIn(0.4);
             }
           }
         });
