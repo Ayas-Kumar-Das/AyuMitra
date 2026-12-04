@@ -5,6 +5,7 @@ import { replyGestures, takeReplyGesture } from '../src/conversations/reply-gest
 import { createConversations } from '../src/conversations/conversation-manager.js';
 import { ayuMannPersona } from '../src/conversations/prompts/ayumann.js';
 import { trimSpokenText } from '../src/speech/sarvam-tts.js';
+import { readFileSync } from 'node:fs';
 
 test('gesture tags are removed and only known labels are kept', () => {
   assert.deepEqual(takeReplyGesture('That sounds heavy. [gesture:Reassure]'), {
@@ -17,6 +18,17 @@ test('gesture tags are removed and only known labels are kept', () => {
   assert.equal(takeReplyGesture('No tag here.').gesture, undefined);
   assert.match(ayuMannPersona, /\[gesture:X\]/);
   for (const label of replyGestures) assert.match(ayuMannPersona, new RegExp(`\\b${label}\\b`));
+});
+
+test('the 3D figure knows exactly the gesture labels the backend accepts', () => {
+  const source = readFileSync(
+    new URL('../../frontend/src/features/avatar/avatar-signal.ts', import.meta.url),
+    'utf8',
+  );
+  const list = source.match(/avatarGestures = \[([^\]]*)\]/);
+  assert.ok(list, 'avatarGestures list not found');
+  const labels = [...list[1].matchAll(/'([a-z]+)'/g)].map((match) => match[1]);
+  assert.deepEqual(labels, replyGestures);
 });
 
 test('spoken text never reads a hidden tag aloud', () => {

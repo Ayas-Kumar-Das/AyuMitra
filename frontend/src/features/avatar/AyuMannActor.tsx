@@ -39,7 +39,10 @@ import { avatarSignal, type AvatarActivity, type AvatarGesture } from './avatar-
 // The portrait's whole frame in model metres, as printed by project_bake.py ("ORTHO"). An
 // orthographic camera over exactly this frame puts every visible surface of the resting figure on
 // its own portrait pixel: the 3D head, clothing and body overlay the 2D artwork one to one.
-const framing: Record<Persona, { top: number; centreX: number; width: number; height: number; silver: number }> = {
+const framing: Record<
+  Persona,
+  { top: number; centreX: number; width: number; height: number; silver: number }
+> = {
   masculine: { top: 1.82434, centreX: 0.00116, width: 0.55117, height: 1.1563, silver: 1.3 },
   feminine: { top: 1.86954, centreX: -0.00381, width: 0.53293, height: 1.142, silver: 1.3 },
 };
@@ -73,14 +76,17 @@ function studioPanorama() {
   return canvas;
 }
 
-const gestureClip: Record<AvatarGesture, string | null> = {
+/** Clip pool per reply gesture. The GLB holds variants as '<Pool>' and '<Pool>.<variant>'
+ * (hand-keyed and per-figure Mixamo clips, see work/3d-sources/rigged/gestures.py); one is picked
+ * at random, never the same twice in a row. Calm and Think are loops that replace the base pose. */
+const gesturePool: Record<AvatarGesture, string> = {
   explain: 'Explain',
   reassure: 'Reassure',
   open: 'Open',
   greet: 'Greet',
   calm: 'Calm',
   think: 'Think',
-  nod: null,
+  nod: 'Nod',
 };
 const baseClip: Record<AvatarActivity, string> = {
   idle: 'Idle',
@@ -223,6 +229,9 @@ export default function AyuMannActor({
     let level = 0;
     let loudSince = -1;
     let nod = -1;
+    let nodSize = 0.09;
+    let nextListenNod = 0;
+    const lastVariant = new Map<string, string>();
     let elapsed = 0;
     let pointerX = 0;
     let pointerY = 0;
@@ -245,7 +254,11 @@ export default function AyuMannActor({
     let litTime = performance.now();
     const updateCut = () => {
       const idle = actions.get('Idle');
-      const atRest = !oneShot && [...actions.values()].every((a) => a === idle || !a.isRunning() || a.getEffectiveWeight() < 0.01);
+      const atRest =
+        !oneShot &&
+        [...actions.values()].every(
+          (a) => a === idle || !a.isRunning() || a.getEffectiveWeight() < 0.01,
+        );
       if (atRest === cutOn) return;
       cutOn = atRest;
       for (const material of cutMaterials) {
@@ -260,14 +273,17 @@ export default function AyuMannActor({
       const step = Math.min((now - litTime) / 1000, 0.1) / 0.3;
       litTime = now;
       const target = cutOn ? 0 : 1;
-      litLevel = reducedRef.current ? target : litLevel + Math.max(-step, Math.min(step, target - litLevel));
+      litLevel = reducedRef.current
+        ? target
+        : litLevel + Math.max(-step, Math.min(step, target - litLevel));
       for (const material of litHands) {
         material.opacity = litLevel;
         material.visible = litLevel > 0.001;
       }
       for (const mesh of fitted) {
         const index = mesh.morphTargetDictionary?.Fitted;
-        if (index !== undefined && mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = 1 - litLevel;
+        if (index !== undefined && mesh.morphTargetInfluences)
+          mesh.morphTargetInfluences[index] = 1 - litLevel;
       }
       renderer.render(scene, camera);
     };
@@ -292,19 +308,37 @@ export default function AyuMannActor({
       }
       base = next;
     };
+    const pick = (pool: string) => {
+      const names = [...actions.keys()].filter(
+        (name) => name === pool || name.startsWith(pool + '.'),
+      );
+      const fresh =
+        names.length > 1 ? names.filter((name) => name !== lastVariant.get(pool)) : names;
+      const name = fresh[Math.floor(Math.random() * fresh.length)];
+      if (name) lastVariant.set(pool, name);
+      return name;
+    };
+    const headNod = (size: number) => {
+      if (nod >= 0) return;
+      nod = 0;
+      nodSize = size;
+    };
     const play = (gesture: AvatarGesture) => {
-      if (gesture === 'nod') {
-        nod = 0;
-        return;
-      }
-      const name = gestureClip[gesture];
-      if (!name) return;
+      const pool = gesturePool[gesture];
       if (gesture === 'calm' || gesture === 'think') {
         calmHold = gesture === 'calm';
-        fadeTo(name);
+        fadeTo(pool);
         return;
       }
-      const action = actions.get(name);
+      // While listening (or with no nod clip) a nod is a head-only movement on top of the pose.
+      if (gesture === 'nod' && (avatarSignal.get().activity === 'listening' || !pick('Nod'))) {
+        headNod(0.09);
+        return;
+      }
+      playClip(pick(pool));
+    };
+    const playClip = (name: string | undefined) => {
+      const action = name ? actions.get(name) : undefined;
       if (!action || calmHold) return;
       // The gesture replaces the base loop while it plays, so the two poses are not averaged.
       oneShot?.fadeOut(0.25);
@@ -340,7 +374,7 @@ export default function AyuMannActor({
         if (state.activity === 'listening' && was === 'speaking') calmHold = false;
         if (state.activity === 'speaking') {
           speakingSince = elapsed;
-          nextBeat = elapsed + 5 + Math.random() * 3;
+          nextBeat = elapsed + 2.5 + Math.random() * 2;
           if (pending) play(pending);
           pending = null;
         }
@@ -448,6 +482,12 @@ export default function AyuMannActor({
         });
         base = actions.get('Idle');
         base?.play();
+        if (import.meta.env.DEV) {
+          (window as unknown as { __ayuActor?: unknown }).__ayuActor = {
+            clips: () => [...actions.keys()],
+            play: (name: string) => playClip(name),
+          };
+        }
         mixer.update(0);
         observer.observe(element);
         resize();
@@ -480,17 +520,29 @@ export default function AyuMannActor({
       level += (target - level) * Math.min(1, delta * (target > level ? 18 : 6));
 
       // Nod after the person pauses: loud for a moment, then quiet.
+      // Listening: a nod when the person pauses after speaking, and a small acknowledging nod every
+      // few seconds while they keep talking.
       if (activity === 'listening') {
-        if (level > 0.12 && loudSince < 0) loudSince = elapsed;
+        if (level > 0.12 && loudSince < 0) {
+          loudSince = elapsed;
+          nextListenNod = elapsed + 3.5 + Math.random() * 2.5;
+        }
+        if (loudSince >= 0 && level > 0.08 && elapsed > nextListenNod) {
+          headNod(0.045);
+          nextListenNod = elapsed + 3.5 + Math.random() * 2.5;
+        }
         if (level < 0.04 && loudSince >= 0) {
-          if (elapsed - loudSince > 0.6 && nod < 0) nod = 0;
+          if (elapsed - loudSince > 0.6) headNod(0.09);
           loudSince = -1;
         }
       } else loudSince = -1;
-      // Occasional supporting gesture during a long spoken reply.
+      // Gesture driver: while a reply is spoken, small beats and explaining gestures follow the
+      // voice every few seconds, with an open-handed gesture now and then in a long reply.
       if (activity === 'speaking' && !calmHold && !oneShot && elapsed > nextBeat && level > 0.08) {
-        play(elapsed - speakingSince > 12 ? 'open' : 'explain');
-        nextBeat = elapsed + 7 + Math.random() * 4;
+        const roll = Math.random();
+        if (elapsed - speakingSince > 10 && roll < 0.2) play('open');
+        else playClip(pick(roll < 0.6 ? 'Beat' : 'Explain'));
+        nextBeat = elapsed + 3.5 + Math.random() * 3;
       }
 
       undoNudges();
@@ -504,7 +556,7 @@ export default function AyuMannActor({
       let nodAngle = 0;
       if (nod >= 0) {
         nod += delta;
-        nodAngle = Math.sin(Math.min(1, nod / 0.9) * Math.PI * 2) * 0.09 * (1 - nod / 0.9);
+        nodAngle = Math.sin(Math.min(1, nod / 0.9) * Math.PI * 2) * nodSize * (1 - nod / 0.9);
         if (nod > 0.9) nod = -1;
       }
       const talk = activity === 'speaking' ? level : 0;
