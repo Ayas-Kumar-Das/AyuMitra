@@ -68,3 +68,7 @@ were not regenerated. All 366 backend tests and the frontend production build pa
 cover desktop/mobile rendering. Backend regression tests and a desktop/mobile browser check
 cover normalization, four-ingredient lookup, catalog fallback, substitution identity
 and duplicate-ingredient warnings.
+
+## Commonly used for
+
+The source catalog labels uses brand by brand, and a few brands carry another medicine's uses. `backend/src/medicines/medicine-uses.js` shows a use only when at least 5% of a generic's brands list it, or most brands of one dosage form do. Brand results are limited to the same uses. `backend/src/scripts/repair-medicine-uses.js` applies the rule to an already loaded database and keeps the old values in `public.medicine_generics_uses_backup`. Generics with very few brands cannot be cross-checked this way and still need review.

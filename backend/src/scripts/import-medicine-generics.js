@@ -32,6 +32,7 @@ import {
   genericDisplayName,
   searchKey,
 } from '../medicines/medicine-generic-key.js';
+import { createUseTally, useLabel } from '../medicines/medicine-uses.js';
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((pairs, value, index, list) => {
@@ -233,7 +234,7 @@ const getGeneric = (key) => {
       key,
       ingredients: key.split('+'),
       classes: new Map(),
-      uses: new Map(),
+      uses: createUseTally(),
       netmedsUses: new Map(),
       sideEffects: new Map(),
       strengths: new Map(),
@@ -284,13 +285,10 @@ await readCsv(args.az, (row) => {
   const generic = getGeneric(key);
   generic.rows++;
   count(generic.classes, clean(row['Therapeutic Class']));
-  for (const use of ['use0', 'use1', 'use2', 'use3', 'use4'].map((name) => clean(row[name]))) {
-    if (!use) continue;
-    count(
-      generic.uses,
-      capitalize(use.replace(/^treatment (?:and prevention )?of /i, '').replace(/\s+/g, ' ')),
-    );
-  }
+  generic.uses.add(
+    ['use0', 'use1', 'use2', 'use3', 'use4'].map((name) => clean(row[name])),
+    formOf(row.name),
+  );
   for (const effect of clean(row.Consolidated_Side_Effects).split(/\s*,\s*/))
     if (effect && effect.length <= 80 && !/^no\b|not known|^none/i.test(effect))
       count(generic.sideEffects, capitalize(effect));
@@ -390,17 +388,6 @@ if (client) {
   console.log('Images available from the catalog:', imageByBrand.size);
 }
 
-// Keep at most six uses; skip a pharmacy phrase that repeats a catalog use.
-function mergeUses(catalog, pharmacy) {
-  const result = [...catalog];
-  const words = (text) => new Set(text.toLowerCase().match(/[a-z]{4,}/g) ?? []);
-  for (const use of pharmacy) {
-    if (result.length >= 6) break;
-    const mine = words(use);
-    if (!result.some((known) => [...words(known)].some((word) => mine.has(word)))) result.push(use);
-  }
-  return result.slice(0, 6);
-}
 // Combine counts into the final records.
 const records = [];
 const lookups = [];
@@ -445,7 +432,11 @@ for (const generic of generics.values()) {
     name,
     ingredients: generic.ingredients.map(genericDisplayName),
     category: categoryName(top(generic.classes, 1)[0]),
-    uses: mergeUses(top(generic.uses, 6), top(generic.netmedsUses, 6)),
+    // Pharmacy page phrases cannot be cross-checked, so they only fill in for medicines the
+    // catalog does not describe.
+    uses: generic.uses.brands
+      ? generic.uses.supported()
+      : top(generic.netmedsUses, 6).map(useLabel),
     how_it_works: top(generic.works, 1)[0] ?? null,
     how_to_take: [...generic.directions.entries()]
       .filter(([, seen]) => seen >= Math.min(2, generic.netmeds))

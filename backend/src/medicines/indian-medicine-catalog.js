@@ -9,6 +9,8 @@ import { neon } from '@neondatabase/serverless';
 import { sameIngredients } from './plain-medicine-language.js';
 import { ingredientNames } from './medicine-formulation.js';
 import { medicineSearchKey, ingredientSetKey } from './medicine-search-groups.js';
+import { genericKey } from './medicine-generic-key.js';
+import { brandUses } from './medicine-uses.js';
 export function createIndianMedicineCatalog({ env = process.env, query, now = Date.now } = {}) {
   const connection =
     env.AYU_LOCAL_MEDICINE_DATABASE_URL || env.DATABASE_URL || env.DATABASE_URL_UNPOOLED;
@@ -31,6 +33,29 @@ export function createIndianMedicineCatalog({ env = process.env, query, now = Da
     loading,
     until = 0,
     status = query ? 'not_checked' : 'not_configured';
+  // A few brand rows carry another medicine's uses, so each is checked against its generic.
+  async function limitToGenericUses(rows) {
+    const keys = [
+      ...new Set(
+        rows
+          .filter((row) => row.catalog_uses)
+          .map(keyOf)
+          .filter(Boolean),
+      ),
+    ];
+    if (!keys.length) return;
+    try {
+      const generics = await query(
+        'SELECT key, uses FROM public.medicine_generics WHERE key = ANY($1::text[])',
+        [keys],
+      );
+      const uses = new Map(generics.map((generic) => [generic.key, generic.uses]));
+      for (const row of rows) row.catalog_uses = brandUses(row.catalog_uses, uses.get(keyOf(row)));
+    } catch {
+      // A database without the generic table keeps the catalog's own wording.
+    }
+  }
+  const keyOf = (row) => genericKey(row.salt_composition);
   return {
     configured: Boolean(query),
     async exactProducts(names) {
@@ -95,6 +120,7 @@ export function createIndianMedicineCatalog({ env = process.env, query, now = Da
               ]),
           ).values(),
         ];
+        await limitToGenericUses(clean);
         status = 'ready';
         cached.set(key, { rows: clean, until: now() + 300000 });
         if (cached.size > 128) cached.delete(cached.keys().next().value);
