@@ -32,7 +32,11 @@ const preview=createPreviewApi({env:{AYU_PREVIEW_DEMO:'true',AYU_PREVIEW_SESSION
  model:{generate:async({messages})=>({text:messages.some(m=>m.role==='assistant')?'Synthetic preview follow-up.':'Synthetic preview first turn.',status:'complete',provider:'gemini',model:'synthetic-fixture'})}})
 const server = createServer(async (req, res) => {
   res.setHeader('Content-Type', 'application/json')
-  if(req.url?.startsWith('/api/preview/ayu/')||req.url?.startsWith('/api/medicines/search'))return preview.handle(req,res)
+  if(req.url?.startsWith('/api/preview/ayu/')||req.url?.startsWith('/api/medicines/search')){
+    // Every test calls from this one machine, so together they would trip the per-visitor limit.
+    Object.defineProperty(req.socket,'remoteAddress',{value:randomUUID(),configurable:true})
+    return preview.handle(req,res)
+  }
   if (req.url?.startsWith('/api/dev/speech/')) return speech(req, res)
   if (req.url?.startsWith('/api/v1/')) return ayu.handle(req, res)
   if (req.url === '/health') return res.end(JSON.stringify({ status: 'ok' }))

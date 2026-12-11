@@ -463,7 +463,19 @@ function AppContent() {
       signIn('chat', module);
       return;
     }
-    launchChat(module);
+    if (profiles.length) {
+      launchChat(module);
+      return;
+    }
+    // Just after a reload the profiles may still be on their way. Deciding without them would
+    // send a finished profile back to setup.
+    void api.profiles().then(
+      ({ profiles: values }) => {
+        setProfiles(values);
+        launchChat(module, values);
+      },
+      (error) => setNotice(errorText(error)),
+    );
   }
   async function openLocal(module: Module, voice: boolean) {
     if (voice && (!local || local.voice.live?.[module])) primeLiveAudio(module);
