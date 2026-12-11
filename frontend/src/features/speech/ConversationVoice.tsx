@@ -23,6 +23,7 @@ import {
   getVoicePlaybackElement,
   type Playback,
 } from './playback';
+import { chunkedPlayback, splitSpeech } from './chunked-playback';
 import { startRecording } from './recording';
 import { BrowserConversationVoice } from './BrowserConversationVoice';
 import { VoiceOrbBoundary } from './VoiceStageBoundary';
@@ -274,28 +275,30 @@ function LocalConversationVoice({
       if (capability.sarvam) {
         if (!consent) throw new Error('Allow external processing before speech playback.');
         try {
-          const response = await localSpeech(
-            'synthesize',
-            JSON.stringify({
-              module,
-              text: reply.text,
-              voice: persona,
-              languageCode: detectedSpeechLanguage.current,
-              locale: synthesisLocale,
-            }),
-            'application/json',
-            controller.signal,
-            true,
-          );
-          const audio = await response.blob();
-          controller.signal.throwIfAborted();
-          player.current = mediaPlayback(
-            audio,
+          const playback = await chunkedPlayback(
+            splitSpeech(reply.text),
+            async (part) => {
+              const response = await localSpeech(
+                'synthesize',
+                JSON.stringify({
+                  module,
+                  text: part,
+                  voice: persona,
+                  languageCode: detectedSpeechLanguage.current,
+                  locale: synthesisLocale,
+                }),
+                'application/json',
+                controller.signal,
+                true,
+              );
+              return response.blob();
+            },
+            (audio, notify) =>
+              mediaPlayback(audio, notify, fail, setOutputLevel, getVoicePlaybackElement()),
             change,
-            fail,
-            setOutputLevel,
-            getVoicePlaybackElement(),
           );
+          controller.signal.throwIfAborted();
+          player.current = playback;
         } catch (failure) {
           controller.signal.throwIfAborted();
           setError('Cloud playback unavailable. Using an installed browser voice.');

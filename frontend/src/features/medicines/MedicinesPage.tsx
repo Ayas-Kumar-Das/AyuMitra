@@ -532,8 +532,9 @@ function SafetyTab({ medicine }: { medicine: GenericMedicine }) {
           </dl>
         ) : (
           <p className="medicine-muted">
-            Safety details are not listed. Ask a doctor before use in pregnancy, breastfeeding, for
-            children, or with kidney or liver problems.
+            We do not have checked safety details for this medicine yet. Ask a doctor or pharmacist
+            before use in pregnancy or breastfeeding, for children or older adults, or with kidney,
+            liver or heart problems.
           </p>
         )}
       </div>

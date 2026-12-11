@@ -6,6 +6,7 @@
 // src/scripts/import-medicine-generics.js). All queries are read-only and parameterised.
 import { neon } from '@neondatabase/serverless';
 import { searchKey } from './medicine-generic-key.js';
+import { cleanMedicine, isMedicineKey } from './medicine-cleanup.js';
 import { patientMedicineSearch } from './patient-medicine-search.js';
 
 // Everyday medicines shown on the Medicines home screen, grouped by what people use them for.
@@ -149,10 +150,10 @@ export function createMedicineGenerics({ env = process.env, query, reviewedGuide
       }
       const best = new Map();
       for (const row of rows) if (!best.has(row.generic_key)) best.set(row.generic_key, row);
-      const keys = [...best.keys()].slice(0, 6);
+      const keys = [...best.keys()].filter(isMedicineKey).slice(0, 6);
       if (!keys.length) return { results: [], fuzzy };
       const generics = await query(
-        'SELECT key, name, category, brand_count FROM public.medicine_generics WHERE key = ANY($1::text[])',
+        'SELECT key, name, category, brand_count, uses, forms FROM public.medicine_generics WHERE key = ANY($1::text[])',
         [keys],
       );
       const byKey = new Map(generics.map((row) => [row.key, row]));
@@ -166,7 +167,7 @@ export function createMedicineGenerics({ env = process.env, query, reviewedGuide
             return {
               key: generic.key,
               name: generic.name,
-              category: generic.category,
+              category: cleanMedicine(generic).category,
               brandCount: generic.brand_count,
               ...(hit.kind === 'brand' ? { matchedBrand: hit.label } : {}),
             };
@@ -179,6 +180,7 @@ export function createMedicineGenerics({ env = process.env, query, reviewedGuide
     async detail(genericKey) {
       if (!query || typeof genericKey !== 'string' || !genericKey || genericKey.length > 300)
         return null;
+      if (!isMedicineKey(genericKey)) return null;
       const cached = details.get(genericKey);
       if (cached && cached.until > Date.now()) return cached.value;
       const [row] = await query(
@@ -186,7 +188,7 @@ export function createMedicineGenerics({ env = process.env, query, reviewedGuide
         [genericKey],
       );
       if (!row) return null;
-      const value = present(row);
+      const value = present(cleanMedicine(row));
       try {
         const reviewed = await (reviewedGuide ?? defaultReviewedGuide)(value.name);
         if (reviewed) value.reviewed = reviewed;
@@ -206,13 +208,13 @@ export function createMedicineGenerics({ env = process.env, query, reviewedGuide
       const wanted = [...new Set(keys.filter(Boolean))].slice(0, 3);
       if (!query || !wanted.length) return new Map();
       const rows = await query(
-        `SELECT key, name, category, food_note, side_effects, serious_signs, warnings, habit_forming,
-                brand_count, strengths
+        `SELECT key, name, category, food_note, side_effects, serious_signs, habit_forming,
+                brand_count, strengths, uses, forms
          FROM public.medicine_generics WHERE key = ANY($1::text[])`,
         [wanted],
       );
       return new Map(
-        rows.map((row) => [
+        rows.map(cleanMedicine).map((row) => [
           row.key,
           {
             generic: row.name,
@@ -220,9 +222,8 @@ export function createMedicineGenerics({ env = process.env, query, reviewedGuide
             ...(row.food_note ? { withFood: row.food_note } : {}),
             commonSideEffects: row.side_effects.slice(0, 6),
             ...(row.serious_signs ? { getHelpIf: row.serious_signs } : {}),
-            cautionFor: Object.fromEntries(
-              Object.entries(row.warnings).map(([area, value]) => [area, value.verdict]),
-            ),
+            // Without this the model could read missing warnings as "safe".
+            suitability: 'Not verified here; confirm with a doctor or pharmacist.',
             habitForming: row.habit_forming,
             strengthsSold: [...row.strengths]
               .sort((a, b) => b.brandCount - a.brandCount)

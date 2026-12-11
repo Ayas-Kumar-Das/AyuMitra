@@ -73,3 +73,5 @@ The installed Ravi voice also passed a pause, resume, and stop smoke test. A bro
 ## Before live conversational voice
 
 Verify end-to-end STT with consented synthetic recordings across English, Hindi, and mixed speech after billing confirmation. Establish an approved synthesis service and supported voices before enabling external playback for users. Integrate a reviewed LLM and validated conversation safety, privacy and consent flows. Add interruption and streaming tests once integrations are connected. Recorded speech and explicitly edited text should enter that future flow only under its own consent and controls.
+
+Long Sarvam replies are synthesized in two parts (`frontend/src/features/speech/chunked-playback.ts`), so sound starts after the opening sentence.

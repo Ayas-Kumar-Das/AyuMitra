@@ -72,3 +72,7 @@ and duplicate-ingredient warnings.
 ## Commonly used for
 
 The source catalog labels uses brand by brand, and a few brands carry another medicine's uses. `backend/src/medicines/medicine-uses.js` shows a use only when at least 5% of a generic's brands list it, or most brands of one dosage form do. Brand results are limited to the same uses. `backend/src/scripts/repair-medicine-uses.js` applies the rule to an already loaded database and keeps the old values in `public.medicine_generics_uses_backup`. Generics with very few brands cannot be cross-checked this way and still need review.
+
+## Display cleanup and spoken replies
+
+`backend/src/medicines/medicine-cleanup.js` runs on generic records before the Medicines page and chat see them. It hides all pregnancy, children and similar verdicts until they are checked, drops tips for other product forms and pharmacy leftovers, refiles oral antibiotics and antifungals under Infections, and excludes grouped non-medicine entries. Stored rows are unchanged.

@@ -192,9 +192,10 @@ test('routes validate input, explain empty results and report missing medicines'
   );
 });
 
-test('chat facts are compact, verdict-only, dose-free and list the commonest strengths first', async () => {
+test('chat facts are compact, free of unchecked verdicts, dose-free and list the commonest strengths first', async () => {
   const facts = (await service.chatFacts(['paracetamol'])).get('paracetamol');
-  assert.deepEqual(facts.cautionFor, { pregnancy: 'Use with caution' });
+  assert.equal(facts.cautionFor, undefined);
+  assert.match(facts.suitability, /pharmacist/);
   assert.deepEqual(facts.strengthsSold, ['650mg tablet', '1000mg infusion']);
   assert.equal(facts.withFood, 'Can usually be taken with or without food.');
   assert.doesNotMatch(JSON.stringify(facts), /\b(?:once|twice|daily|every \d)/i);
