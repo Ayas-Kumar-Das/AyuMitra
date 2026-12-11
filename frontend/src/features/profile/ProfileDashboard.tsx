@@ -411,26 +411,28 @@ export function ProfileDashboard({
                 />
               </label>
             </section>
-            <section>
-              <h2>Saved AyuTann takeaways</h2>
-              <p>Only the AyuTann guidance you choose to save appears here.</p>
-              <div className="takeaway-list">
-                {draft.tannSummaries.map((t) => (
-                  <article key={t.id}>
-                    <p>{t.text}</p>
-                    <button
-                      onClick={() =>
-                        patch({
-                          tannSummaries: draft.tannSummaries.filter((x) => x.id !== t.id),
-                        })
-                      }
-                    >
-                      Remove takeaway
-                    </button>
-                  </article>
-                ))}
-              </div>
-            </section>
+            {draft.tannSummaries.length > 0 && (
+              <section>
+                <h2>Saved AyuTann takeaways</h2>
+                <p>AyuTann guidance you saved earlier.</p>
+                <div className="takeaway-list">
+                  {draft.tannSummaries.map((t) => (
+                    <article key={t.id}>
+                      <p>{t.text}</p>
+                      <button
+                        onClick={() =>
+                          patch({
+                            tannSummaries: draft.tannSummaries.filter((x) => x.id !== t.id),
+                          })
+                        }
+                      >
+                        Remove takeaway
+                      </button>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
             <section>
               <h2>Your data</h2>
               <div className="profile-export-actions">

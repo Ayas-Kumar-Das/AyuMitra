@@ -824,28 +824,6 @@ function AppContent() {
           instantWorkspace={anonymousLocal}
           startupError={chatStartupError}
           onRetryStartup={() => void openLocal(chatModule, voiceOpen)}
-          onSaveTakeaway={
-            localProfile && adult(localProfile)
-              ? (text, sourceIds) => {
-                  const p = profileRef.current;
-                  if (!p) return;
-                  const saved = saveLocalProfile({
-                    ...p,
-                    tannSummaries: [
-                      ...p.tannSummaries,
-                      {
-                        id: crypto.randomUUID(),
-                        text,
-                        savedAt: new Date().toISOString(),
-                        sourceIds,
-                      },
-                    ],
-                  });
-                  setLocalProfile(saved);
-                  profileRef.current = saved;
-                }
-              : undefined
-          }
           key={chatModule}
           module={chatModule}
           greetingName={localProfile?.name}

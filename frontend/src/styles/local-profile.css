@@ -344,14 +344,6 @@
   align-items: center;
   flex-wrap: wrap;
 }
-.save-takeaway {
-  font-size: 11px;
-  border: 0;
-  border-radius: 99px;
-  background: #02456d0d;
-  padding: 5px 10px;
-  color: #02456d;
-}
 @media (min-width: 1024px) {
   .profile-workspace {
     height: 100dvh;

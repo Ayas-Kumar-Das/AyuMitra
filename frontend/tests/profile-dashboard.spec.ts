@@ -113,7 +113,7 @@ test('typeahead accepts medicine results and custom health entries', async ({ pa
   expect(p.ongoingMedications).toEqual(['Synthetic Paracetamol']);
   expect(p.conditions).toEqual(['Custom user condition']);
 });
-test('family context stays anonymous through follow-ups and takeaways require explicit saving', async ({
+test('family context stays anonymous through follow-ups and nothing is saved from replies', async ({
   page,
 }) => {
   await page.route('**/api/dev/ayu/status', (r) =>
@@ -198,14 +198,7 @@ test('family context stays anonymous through follow-ups and takeaways require ex
       () => JSON.parse(localStorage.getItem('ayu-local-profile-v1')!).tannSummaries,
     ),
   ).toEqual([]);
-  await page.getByRole('button', { name: 'Save takeaway', exact: true }).last().click();
-  expect(
-    (
-      await page.evaluate(
-        () => JSON.parse(localStorage.getItem('ayu-local-profile-v1')!).tannSummaries,
-      )
-    ).length,
-  ).toBe(1);
+  await expect(page.getByRole('button', { name: 'Save takeaway' })).toHaveCount(0);
 });
 
 test('first visit and unfinished profiles render immediately, save locally and expose Gmail contact', async ({

@@ -64,7 +64,6 @@ import { ChatTurn } from './messages/ChatTurn';
 import { ChatWelcome } from './messages/ChatWelcome';
 import { PendingReply } from './messages/PendingReply';
 import { AttachmentViewer, type ViewedAttachment } from './AttachmentViewer';
-import { citedSources, cleanReplyText } from './reply-references';
 import { usePopoverDismiss } from '../../hooks/usePopoverDismiss';
 import { avatarSignal, isAvatarGesture } from '../avatar/avatar-signal';
 import {
@@ -83,7 +82,6 @@ export function ChatDialog({
   instantWorkspace = false,
   startupError,
   onRetryStartup,
-  onSaveTakeaway,
   greetingName,
   localTemporary,
   localHistoryEnabled = false,
@@ -106,7 +104,6 @@ export function ChatDialog({
   instantWorkspace?: boolean;
   startupError?: string;
   onRetryStartup?: () => void;
-  onSaveTakeaway?: (text: string, sourceIds: string[]) => void;
   greetingName?: string;
   localTemporary?: boolean;
   localHistoryEnabled?: boolean;
@@ -152,7 +149,6 @@ export function ChatDialog({
   const [selection, setSelection] = useState(options[0]?.id ?? '');
   const [mode, setMode] = useState<Mode>('normal');
   const [savedContext, setSavedContext] = useState(false);
-  const [savedTakeawayIds, setSavedTakeawayIds] = useState<string[]>([]);
   const [attachments, setAttachments] = useState(false);
   const [viewing, setViewing] = useState<ViewedAttachment | null>(null);
   const [attachedFiles, setAttachedFiles] = useState<ChatAttachment[]>([]);
@@ -1056,28 +1052,14 @@ export function ChatDialog({
                         onExample={setDraft}
                       />
                     )}
-                    {turns.map((turn) => {
-                      const savedId = session.id + '-' + turn.id;
-                      return (
-                        <ChatTurn
-                          key={turn.id}
-                          turn={turn}
-                          module={actualModule}
-                          saved={savedTakeawayIds.includes(savedId)}
-                          onView={setViewing}
-                          onSaveTakeaway={
-                            onSaveTakeaway &&
-                            (() => {
-                              onSaveTakeaway(
-                                cleanReplyText(turn.reply.text),
-                                citedSources(turn.reply).map((source) => source.id),
-                              );
-                              setSavedTakeawayIds((ids) => [...ids, savedId]);
-                            })
-                          }
-                        />
-                      );
-                    })}
+                    {turns.map((turn) => (
+                      <ChatTurn
+                        key={turn.id}
+                        turn={turn}
+                        module={actualModule}
+                        onView={setViewing}
+                      />
+                    ))}
                     <PendingReply
                       module={actualModule}
                       sending={pending === 'send'}

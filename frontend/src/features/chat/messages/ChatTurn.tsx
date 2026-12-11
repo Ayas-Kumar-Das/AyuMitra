@@ -44,28 +44,13 @@ export function MessageActions({ text }: { text: string }) {
   );
 }
 
-/** Longer or cited AyuTann answers can be saved to the profile as a takeaway. */
-function canSaveTakeaway(turn: Turn) {
-  return (
-    turn.reply.status !== 'safety_response' &&
-    (citedSources(turn.reply).length > 0 ||
-      (turn.reply.labMarkers?.length ?? 0) > 0 ||
-      cleanReplyText(turn.reply.text).length >= 340)
-  );
-}
-
 export function ChatTurn({
   turn,
   module,
-  saved,
-  onSaveTakeaway,
   onView,
 }: {
   turn: Turn;
   module: Module;
-  /** True once this reply has been saved as a takeaway. */
-  saved: boolean;
-  onSaveTakeaway?: () => void;
   onView: (item: ViewedAttachment) => void;
 }) {
   const reply = turn.reply;
@@ -133,11 +118,6 @@ export function ChatTurn({
         }
       >
         {safety && <strong>Safety guidance</strong>}
-        {tann && onSaveTakeaway && canSaveTakeaway(turn) && (
-          <button className="save-takeaway" type="button" disabled={saved} onClick={onSaveTakeaway}>
-            {saved ? 'Takeaway saved' : 'Save takeaway'}
-          </button>
-        )}
         {tann && <UrgencyMarker level={reply.urgency} />}
         <ReplyText text={text} immediate={safety || turn.streamed} />
         {reply.status === 'truncated' && <small>The service returned a shortened reply.</small>}
