@@ -30,6 +30,7 @@ import {
 import {
   caseInstruction,
   caseNotesText,
+  isOfferedAnswer,
   leadingCauses,
   readCaseNotes,
   takeCauses,
@@ -163,8 +164,12 @@ export function createConversations({
           : { role: 'assistant', content: turn.text },
       );
       session.coping = coping;
-      const prior = history.filter((turn) => turn.role === 'user').at(-1);
-      if (prior) session.replyLanguage = languageFor(prior.text, 'auto');
+      history.forEach((turn, index) => {
+        if (turn.role !== 'user') return;
+        // A tapped answer keeps the language of the message before it.
+        if (session.replyLanguage && isOfferedAnswer(turn.text, history[index - 1]?.text)) return;
+        session.replyLanguage = languageFor(turn.text, 'auto');
+      });
     },
     // Clear conversation history when the selected person changes so context stays with its
     // original profile.
@@ -242,7 +247,10 @@ export function createConversations({
         // (such as 'od-IN') is honoured; saved or client language preferences are ignored so a
         // profile set to English cannot lock out Hindi, Hinglish or Odia.
         const turnLanguage = regionalCodes.includes(settings.language) ? settings.language : 'auto';
-        const language = languageFor(text, turnLanguage, session.replyLanguage);
+        const language =
+          session.replyLanguage && isOfferedAnswer(text, session.history.at(-1)?.content)
+            ? session.replyLanguage
+            : languageFor(text, turnLanguage, session.replyLanguage);
         const isMinor =
           options.minorMode === true ||
           (Number.isInteger(options.userProfileContext?.age) &&
@@ -950,6 +958,7 @@ export function createConversations({
                 photo: photoFindings?.findings.length ? photoFindings.findings : priorNotes.photo,
                 causes: causes ?? priorNotes.causes,
                 careNow: urgency === 'now',
+                offered: context.spokenReply ? undefined : choices,
               })
             : '';
         const generated = untagged

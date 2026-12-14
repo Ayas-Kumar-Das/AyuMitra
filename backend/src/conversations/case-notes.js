@@ -73,8 +73,9 @@ export function takeCauses(reply) {
 }
 
 /** One bounded line for history, or an empty string when there is nothing to remember. */
-export function caseNotesText({ photo, causes, careNow } = {}) {
+export function caseNotesText({ photo, causes, careNow, offered } = {}) {
   const parts = [];
+  if (offered?.length) parts.push('offered ' + offered.map((row) => tidy(row, 40)).join(' / '));
   if (careNow) parts.push('care needed now');
   if (photo?.length) parts.push('photo showed ' + photo.map((row) => tidy(row, 80)).join(', '));
   if (causes?.length)
@@ -82,12 +83,27 @@ export function caseNotesText({ photo, causes, careNow } = {}) {
   return parts.length ? '\n[Case notes: ' + parts.join(' | ').slice(0, 760) + ']' : '';
 }
 
+const offeredNote = /^\s*offered ([^|]*)(?:\||$)/u;
+
+/**
+ * Whether a message is one of the tap answers offered by the reply just before it. Those were
+ * written in the language of the chat, so a short one must not look like a language switch.
+ */
+export function isOfferedAnswer(text, previousReply) {
+  const notes = [...String(previousReply ?? '').matchAll(noteBlock)].at(-1)?.[1];
+  const offered = notes?.match(offeredNote)?.[1].split(' / ') ?? [];
+  const answer = tidy(text, 60).toLowerCase();
+  return offered.some((row) => row.trim().toLowerCase() === answer);
+}
+
 /** Reads the newest notes back out of chat history. */
 export function readCaseNotes(history = []) {
   for (const turn of [...history].reverse()) {
     if (turn.role !== 'assistant') continue;
-    const found = [...String(turn.content).matchAll(noteBlock)].at(-1)?.[1];
-    if (!found) continue;
+    const found = [...String(turn.content).matchAll(noteBlock)]
+      .at(-1)?.[1]
+      .replace(offeredNote, '');
+    if (!found?.trim()) continue;
     const photo = found.match(/photo showed ([^|]*)/u)?.[1];
     const causes = found.match(/causes ([^|]*)$/u)?.[1];
     return {

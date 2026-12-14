@@ -141,3 +141,40 @@ test('fever with a stiff neck is sent to hospital, across turns and languages', 
   ])
     assert.ok(!check(text, recent).flags.includes('fever_stiff_neck'), text);
 });
+
+test('tapping an offered answer never switches the language of the chat', async () => {
+  const reply =
+    'Yeh acidity ho sakti hai. Saath mein kya hai? [causes: acid reflux = likely] [choices: Khatta paani | Yes]';
+  for (const tapped of ['Khatta paani', 'Yes', 'khatta paani']) {
+    const { send, requests } = await chat({ replies: [reply, 'Kya jalan raat ko badhti hai?'] });
+    const first = await send('mujhe pet mein jalan ho rahi hai');
+    assert.equal(first.language, 'hi-Latn');
+    assert.match(first.caseNotes, /offered Khatta paani \/ Yes \/ Pata nahi/);
+    assert.equal((await send(tapped)).language, 'hi-Latn', tapped);
+    const prompt = JSON.stringify(requests.at(-1).messages);
+    assert.doesNotMatch(prompt, /offered Khatta/, 'the model never sees the list');
+    assert.match(prompt, /acid reflux = likely/);
+  }
+  // Typed messages can still change the language.
+  const { send } = await chat({ replies: [reply] });
+  await send('mujhe pet mein jalan ho rahi hai');
+  assert.equal((await send('mo peta bhari bindhuchi')).language, 'od-Latn');
+});
+
+test('a restored chat reads tapped answers the same way', async () => {
+  const service = createConversations({
+    store: { profile: async () => ({ id: 'p', kind: 'self', details: { age: 30 } }) },
+    medicationLookup: async () => [],
+    retrieve: async () => ({ status: 'ready', sources: [] }),
+    generate: async () => ({ text: 'Theek hai.', status: 'complete' }),
+  });
+  const session = await service.start('a', { module: 'tann', mode: 'temporary', profileId: 'p' });
+  service.restorePreviewHistory('a', session.id, [
+    { role: 'user', text: 'mujhe pet mein jalan ho rahi hai' },
+    { role: 'assistant', text: 'Kya hai?\n[Case notes: offered Khatta paani / Pata nahi]' },
+    { role: 'user', text: 'Khatta paani' },
+    { role: 'assistant', text: 'Dawai li?\n[Case notes: offered Haan / No / Pata nahi]' },
+  ]);
+  const reply = await service.send('a', session.id, { text: 'No' }, {}, { externalConsent: true });
+  assert.equal(reply.language, 'hi-Latn');
+});
