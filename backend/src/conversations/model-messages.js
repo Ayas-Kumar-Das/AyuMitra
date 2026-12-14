@@ -116,13 +116,13 @@ export function buildMessages({
   // Hinglish is typed Hindi-English in Latin letters, the same reply style as 'hi-Latn'.
   const nativeLanguage = language === 'hinglish' ? 'hi-Latn' : language;
   const thirdPersonExamples = {
-    en: ' Use are they, they are or do they. Never write is they.',
+    en: ' For another person: Use are they, they are or do they. Never write is they.',
     hi: ' Use kya unhe or unko, written in Devanagari when the reply calls for it.',
     od: ' Use se or tanku, written in Odia script when the reply calls for it.',
   };
   const patientFraming =
     module === 'tann'
-      ? ' If the user refers to someone else, keep that third-person perspective. Use natural grammar and pronouns only in the active reply language. Do not assume the user has the symptoms.' +
+      ? ' If the user refers to someone else, keep that third-person perspective. If nobody else was mentioned, say you and your, never they. Use natural grammar and pronouns only in the active reply language.' +
         (thirdPersonExamples[nativeLanguage.replace(/-Latn$/, '')] ?? '')
       : '';
   const moduleInstruction =
@@ -227,6 +227,7 @@ export function buildMessages({
         '. Reply in that language, writing Indic words in their native script, never Romanized transliteration; retain English words in a code-mixed utterance. Match the speaker’s register; reference language does not override it.'
       : '') +
     (context.photoInstructions ? '\n' + context.photoInstructions : '') +
+    (context.caseInstruction ?? '') +
     // Voice replies are read aloud by a speech voice, so they need to sound spoken, not written.
     (context.spokenReply
       ? '\nThis reply will be spoken aloud in a voice call. Write it the way a person talks, not the way people write: short sentences, natural pauses with commas, no lists, bullets, headings, brackets or symbols. Speak only in the language of the user’s latest message: if they spoke English, reply in plain Indian English with no Hindi or Odia words, even if earlier turns were in another language. Keep it under about 70 words so it is not cut off.' +
@@ -267,6 +268,8 @@ export function buildMessages({
     module === 'mann' && reactionOpening.test(lastReply)
       ? '\nYour previous reply opened with a reaction word, so begin this one directly without one.'
       : '';
+  // The case notes are already a section of the system text.
+  const { caseInstruction: _caseInstruction, ...turnContext } = context;
   const messages = [
     {
       role: 'system',
@@ -280,7 +283,7 @@ export function buildMessages({
         scriptRule +
         openerRule,
     },
-    { role: 'user', content: JSON.stringify({ language, message: text, context }) },
+    { role: 'user', content: JSON.stringify({ language, message: text, context: turnContext }) },
   ];
   if (Buffer.byteLength(JSON.stringify(messages)) > maxBytes) {
     messages[1].content = JSON.stringify({ language, message: text });

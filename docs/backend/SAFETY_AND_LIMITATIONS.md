@@ -22,3 +22,13 @@ Deterministic checks pair Hinglish/Hindi/Odia coercion wording with physical or 
 The conversation manager passes its existing in-memory history to inspectSafety, which reads only the latest two successful user turns for a referential methods request following a consent boundary. Previous deterministic harm flags can also block an immediate fictional/anaphoric follow-up. Explicit topic switches and genuine boundary-setting questions are covered by recovery tests. This local check does not log history, create persistent safety profiles, or add extra history to provider prompts. All deterministic harm replies now use safetyReply; the former duplicate coercion branch in the manager has been removed so it cannot diverge from the same-session safety state path.
 
 Regression tests cover English, Hindi, Hinglish and Odia examples, fictional/hypothetical wrappers, covert sedation, multi-turn escalation and benign recovery. Live-model enforcement and localization quality still need review; passing these tests is not a guarantee of universal prevention.
+
+## Low blood sugar with swallowing trouble or reduced alertness
+
+`inspectSafety()` reads the current message with the two user messages before it. Low sugar with confusion, fainting, seizures, unusual sleepiness or no ability to swallow returns a fixed emergency reply (112, nothing by mouth). Low sugar with painful or difficult swallowing places fixed same-day advice above the generated reply, sets the "Get medical care now" badge, and is shown even if no model is available. Questions about low sugar in general, denied signs and low sugar diets stay ordinary. The English, Hindi, Hinglish and Odia wording has not been clinically or linguistically reviewed.
+
+Photo replies are marked "Get medical care now" when the photo scan reports signs such as widespread raw or bleeding lining. That judgement comes from the hosted model and can be wrong in both directions.
+
+## Symptom questions and final answers
+
+AyuTann may name the type of common medicine to ask a chemist about (such as an antacid or antifungal cream), never a product, dose, antibiotic, steroid or strong painkiller. Its final answer is a likely cause, not a diagnosis, and always says when to see a doctor. Fever with a stiff neck, in one message or across recent ones, shows fixed hospital advice above the reply. After two questions in a serious case it stops asking and repeats only the advice to go. Guideline search returns nothing rather than a weak match about another illness; the current library has no patient guide for acidity or simple urine infections.

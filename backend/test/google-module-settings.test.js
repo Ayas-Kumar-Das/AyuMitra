@@ -67,7 +67,7 @@ test('Google discovery and generation use each assistant key and sampling', asyn
   );
   assert.deepEqual(
     generations.map((row) => row.body.generationConfig.maxOutputTokens),
-    [1536, 360],
+    [2048, 360],
   );
   assert.ok(calls.some((row) => !row.body && row.key === 'test-tann'));
   assert.ok(calls.some((row) => !row.body && row.key === 'test-mann'));

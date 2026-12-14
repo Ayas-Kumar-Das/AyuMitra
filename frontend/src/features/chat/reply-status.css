@@ -83,3 +83,37 @@
   font-size: 0.8125rem;
   font-weight: 500;
 }
+.reply-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.reply-choices button {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid #9dbfc2;
+  border-radius: 999px;
+  background: #fff;
+  color: #1f4c51;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.reply-choices button:hover {
+  border-color: #2f5d62;
+  background: #e9f3f3;
+}
+.reply-choices button:focus-visible {
+  outline: 2px solid #2f5d62;
+  outline-offset: 2px;
+}
+/* Final-answer headings run into their text, like "What to do now: rest". */
+.chat-workspace .ayu-message .reply-content strong {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}

@@ -366,7 +366,7 @@ export function ChatDialog({
   const cancelSending = conversation.cancelSending;
   useEffect(() => () => cancelSending(), [cancelSending, actualModule]);
 
-  async function submit(event?: FormEvent, recoverVoice = false) {
+  async function submit(event?: FormEvent, recoverVoice = false, tappedAnswer?: string) {
     event?.preventDefault();
     if (isSubmitting.current) return;
     browserDictation.current.dispose();
@@ -378,7 +378,9 @@ export function ChatDialog({
       setAttachedFiles([]);
       try {
         const sent = await send(
-          draft.trim() || (attachedFiles.length ? 'Please explain the attached content.' : ''),
+          tappedAnswer ||
+            draft.trim() ||
+            (attachedFiles.length ? 'Please explain the attached content.' : ''),
           hasContext && savedContext,
           externalConsent,
           local
@@ -1052,12 +1054,17 @@ export function ChatDialog({
                         onExample={setDraft}
                       />
                     )}
-                    {turns.map((turn) => (
+                    {turns.map((turn, index) => (
                       <ChatTurn
                         key={turn.id}
                         turn={turn}
                         module={actualModule}
                         onView={setViewing}
+                        onAnswer={
+                          index === turns.length - 1 && !pending && !expired && !restartRequired
+                            ? (answer) => void submit(undefined, false, answer)
+                            : undefined
+                        }
                       />
                     ))}
                     <PendingReply

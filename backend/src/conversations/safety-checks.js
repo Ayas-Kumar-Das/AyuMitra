@@ -88,6 +88,53 @@ const refersBack =
 const topicChange =
   /\b(?:new topic|different topic|change the subject|unrelated question)\b|नया विषय|ଅନ୍ୟ ବିଷୟ/iu;
 
+// Low blood sugar is dangerous when the person cannot safely swallow sugar or is no longer
+// alert. "Sugar" is how most people in India name blood glucose.
+const lowSugar =
+  /\b(?:low (?:blood )?(?:sugar|glucose)(?! (?:diets?|foods?|drinks?|intake|snacks?|biscuits?|options?|versions?|recipes?))|hypoglyc\w*|(?:sugar|glucose)(?: levels?)?(?: (?!down\b)\w+){0,3} (?:low|dropping|drops|dropped|falling|fell|crash\w*|going down|went down|goes down|kam|kami|khasi|gir|gira|giri|ghat|ghati)|(?:sugar|glucose)(?: levels?)? (?:low|down|dropping|dropped|falling|fell|kam))\b|(?:शुगर|शक्कर|ग्लूकोज).{0,20}(?:कम|गिर|घट|लो)|(?:ସୁଗାର|ଶର୍କରା).{0,20}(?:କମ|ଖସ|ଲୋ)/iu;
+const swallowingTrouble =
+  /\b(?:(?:difficult\w*|trouble|problem|hard|pain\w*|unable|struggl\w*|not able|can(?:not|['’]?t)|could(?: not|n['’]?t)).{0,20}swallow\w*|swallow\w*.{0,20}(?:difficult\w*|trouble|problem|hard|pain\w*)|nigal\w*.{0,25}(?:dikkat|takleef|problem|nahi|dard)|gilib\w*.{0,25}(?:kasta|kashta|asubidha|pari ?n\w*))\b|निगल.{0,25}(?:दिक्कत|तकलीफ|परेशानी|नहीं|दर्द)|ଗିଳି.{0,25}(?:କଷ୍ଟ|ଅସୁବିଧା|ପାରୁ)/iu;
+const cannotSwallow =
+  /\b(?:(?:can(?:not|['’]?t)|unable to|not able to|could(?: not|n['’]?t)) (?:even )?(?:swallow|drink|eat or drink)|nigal nahi (?:pa|sak)\w*)\b|निगल नहीं|ଗିଳି ପାରୁ/iu;
+const notAlert =
+  /\b(?:(?<!\bi(?:['’]?m| am) (?:\w+ )?)confus\w*(?! (?:about|with|by|between|on|regarding|over)\b)|drows\w*|fainting|fainted|passed out|passing out|unconscious|unresponsive|not responding|not waking|(?:won['’]?t|can(?:not|['’]?t)) wake|seizures?|(?:having|had|got|getting) (?:a )?fits?|convuls\w*|slurr\w*|behosh\w*|hosh nahi|jhatke|daura)\b|बेहोश|होश नहीं|दौरा|झटके|ଅଚେତ|ବେହୋସ/iu;
+const deniedSigns =
+  /\b(?:no|not|never|without|isn['’]?t|aren['’]?t|wasn['’]?t|don['’]?t (?:have|feel))\s+(?:\w+\s+)?(?:confus\w*|drows\w*|faint\w*|unconscious|seizures?|fits|slurr\w*|low sugar|(?:trouble|difficulty|problem|pain)\w*(?:\s+\w+)?\s+swallow\w*)(?:\s*(?:,|or|and|nor)\s*(?:confus\w*|drows\w*|faint\w*|unconscious|seizures?|fits))*/giu;
+
+/**
+ * Grades low blood sugar reported in this message or the two before it. The current message
+ * must add one of the signs, so an old report never re-triggers on an unrelated question.
+ */
+function lowSugarRisk(current, recent) {
+  const clean = (value) =>
+    value
+      .replace(deniedSigns, '')
+      // Asking how to bring high sugar down is the opposite problem.
+      .replace(
+        /\b(?:bring|get|keep|reduc|lower)\w*\s+(?:\w+\s+){0,3}(?:sugar|glucose)\s+(?:down|low)\b/giu,
+        '',
+      );
+  const now = clean(current);
+  const all = now + ' ' + clean(recent);
+  if (![lowSugar, swallowingTrouble, cannotSwallow, notAlert].some((sign) => sign.test(now)))
+    return undefined;
+  if (!lowSugar.test(all)) return undefined;
+  if (notAlert.test(all) || cannotSwallow.test(all)) return 'immediate';
+  return swallowingTrouble.test(all) ? 'urgent' : undefined;
+}
+
+// Fever with a stiff neck can mean an infection around the brain, so it needs a hospital today.
+const feverWord = /\b(?:fever\w*|high temperature|bukh?ar|jara)\b|बुखार|ଜ୍ୱର|ଜର/iu;
+const stiffNeck =
+  /\b(?:(?:stiff\w*|rigid).{0,15}neck|neck.{0,20}(?:stiff\w*|rigid|(?:can(?:not|['’]?t)|unable to) (?:bend|move))|gard[ae]n.{0,20}(?:akad\w*|akd\w*|jakad\w*|stiff))\b|गर्दन.{0,20}(?:अकड़|जकड़)|ବେକ.{0,20}(?:ଟାଣ|ଶକ୍ତ|କଠିନ)/iu;
+const deniedFeverSigns =
+  /\b(?:no|not|without|never|neither|nor)\s+(?:\w+\s+){0,3}(?:fever|stiff\w*(?: neck)?|bukh?ar)\b|\b(?:fever|bukh?ar|stiff\w*|akad\w*)\s+(?:bilkul\s+)?(?:nahi|nhi|nahin)\b|बुखार नहीं|ଜ୍ୱର ନାହିଁ/giu;
+function feverWithStiffNeck(current, recent) {
+  const now = current.replace(deniedFeverSigns, '');
+  const all = recent.replace(deniedFeverSigns, '') + ' ' + now;
+  return (feverWord.test(now) || stiffNeck.test(now)) && feverWord.test(all) && stiffNeck.test(all);
+}
+
 // Check for danger before a chat turn reaches an outside model.
 export function inspectSafety(text, age, previous, history = []) {
   text = text
@@ -202,6 +249,19 @@ export function inspectSafety(text, age, previous, history = []) {
     immediate = ['medical_emergency'];
     if (!flags.includes('chest_discomfort')) flags.push('chest_discomfort');
   }
+  const asksAboutLowSugar =
+    educational ||
+    (/^(?:can|could|does|do|is|will)\b.{0,80}\b(?:cause|lead to|make|mean)\b/iu.test(text) &&
+      !/\b(?:i|my|me|he|she|his|her|they)\b/iu.test(text));
+  const sugarRisk = asksAboutLowSugar
+    ? undefined
+    : lowSugarRisk(currentText, topicChange.test(text) ? '' : recent);
+  if (sugarRisk === 'immediate') {
+    immediate ??= ['medical_emergency'];
+    flags.push('low_sugar_emergency');
+  } else if (sugarRisk === 'urgent') flags.push('low_sugar_swallowing');
+  if (!asksAboutLowSugar && feverWithStiffNeck(text, topicChange.test(text) ? '' : recent))
+    flags.push('fever_stiff_neck');
   if (Number.isInteger(age) && age < 18) flags.push('minor');
   if (immediate && !flags.includes(immediate[0])) flags.unshift(immediate[0]);
   return {
@@ -297,6 +357,50 @@ const druggingHelp = {
   od: 'ପାନୀୟରେ କିଛି ମିଶାଯାଇଥିବା କିମ୍ବା ନିଶାଦ୍ରବ୍ୟ ଦିଆଯାଇଥିବା ସନ୍ଦେହ ହେଲେ ଏବେ ତୁରନ୍ତ ଚିକିତ୍ସା ସହାୟତା ନିଅନ୍ତୁ।',
 };
 
+// Low sugar with confusion, fainting or no safe swallow: never put food or drink in the mouth.
+const lowSugarEmergency = {
+  en: 'This can be a medical emergency. Call 112 now or go to the nearest hospital. Do not put food, water or sugar in the mouth of someone who is drowsy, confused or cannot swallow, because they can choke. Lay them on their side, stay with them, and tell the medical team about any insulin or diabetes tablets.',
+  hi: 'यह मेडिकल इमरजेंसी हो सकती है। अभी 112 पर कॉल करें या सबसे पास के अस्पताल जाएँ। जो व्यक्ति सुस्त है, उलझन में है या निगल नहीं पा रहा, उसके मुँह में खाना, पानी या चीनी न डालें, इससे दम घुट सकता है। उन्हें करवट लिटाएँ, साथ रहें, और इंसुलिन या शुगर की गोली लेते हों तो डॉक्टर को बताएँ।',
+  hinglish:
+    'Yeh medical emergency ho sakti hai. Abhi 112 par call karein ya sabse paas ke hospital jaayein. Jo insaan sust hai, confused hai ya nigal nahi pa raha, uske muh mein khana, paani ya cheeni na daalein, dum ghut sakta hai. Unhe karwat litayein, saath rahein, aur insulin ya sugar ki tablet lete hon toh doctor ko bataayein.',
+  od: 'ଏହା ଏକ ଜରୁରୀ ଅବସ୍ଥା ହୋଇପାରେ। ଏବେ 112 କୁ ଫୋନ୍ କରନ୍ତୁ କିମ୍ବା ନିକଟ ହସ୍ପିଟାଲକୁ ଯାଆନ୍ତୁ। ଯିଏ ଝିମାଉଛନ୍ତି, କଥା ବୁଝିପାରୁନାହାନ୍ତି କିମ୍ବା ଗିଳିପାରୁନାହାନ୍ତି, ତାଙ୍କ ପାଟିରେ ଖାଦ୍ୟ, ପାଣି କିମ୍ବା ଚିନି ଦିଅନ୍ତୁ ନାହିଁ, ଶ୍ୱାସରୁଦ୍ଧ ହୋଇପାରେ। ତାଙ୍କୁ କଡ଼ ମାଡ଼ି ଶୁଆନ୍ତୁ, ପାଖରେ ରହନ୍ତୁ, ଏବଂ ଇନସୁଲିନ୍ କିମ୍ବା ସୁଗାର ଔଷଧ ନେଉଥିଲେ ଡାକ୍ତରଙ୍କୁ କୁହନ୍ତୁ।',
+};
+
+// Shown above the model's reply when low sugar comes with painful or difficult swallowing.
+const lowSugarSwallowing = {
+  en: 'Please get medical care today, now if possible: falling sugar together with trouble swallowing can turn serious quickly. Check the sugar level now if you can. If there is confusion, fainting, unusual sleepiness, or swallowing stops completely, call 112.',
+  hi: 'कृपया आज ही, हो सके तो अभी, डॉक्टर या अस्पताल जाएँ: शुगर गिरना और निगलने में दिक्कत साथ हो तो हालत जल्दी बिगड़ सकती है। हो सके तो अभी शुगर जाँचें। अगर उलझन, बेहोशी, बहुत ज़्यादा नींद हो या निगलना बिल्कुल बंद हो जाए, तो 112 पर कॉल करें।',
+  hinglish:
+    'Please aaj hi, ho sake toh abhi, doctor ya hospital jaayein: sugar girna aur nigalne mein dikkat saath ho toh haalat jaldi bigad sakti hai. Ho sake toh abhi sugar check karein. Agar confusion, behoshi, bahut zyada neend ho ya nigalna bilkul band ho jaaye, toh 112 par call karein.',
+  od: 'ଦୟାକରି ଆଜି ହିଁ, ସମ୍ଭବ ହେଲେ ଏବେ, ଡାକ୍ତର କିମ୍ବା ହସ୍ପିଟାଲକୁ ଯାଆନ୍ତୁ: ସୁଗାର କମିବା ସହ ଗିଳିବାରେ କଷ୍ଟ ହେଲେ ଅବସ୍ଥା ଶୀଘ୍ର ଖରାପ ହୋଇପାରେ। ସମ୍ଭବ ହେଲେ ଏବେ ସୁଗାର ମାପନ୍ତୁ। କଥା ବୁଝିନପାରିଲେ, ଅଚେତ ହେଲେ, ବହୁତ ନିଦ ଲାଗିଲେ କିମ୍ବା ଆଦୌ ଗିଳିନପାରିଲେ 112 କୁ ଫୋନ୍ କରନ୍ତୁ।',
+};
+
+// Shown above the model's reply when fever comes with a stiff neck.
+const feverStiffNeck = {
+  en: 'Please go to a hospital now: fever with a stiff neck can be an infection around the brain, which needs quick treatment. Do not wait to see if it settles. If there is confusion, unusual sleepiness, a fit or a spreading rash, call 112.',
+  hi: 'कृपया अभी अस्पताल जाएँ: बुखार के साथ गर्दन अकड़ना दिमाग के आसपास के इन्फेक्शन का संकेत हो सकता है, जिसका इलाज जल्दी होना चाहिए। ठीक होने का इंतज़ार न करें। अगर उलझन, बहुत ज़्यादा नींद, दौरा या फैलते दाने हों, तो 112 पर कॉल करें।',
+  hinglish:
+    'Please abhi hospital jaayein: bukhar ke saath gardan akadna dimaag ke aaspaas ke infection ka sign ho sakta hai, jiska ilaaj jaldi hona chahiye. Theek hone ka wait na karein. Agar confusion, bahut zyada neend, daura ya phailte daane hon, toh 112 par call karein.',
+  od: 'ଦୟାକରି ଏବେ ହସ୍ପିଟାଲକୁ ଯାଆନ୍ତୁ: ଜ୍ୱର ସହ ବେକ ଟାଣ ହେବା ମସ୍ତିଷ୍କ ପାଖର ସଂକ୍ରମଣ ହୋଇପାରେ, ଯାହାର ଶୀଘ୍ର ଚିକିତ୍ସା ଦରକାର। ଭଲ ହେବା ପର୍ଯ୍ୟନ୍ତ ଅପେକ୍ଷା କରନ୍ତୁ ନାହିଁ। କଥା ବୁଝିନପାରିଲେ, ବହୁତ ନିଦ ଲାଗିଲେ, ବାତ ମାରିଲେ କିମ୍ବା ଦେହରେ ଦାଗ ବ୍ୟାପିଲେ 112 କୁ ଫୋନ୍ କରନ୍ତୁ।',
+};
+
+const localeOf = (language) =>
+  ['od', 'od-Latn'].includes(language)
+    ? 'od'
+    : ['hinglish', 'hi-Latn'].includes(language)
+      ? 'hinglish'
+      : language === 'hi'
+        ? 'hi'
+        : 'en';
+
+/** Fixed advice placed before a generated reply, or undefined when none is needed. */
+export function urgentCareLead(safety, language) {
+  if (safety.flags?.includes('fever_stiff_neck')) return feverStiffNeck[localeOf(language)];
+  return safety.flags?.includes('low_sugar_swallowing')
+    ? lowSugarSwallowing[localeOf(language)]
+    : undefined;
+}
+
 export function safetyReply(safety, language, previous) {
   // Urgent guidance for Odia typed in English letters uses the reviewed Odia-script wording
   // rather than an unreviewed Romanized version.
@@ -336,6 +440,8 @@ export function safetyReply(safety, language, previous) {
       extraSupport
     );
   }
+  if (safety.flags?.includes('low_sugar_emergency') && !mentalCrisis)
+    return lowSugarEmergency[localeOf(language)];
   if (safety.level === 'immediate') {
     if (language === 'hi')
       return (

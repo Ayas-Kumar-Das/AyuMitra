@@ -319,9 +319,18 @@ The ICMR STWs, verified ICMR/WHO/NHM/CDC references and authorized educational n
 
 Amod/mental_health_counseling_conversations (Hugging Face) contains English counseling pairs. The optional import selects unchanged short responses, excludes crisis and clinical directives, and preserves the RAIL-D licence with stored records. It is intended only as quiet emotional-support inspiration, never diagnosis or crisis guidance. Import currently blocked by HTTP 500 ReadTimeout from the Dataset Server rows endpoint. No records or embeddings were imported in this run. Runtime retrieval remains off by default (AYU_MANN_HF_ENABLED). Commercial use has a donation/proof requirement in the source licence.
 
-## Supplied 4-domain visual model
+## Photo screening model, version 3 (14 December 2026)
 
-`backend/models/ayumitra_vision_4domain.onnx` and `labels_4domain.json` were supplied by the project owner. The labels define 25 classes across Skin, Eye, Oral and Nail, including specialist imaging categories. Local WASM CPU inference on synthetic pixels is verified. The health endpoint initializes the model and reports readiness. Training datasets, clinical validation and model calibration are unverified. The output is optional visual screening context, never a diagnosis or permission to prescribe.
+`backend/models/ayumitra_vision_v3.onnx` (16 MB) and `labels_v3.json` replaced the owner-supplied 25-class model. `training/ayumitra_vision_v3.ipynb` lists every download and builds it on a free Colab GPU: a DermLIP teacher trains a small EfficientNet-B0 student with 41 answers across Skin, Eye, Oral, Nail and "None of These". Several source collections allow non-commercial use only, so the model must not be used in a commercial product. No training photos are stored in this repository.
+
+| Check | Result |
+| --- | --- |
+| 3,438 held-out photos from the studied collections | 73% right first, 91% in the top three |
+| 855 photos from three collections it never studied | 38% right first, 65% in the top three |
+| Contest, 275 photos: Gemini alone / model alone | 176 / 191 right first |
+| Contest, same photos: Gemini with the model's hint for sure nail and mouth photos only | 193 right first (19 fixed, 2 spoiled); 54 against 52 on the 70 unfamiliar photos |
+
+The last row applies the app's rule to the recorded contest answers. The rule was chosen after seeing them and assumes the photo scan names the body part correctly, so expect a smaller gain in real use. On 30 unfamiliar skin photos the model got 7 right and Gemini 21, so skin hints are not passed on. Gemini was already right on 47 of 50 eye photos. Hints are used only when the photo scan sees the same body part, never to reassure, and never as a diagnosis. The model is not clinically validated.
 
 ### Romanized Indian languages (2 December 2026)
 

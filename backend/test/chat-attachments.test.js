@@ -174,10 +174,13 @@ test('attachment scan cross-checks names and adds public attribution while block
     store: { profile: async () => ({ kind: 'self', details: { age: 30 } }) },
     medicationLookup: async (name) =>
       name === 'Pan-D' ? [{ name: 'Pan-D', genericName: 'Pantoprazole + Domperidone' }] : [],
-    generate: async () => ({
-      status: 'complete',
-      text: ++calls === 1 ? '["Pan-D"]' : 'This is a general medicine explanation.',
-    }),
+    generate: async ({ task }) =>
+      task
+        ? { status: 'complete', text: '{"areas":["other"]}' }
+        : {
+            status: 'complete',
+            text: ++calls === 1 ? '["Pan-D"]' : 'This is a general medicine explanation.',
+          },
     validateReply,
   });
   const session = await service.start('fixture', {
@@ -293,7 +296,7 @@ test('blood reports bypass medicine extraction and scanned documents bypass ONNX
       { externalConsent: true, attachments: [attachment] },
     );
     assert.equal(classifications, text === 'Explain this medicine' ? 1 : 0);
-    if (text === 'Explain this medicine') assert.equal(requests.length, 2);
+    if (text === 'Explain this medicine') assert.equal(requests.filter((r) => !r.task).length, 2);
     else {
       assert.equal(requests.length, 1);
       assert.doesNotMatch(
@@ -358,18 +361,23 @@ test('mixed batches classify each non-document photo and retain only confident m
       classified.push(bytes.length);
       return {
         ok: true,
-        classCount: 25,
+        classCount: 41,
         inferenceMs: 5,
         predictions: [
           {
-            domain: 'Skin',
+            domain: 'Nail',
             condition: 'Synthetic visual possibility',
-            confidence: classified.length === 1 ? 0.44 : 0.8,
+            confidence: classified.length === 1 ? 0.19 : 0.8,
           },
         ],
       };
     },
     generate: async (request) => {
+      if (request.task) {
+        // Only the two gallery photos are scanned, never report pages or report text.
+        assert.equal(request.attachments.length, 2);
+        return { text: '{"areas":["nail","nail"]}', status: 'complete' };
+      }
       requests.push(request);
       return { text: 'Synthetic educational explanation.', status: 'complete' };
     },
@@ -416,7 +424,8 @@ test('unconfident gallery photos get no screening claims or unsolicited medicine
       ok: true,
       predictions: [{ domain: 'Skin', condition: 'Synthetic', confidence: 0.44 }],
     }),
-    generate: async () => {
+    generate: async ({ task }) => {
+      if (task) return { text: '{"areas":["skin"]}', status: 'complete' };
       calls++;
       return { text: 'Synthetic clarification.', status: 'complete' };
     },

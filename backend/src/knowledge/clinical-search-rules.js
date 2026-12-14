@@ -40,7 +40,21 @@ const concepts = {
     'gerd',
     'heartburn',
     'gastritis',
+    'burning in my stomach',
+    'stomach burning',
+    'burning stomach',
+    'burning in stomach',
+    'chest burning',
     'pet mein jalan',
+    'pet me jalan',
+    'seene mein jalan',
+    'seene me jalan',
+    'peta jaluchi',
+    'peta poduchi',
+    'पेट में जलन',
+    'सीने में जलन',
+    'ପେଟ ଜଳୁଛି',
+    'ପେଟ ପୋଡ଼ୁଛି',
     'gas',
     'एसिडिटी',
     'ଗ୍ୟାସ୍',
@@ -87,6 +101,8 @@ const concepts = {
     'moot',
     'susu',
     'burning urination',
+    'burning when i pee',
+    'when i pee',
     'peeing',
     'polyuria',
     'frequent urination',
@@ -105,6 +121,16 @@ const concepts = {
     'dizziness',
     'kamzori',
     'kamjori',
+    'thakan',
+    'thakaan',
+    'thakawat',
+    'fatigue',
+    'tiredness',
+    'always tired',
+    'थकान',
+    'ଥକ୍କା',
+    'iron deficiency',
+    'iron kami',
     'chakkar',
     'khoon ki kami',
     'खून की कमी',
@@ -281,10 +307,32 @@ const specialistScopes = [
   ],
   [/stem.cell/i, /\bstem.cell\w*\b/i],
   [/biorepositor|biobank/i, /\b(?:biorepositor\w*|biobank\w*)\b/i],
+  // Guidance for hospital staff and programme managers is never about one person's symptoms.
+  [
+    /hospital infection control|antimicrobial stewardship|carbapenem|candida auris/i,
+    /\b(?:infection control|hospital.acquired|stewardship|resistan\w*|candida auris)\b/i,
+  ],
+  [/gestational|maternal|maternity/i, /\b(?:pregnan\w*|gestational|antenatal|garbh\w*)\b|गर्भ|ଗର୍ଭ/i],
+  [/haemorrhage.*postpartum|postpartum haemorrhage/i, /\b(?:postpartum|childbirth|delivery)\b/i],
+  [/\bhiv\b/i, /\b(?:hiv|aids|needle.?stick)\b/i],
+  [/contracepti/i, /\b(?:contracept\w*|birth control|pill|iud|copper t|condom)\b/i],
+  [/retinoblastoma|neonatolog/i, /\b(?:retinoblastoma|newborn|neonat\w*|baby|infant)\b/i],
+  [
+    /interventional radiology|investigations treatment/i,
+    /\b(?:embolisation|embolization|ablation|stent|biopsy|radiolog\w*)\b/i,
+  ],
+  [
+    /orthopaedics/i,
+    /\b(?:bones?|joints?|knees?|back|neck|shoulder|hip|ankle|wrist|elbow|fractures?|sprain|arthritis|spine|legs?|arms?|kamar|ghutn\w*|haddi|jod\w*)\b|घुटन|कमर|हड्डी|ଅଣ୍ଟା|ଆଣ୍ଠୁ/i,
+  ],
+  [
+    /anemia mukt|haemolytic/i,
+    /\b(?:an[a]?emia|iron|h[a]?emoglobin|hb|tired\w*|fatigue|weak\w*|dizz\w*|pale|thak\w*|kamz?j?ori|chakkar|khoon)\b|खून|थकान|कमजोरी|चक्कर|ରକ୍ତହୀନତା|ଦୁର୍ବଳ|ଥକ୍କା/i,
+  ],
   [/urinary tract|\buti\b/i, /\b(?:urinary|urination|uti|bladder|kidney|dysuria)\b/i],
 ];
 const genericTerms = new Set(
-  'hai hain ho ko mein me ka ki ke aur rha raha rhi rahi bohot bahut aa rahe so much during feeling want my am to of in on at an by be as it not or than then just also more less any way avoid prevent manage normal mild routine symptom symptoms signs common give get getting need use using care treatment guideline guidelines information explain about help does can could would should'.split(
+  'hai hain ho ko mein me ka ki ke aur rha raha rhi rahi bohot bahut aa rahe so much during feeling want my am to of in on at an by be as it not or than then just also more less any way avoid prevent manage normal mild routine symptom symptoms signs common give get getting need use two three four five six seven one day days week weeks month months year years hour hours since yesterday today morning evening night daily time times ago after before when while lot lots little very really sometimes always often usually mostly again still now yes no none only first last new old started start come comes coming go goes going patch round lie down eat eating food drink drinking water tea take taking taken home work people person patient patients possible likely cause causes problem din dino mahine hafte se bhi bahut kal aaj subah raat khane baad pehle using care treatment guideline guidelines information explain about help does can could would should'.split(
     ' ',
   ),
 );
@@ -403,6 +451,14 @@ function supportsCoreTopic(question, evidence) {
   )?.[0];
   const focus = workflowHeading ?? evidence.slice(0, 650);
   return focusedTopics.every(([query, passage]) => !query.test(question) || passage.test(focus));
+}
+
+/** What a passage is mainly about: the condition named on a workflow page, or its headings. */
+export function passageTopic(title, section, text) {
+  const workflow = String(text).match(
+    /standard treatment w\s?orkf?(?:l|\uFB02)?\s?o\s?w\s*\(STW\)([\s\S]{0,160}?)(?=\bICD)/iu,
+  )?.[1];
+  return workflow?.trim() || [title, section].filter(Boolean).join(' ');
 }
 
 export { supportsCoreTopic, conceptsOf, tokenize, specialistScopes, genericTerms, intent };

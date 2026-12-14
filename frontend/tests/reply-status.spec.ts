@@ -5,7 +5,7 @@ for (const [name, size] of [
   ['phone', { width: 412, height: 839 }],
 ] as const) {
   test(
-    'AyuTann shows live steps, then the urgency marker and guideline line, on ' + name,
+    'AyuTann shows live steps, the urgency marker, tap answers and a final answer, on ' + name,
     async ({ page }) => {
       await page.setViewportSize(size);
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -30,11 +30,18 @@ for (const [name, size] of [
           endSession: async () => ({ status: 'ended' }),
           sendMessage: async (
             _i: string,
-            _t: string,
+            message: string,
             _c: boolean,
             _s: AbortSignal,
             update: any,
           ) => {
+            if (message === 'On one side')
+              return {
+                text: '**What it looks like:** Most likely migraine.\n\n**What to do now:** Rest in a dark room.\n\n**See a doctor if:** It lasts three days.\n\n**Test or doctor:** None yet.',
+                status: 'complete',
+                language: 'en',
+                urgency: 'home',
+              };
             update?.('', { stage: 'understanding' });
             await wait(400);
             update?.('', { stage: 'searching' });
@@ -54,6 +61,7 @@ for (const [name, size] of [
               status: 'complete',
               language: 'en',
               urgency: 'soon',
+              choices: ['On one side', 'Whole head', 'Not sure'],
               citations: [
                 {
                   id: 'a',
@@ -105,7 +113,20 @@ for (const [name, size] of [
       await expect(page.getByText('See a doctor in 1–2 days')).toBeVisible();
       await expect(page.getByText('Based on ICMR and WHO guidelines')).toBeVisible();
       await expect(page.locator('.ayu-message').last()).not.toContainText('urgency');
-      await page.waitForTimeout(800);
+      // Tapping an answer sends it, the choices go away, and the final answer has bold headings.
+      const answers = page.getByRole('group', { name: 'Tap an answer' });
+      await expect(answers.getByRole('button')).toHaveCount(3);
+      await answers.getByRole('button', { name: 'On one side' }).click();
+      await expect(page.locator('.user-message').last()).toContainText('On one side');
+      const reply = page.locator('.ayu-message').last();
+      await expect(reply.locator('strong')).toHaveText([
+        'What it looks like:',
+        'What to do now:',
+        'See a doctor if:',
+        'Test or doctor:',
+      ]);
+      await expect(reply).not.toContainText('**');
+      await expect(answers).toHaveCount(0);
     },
   );
 }

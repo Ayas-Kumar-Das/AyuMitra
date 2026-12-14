@@ -19,6 +19,7 @@ import {
   specialistScopes,
   genericTerms,
   supportsCoreTopic,
+  passageTopic,
   expandClinicalQuery,
 } from './clinical-search-rules.js';
 import { hostedQueryAllowed } from '../ai/hosted-input-policy.js';
@@ -362,6 +363,18 @@ export function createNeonKnowledgeSearch({
           if (vector && (similarity < 0.5 || overlap.length === 0)) continue;
           if (vector && similarity < 0.68 && overlap.length < 2 && !(topic && overlap.length > 0))
             continue;
+          // A weak match must at least be about the same problem. A nosebleed page that mentions
+          // gastritis once is no help for a burning stomach; no source is better than a wrong one.
+          if (vector && similarity < 0.6) {
+            const about = passageTopic(row.document_title, row.section_heading, row.passage_text);
+            const aboutWords = new Set(tokenize(about));
+            const aboutConcepts = conceptsOf(about);
+            if (
+              !overlap.some((term) => aboutWords.has(term)) &&
+              ![...queryConcepts].some((value) => aboutConcepts.has(value))
+            )
+              continue;
+          }
           const corroborated = topic || overlap.length > 0;
           if (
             overlap.length < 2 &&

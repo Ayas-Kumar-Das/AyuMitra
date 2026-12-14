@@ -16,8 +16,8 @@ test('supplied vision model returns three stable softmax matches on RGB pixels',
     .toBuffer();
   const result = await classifyImageLocally(image);
   assert.equal(result.ok, true);
-  assert.equal(result.classCount, 25);
-  assert.equal(result.predictions.length, 3);
+  assert.equal(result.classCount, 41);
+  assert.ok(result.predictions.length >= 1 && result.predictions.length <= 3);
   assert.ok(Math.abs(result.probabilitySum - 1) < 1e-6);
   assert.ok(
     result.predictions.every((row) => row.confidence >= 0 && row.confidence <= 1 && row.condition),
@@ -28,6 +28,7 @@ test('supplied vision model returns three stable softmax matches on RGB pixels',
     predictions: [],
   });
   assert.equal(cleanVisionLabel('Nail: 31. Clubbing - 123').condition, 'Clubbing');
+  assert.equal(cleanVisionLabel('None: None of These').domain, 'None');
 });
 test('Tann uses visual matches as unverified possibilities and preserves the medicine firewall', async () => {
   let prompt;
@@ -41,6 +42,7 @@ test('Tann uses visual matches as unverified possibilities and preserves the med
     }),
     medicationLookup: async () => [],
     generate: async (request) => {
+      if (request.task) return { text: '{"areas":["nail"]}', status: 'complete' };
       prompt = request.messages[0].content;
       return {
         text: request.messages[0].content.startsWith('Read only')
@@ -73,29 +75,30 @@ test('Tann uses visual matches as unverified possibilities and preserves the med
 test('health readiness initializes the WASM model and reports all classes', async () => {
   assert.deepEqual(await getVisionClassifierStatus(), {
     ready: true,
-    classes: 25,
-    model: 'EfficientNet-B0-4Domain',
+    classes: 41,
+    model: 'AyuMitra-Vision-v3',
     runtime: 'onnxruntime-web-wasm',
   });
 });
 
-test('high-confidence visual matches stay within the top body domain', async () => {
+test('visual matches stay within the top body domain and keep their plain names', async () => {
   const { selectVisualMatches, everydayVisionLabel } =
     await import('../src/vision/local-vision-classifier.js');
   const rows = [
-    { domain: 'Skin', confidence: 0.8 },
-    { domain: 'Eye', confidence: 0.1 },
-    { domain: 'Skin', confidence: 0.05 },
-    { domain: 'Nail', confidence: 0.03 },
-    { domain: 'Skin', confidence: 0.02 },
+    { domain: 'Nail', confidence: 0.3 },
+    { domain: 'Eye', confidence: 0.2 },
+    { domain: 'Nail', confidence: 0.1 },
   ];
   assert.deepEqual(
     selectVisualMatches(rows).map((row) => row.domain),
-    ['Skin', 'Skin', 'Skin'],
+    ['Nail', 'Nail'],
   );
   assert.equal(
-    everydayVisionLabel('Tinea Ringworm & Fungal Infection'),
-    'Ringworm / Fungal Skin Infection',
+    everydayVisionLabel('Mouth Fungal Infection (Thrush)'),
+    'Mouth Fungal Infection (Thrush)',
   );
-  assert.equal(everydayVisionLabel('Cataract'), 'Eye Cloudiness (Cataract)');
+  assert.equal(
+    everydayVisionLabel('White Patch (Needs Doctor)'),
+    'White Patch, needs a doctor to check',
+  );
 });

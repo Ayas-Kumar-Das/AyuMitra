@@ -4,6 +4,22 @@
 /** Reveals completed responses in words, while urgent guidance and streamed text stay immediately readable. */
 import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
+import { plainReplyText } from './reply-references';
+
+/** Shows **headings** in bold. A heading still arriving is shown without its marks. */
+function formatted(text: string) {
+  return text
+    .split(/(\*\*[^*\n]+\*\*)/u)
+    .map((part, index) =>
+      /^\*\*[^*\n]+\*\*$/u.test(part) ? (
+        <strong key={index}>{part.slice(2, -2)}</strong>
+      ) : (
+        part.replace(/\*\*?/gu, (marks, at) =>
+          marks === '**' || at + 1 === part.length ? '' : marks,
+        )
+      ),
+    );
+}
 
 export function ReplyText({ text, immediate = false }: { text: string; immediate?: boolean }) {
   const reduced = useReducedMotion();
@@ -27,8 +43,8 @@ export function ReplyText({ text, immediate = false }: { text: string; immediate
   }, [text, immediate, reduced]);
   return (
     <div className="reply-content">
-      <span aria-hidden="true">{text.slice(0, visible)}</span>
-      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">{formatted(text.slice(0, visible))}</span>
+      <span className="sr-only">{plainReplyText(text)}</span>
     </div>
   );
 }

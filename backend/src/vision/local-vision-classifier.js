@@ -8,10 +8,10 @@ async function load() {
     ort.env.wasm.numThreads = 1;
     ort.env.wasm.proxy = false;
     const labels = JSON.parse(
-      await readFile(new URL('../../models/labels_4domain.json', import.meta.url), 'utf8'),
+      await readFile(new URL('../../models/labels_v3.json', import.meta.url), 'utf8'),
     );
     const session = await ort.InferenceSession.create(
-      await readFile(new URL('../../models/ayumitra_vision_4domain.onnx', import.meta.url)),
+      await readFile(new URL('../../models/ayumitra_vision_v3.onnx', import.meta.url)),
       { executionProviders: ['wasm'] },
     );
     return { ort, labels, session };
@@ -29,7 +29,9 @@ export function cleanVisionLabel(rawLabel) {
       ? 'Oral'
       : /nail/i.test(prefix)
         ? 'Nail'
-        : 'Skin';
+        : /none/i.test(prefix)
+          ? 'None'
+          : 'Skin';
   const condition = rest
     .join(':')
     .trim()
@@ -38,21 +40,13 @@ export function cleanVisionLabel(rawLabel) {
     .trim();
   return { domain, condition, rawLabel };
 }
+// The photo is of one body part, so guesses about another part are never shown beside the best one.
 export function selectVisualMatches(ranked) {
-  const best = ranked[0];
-  return (
-    best?.confidence >= 0.35 ? ranked.filter((row) => row.domain === best.domain) : ranked
-  ).slice(0, 3);
+  return ranked.filter((row) => row.domain === ranked[0]?.domain).slice(0, 3);
 }
+/** Trained labels are already everyday words; this only tidies the doctor note for display. */
 export function everydayVisionLabel(condition) {
-  if (/fungal|tinea/i.test(condition)) return 'Ringworm / Fungal Skin Infection';
-  if (/wart|viral/i.test(condition)) return 'Viral Skin Bumps / Warts';
-  if (/eczema|atopic/i.test(condition)) return 'Eczema / Dry Irritated Skin';
-  if (/cataract/i.test(condition)) return 'Eye Cloudiness (Cataract)';
-  if (/clubbing/i.test(condition)) return 'Nail Curve Changes (Clubbing)';
-  if (/melanom|carcinoma|malignant/i.test(condition))
-    return 'Skin or tissue change needing specialist review (' + condition + ')';
-  return condition;
+  return condition.replace(/\s*\(Needs Doctor(?: Now)?\)$/u, ', needs a doctor to check');
 }
 export async function classifyImageLocally(input) {
   const start = performance.now();
@@ -117,14 +111,14 @@ export async function getVisionClassifierStatus() {
     return {
       ready: true,
       classes: Object.keys(labels).length,
-      model: 'EfficientNet-B0-4Domain',
+      model: 'AyuMitra-Vision-v3',
       runtime: 'onnxruntime-web-wasm',
     };
   } catch {
     return {
       ready: false,
       classes: 0,
-      model: 'EfficientNet-B0-4Domain',
+      model: 'AyuMitra-Vision-v3',
       runtime: 'onnxruntime-web-wasm',
     };
   }

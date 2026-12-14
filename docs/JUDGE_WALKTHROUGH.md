@@ -85,11 +85,11 @@ Language recognition and transcription accuracy vary by provider and recording q
 
 ## 9. How do lab report explanations and 4-domain photo screening work?
 
-“PDF text and selected page images are prepared in the browser, while the server redacts text identifiers and validates upload limits. AyuTann explains printed lab values in structured cards and uses the local EfficientNet-B0-4Domain model to screen skin, eye, oral and nail photos for visual similarities.”
+“PDF text and selected page images are prepared in the browser, while the server redacts text identifiers and validates upload limits. AyuTann explains printed lab values in structured cards and uses a small local model (AyuMitra Vision v3) as a second opinion on nail and mouth photos.”
 
 Scanned image pixels can still contain identifiers under upload consent. Photo screening is non-diagnostic, and printed reference ranges and concerning results should be reviewed with a clinician.
 
 - [chat-attachments.ts](../frontend/src/features/chat/chat-attachments.ts) · readChatAttachment
-- [local-vision-classifier.js](../backend/src/vision/local-vision-classifier.js) · classifyImageLocally (EfficientNet-B0-4Domain)
+- [local-vision-classifier.js](../backend/src/vision/local-vision-classifier.js) · classifyImageLocally (AyuMitra Vision v3)
 - [conversation-manager.js](../backend/src/conversations/conversation-manager.js) · createConversations
 - [LabReportCard.tsx](../frontend/src/features/chat/LabReportCard.tsx) · LabReportCard

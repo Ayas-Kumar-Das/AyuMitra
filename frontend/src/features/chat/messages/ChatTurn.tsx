@@ -11,7 +11,7 @@ import { LabReportCard } from '../LabReportCard';
 import { MessageSources } from '../MessageSources';
 import { ReplyText } from '../ReplyText';
 import { SourceBadge, UrgencyMarker } from '../ReplyStatus';
-import { citedSources, cleanReplyText, showsSources } from '../reply-references';
+import { citedSources, cleanReplyText, plainReplyText, showsSources } from '../reply-references';
 import type { Turn } from '../useConversation';
 
 /** Copy button shown under every reply. */
@@ -20,7 +20,7 @@ export function MessageActions({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   async function copy() {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(plainReplyText(text));
       setCopied(true);
       setStatus('Reply copied.');
     } catch {
@@ -48,9 +48,12 @@ export function ChatTurn({
   turn,
   module,
   onView,
+  onAnswer,
 }: {
   turn: Turn;
   module: Module;
+  /** Set on the newest reply only: sends a tapped answer as the next message. */
+  onAnswer?: (answer: string) => void;
   onView: (item: ViewedAttachment) => void;
 }) {
   const reply = turn.reply;
@@ -120,6 +123,15 @@ export function ChatTurn({
         {safety && <strong>Safety guidance</strong>}
         {tann && <UrgencyMarker level={reply.urgency} />}
         <ReplyText text={text} immediate={safety || turn.streamed} />
+        {tann && onAnswer && reply.choices?.length ? (
+          <div className="reply-choices" role="group" aria-label="Tap an answer">
+            {reply.choices.map((choice) => (
+              <button type="button" key={choice} onClick={() => onAnswer(choice)}>
+                {choice}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {reply.status === 'truncated' && <small>The service returned a shortened reply.</small>}
         {tann && <LabReportCard markers={reply.labMarkers} />}
         {tann && showsSources(reply) ? (

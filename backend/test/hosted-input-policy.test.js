@@ -217,7 +217,7 @@ test('a local safety turn preserves only a broad educational topic and failed ge
   assert.doesNotMatch(JSON.stringify(outgoing), /I have a sore throat/);
   await send('Hello there');
   const system = outgoing.at(-1)[0].content;
-  assert.match(system, /Every reply first gives something useful/i);
+  assert.match(system, /While narrowing down a symptom/i);
   assert.match(system, /greeting/i);
 });
 

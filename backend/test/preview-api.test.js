@@ -305,7 +305,7 @@ test('public bridge returns patient guides and emergency/liveness without provid
   const health = await f.call('/health');
   assert.equal(health.status, 200);
   assert.equal(health.body.vision.ready, true);
-  assert.equal(health.body.vision.classes, 25);
+  assert.equal(health.body.vision.classes, 41);
   assert.equal((await f.call('/api/v1/emergency-guidance?language=en')).status, 200);
   const result = await f.call('/api/medicines/search?q=para');
   assert.equal(result.status, 200);

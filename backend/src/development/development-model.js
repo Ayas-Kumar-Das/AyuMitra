@@ -17,6 +17,9 @@ import {
   googlePriority,
 } from '../ai/chat-gateway.js';
 import { prepareHostedMessages } from '../ai/hosted-input-policy.js';
+import { causesAsTag, causesJsonSchema } from '../conversations/case-notes.js';
+import { choicesAsTag, choicesJsonSchema } from '../conversations/symptom-interview.js';
+import { photoFindingsJsonSchema, photoFindingsTask } from '../conversations/photo-findings.js';
 
 const unavailable = () =>
   new ApiError(
@@ -135,6 +138,7 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
       evidenceIds = [],
       attachments = [],
       previewProfilePermission = false,
+      task,
     }) {
       signal?.throwIfAborted();
       if (attachments.length && provider !== 'gemini')
@@ -158,6 +162,15 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
             previewProfilePermission === true ||
             (env.AYU_ALLOW_HOSTED_USER_INPUT === 'true' && env.NODE_ENV !== 'production'),
         });
+        // The private photo scan returns its own fields, not an answer for the user.
+        if (task === photoFindingsTask)
+          return google.generate({
+            module,
+            messages: prepared,
+            attachments,
+            signal,
+            responseSchema: photoFindingsJsonSchema,
+          });
         // The conversation builder owns personality and rhythm. This transport adds
         // only source obligations, so AyuMann does not inherit a clinical persona.
         if (evidenceIds.length)
@@ -175,17 +188,41 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
           module === 'tann' &&
           !currentText.startsWith('List clearly readable medicine names') &&
           reportTurn(currentText, attachments);
-        const structured = module === 'tann' && (evidenceIds.length > 0 || report);
+        const photosOnly =
+          attachments.length > 0 &&
+          attachments.every(
+            (item) => item.kind === 'image' && !item.isDocument && item.sourceType !== 'document',
+          );
+        // Every AyuTann answer returns its causes, tap answers and urgency as fields. Only the
+        // separate medicine-name reading pass returns a plain list.
+        const structured =
+          module === 'tann' && !currentText.startsWith('List clearly readable medicine names');
+        // Lab reports explain values; symptom and photo turns also rank the likely causes.
+        const ranksCauses = structured && (photosOnly || !report);
         const responseSchema = structured
           ? {
               type: 'object',
               properties: {
+                ...(ranksCauses ? { causes: causesJsonSchema } : {}),
                 answer: {
                   type: 'string',
-                  description: report
-                    ? 'Explain the findings in plain everyday language, including what they can mean and practical questions to ask a doctor. Do not diagnose or invent findings.'
-                    : 'A warm, reassuring acknowledgment in plain everyday words, followed by 1–2 gentle specific narrowing questions rather than a checklist with no unexplained medical jargon, ending with a specific narrowing question or low-risk comfort check only where processing permission allows. Never use generic escalation offers.',
+                  description: photosOnly
+                    ? 'For a photo of a visible problem: what is visible, which cause fits best and why, what else it could be, when to get care, and last, always, one question that would change the ranking (for raw or widely sore lips or mouth: any medicine started or finished in the last two months, fever, red eyes or skin rash). End with the hidden urgency tag. For a photographed report: its findings in plain everyday words. Never a confirmed diagnosis, never invented findings.'
+                    : report
+                      ? 'Explain the findings in plain everyday language, including what they can mean and practical questions to ask a doctor. Do not diagnose or invent findings.'
+                      : 'For a greeting or general question, a direct plain answer. For symptoms: a brief warm acknowledgment in plain everyday words, then what the symptoms most likely point to and the detail that makes it fit, what the newest answer changes, and one easy question that best separates the remaining causes, or the four-part final answer when the instructions call for it. Put a blank line between the four parts. No checklist, no unexplained medical jargon, no generic tips or escalation offers. End symptom replies with the hidden urgency tag.',
                 },
+                ...(ranksCauses
+                  ? {
+                      choices: choicesJsonSchema,
+                      urgency: {
+                        type: 'string',
+                        enum: ['home', 'soon', 'now', 'none'],
+                        description:
+                          'How soon to get care: home, soon (a doctor within a day or two) or now (hospital today). Required for every reply about symptoms, including the final answer. none only when no symptom is being discussed.',
+                      },
+                    }
+                  : {}),
                 ...(report ? { labMarkers: labMarkerJsonSchema } : {}),
                 citations: {
                   type: 'array',
@@ -197,11 +234,13 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
                   description: 'Exact IDs of the supplied records supporting the answer.',
                 },
               },
-              required: attachments.length
-                ? ['answer']
-                : report
-                  ? ['answer', 'citations', 'labMarkers']
-                  : ['answer', 'citations'],
+              required: photosOnly
+                ? ['causes', 'answer', 'choices', 'urgency']
+                : attachments.length
+                  ? ['answer']
+                  : report
+                    ? ['answer', 'citations', 'labMarkers']
+                    : ['causes', 'answer', 'choices', 'urgency', 'citations'],
               additionalProperties: false,
             }
           : undefined;
@@ -218,6 +257,8 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
           onDelta: module === 'mann' ? onDelta : undefined,
         });
         if (!structured || !result.model.startsWith('gemini-')) return result;
+        // Without guideline records there are no citations to check, so plain text is acceptable.
+        if (!evidenceIds.length && !report && !/^\s*(?:```|\{)/u.test(result.text)) return result;
         let data;
         try {
           data = JSON.parse(result.text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, ''));
@@ -246,7 +287,7 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
                 'The model returned incomplete evidence metadata. The reply was discarded.',
               );
         }
-        if (attachments.length && data && typeof data === 'object') {
+        if ((attachments.length || !evidenceIds.length) && data && typeof data === 'object') {
           data.citations ??= [];
           data.labMarkers ??= [];
         }
@@ -262,11 +303,16 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
             'The model returned invalid evidence metadata. The reply was discarded.',
           );
         }
+        const urgency = ['home', 'soon', 'now'].includes(data.urgency) ? data.urgency : undefined;
         return {
           ...result,
           labMarkers: report ? validateLabMarkers(data.labMarkers) : [],
           text:
-            data.answer +
+            // The urgency field replaces any tag the model also wrote inside the answer.
+            (urgency ? data.answer.replace(/\s*\[urgency:[^\]]*\]/giu, '') : data.answer) +
+            (urgency ? ' [urgency:' + urgency + ']' : '') +
+            causesAsTag(data.causes) +
+            choicesAsTag(data.choices) +
             ' ' +
             [...new Set(data.citations.filter((id) => evidenceIds.includes(id)))]
               .map((id) => '[ref:' + id + ']')

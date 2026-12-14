@@ -606,7 +606,10 @@ export function createPreviewApi({
           : [
               ...history,
               { role: 'user', text: body.text },
-              { role: 'assistant', text: reportHistoryText(reply.text, reply.labMarkers) },
+              {
+                role: 'assistant',
+                text: reportHistoryText(reply.text, reply.labMarkers, reply.caseNotes),
+              },
             ].slice(-16);
       const historyReceipt = getSigner().sign('history', {
         session: session.id,
@@ -615,7 +618,9 @@ export function createPreviewApi({
         hash: getSigner().historyHash(recentHistory),
         coping: service.copingState(account, internal.id),
       });
-      const result = { ...reply, recentHistory, historyReceipt };
+      // The notes already travel inside the signed history; the screen does not need them.
+      const { caseNotes: _caseNotes, ...visible } = reply;
+      const result = { ...visible, recentHistory, historyReceipt };
       stream.finish(result);
     } catch (error) {
       if (response.destroyed) return;

@@ -77,7 +77,7 @@ export function replyExplainability({
         ? [
             {
               factor: 'Visual pattern screening',
-              detail: '4-domain EfficientNet-B0 visual pattern screening (Skin, Eye, Oral, Nail)',
+              detail: 'Small on-server model that compares nail and mouth photos',
             },
           ]
         : []),

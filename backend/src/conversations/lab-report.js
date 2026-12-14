@@ -93,7 +93,7 @@ export function validateLabMarkers(input) {
 // Keep only validated measurements in history. Reserve room for complete entries
 // before clipping the answer so the same note survives signed preview history.
 export const reportHistoryLimit = 2400;
-export function reportHistoryText(answer, markers = []) {
+export function reportHistoryText(answer, markers = [], caseNotes = '') {
   const ordered = [
     ...markers.filter((row) => ['out_of_range', 'borderline'].includes(row.status)),
     ...markers.filter((row) => !['out_of_range', 'borderline'].includes(row.status)),
@@ -115,5 +115,6 @@ export function reportHistoryText(answer, markers = []) {
     length += entry.length + 2;
   }
   const note = entries.length ? '\n[Reviewed lab values: ' + entries.join('; ') + ']' : '';
-  return answer.slice(0, reportHistoryLimit - note.length).trimEnd() + note;
+  const notes = note + caseNotes;
+  return answer.slice(0, reportHistoryLimit - notes.length).trimEnd() + notes;
 }

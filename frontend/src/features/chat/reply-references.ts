@@ -14,12 +14,20 @@ export function cleanReplyText(text: string) {
       // The hidden "how soon to get care" tag, whole or still arriving at the end of a stream.
       .replace(/\s*\[urgency:[^\]\r\n]*\]/gi, '')
       .replace(/\s*\[(?:u(?:r(?:g(?:e(?:n(?:c(?:y(?::[a-z]*)?)?)?)?)?)?)?)?$/i, '')
+      // AyuTann's tap-to-answer choices, and any hidden tag whose name is still arriving.
+      .replace(/\s*\[choices:[^\]]*(?:\]|$)/gi, '')
+      .replace(/\s*\[c[a-z]{0,6}$/i, '')
+      // AyuTann's hidden ranking of likely causes, whole or still arriving.
+      .replace(/\s*\[causes:[^\]]*(?:\]|$)/gi, '')
       // AyuMann's hidden body-language tag for the 3D figure, handled the same way.
       .replace(/\s*\[gesture:[^\]\r\n]*\]/gi, '')
       .replace(/\s*\[g(?:e(?:s(?:t(?:u(?:r(?:e(?::[a-z]*)?)?)?)?)?)?)?$/i, '')
       .trim()
   );
 }
+
+/** The same reply without bold marks, for copying, screen readers and speech. */
+export const plainReplyText = (text: string) => text.replace(/\*\*([^*\n]+)\*\*/gu, '$1');
 
 /**
  * Sources are worth showing only on replies that explain something. A short reply that is

@@ -59,7 +59,7 @@ The last successfully completed model is preferred for the next turn. On eligibl
 | `AYU_MODEL_RPM` | 15 upstream attempts per process per minute |
 | `AYU_MODEL_RPD` | 1,000 upstream attempts per process per UTC day |
 | `AYU_MAX_CONTEXT_BYTES` | 12,000 UTF-8 bytes including serialized history |
-| `AYU_MAX_OUTPUT_TOKENS` | 512 |
+| `AYU_MAX_OUTPUT_TOKENS` | 512 (AyuTann always gets 2,048, so its final answers are not cut off) |
 | `AYU_MODEL_TIMEOUT_MS` | 60,000 ms per upstream attempt; maximum 90,000 ms |
 
 Local caps are guardrails. Provider-reported quota failures take precedence. Provider usage metadata is reported when returned. The loopback `GET /api/dev/ayu/model-diagnostics` route uses the local identity established by `/api/dev/ayu/status` and the `X-Ayu-Development: 1` header. It holds the latest 50 Google attempts at the turn level, with module, provider, final attempted model, fallback reason, duration, token usage and completion or error category. The ring stays in process memory and excludes prompts, replies, provider payloads and credentials.
