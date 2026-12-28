@@ -230,7 +230,9 @@ export function buildMessages({
     (context.caseInstruction ?? '') +
     // Voice replies are read aloud by a speech voice, so they need to sound spoken, not written.
     (context.spokenReply
-      ? '\nThis reply will be spoken aloud in a voice call. Write it the way a person talks, not the way people write: short sentences, natural pauses with commas, no lists, bullets, headings, brackets or symbols. Speak only in the language of the user’s latest message: if they spoke English, reply in plain Indian English with no Hindi or Odia words, even if earlier turns were in another language. Keep it under about 70 words so it is not cut off.' +
+      ? '\nThis reply will be spoken aloud in a voice call. Write it the way a person talks, not the way people write: short sentences, natural pauses with commas, no lists, bullets, headings, brackets or symbols. Speak only in the language of the user’s latest message: if they spoke English, reply in plain Indian English with no Hindi or Odia words, even if earlier turns were in another language. Keep it under about ' +
+        (context.spokenTests ? '70 words, or 90 when you name a test,' : '70 words') +
+        ' so it is not cut off.' +
         (module === 'tann'
           ? ' Sound like a calm, professional health guide: warm but composed, no casual exclamations such as arre, oho, achha, yaar or wow.'
           : ' Sound like a close friend talking, warm and easy; start with what you want to say, not a stock reaction word.')
@@ -269,7 +271,7 @@ export function buildMessages({
       ? '\nYour previous reply opened with a reaction word, so begin this one directly without one.'
       : '';
   // The case notes are already a section of the system text.
-  const { caseInstruction: _caseInstruction, ...turnContext } = context;
+  const { caseInstruction: _caseInstruction, spokenTests: _spokenTests, ...turnContext } = context;
   const messages = [
     {
       role: 'system',

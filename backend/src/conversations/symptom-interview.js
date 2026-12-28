@@ -1,5 +1,5 @@
 // Guides AyuTann through one health problem: one easy question at a time, usually three or four
-// in all, then a short final answer in four labelled parts. It also reads the tap-to-answer
+// in all, then a short final answer in five labelled parts. It also reads the tap-to-answer
 // choices the model offers with a question. The conversation manager uses it on every turn.
 import { containsIdentifiers } from '../ai/attachment-redaction.js';
 import { hasBlockedReplyContent } from './reply-validation.js';
@@ -9,13 +9,25 @@ const questionTarget = 4;
 /** After this many questions it stops asking and says which cause fits best so far. */
 const questionCeiling = 7;
 
-// What it looks like, what to do now, when to see a doctor, which test or doctor.
+// What it looks like, what to do now, when to see a doctor, which test, which doctor.
 const finalLabels = {
-  en: ['What it looks like', 'What to do now', 'See a doctor if', 'Test or doctor'],
-  'hi-Latn': ['Kya lag raha hai', 'Abhi kya karein', 'Doctor ko kab dikhayein', 'Test ya doctor'],
-  hi: ['क्या लग रहा है', 'अभी क्या करें', 'डॉक्टर को कब दिखाएँ', 'टेस्ट या डॉक्टर'],
-  od: ['କ’ଣ ଲାଗୁଛି', 'ଏବେ କ’ଣ କରିବେ', 'ଡାକ୍ତରଙ୍କୁ କେବେ ଦେଖାଇବେ', 'ଟେଷ୍ଟ ବା ଡାକ୍ତର'],
-  'od-Latn': ['Kana laguchi', 'Ebe kana karibe', 'Daktar nku kebe dekhaibe', 'Test ba daktar'],
+  en: ['What it looks like', 'What to do now', 'See a doctor if', 'Which test', 'Which doctor'],
+  'hi-Latn': [
+    'Kya lag raha hai',
+    'Abhi kya karein',
+    'Doctor ko kab dikhayein',
+    'Kaun sa test',
+    'Kaun se doctor',
+  ],
+  hi: ['क्या लग रहा है', 'अभी क्या करें', 'डॉक्टर को कब दिखाएँ', 'कौन सा टेस्ट', 'कौन से डॉक्टर'],
+  od: ['କ’ଣ ଲାଗୁଛି', 'ଏବେ କ’ଣ କରିବେ', 'ଡାକ୍ତରଙ୍କୁ କେବେ ଦେଖାଇବେ', 'କେଉଁ ଟେଷ୍ଟ', 'କେଉଁ ଡାକ୍ତର'],
+  'od-Latn': [
+    'Kana laguchi',
+    'Ebe kana karibe',
+    'Daktar nku kebe dekhaibe',
+    'Keun test',
+    'Keun daktar',
+  ],
 };
 const notSure = {
   en: 'Not sure',
@@ -76,7 +88,7 @@ export function takeChoices(reply, language) {
   return { text, choices: [...choices, notSure[styleOf(language)] ?? notSure.en] };
 }
 
-/** Puts the four known headings in bold on their own lines when the model forgot to. */
+/** Puts the known headings in bold on their own lines when the model forgot to. */
 export function tidyFinalAnswer(text, language) {
   const labels = finalLabels[styleOf(language)] ?? finalLabels.en;
   const escaped = labels.map((label) => label.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'));
@@ -118,11 +130,11 @@ export function interviewProgress(history = []) {
 export function interviewInstruction({ asked, answered }, { language, spoken, serious } = {}) {
   const labels = finalLabels[styleOf(language)];
   const finish = spoken
-    ? 'a final answer in four short spoken sentences: what it most likely is and why, what to do now, when to see a doctor, and which test or doctor to ask for'
-    : 'the final answer: exactly four parts, each on its own line starting with its heading in bold, one or two short sentences each: ' +
+    ? 'a final answer in a few short spoken sentences: what it most likely is and why, what to do now, when to see a doctor and which kind, and last the test that would help, if any'
+    : 'the final answer: exactly five parts, each on its own line starting with its heading in bold, one or two short sentences each: ' +
       (labels ?? finalLabels.en).map((label) => '**' + label + ':**').join(' ') +
       (labels ? '' : ' (headings translated into the reply language)') +
-      '. Part 1 names the everyday cause that explains the most signs, best-ranked in your causes, with only signs the user actually said, then what else it could be; never choose a disease just because a guideline mentions it; the records cover only some illnesses. Part 2 gives simple home care and, if useful, the type of medicine to ask a chemist about, never a medicine name. Only if they said they take a medicine that may be the cause, such as a painkiller with stomach burning, say to ask the doctor or chemist before taking any more of it; otherwise do not mention their medicines. Part 3 gives plain signs and a time limit, including what needs hospital today; for stomach pain or burning always name blood in vomit and black stool. Part 4 names the useful test or kind of doctor, or says none is needed yet. No question and no choices with it';
+      '. Part 1 names the everyday cause that explains the most signs, best-ranked in your causes, with only signs the user actually said, then what else it could be; never choose a disease just because a guideline mentions it; the records cover only some illnesses. Part 2 gives simple home care and, if useful, the type of medicine to ask a chemist about, never a medicine name. Only if they said they take a medicine that may be the cause, such as a painkiller with stomach burning, say to ask the doctor or chemist before taking any more of it; otherwise do not mention their medicines. Part 3 gives plain signs and a time limit, including what needs hospital today; for stomach pain or burning always name blood in vomit and black stool. Part 4 explains the useful test from the checked list below in two to four short sentences; if no list is given or none fits, it says no test is needed now. Part 5 names the kind of doctor in plain words, or says none is needed yet. No question and no choices with it';
   const repeats = asked.length
     ? ' You already asked: ' +
       JSON.stringify(asked.slice(-8)) +

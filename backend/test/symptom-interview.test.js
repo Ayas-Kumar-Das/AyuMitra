@@ -1,5 +1,5 @@
 // Checks AyuTann's question flow: a few easy questions with tap answers, no repeats, and a
-// four-part final answer, with the earlier chat always kept ahead of long guideline text.
+// five-part final answer, with the earlier chat always kept ahead of long guideline text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createConversations } from '../src/conversations/conversation-manager.js';
@@ -13,7 +13,7 @@ import { inspectSafety, urgentCareLead } from '../src/conversations/safety-check
 
 const assistant = (content) => ({ role: 'assistant', content });
 const final =
-  '**What it looks like:** Most likely acidity.\n\n**What to do now:** Less tea.\n\n**See a doctor if:** It lasts two weeks.\n\n**Test or doctor:** None yet.';
+  '**What it looks like:** Most likely acidity.\n\n**What to do now:** Less tea.\n\n**See a doctor if:** It lasts two weeks.\n\n**Which test:** None yet.\n\n**Which doctor:** None yet.';
 
 async function chat({ replies, sources = [], language }) {
   const requests = [];
@@ -50,10 +50,10 @@ test('tap answers are cleaned, bounded and offered only beside a question', () =
 test('final answer headings are put on their own bold lines', () => {
   assert.equal(
     tidyFinalAnswer(
-      'What it looks like: Acidity. What to do now: Less tea. **See a doctor if**: It stays. Test or doctor: None.',
+      'What it looks like: Acidity. What to do now: Less tea. **See a doctor if**: It stays. Which test: None. Which doctor: None.',
       'en',
     ),
-    '**What it looks like:** Acidity.\n\n**What to do now:** Less tea.\n\n**See a doctor if:** It stays.\n\n**Test or doctor:** None.',
+    '**What it looks like:** Acidity.\n\n**What to do now:** Less tea.\n\n**See a doctor if:** It stays.\n\n**Which test:** None.\n\n**Which doctor:** None.',
   );
   assert.equal(tidyFinalAnswer(final, 'en'), final);
   assert.equal(tidyFinalAnswer('What to do now: rest.', 'en'), 'What to do now: rest.');

@@ -4,6 +4,7 @@
 
 import { regionalCodes, regionalNames } from './regional-languages.js';
 import { expandClinicalQuery } from '../knowledge/clinical-search-rules.js';
+import { asksAboutTests, matchingTests, testInstruction } from '../knowledge/medical-test-guide.js';
 import { classifyImageLocally } from '../vision/local-vision-classifier.js';
 import { reportHistoryText, reportTurn, validateLabMarkers } from './lab-report.js';
 
@@ -57,6 +58,18 @@ const unrelatedOpening =
 
 // Sent by the chat screen when a photo is uploaded without any typed words.
 const photoOnlyMessage = /^please explain the attached content\.?$/iu;
+
+/** What the user typed in earlier turns, oldest first. */
+const userMessages = (history) =>
+  history
+    .filter((turn) => turn.role === 'user')
+    .map((turn) => {
+      try {
+        return JSON.parse(turn.content).message ?? '';
+      } catch {
+        return turn.content;
+      }
+    });
 
 export const permits = (profile) =>
   profile.kind === 'self' || profile.authorization?.granted === true;
@@ -791,6 +804,35 @@ export function createConversations({
                   serious: Boolean(priorNotes.careNow || photoFindings?.urgentSigns.length),
                 }));
         const lead = urgentCareLead(safety, language);
+        // Name real tests that fit, but never let a test delay someone who needs care now.
+        if (
+          session.module === 'tann' &&
+          !aboutApp &&
+          !lead &&
+          context.uploadKind !== 'report' &&
+          !priorNotes.careNow &&
+          !photoFindings?.urgentSigns.length
+        ) {
+          const asked = asksAboutTests(text);
+          const tests =
+            openingTriage && !asked
+              ? []
+              : matchingTests({
+                  text,
+                  earlier: changesCase ? [] : userMessages(session.history).slice(-4),
+                  causes: leadingCauses(priorNotes),
+                });
+          const instruction = testInstruction({
+            tests,
+            asked,
+            spoken: context.spokenReply,
+            child: isMinor || profileHints?.ageGroup === 'pediatric',
+          });
+          if (instruction) {
+            context.caseInstruction += instruction;
+            if (context.spokenReply) context.spokenTests = true;
+          }
+        }
         if (lead)
           context.caseInstruction =
             (context.caseInstruction ?? '') +

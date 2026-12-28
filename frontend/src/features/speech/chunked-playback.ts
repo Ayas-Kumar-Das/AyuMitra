@@ -1,11 +1,21 @@
-// Speaks a long reply in two parts, so sound starts after the opening sentence is synthesized
+// Speaks a long reply in two or three parts, so sound starts after the opening sentence is synthesized
 // instead of after the whole reply.
 import type { Playback, PlaybackState } from './playback';
 
-const SPOKEN_LIMIT = 600;
+// Each part may hold 600 characters. The total leaves room for the closing reminder of test names
+// and fasting rules, which would otherwise be cut off.
+const PART_LIMIT = 600;
+const SPOKEN_LIMIT = 800;
 const sentenceEnd = /[.!?।॥](?=\s)/gu;
 
-/** The opening sentence and the remainder; short replies stay whole. */
+/** Everything up to the last sentence that ends within the limit. */
+function wholeSentences(text: string, limit: number): string {
+  if (text.length <= limit) return text;
+  const end = [...text.slice(0, limit).matchAll(sentenceEnd)].at(-1)?.index;
+  return end === undefined ? text.slice(0, limit) : text.slice(0, end + 1);
+}
+
+/** The opening sentence, then the remainder in one or two parts; short replies stay whole. */
 export function splitSpeech(text: string): string[] {
   const spoken = text.trim();
   if (spoken.length <= 240) return [spoken];
@@ -14,14 +24,9 @@ export function splitSpeech(text: string): string[] {
     .find((end) => end >= 40 && end <= 240);
   if (!cut) return [spoken];
   const first = spoken.slice(0, cut);
-  let rest = spoken.slice(cut).trim();
-  // Keep the two parts within what one spoken reply used to read.
-  const room = SPOKEN_LIMIT - first.length;
-  if (rest.length > room) {
-    const end = [...rest.slice(0, room).matchAll(sentenceEnd)].at(-1)?.index;
-    if (end !== undefined) rest = rest.slice(0, end + 1);
-  }
-  return rest ? [first, rest] : [first];
+  const rest = wholeSentences(spoken.slice(cut).trim(), SPOKEN_LIMIT - first.length);
+  const second = wholeSentences(rest, PART_LIMIT);
+  return [first, second, rest.slice(second.length).trim()].filter(Boolean);
 }
 
 /**
