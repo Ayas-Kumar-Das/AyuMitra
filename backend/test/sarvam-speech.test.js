@@ -343,7 +343,7 @@ test('Bulbul routes native catalog personas, preserves v4 on fallback and strips
     'gu-IN': 'pooja_gu_customer',
     'kn-IN': 'chaitra_kn_conversation',
     'pa-IN': 'anand_pa_customer',
-    'od-IN': 'ritu_hi_customer',
+    'od-IN': 'subhashree_or_customer',
     'ml-IN': 'priya',
     'en-IN': 'simran_en_customer',
     'hi-IN': 'ritu_hi_customer',
@@ -534,6 +534,31 @@ test('typed Romanized Odia replies in English letters; spoken Odia replies in na
   assert.doesNotMatch(explicit[0].content, /Detected speech language for this turn/);
 });
 
+test('Odia uses voices made for Odia, chosen per assistant, and Hindi keeps its own', async () => {
+  let sent;
+  const tts = createSarvamTts({
+    env,
+    fetcher: async (_url, options) => {
+      sent = JSON.parse(options.body);
+      return Response.json({ audios: [Buffer.from('ID3test').toString('base64')] });
+    },
+  });
+  for (const [module, voice, locale, speaker] of [
+    ['tann', 'female', 'od-IN', 'subhashree_or_customer'],
+    ['mann', 'female', 'od-IN', 'rashmita_or_companion'],
+    ['tann', 'male', 'od-IN', 'manas_or_customer'],
+    ['mann', 'male', 'od-IN', 'manas_or_customer'],
+    ['tann', 'female', 'hi-IN', 'ritu_hi_customer'],
+    ['mann', 'male', 'hi-IN', 'aditya_hi_conversational'],
+  ]) {
+    const text = locale === 'od-IN' ? 'ଆପଣ କେମିତି ଅଛନ୍ତି?' : 'आप कैसे हैं?';
+    await tts({ text, locale, voice, module });
+    assert.equal(sent.speaker, speaker);
+    assert.equal(sent.language_code, locale);
+    assert.equal(sent.model, 'bulbul:v4-flash');
+  }
+});
+
 test('synthesis recovers the detected speech language when reply locale is auto', async () => {
   const calls = [];
   const tts = createSarvamTts({
@@ -556,7 +581,7 @@ test('synthesis recovers the detected speech language when reply locale is auto'
   assert.equal(calls[0].body.target_language_code, 'od-IN');
   assert.equal(calls[1].body.language_code, 'od-IN');
   assert.equal(calls[1].body.model, 'bulbul:v4-flash');
-  assert.equal(calls[1].body.speaker, 'ritu_hi_customer');
+  assert.equal(calls[1].body.speaker, 'subhashree_or_customer');
   assert.match(calls[1].body.text, /\p{Script=Oriya}/u);
 });
 
@@ -603,8 +628,8 @@ test('mislabelled Odia and Hindi speech keeps native script through synthesis', 
       'od-IN',
       'ଓଡ଼ିଆ କଥା।',
       'bulbul:v4-flash',
-      'ritu_hi_customer',
-      'aditya_hi_conversational',
+      'rashmita_or_companion',
+      'manas_or_customer',
     ],
     [
       'Nahi, aisa main kuch toh khaya nahi tha ajeeb...',

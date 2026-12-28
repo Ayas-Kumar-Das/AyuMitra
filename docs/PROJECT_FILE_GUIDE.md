@@ -401,7 +401,7 @@ Container preview: `backend/src/container-server.js` supplies a temporary sessio
 | File | Responsibility | Assistant |
 | --- | --- | --- |
 | [sarvam-stt.js](../backend/src/speech/sarvam-stt.js) | Sends validated in-memory WAV clips to Saaras v4 using a backend subscription key. | Both |
-| [sarvam-tts.js](../backend/src/speech/sarvam-tts.js) | Reads a bounded complete-sentence excerpt with Bulbul, checks returned MP3 audio and tries v4-flash first for Odia (falling back to v3) and routes Malayalam to v3. | Both |
+| [sarvam-tts.js](../backend/src/speech/sarvam-tts.js) | Reads a bounded complete-sentence excerpt with Bulbul, checks returned MP3 audio and uses v4-flash voices made for Odia (Subhashree for AyuTann, Rashmita for AyuMann, Manas for male; v3 as fallback) and routes Malayalam to v3. | Both |
 | [voice-provider.js](../backend/src/speech/voice-provider.js) | Resolves the provider switch, language tags and Gemini Live availability without disclosing keys. | Both |
 | [sarvam-speech.test.js](../backend/test/sarvam-speech.test.js) | Mocks provider requests, consent, readiness, switching, sentence limits and keyless behavior. | Both |
 

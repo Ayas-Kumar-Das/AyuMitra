@@ -59,8 +59,8 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
     const requested = sarvamLanguages.includes(mapped) && mapped !== 'unknown' ? mapped : hint;
     const language = indicativeSpeechCode(spoken, requested) ?? requested;
     const configuredModel = env.SARVAM_TTS_MODEL || 'bulbul:v4-flash';
-    // Malayalam stays on the full-language v3 model. Odia is supported by v4-flash with any
-    // persona (Sarvam docs) and sounds less robotic there; v3 remains its fallback below.
+    // Malayalam stays on the full-language v3 model. Odia uses v4-flash, which has voices made
+    // for Odia; v3 remains its fallback below.
     const model =
       language === 'ml-IN'
         ? 'bulbul:v3'
@@ -88,6 +88,11 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
       'mr-IN': female
         ? ['ishita_mr_conversational', 'ishita_mr_conversational']
         : ['nilesh_mr_conversation', 'nilesh_mr_conversation'],
+      // Chosen by ear with an Odia speaker: Hindi voices kept a Hindi accent in Odia. Sarvam's
+      // speaker names use "or" although the language code is od-IN.
+      'od-IN': female
+        ? ['subhashree_or_customer', 'rashmita_or_companion']
+        : ['manas_or_customer', 'manas_or_customer'],
       'pa-IN': ['anand_pa_customer', 'anand_pa_conversation'],
       'ta-IN': ['gokul_ta_narration', 'vijay_ta_narration'],
       'te-IN': ['kavitha_te_conversation', 'pooja_te_conversation'],
@@ -97,11 +102,7 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
         ? 'priya'
         : 'simran'
       : 'shubh';
-    // Odia has no Odia-named v4 persona, so it uses the closest Indian conversational voice.
-    const speaker =
-      model === 'bulbul:v3'
-        ? v3Speaker
-        : native[language === 'od-IN' ? 'hi-IN' : language][module === 'tann' ? 0 : 1];
+    const speaker = model === 'bulbul:v3' ? v3Speaker : native[language][module === 'tann' ? 0 : 1];
     // Each attempt is [model, speaker]; a rejected persona moves to the next one.
     const attempts =
       language === 'od-IN'
