@@ -38,7 +38,13 @@ test('custom hero tooltips, supplied artwork and favicon replace native titles',
     'src',
     /ayumann-button(?:-[\w-]+)?\.png$/,
   );
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/favicon.png');
+  // Every icon the page names must really be there, not the app page in its place.
+  const icons = await page
+    .locator('link[rel="icon"], link[rel="apple-touch-icon"]')
+    .evaluateAll((links) => links.map((link) => (link as HTMLLinkElement).href));
+  expect(icons).toHaveLength(4);
+  for (const icon of icons)
+    expect((await page.request.get(icon)).headers()['content-type']).toMatch(/^image\//);
   await page.getByRole('button', { name: 'Open text chat', exact: true }).hover();
   await expect(page.getByRole('tooltip')).toHaveText('Chat with AyuTann');
   await expect(page.locator('[title]')).toHaveCount(0);
