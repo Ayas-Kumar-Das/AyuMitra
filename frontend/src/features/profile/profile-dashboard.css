@@ -717,9 +717,14 @@
 /* Family member form: years and months share one cell, and a child's permission is one tick. */
 .family-age {
   display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 4px 8px;
+}
+.family-age small {
+  grid-column: 1 / -1;
+  color: var(--pf-muted, #5b6b73);
+  font-size: 0.75rem;
 }
 .family-editor .family-permission {
   display: flex;
@@ -737,4 +742,7 @@
   height: 20px;
   margin: 1px 0 0;
   accent-color: #02456d;
+}
+.family-editor > .measurement-grid {
+  align-items: start;
 }

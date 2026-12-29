@@ -40,7 +40,7 @@ test('profile workspace migrates old records and exports PDF and JSON', async ({
     'Husband',
   ]);
   await dialog.getByLabel('Name', { exact: true }).fill('Synthetic Father');
-  await dialog.getByLabel('Age', { exact: true }).fill('60');
+  await dialog.getByLabel('Years').fill('60');
   await page.screenshot({ path: info.outputPath('family-sheet.png') });
   await dialog.getByRole('button', { name: 'Save family member', exact: true }).click();
   await expect(dialog).toHaveCount(0);
@@ -420,8 +420,17 @@ test('a baby or child can be added with health details, used only after a parent
   await form.getByLabel('Gender').selectOption('Male');
   await form.getByLabel('Relationship').selectOption('Son');
   await form.getByLabel('Name', { exact: true }).fill('Rohan');
+  // Neither box, or 0 years alone, is not enough.
+  const save = form.getByRole('button', { name: 'Save family member' });
+  const complaint = () =>
+    form.getByLabel('Years').evaluate((el: HTMLInputElement) => el.validationMessage);
+  expect(await complaint()).toContain('years, the months or both');
+  await form.getByLabel('Years').fill('0');
+  expect(await complaint()).toContain('add the months');
+  await save.click();
+  await expect(form).toBeVisible();
+  await form.getByLabel('Years').fill('');
   await form.getByLabel('Months').fill('8');
-  await expect(form.getByLabel('Years')).toHaveValue('0');
   await form.getByLabel('Weight (kg)').fill('8.5');
   await expect(form.locator('.bmi-card')).toHaveCount(0);
   await form.getByRole('button', { name: 'Penicillin allergy' }).click();
@@ -450,16 +459,21 @@ test('a baby or child can be added with health details, used only after a parent
     bmi: null,
   });
 
-  // Older relatives are asked for years only, and keep the BMI card.
+  // Above 1 year the months can stay empty, and adults keep the BMI card.
   await page.getByRole('button', { name: 'Edit' }).click();
   await form.getByLabel('Years').fill('35');
-  await expect(form.getByLabel('Months')).toHaveCount(0);
+  await form.getByLabel('Months').fill('');
   await expect(form.getByRole('checkbox')).toHaveCount(0);
   await expect(form.locator('.bmi-card')).toBeVisible();
 
   await page.setViewportSize({ width: 375, height: 760 });
-  await form.getByLabel('Age', { exact: true }).fill('4');
+  await form.getByLabel('Years').fill('');
+  await form.getByLabel('Months').fill('18');
   if (process.env.AYU_SHOTS) await page.screenshot({ path: process.env.AYU_SHOTS + '/baby2.png' });
   const across = await form.evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(across).toBeLessThanOrEqual(0);
+  // Any relative can have months, and 18 months reads as a parent would expect.
+  await form.getByLabel('Relationship').selectOption('Brother');
+  await save.click();
+  await expect(page.locator('.family-list')).toContainText('Brother, 1 year 6 months');
 });

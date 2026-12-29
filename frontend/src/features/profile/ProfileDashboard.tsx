@@ -15,7 +15,6 @@ import {
   clinicalPayload,
   emptyMeasurements,
   isChild,
-  monthsUntilAge,
   newLocalProfile,
   readActiveLocalProfile,
   readLocalChats,
@@ -118,11 +117,12 @@ const relationships = {
   Female: ['Mother', 'Daughter', 'Grandmother', 'Aunt', 'Sister', 'Wife'],
   'Non-binary': ['Parent', 'Child', 'Grandparent', 'Sibling', 'Spouse', 'Relative'],
 };
-/** Months matter for babies and small children: a fever at 2 months is not one at 11. */
-const asksMonths = (member: FamilyMemberProfile) =>
-  member.age === null
-    ? ['Son', 'Daughter', 'Child'].includes(member.relationship)
-    : member.age <= monthsUntilAge;
+/** Years, months or both may be filled in, so 18 months becomes 1 year and 6 months. */
+function withAge(member: FamilyMemberProfile): FamilyMemberProfile {
+  const { age, ageMonths } = member;
+  if (ageMonths === null || ageMonths === undefined) return member;
+  return { ...member, age: (age ?? 0) + Math.floor(ageMonths / 12), ageMonths: ageMonths % 12 };
+}
 function Snapshot({
   value,
   patch,
@@ -283,6 +283,18 @@ export function ProfileDashboard({
   };
   // Family members can be any age; a child's details need a parent's permission to be used.
   const updateMember = setMember;
+  // The browser shows this message at the Years box when someone saves without an age.
+  const yearsBox = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const noMonths = member?.ageMonths === null || member?.ageMonths === undefined;
+    yearsBox.current?.setCustomValidity(
+      !member || !noMonths || (member.age ?? 0) > 0
+        ? ''
+        : member.age === 0
+          ? 'For a baby under 1 year, please add the months.'
+          : 'Please fill in the years, the months or both.',
+    );
+  }, [member, genderChosen]);
   const newMember = () => {
     setGenderChosen(false);
     setMember({
@@ -635,7 +647,10 @@ export function ProfileDashboard({
               e.preventDefault();
               const next = {
                 ...draft,
-                familyMembers: [...draft.familyMembers.filter((x) => x.id !== member.id), member],
+                familyMembers: [
+                  ...draft.familyMembers.filter((x) => x.id !== member.id),
+                  withAge(member),
+                ],
               };
               patch({ familyMembers: next.familyMembers });
               setMember(null);
@@ -691,12 +706,13 @@ export function ProfileDashboard({
                   </label>
                   <div className="family-age">
                     <label>
-                      {asksMonths(member) ? 'Years' : 'Age'}
+                      Years
                       <input
-                        required
+                        ref={yearsBox}
                         type="number"
                         min={0}
                         max={120}
+                        aria-describedby="family-age-note"
                         value={member.age ?? ''}
                         onChange={(e) =>
                           updateMember({
@@ -706,25 +722,23 @@ export function ProfileDashboard({
                         }
                       />
                     </label>
-                    {asksMonths(member) && (
-                      <label>
-                        Months
-                        <input
-                          type="number"
-                          min={0}
-                          max={11}
-                          value={member.ageMonths ?? ''}
-                          onChange={(e) =>
-                            updateMember({
-                              ...member,
-                              // A baby needs only the months.
-                              age: member.age ?? 0,
-                              ageMonths: e.target.value === '' ? null : Number(e.target.value),
-                            })
-                          }
-                        />
-                      </label>
-                    )}
+                    <label>
+                      Months
+                      <input
+                        type="number"
+                        min={0}
+                        max={36}
+                        aria-describedby="family-age-note"
+                        value={member.ageMonths ?? ''}
+                        onChange={(e) =>
+                          updateMember({
+                            ...member,
+                            ageMonths: e.target.value === '' ? null : Number(e.target.value),
+                          })
+                        }
+                      />
+                    </label>
+                    <small id="family-age-note">Months are optional above 1 year</small>
                   </div>
                 </>
               )}
@@ -734,13 +748,13 @@ export function ProfileDashboard({
                 <Measurements
                   value={member}
                   onChange={(p) => updateMember({ ...member, ...p })}
-                  child={isChild(member)}
+                  child={isChild(withAge(member))}
                 />
                 <Snapshot
                   value={member}
                   patch={(p) => updateMember({ ...member, ...p } as FamilyMemberProfile)}
                 />
-                {isChild(member) && (
+                {isChild(withAge(member)) && (
                   <label className="family-permission">
                     <input
                       type="checkbox"

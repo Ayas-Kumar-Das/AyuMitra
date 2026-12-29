@@ -29,7 +29,7 @@ export interface FamilyMemberProfile extends HealthMeasurements {
   relationship: string;
   /** Full years, so 0 for a baby. */
   age: number | null;
-  /** Extra months on top of the years, asked only up to the age of 5. */
+  /** Extra months on top of the years, 0 to 11. Needed only for a baby under 1 year. */
   ageMonths?: number | null;
   /** A parent or guardian allowed AyuTann to use this child's health details. */
   guardianConsent?: boolean;
@@ -127,12 +127,13 @@ export interface LocalThread {
 }
 const profileKey = 'ayu-local-profile-v1',
   historyKey = 'ayu-local-chats-v1';
-export const monthsUntilAge = 5;
 export const isChild = (member: { age: number | null }) => member.age !== null && member.age < 18;
 /** "8 months", "1 year 3 months", "Newborn" or plain years for everyone older. */
-export function ageText({ age, ageMonths }: Pick<FamilyMemberProfile, 'age' | 'ageMonths'>) {
+export function ageText({
+  age,
+  ageMonths: months,
+}: Pick<FamilyMemberProfile, 'age' | 'ageMonths'>) {
   if (age === null) return '';
-  const months = age <= monthsUntilAge ? ageMonths : null;
   if (months === null || months === undefined)
     return age === 0 ? 'Under 1 year' : age === 1 ? '1 year' : age + ' years';
   const part = (count: number, word: string) =>
@@ -208,7 +209,6 @@ export function sanitizeProfile(p: LocalProfile): LocalProfile {
         if (member.age === null) Object.assign(member, emptyMeasurements);
         member.ageMonths =
           member.age !== null &&
-          member.age <= monthsUntilAge &&
           Number.isInteger(m.ageMonths) &&
           m.ageMonths! >= 0 &&
           m.ageMonths! <= 11
