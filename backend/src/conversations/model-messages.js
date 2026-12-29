@@ -73,6 +73,22 @@ function romanizedReplyInstruction(code, module) {
 // Use the chosen assistant’s instructions and keep the turn within the configured message budget.
 const reactionOpening =
   /^\s*(?:oo+f+|u+gh+|a+w+|hm+|o+h+|w+o+a+h*|wha+t+|da+mn+|ou+ch+|uff+|arre+|aree+|ohho+)\b/i;
+/** What changes when the message is about a child, and most of all about a young baby. */
+function childGuidance({ age, ageMonths }) {
+  if (!Number.isInteger(age) || age >= 18) return '';
+  const baby =
+    age > 0
+      ? ''
+      : ageMonths === undefined
+        ? 'For a baby with fever, ask the age in months. '
+        : ageMonths < 3
+          ? 'Under 3 months, a temperature of 38°C or more needs a doctor urgently. '
+          : '';
+  return (
+    'They are a child: use warning signs for that age, never adult doses or adult BMI groups. ' +
+    baby
+  );
+}
 export function buildMessages({
   module,
   language,
@@ -150,7 +166,8 @@ export function buildMessages({
         (module !== 'tann'
           ? ''
           : context.userProfileContext.activeSubject
-            ? 'This message is about activeSubject. '
+            ? 'This message is about activeSubject. ' +
+              childGuidance(context.userProfileContext.activeSubject)
             : 'This message is about the user themself and these details are theirs, even if earlier messages were about a relative. Say you, not they. ') +
         (module === 'tann'
           ? 'Tailor relevant warnings to reported medicines, allergies, conditions and surgeries, without diagnosing or prescribing doses. When a medicine comes up, check it against every reported allergy, condition and medicine, and name each one that matters, not only the first. For Augmentin with penicillin allergy warn about the allergy; for Combiflam flag NSAID risks for each of gastritis, asthma, kidney or heart disease and blood thinners that is reported, and advise checking with a clinician. Never advise abruptly stopping prescriptions. Gender alone does not establish anatomy, pregnancy or clinical sex; ask when relevant.'

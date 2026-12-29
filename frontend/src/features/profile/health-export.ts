@@ -3,7 +3,9 @@
 
 /** Builds a user-reported FHIR R4 collection and paginated client-side PDF; no provider receives exports. */
 import {
+  ageText,
   calculateBmi,
+  isChild,
   readLocalChats,
   type FamilyMemberProfile,
   type LocalProfile,
@@ -223,6 +225,8 @@ export async function downloadDoctorSummary(person: LocalProfile | FamilyMemberP
     person.heightUnit === 'cm'
       ? person.heightCm && person.heightCm + ' cm'
       : person.heightFt !== null && person.heightFt + ' ft ' + (person.heightIn ?? 0) + ' in';
+  const child = 'relationship' in person && isChild(person);
+  const age = 'relationship' in person ? ageText(person) : person.age;
   write('Health summary', 22);
   write(
     'Made with AyuMitra on ' +
@@ -231,7 +235,7 @@ export async function downloadDoctorSummary(person: LocalProfile | FamilyMemberP
   );
   section(
     person.name.trim() || 'Name not filled in',
-    `Age: ${person.age ?? 'Not filled in'}\nGender: ${person.gender}\nHeight: ${height || 'Not filled in'}\nWeight: ${person.weightKg ? person.weightKg + ' kg' : 'Not filled in'}\nBMI: ${bmi ? bmi.bmi + ' (' + bmi.category + ')' : 'Not calculated'}`,
+    `Age: ${age || 'Not filled in'}\nGender: ${person.gender}\nHeight: ${height || 'Not filled in'}\nWeight: ${person.weightKg ? person.weightKg + ' kg' : 'Not filled in'}${child ? '' : '\nBMI: ' + (bmi ? bmi.bmi + ' (' + bmi.category + ')' : 'Not calculated')}`,
   );
   section('Medicine allergies', person.allergies.join('\n'));
   section('Current medicines', person.ongoingMedications.join('\n'));

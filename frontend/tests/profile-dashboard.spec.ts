@@ -404,3 +404,62 @@ test('first visit and unfinished profiles render immediately, save locally and e
   await expect(contact).toHaveAttribute('rel', 'noopener noreferrer');
   expect(profileWrites).toEqual([]);
 });
+
+test('a baby or child can be added with health details, used only after a parent allows it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1437, height: 661 });
+  await page.goto('http://localhost:5177/profile');
+  await page.evaluate(async () => {
+    const m = await import('/src/features/profile/local-profile-store.ts' as string);
+    m.saveLocalProfile({ ...m.newLocalProfile('Reader'), age: 30, healthConsent: true });
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Add family member', exact: true }).click();
+  const form = page.getByRole('dialog', { name: 'Family member' });
+  await form.getByLabel('Gender').selectOption('Male');
+  await form.getByLabel('Relationship').selectOption('Son');
+  await form.getByLabel('Name', { exact: true }).fill('Rohan');
+  await form.getByLabel('Months').fill('8');
+  await expect(form.getByLabel('Years')).toHaveValue('0');
+  await form.getByLabel('Weight (kg)').fill('8.5');
+  await expect(form.locator('.bmi-card')).toHaveCount(0);
+  await form.getByRole('button', { name: 'Penicillin allergy' }).click();
+  if (process.env.AYU_SHOTS) await page.screenshot({ path: process.env.AYU_SHOTS + '/baby.png' });
+  await form.getByRole('button', { name: 'Save family member' }).click();
+  await expect(page.locator('.family-list')).toContainText('Son, 8 months');
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+
+  const sent = () =>
+    page.evaluate(async () => {
+      const m = await import('/src/features/profile/local-profile-store.ts' as string);
+      return m.clinicalPayload(m.readLocalProfile().familyMembers[0]);
+    });
+  expect(await sent()).toEqual({ age: 0, ageMonths: 8, gender: 'Male' });
+
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await expect(form.getByRole('button', { name: 'Remove Penicillin allergy' })).toBeVisible();
+  await form.getByRole('checkbox').check();
+  await form.getByRole('button', { name: 'Save family member' }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  expect(await sent()).toMatchObject({
+    ageMonths: 8,
+    guardianConsent: true,
+    allergies: ['Penicillin allergy'],
+    weightKg: 8.5,
+    bmi: null,
+  });
+
+  // Older relatives are asked for years only, and keep the BMI card.
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await form.getByLabel('Years').fill('35');
+  await expect(form.getByLabel('Months')).toHaveCount(0);
+  await expect(form.getByRole('checkbox')).toHaveCount(0);
+  await expect(form.locator('.bmi-card')).toBeVisible();
+
+  await page.setViewportSize({ width: 375, height: 760 });
+  await form.getByLabel('Age', { exact: true }).fill('4');
+  if (process.env.AYU_SHOTS) await page.screenshot({ path: process.env.AYU_SHOTS + '/baby2.png' });
+  const across = await form.evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(across).toBeLessThanOrEqual(0);
+});

@@ -11,8 +11,11 @@ import { Modal } from '../../components/Modal';
 import { Measurements, Tags, healthFields } from './HealthFields';
 import {
   adult,
+  ageText,
   clinicalPayload,
   emptyMeasurements,
+  isChild,
+  monthsUntilAge,
   newLocalProfile,
   readActiveLocalProfile,
   readLocalChats,
@@ -36,7 +39,7 @@ function initials(name: string) {
 const comparable = (profile: LocalProfile) => JSON.stringify(sanitizeProfile(profile));
 /** Read-only summary of what AyuTann can see, updated as the person types. */
 function HealthCard({ profile }: { profile: LocalProfile }) {
-  const { bmi, heightCm } = clinicalPayload(profile);
+  const { bmi, heightCm } = { bmi: null, heightCm: null, ...clinicalPayload(profile) };
   const inFeet = profile.heightUnit === 'ft_in';
   const vitals: [string, string, string?][] = [
     [
@@ -115,6 +118,11 @@ const relationships = {
   Female: ['Mother', 'Daughter', 'Grandmother', 'Aunt', 'Sister', 'Wife'],
   'Non-binary': ['Parent', 'Child', 'Grandparent', 'Sibling', 'Spouse', 'Relative'],
 };
+/** Months matter for babies and small children: a fever at 2 months is not one at 11. */
+const asksMonths = (member: FamilyMemberProfile) =>
+  member.age === null
+    ? ['Son', 'Daughter', 'Child'].includes(member.relationship)
+    : member.age <= monthsUntilAge;
 function Snapshot({
   value,
   patch,
@@ -273,7 +281,7 @@ export function ProfileDashboard({
     setDirty(true);
     setMessage('');
   };
-  // Family edits stay in the same local store; clinical details are sanitized for minors.
+  // Family members can be any age; a child's details need a parent's permission to be used.
   const updateMember = setMember;
   const newMember = () => {
     setGenderChosen(false);
@@ -399,7 +407,7 @@ export function ProfileDashboard({
                       <strong>{m.name}</strong>
                       <small>
                         {m.relationship}
-                        {m.age !== null ? ', ' + m.age : ''}
+                        {m.age !== null ? ', ' + ageText(m) : ''}
                       </small>
                     </span>
                     <button
@@ -681,38 +689,73 @@ export function ProfileDashboard({
                       onChange={(e) => updateMember({ ...member, name: e.target.value })}
                     />
                   </label>
-                  <label>
-                    Age
-                    <input
-                      required
-                      type="number"
-                      min={0}
-                      max={120}
-                      value={member.age ?? ''}
-                      onChange={(e) =>
-                        updateMember({
-                          ...member,
-                          age: e.target.value === '' ? null : Number(e.target.value),
-                        })
-                      }
-                    />
-                  </label>
+                  <div className="family-age">
+                    <label>
+                      {asksMonths(member) ? 'Years' : 'Age'}
+                      <input
+                        required
+                        type="number"
+                        min={0}
+                        max={120}
+                        value={member.age ?? ''}
+                        onChange={(e) =>
+                          updateMember({
+                            ...member,
+                            age: e.target.value === '' ? null : Number(e.target.value),
+                          })
+                        }
+                      />
+                    </label>
+                    {asksMonths(member) && (
+                      <label>
+                        Months
+                        <input
+                          type="number"
+                          min={0}
+                          max={11}
+                          value={member.ageMonths ?? ''}
+                          onChange={(e) =>
+                            updateMember({
+                              ...member,
+                              // A baby needs only the months.
+                              age: member.age ?? 0,
+                              ageMonths: e.target.value === '' ? null : Number(e.target.value),
+                            })
+                          }
+                        />
+                      </label>
+                    )}
+                  </div>
                 </>
               )}
             </div>
             {genderChosen && (
               <>
-                <Measurements value={member} onChange={(p) => updateMember({ ...member, ...p })} />
-                {member.age !== null && member.age >= 18 ? (
-                  <Snapshot
-                    value={member}
-                    patch={(p) => updateMember({ ...member, ...p } as FamilyMemberProfile)}
-                  />
-                ) : (
-                  <p>
-                    Only demographics are used for relatives under 18; adult health context is
-                    withheld.
-                  </p>
+                <Measurements
+                  value={member}
+                  onChange={(p) => updateMember({ ...member, ...p })}
+                  child={isChild(member)}
+                />
+                <Snapshot
+                  value={member}
+                  patch={(p) => updateMember({ ...member, ...p } as FamilyMemberProfile)}
+                />
+                {isChild(member) && (
+                  <label className="family-permission">
+                    <input
+                      type="checkbox"
+                      checked={member.guardianConsent === true}
+                      onChange={(e) =>
+                        updateMember({ ...member, guardianConsent: e.target.checked })
+                      }
+                    />
+                    <span>
+                      I am this child’s parent or guardian, and AyuTann may use these details. They
+                      go to Google’s AI without the child’s name.
+                      {!draft.healthConsent &&
+                        ' Also turn on “Use my health profile” in Privacy & Exports.'}
+                    </span>
+                  </label>
                 )}
                 <button type="submit" className="primary">
                   Save family member

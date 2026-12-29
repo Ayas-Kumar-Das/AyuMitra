@@ -19,6 +19,9 @@ const subject = z
   .object({
     relationship: z.string().trim().min(1).max(60),
     age: z.number().int().min(0).max(120).nullable(),
+    ageMonths: z.number().int().min(0).max(11).optional(),
+    // A parent or guardian allowed this child's health details to be used.
+    guardianConsent: z.boolean().optional(),
     gender: z.enum(['Female', 'Male', 'Non-binary', 'Prefer not to say']),
     ...measurements,
     ongoingMedications: tags,
@@ -58,6 +61,16 @@ function anonymize(value, name) {
     );
   return value;
 }
+/** A child's health details need a parent's permission; an unknown age never passes. */
+function permittedRelative({ guardianConsent, ...relative }) {
+  if (relative.age >= 18) return relative;
+  const { relationship, age, ageMonths, gender } = relative;
+  const who = { relationship, age, ...(ageMonths === undefined ? {} : { ageMonths }), gender };
+  if (age === null || guardianConsent !== true) return who;
+  // The usual BMI groups are for adults only.
+  const { bmi, bmiCategory, ...details } = relative;
+  return { ...details, ...who };
+}
 export function permittedUserProfile(
   input,
   module,
@@ -75,38 +88,20 @@ export function permittedUserProfile(
     if (module === 'mann') return identity;
     if (module !== 'tann') return undefined;
     const clean = anonymize(health, name);
-    // An adult account must not inject its own snapshot into a minor relative's turn.
-    if (clean.activeSubject && (clean.activeSubject.age === null || clean.activeSubject.age < 18))
-      return {
-        ...identity,
-        activeSubject: {
-          relationship: clean.activeSubject.relationship,
-          age: clean.activeSubject.age,
-          gender: clean.activeSubject.gender,
-        },
-      };
+    // The account owner's own snapshot never goes along with a relative's turn.
     return clean.activeSubject
-      ? { ...identity, activeSubject: clean.activeSubject }
+      ? { ...identity, activeSubject: permittedRelative(clean.activeSubject) }
       : { ...identity, ...clean };
   }
   if (module === 'mann') return { name, age, gender, language };
   if (module !== 'tann' || !healthConsent || age === null || age < 18) return undefined;
-  if (health.activeSubject) {
-    const relative = health.activeSubject;
+  if (health.activeSubject)
     return {
       name,
       age,
       gender,
       language,
-      activeSubject:
-        relative.age === null || relative.age < 18
-          ? {
-              relationship: relative.relationship,
-              age: relative.age,
-              gender: relative.gender,
-            }
-          : relative,
+      activeSubject: permittedRelative(health.activeSubject),
     };
-  }
   return { name, age, gender, language, ...health };
 }

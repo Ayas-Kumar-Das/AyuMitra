@@ -713,3 +713,28 @@
     padding-block: 5px;
   }
 }
+
+/* Family member form: years and months share one cell, and a child's permission is one tick. */
+.family-age {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+.family-editor .family-permission {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #e6eff2;
+  font-size: 0.875rem;
+}
+.family-editor .family-permission input {
+  flex: none;
+  width: 20px;
+  min-height: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: #02456d;
+}

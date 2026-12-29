@@ -450,3 +450,44 @@ test('the prompt says whose details these are and asks for every relevant warnin
   assert.match(relative, /This message is about activeSubject/);
   assert.doesNotMatch(relative, /about the user themself/);
 });
+
+test('a child’s health details need a parent’s permission and never carry an adult BMI', () => {
+  const son = {
+    relationship: 'Son',
+    age: 0,
+    ageMonths: 2,
+    gender: 'Male',
+    allergies: ['Penicillin allergy'],
+    weightKg: 5,
+    bmi: 15,
+    bmiCategory: 'Underweight',
+  };
+  for (const options of [undefined, { hosted: true, allowHostedUserInput: true }]) {
+    const about = (activeSubject) =>
+      permittedUserProfile({ ...profile, activeSubject }, 'tann', true, options).activeSubject;
+    const who = { relationship: 'Son', age: 0, ageMonths: 2, gender: 'Male' };
+    assert.deepEqual(about(son), who);
+    const allowed = about({ ...son, guardianConsent: true });
+    assert.deepEqual(allowed.allergies, ['Penicillin allergy']);
+    assert.equal(allowed.weightKg, 5);
+    assert.equal('bmi' in allowed || 'bmiCategory' in allowed, false);
+    // Permission cannot stand in for an age nobody filled in.
+    assert.equal(about({ ...son, age: null, guardianConsent: true }).allergies, undefined);
+  }
+  const prompt = (activeSubject) =>
+    JSON.stringify(
+      buildMessages({
+        module: 'tann',
+        history: [],
+        maxBytes: 20000,
+        text: 'fever',
+        language: 'en',
+        allowUserProfileContext: true,
+        context: { userProfileContext: { age: 30, activeSubject } },
+      }),
+    );
+  assert.match(prompt(son), /needs a doctor urgently/);
+  assert.match(prompt({ ...son, ageMonths: undefined }), /ask the age in months/);
+  assert.match(prompt({ ...son, age: 9 }), /They are a child/);
+  assert.doesNotMatch(prompt({ ...son, age: 60 }), /They are a child/);
+});

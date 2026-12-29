@@ -127,7 +127,8 @@ const sections: [string, ReactNode][] = [
   [
     'Family members and age',
     <p>
-      Ask your family members before adding their details.
+      Ask your family members before adding their details. AyuTann uses the health details of
+      someone under 18 only after you confirm you are their parent or guardian.
       {accountsOn && ' Accounts are only for people aged 18 and over.'}
     </p>,
   ],

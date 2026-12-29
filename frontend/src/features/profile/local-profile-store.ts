@@ -27,7 +27,12 @@ export interface FamilyMemberProfile extends HealthMeasurements {
   name: string;
   gender: 'Male' | 'Female' | 'Non-binary';
   relationship: string;
+  /** Full years, so 0 for a baby. */
   age: number | null;
+  /** Extra months on top of the years, asked only up to the age of 5. */
+  ageMonths?: number | null;
+  /** A parent or guardian allowed AyuTann to use this child's health details. */
+  guardianConsent?: boolean;
   ongoingMedications: string[];
   conditions: string[];
   surgeries: string[];
@@ -122,6 +127,18 @@ export interface LocalThread {
 }
 const profileKey = 'ayu-local-profile-v1',
   historyKey = 'ayu-local-chats-v1';
+export const monthsUntilAge = 5;
+export const isChild = (member: { age: number | null }) => member.age !== null && member.age < 18;
+/** "8 months", "1 year 3 months", "Newborn" or plain years for everyone older. */
+export function ageText({ age, ageMonths }: Pick<FamilyMemberProfile, 'age' | 'ageMonths'>) {
+  if (age === null) return '';
+  const months = age <= monthsUntilAge ? ageMonths : null;
+  if (months === null || months === undefined)
+    return age === 0 ? 'Under 1 year' : age === 1 ? '1 year' : age + ' years';
+  const part = (count: number, word: string) =>
+    count ? count + ' ' + word + (count === 1 ? '' : 's') : '';
+  return [part(age, 'year'), part(months, 'month')].filter(Boolean).join(' ') || 'Newborn';
+}
 export const adult = (profile: LocalProfile | null) =>
   profile?.age !== null && profile?.age !== undefined && profile.age >= 18;
 const cleanTags = (value: unknown) =>
@@ -187,8 +204,17 @@ export function sanitizeProfile(p: LocalProfile): LocalProfile {
               : null,
         };
         for (const field of ['ongoingMedications', 'conditions', 'surgeries', 'allergies'] as const)
-          member[field] = member.age !== null && member.age >= 18 ? cleanTags(m[field]) : [];
-        if (member.age === null || member.age < 18) Object.assign(member, emptyMeasurements);
+          member[field] = member.age !== null ? cleanTags(m[field]) : [];
+        if (member.age === null) Object.assign(member, emptyMeasurements);
+        member.ageMonths =
+          member.age !== null &&
+          member.age <= monthsUntilAge &&
+          Number.isInteger(m.ageMonths) &&
+          m.ageMonths! >= 0 &&
+          m.ageMonths! <= 11
+            ? m.ageMonths
+            : null;
+        member.guardianConsent = isChild(member) && m.guardianConsent === true;
         return member;
       });
     safe.tannSummaries = (Array.isArray(p.tannSummaries) ? p.tannSummaries : [])
@@ -411,7 +437,15 @@ export function newLocalProfile(
   };
 }
 
+/** The details that may go with an AyuTann question. A child's need a parent's permission. */
 export function clinicalPayload(p: LocalProfile | FamilyMemberProfile) {
+  const child = 'relationship' in p && isChild(p);
+  const years = {
+    age: p.age,
+    gender: p.gender,
+    ...(child && p.ageMonths != null ? { ageMonths: p.ageMonths } : {}),
+  };
+  if (child && !p.guardianConsent) return years;
   const result = calculateBmi(p.heightUnit, p.heightCm, p.heightFt, p.heightIn, p.weightKg);
   const cm =
     p.heightUnit === 'cm'
@@ -420,12 +454,13 @@ export function clinicalPayload(p: LocalProfile | FamilyMemberProfile) {
         ? (p.heightFt * 12 + p.heightIn) * 2.54
         : null;
   return {
-    age: p.age,
-    gender: p.gender,
+    ...years,
+    ...(child ? { guardianConsent: true } : {}),
     heightCm: cm !== null && cm >= 30 && cm <= 300 ? cm : null,
     weightKg: p.weightKg,
-    bmi: result?.bmi ?? null,
-    bmiCategory: result?.category ?? null,
+    // The usual BMI groups are for adults only.
+    bmi: child ? null : (result?.bmi ?? null),
+    bmiCategory: child ? null : (result?.category ?? null),
     ongoingMedications: p.ongoingMedications,
     conditions: p.conditions,
     surgeries: p.surgeries,

@@ -123,10 +123,13 @@ export function Measurements({
   value,
   onChange,
   segmented = false,
+  child = false,
 }: {
   value: HealthMeasurements;
   onChange: (p: Partial<HealthMeasurements>) => void;
   segmented?: boolean;
+  /** Adult BMI groups do not fit children, so the BMI card is left out. */
+  child?: boolean;
 }) {
   const bmi = calculateBmi(
     value.heightUnit,
@@ -211,26 +214,28 @@ export function Measurements({
         )}
         {number('weightKg', 'Weight (kg)', 1, 700)}
       </div>
-      <div className="bmi-card" aria-live="polite">
-        <strong>
-          {bmi ? bmi.bmi.toFixed(1) : '—'} <span>BMI</span>
-        </strong>
-        <p>{bmi?.category || 'Add height and weight to calculate'}</p>
-        <div
-          className="bmi-range"
-          aria-label={bmi ? 'BMI category: ' + bmi.category : 'BMI not calculated'}
-        >
-          {['Underweight', 'Normal', 'Overweight', 'Obesity Class I', 'Obesity Class II+'].map(
-            (x) => (
-              <span key={x} data-tooltip={x} data-active={x === bmi?.category} />
-            ),
-          )}
+      {!child && (
+        <div className="bmi-card" aria-live="polite">
+          <strong>
+            {bmi ? bmi.bmi.toFixed(1) : '—'} <span>BMI</span>
+          </strong>
+          <p>{bmi?.category || 'Add height and weight to calculate'}</p>
+          <div
+            className="bmi-range"
+            aria-label={bmi ? 'BMI category: ' + bmi.category : 'BMI not calculated'}
+          >
+            {['Underweight', 'Normal', 'Overweight', 'Obesity Class I', 'Obesity Class II+'].map(
+              (x) => (
+                <span key={x} data-tooltip={x} data-active={x === bmi?.category} />
+              ),
+            )}
+          </div>
+          <small>
+            Adult screening measure, not a diagnosis. Pregnancy, age and body composition affect
+            interpretation.
+          </small>
         </div>
-        <small>
-          Adult screening measure, not a diagnosis. Pregnancy, age and body composition affect
-          interpretation.
-        </small>
-      </div>
+      )}
     </>
   );
 }
