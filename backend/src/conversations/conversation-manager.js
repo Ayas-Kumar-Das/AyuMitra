@@ -47,6 +47,7 @@ import {
 import { toiletInstruction, toiletQuestion } from './toilet-question.js';
 import { everydaySymptoms, suggestsHighSugar } from '../knowledge/everyday-symptom-words.js';
 import { asksAboutAbilities } from './assistant-scope.js';
+import { isSmallTalk } from './small-talk.js';
 import {
   attachmentMedicineSuggestions,
   reportedMedicationContextAsync,
@@ -729,7 +730,15 @@ export function createConversations({
           signal: options.signal,
           profileHints,
         };
-        const searches = !openingTriage && !aboutApp;
+        // "Hi" and "ok thanks" need no medical pages. Stay on the safe side near anything urgent.
+        const lastReply = session.history.findLast((turn) => turn.role === 'assistant')?.content;
+        const smallTalk =
+          session.module === 'tann' &&
+          !options.attachments?.length &&
+          !priorNotes.careNow &&
+          !urgentCareLead(safety, language) &&
+          isSmallTalk(text, withoutCaseNotes(lastReply ?? ''));
+        const searches = !openingTriage && !aboutApp && !smallTalk;
         if (session.module === 'tann' && searches && retrieve) stage('searching');
         let evidence = !searches
           ? undefined
