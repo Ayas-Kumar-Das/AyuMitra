@@ -135,6 +135,38 @@ function feverWithStiffNeck(current, recent) {
   return (feverWord.test(now) || stiffNeck.test(now)) && feverWord.test(all) && stiffNeck.test(all);
 }
 
+// Chest burning or pain together with sweating, arm or jaw pain, or trouble breathing can be a
+// heart attack, and many people call that pain "burning". Chest burning alone, and acidity, are not
+// matched here.
+const chestTrouble =
+  /\bchest (?:(?:is|was|feels?|has|area|very|so|really|badly|a|and) ){0,3}(?:burn\w*|pain\w*|pressure|hurt\w*|tight\w*)\b|\b(?:burn\w*|pain|pressure|tightness) (?:sensation |feeling )?(?:in|inside|on|across) (?:(?:my|the|his|her|their) )?chest\b|\b(?:seen[ae]|chh?aa?ti) ?(?:(?:me|mein|mai|main|re|ke andar|bahut|bohot|tez|bahuta) ){0,3}(?:jalan|jal rah[aie]|dard|poduchi|podujachi|jaluchi|jalapoda|kashta|kasta|jantrana|bindhuchi)\b|(?:सीने|छाती).{0,20}(?:जलन|जल रह|दर्द)|ଛାତି.{0,15}(?:ପୋଡ|ଜଳ|ଯନ୍ତ୍ରଣା|ବିନ୍ଧ|କଷ୍ଟ)/giu;
+const heartSign =
+  /\b(?:sweat(?:s|y|ing|ed)?|breathless\w*|short(?:ness)? of breath|(?:trouble|difficulty|problem|hard|struggling)(?: in| with| to)? breath\w*|(?:left |right )?(?:arm|jaw)s? (?:is |are |also |feels? )*(?:pain\w*|hurt\w*|ach\w*|numb\w*|heavy)|left hand (?:is |also )*(?:pain\w*|hurt\w*|numb\w*)|pain (?:is |also )*(?:(?:going|goes|spread\w*|moving|radiat\w*|shooting) )?(?:to|in|into|down|towards?) (?:(?:my|the|his|her|their|one|both) )?(?:left |right )?(?:arms?|jaw|left hand)|pasina|pasine|paseena|jhaa?la|saa?ns (?:lene |phool\w*|phul\w*|ruk\w*|chadh\w*|nahi)|(?:haa?th|baa?ju|baa?nh|jabd[ae]) (?:me|mein|mai|main|tak) (?:bhi |bahut )?dard)\b|पसीना|पसीने|(?:साँस|सांस).{0,15}(?:फूल|नहीं|तकलीफ|दिक्कत|रुक)|(?:हाथ|बाजू|बांह|जबड़े).{0,10}दर्द|ଝାଳ|(?:ନିଶ୍ୱାସ|ଶ୍ୱାସ).{0,15}(?:କଷ୍ଟ|ଅସୁବିଧା|ନେଇପାରୁ)|(?:ହାତ|ବାହୁ).{0,10}(?:ଯନ୍ତ୍ରଣା|ବିନ୍ଧ|କଷ୍ଟ)/giu;
+const deniedHeartSigns =
+  /\b(?:no|not|without|nor|never|don['’]?t have|do not have|not having)\s+(?:any\s+)?(?:(?:left |right )?(?:arm|jaw|chest) (?:pain|burning|pressure)|(?:burning|pain|pressure) in (?:(?:my|the) )?(?:chest|(?:left |right )?arm|jaw)|sweat(?:ing|y|s)?|breathless(?:ness)?|shortness of breath|(?:trouble|difficulty|problem) breathing)(?:\s*,?\s*(?:or|nor)\s+(?:any\s+)?(?:(?:left |right )?(?:arm|jaw) pain|sweat(?:ing|y)?|breathless(?:ness)?|shortness of breath|(?:trouble|difficulty) breathing))*\b|\b(?:pasina|paseena|dard|jalan) (?:bhi |bilkul )?(?:nahi|nahin|nhi)\b|(?:पसीना|दर्द|जलन) (?:भी )?नहीं|ଝାଳ (?:ବାହାରୁନି|ବାହାରୁ ନାହିଁ|ନାହିଁ)/giu;
+// Only an old episode that the person says is over; anything recent or returning still counts.
+const oldEpisode =
+  /\b(?:last (?:year|month)|(?:years?|months?) (?:ago|back)|pichh?le (?:saal|mahine))\b/iu;
+const recovered = /\b(?:now|since then|ab)\b.{0,25}\b(?:fine|ok|okay|well|normal|theek|thik)\b/iu;
+const returned = /\b(?:again|back again|came back|not (?:fine|ok|okay|well)|phir se|fir se)\b/iu;
+
+function possibleHeartAttack(text) {
+  if (oldEpisode.test(text) && recovered.test(text) && !returned.test(text)) return false;
+  // "Can chest burning with sweating be a heart attack?" asks for facts about no one in particular.
+  if (
+    /^(?:can|could|does|do|will)\b.{0,100}\b(?:be|cause|mean|lead to|indicate)\b/iu.test(text) &&
+    !/\b(?:i|i['’]?m|my|me|he|she|his|her|we|our|they|their|now|today)\b/iu.test(text)
+  )
+    return false;
+  const said = text.replace(deniedHeartSigns, ' ');
+  const spans = (pattern) =>
+    [...said.matchAll(pattern)].map((match) => [match.index, match.index + match[0].length]);
+  const signs = spans(heartSign);
+  return spans(chestTrouble).some(([start, end]) =>
+    signs.some(([from, to]) => from - end <= 80 && start - to <= 80),
+  );
+}
+
 // Check for danger before a chat turn reaches an outside model.
 export function inspectSafety(text, age, previous, history = []) {
   text = text
@@ -248,6 +280,11 @@ export function inspectSafety(text, age, previous, history = []) {
   ) {
     immediate = ['medical_emergency'];
     if (!flags.includes('chest_discomfort')) flags.push('chest_discomfort');
+  }
+  if (!educational && possibleHeartAttack(text)) {
+    immediate ??= ['medical_emergency'];
+    for (const flag of ['medical_urgency', 'chest_discomfort'])
+      if (!flags.includes(flag)) flags.push(flag);
   }
   const asksAboutLowSugar =
     educational ||

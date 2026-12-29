@@ -29,6 +29,10 @@ Regression tests cover English, Hindi, Hinglish and Odia examples, fictional/hyp
 
 Photo replies are marked "Get medical care now" when the photo scan reports signs such as widespread raw or bleeding lining. That judgement comes from the hosted model and can be wrong in both directions.
 
+## Chest burning or pain with a danger sign
+
+Chest burning or pain together with sweating, arm or jaw pain, or trouble breathing in the same message returns the fixed 112 emergency reply, in English, Hindi, Hinglish and Odia. Chest burning alone, acidity, denied signs, an old episode that is over, and general questions stay ordinary. The agreed examples are in `backend/test/chest-warning.test.js`. Sweating after exercise with chest burning also shows the warning, on purpose. Known limits: signs split across two messages after "chest burning", and the word "heartburn" with a danger sign, are not caught by this rule. The wording patterns have not been clinically reviewed.
+
 ## Symptom questions and final answers
 
-AyuTann may name the type of common medicine to ask a chemist about (such as an antacid or antifungal cream), never a product, dose, antibiotic, steroid or strong painkiller. Its final answer is a likely cause, not a diagnosis, and always says when to see a doctor. Fever with a stiff neck, in one message or across recent ones, shows fixed hospital advice above the reply. After two questions in a serious case it stops asking and repeats only the advice to go. Guideline search returns nothing rather than a weak match about another illness; the current library has no patient guide for acidity or simple urine infections.
+AyuTann may name the type of common medicine to ask a chemist about (such as an antacid or antifungal cream), never a product, dose, antibiotic, steroid or strong painkiller. Its final answer is a likely cause, not a diagnosis, and always says when to see a doctor. Fever with a stiff neck, in one message or across recent ones, shows fixed hospital advice above the reply. After two questions in a serious case it stops asking and repeats only the advice to go. Guideline search returns nothing rather than a weak match about another illness; the current library has no patient guide for simple urine infections.
