@@ -15,6 +15,7 @@ import { createGeminiEmbeddings } from './gemini-embeddings.js';
 import { digest, dimension } from './knowledge-db.js';
 import {
   conceptsOf,
+  mainConceptsOf,
   tokenize,
   specialistScopes,
   genericTerms,
@@ -22,11 +23,13 @@ import {
   passageTopic,
   expandClinicalQuery,
 } from './clinical-search-rules.js';
+import { everydaySymptoms } from './everyday-symptom-words.js';
 import { hostedQueryAllowed } from '../ai/hosted-input-policy.js';
 
 export function clinicalDocumentMatches(document, question) {
-  const queryConcepts = conceptsOf(question),
-    scope = question + (queryConcepts.has('urination') ? ' urination' : '');
+  // Everyday words count too: "small bathroom is burning" is about urine.
+  const queryConcepts = mainConceptsOf(expandClinicalQuery(question)),
+    scope = question + ' ' + [...queryConcepts, ...everydaySymptoms(question).cues].join(' ');
   const title = document.document_title + ' ' + document.source_file_name;
   if (question.toLowerCase().includes(document.document_title.toLowerCase())) return true;
   return !specialistScopes.some(([label, query]) => label.test(title) && !query.test(scope));
@@ -290,8 +293,22 @@ export function createNeonKnowledgeSearch({
         const [salts, keywords] = await words;
         if (options.signal?.aborted) return [];
         const expanded = [expandClinicalQuery(question), ...salts, ...keywords].join(' ');
-        const queryConcepts = conceptsOf(expanded),
+        const queryConcepts = mainConceptsOf(expanded),
           terms = tokenize(expanded);
+        // The problem described in everyday words, so a page about something else that merely
+        // shares ordinary words ("white", "body") does not pass as evidence.
+        const everyday = everydaySymptoms(question).cues;
+        const mainTerms = new Set(everyday),
+          mainConcepts = new Set([...conceptsOf(everyday.join(' ')), ...queryConcepts]);
+        const aboutMain = (text) =>
+          tokenize(text).some((term) => mainTerms.has(term)) ||
+          [...conceptsOf(text)].some((concept) => mainConcepts.has(concept));
+        // Known sugar disease is often only the background, so it does not lift a page by itself.
+        const leading = everyday.filter((term) => term !== 'diabetes' || mainTerms.has('polyuria'));
+        const leadingConcepts = conceptsOf(leading.join(' '));
+        const headedByMain = (topic) =>
+          tokenize(topic).some((term) => leading.includes(term)) ||
+          [...conceptsOf(topic)].some((concept) => leadingConcepts.has(concept));
         const expansion = [
           ...new Set(
             [...queryConcepts]
@@ -339,6 +356,7 @@ export function createNeonKnowledgeSearch({
             )
           )
             continue;
+          if (everyday.length && !aboutMain(row.document_title + ' ' + row.passage_text)) continue;
           const words = new Set(tokenize(row.document_title + ' ' + row.passage_text)),
             overlap = terms.filter((term) => words.has(term) && !genericTerms.has(term));
           const labels = conceptsOf(row.document_title + ' ' + row.passage_text),
@@ -385,7 +403,14 @@ export function createNeonKnowledgeSearch({
           candidates.push({
             row,
             document,
-            score: Number(row.score) + profileBoost(row, options.profileHints),
+            score:
+              Number(row.score) +
+              profileBoost(row, options.profileHints) +
+              // A page mainly about the described problem ranks above one that mentions it.
+              (leading.length &&
+              headedByMain(passageTopic(row.document_title, row.section_heading, row.passage_text))
+                ? 0.1
+                : 0),
           });
         }
         candidates.sort((a, b) => b.score - a.score);

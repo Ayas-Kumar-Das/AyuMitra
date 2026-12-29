@@ -4,6 +4,7 @@
 
 /** Shared clinical concepts and specialist scope rules for SQLite and Neon retrieval. */
 import { guessRomanizedLanguage } from '../conversations/romanized-language-id.js';
+import { everydaySymptoms } from './everyday-symptom-words.js';
 import { romanizedSymptomCues } from './romanized-symptom-terms.js';
 
 /**
@@ -15,7 +16,11 @@ export function romanizedIndicLanguage(text) {
   const guess = guessRomanizedLanguage(text);
   return guess && guess.language !== 'en' && guess.confidence >= 0.5 ? guess.language : undefined;
 }
-const romanizedCuesOf = (text) => romanizedSymptomCues(text, romanizedIndicLanguage(text));
+function romanizedCuesOf(text) {
+  const cues = romanizedSymptomCues(text, romanizedIndicLanguage(text));
+  // Odia "jhada heuni" means stool is not coming, the opposite of loose motions.
+  return everydaySymptoms(text).constipation ? cues.filter((cue) => cue !== 'diarrhea') : cues;
+}
 const concepts = {
   throat: [
     'sore throat',
@@ -159,12 +164,14 @@ const concepts = {
     'diarrheal',
     'diarrhoeal',
     'loose motion',
+    'loose motions',
     'dast',
     'दस्त',
     'ଡାଇରିଆ',
     'ଝାଡ଼ା',
     'jhadapada',
   ],
+  constipation: ['constipation', 'constipated', 'kabz', 'kabj', 'कब्ज', 'କୋଷ୍ଠକାଠିନ୍ୟ'],
   menstruation: [
     'menstruation',
     'menstrual',
@@ -332,7 +339,7 @@ const specialistScopes = [
   [/urinary tract|\buti\b/i, /\b(?:urinary|urination|uti|bladder|kidney|dysuria)\b/i],
 ];
 const genericTerms = new Set(
-  'hai hain ho ko mein me ka ki ke aur rha raha rhi rahi bohot bahut aa rahe so much during feeling want my am to of in on at an by be as it not or than then just also more less any way avoid prevent manage normal mild routine symptom symptoms signs common give get getting need use two three four five six seven one day days week weeks month months year years hour hours since yesterday today morning evening night daily time times ago after before when while lot lots little very really sometimes always often usually mostly again still now yes no none only first last new old started start come comes coming go goes going patch round lie down eat eating food drink drinking water tea take taking taken home work people person patient patients possible likely cause causes problem din dino mahine hafte se bhi bahut kal aaj subah raat khane baad pehle using care treatment guideline guidelines information explain about help does can could would should'.split(
+  'hai hain ho ko mein me ka ki ke aur rha raha rhi rahi bohot bahut aa rahe so much during feeling want my am to of in on at an by be as it not or than then just also more less any way avoid prevent manage normal mild routine symptom symptoms signs common give get getting need use two three four five six seven one day days week weeks month months year years hour hours since yesterday today morning evening night daily time times ago after before when while lot lots little very really sometimes always often usually mostly again still now yes no none only first last new old started start come comes coming go goes going patch round lie down eat eating food drink drinking water tea take taking taken home work people person patient patients toilet toilets bathroom bathrooms washroom all keep keeps call whom possible likely cause causes problem din dino mahine hafte se bhi bahut kal aaj subah raat khane baad pehle using care treatment guideline guidelines information explain about help does can could would should'.split(
     ' ',
   ),
 );
@@ -352,6 +359,37 @@ function conceptsOf(text) {
       .map(([concept]) => concept),
   );
 }
+
+// Feeling weak or dizzy comes with almost every illness. It points to low blood only when
+// nothing more specific is described.
+const companionTerms = new Set(['weakness', 'dizziness', 'fatigue', 'tiredness']);
+const namesLowBlood =
+  /\b(?:an[a]?emi[ac]|iron|h[a]?emoglobin|hb|pale|pallor|always tired|khoon ki kami)\b|खून की कमी|ରକ୍ତହୀନତା/iu;
+const notMainProblem = new Set([
+  'anemia',
+  'definition',
+  'duration',
+  'children',
+  'prevention',
+  'education',
+  'antibiotics',
+  'relaxation',
+  // Heavy periods are themselves a common cause of low blood.
+  'menstruation',
+]);
+/** The main problem in a question, without low blood when weakness only comes along with it. */
+function mainConceptsOf(text) {
+  const matched = conceptsOf(text);
+  if (
+    matched.has('anemia') &&
+    !matched.has('menstruation') &&
+    !namesLowBlood.test(text) &&
+    [...matched].some((concept) => !notMainProblem.has(concept))
+  )
+    matched.delete('anemia');
+  return matched;
+}
+
 // These aliases help retrieve evidence, not establish formulation or interchangeability.
 const queryAliases = [
   [/(?:dolo|crocin|calpol)/, 'paracetamol'],
@@ -370,8 +408,16 @@ const queryAliases = [
 export function expandClinicalQuery(question) {
   const normalized = question.normalize('NFKC').replace(/[‐‑‒–—]/gu, '-');
   const romanized = romanizedCuesOf(normalized);
-  const matched = conceptsOf(normalized + ' ' + romanized.join(' '));
-  const additions = new Set([...romanized, ...matched]);
+  const everyday = everydaySymptoms(normalized).cues;
+  const described = [normalized, ...romanized, ...everyday].join(' ');
+  const matched = mainConceptsOf(described);
+  if (everydaySymptoms(normalized).constipation) matched.delete('diarrhea');
+  const weaknessOnlyCompanion = conceptsOf(described).has('anemia') && !matched.has('anemia');
+  const additions = new Set(
+    [...everyday, ...romanized, ...matched].filter(
+      (term) => !weaknessOnlyCompanion || !companionTerms.has(term),
+    ),
+  );
   if (matched.has('throat')) additions.add('sore throat throat irritation');
   for (const [alias, salts] of queryAliases) {
     if (
@@ -420,12 +466,20 @@ export function clinicalQueryCues(question) {
       .flatMap(([, terms]) => terms),
     ...extra,
   ];
-  return [
+  const everyday = everydaySymptoms(question);
+  const cues = [
     ...new Set([
+      ...everyday.cues,
       ...aliases.filter((term) => clean.includes(' ' + term + ' ')),
       ...romanizedCuesOf(question),
     ]),
-  ].slice(0, 16);
+  ];
+  // Send the main problem only: "weakness" beside loose motions would steer the search away.
+  const described = [question, ...cues].join(' ');
+  const companion = conceptsOf(described).has('anemia') && !mainConceptsOf(described).has('anemia');
+  return cues
+    .filter((cue) => !companion || !(concepts.anemia.includes(cue) || companionTerms.has(cue)))
+    .slice(0, 16);
 }
 const intent = (module, text) =>
   module === 'tann' ||
@@ -461,4 +515,12 @@ export function passageTopic(title, section, text) {
   return workflow?.trim() || [title, section].filter(Boolean).join(' ');
 }
 
-export { supportsCoreTopic, conceptsOf, tokenize, specialistScopes, genericTerms, intent };
+export {
+  supportsCoreTopic,
+  conceptsOf,
+  mainConceptsOf,
+  tokenize,
+  specialistScopes,
+  genericTerms,
+  intent,
+};

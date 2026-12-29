@@ -40,9 +40,12 @@ import {
 import {
   interviewInstruction,
   interviewProgress,
+  choicesAsTag,
   takeChoices,
   tidyFinalAnswer,
 } from './symptom-interview.js';
+import { toiletInstruction, toiletQuestion } from './toilet-question.js';
+import { everydaySymptoms, suggestsHighSugar } from '../knowledge/everyday-symptom-words.js';
 import { asksAboutAbilities } from './assistant-scope.js';
 import {
   attachmentMedicineSuggestions,
@@ -337,6 +340,41 @@ export function createConversations({
         // "Can you check photos?" is about the app, not a symptom: no guideline search or badge.
         const aboutApp =
           session.module === 'tann' && !options.attachments.length && asksAboutAbilities(text);
+        const earlierMessages = userMessages(session.history).slice(-4);
+        // "Toilet problem" may mean urine or stool. Ask before searching or guessing an illness.
+        const unclearToilet =
+          session.module === 'tann' &&
+          !options.attachments?.length &&
+          !urgentCareLead(safety, language)
+            ? toiletQuestion(text, language, session.history, earlierMessages)
+            : undefined;
+        if (unclearToilet) {
+          const offered = regionalCodes.includes(settings.language)
+            ? undefined
+            : takeChoices(unclearToilet.text + choicesAsTag(unclearToilet.choices), language)
+                .choices;
+          const caseNotes = caseNotesText({ ...readCaseNotes(session.history), offered });
+          session.history.push(
+            { role: 'user', content: JSON.stringify({ language, message: text }) },
+            { role: 'assistant', content: unclearToilet.text + caseNotes },
+          );
+          session.history = session.history.slice(-16);
+          session.sources = [];
+          session.localSafetyTopic = undefined;
+          session.safetyState = undefined;
+          return remember({
+            text: unclearToilet.text,
+            provider: null,
+            model: null,
+            status: 'complete',
+            usage: null,
+            language,
+            safety,
+            ...(offered ? { choices: offered } : {}),
+            ...(caseNotes ? { caseNotes } : {}),
+            labMarkers: [],
+          });
+        }
         // Inferred Odia needs the same native-script instruction as a detected STT tag.
         const speechLanguage =
           language === 'od' ? 'od-IN' : language === 'od-Latn' ? undefined : turnLanguage;
@@ -636,7 +674,14 @@ export function createConversations({
               .join(' ');
         }
         // English clinical concepts help retrieval; Gemini still reads the untouched native turn.
-        if (session.module === 'tann' && language !== 'en')
+        if (
+          session.module === 'tann' &&
+          (language !== 'en' ||
+            // Clear English is searched as typed; everyday wording gets the medical words it lacks.
+            everydaySymptoms(retrievalText).cues.some(
+              (cue) => !retrievalText.toLowerCase().includes(cue),
+            ))
+        )
           retrievalText = expandClinicalQuery(retrievalText);
         let profileHints;
         if (session.module === 'tann') {
@@ -803,6 +848,13 @@ export function createConversations({
                   spoken: context.spokenReply,
                   serious: Boolean(priorNotes.careNow || photoFindings?.urgentSigns.length),
                 }));
+        if (session.module === 'tann' && !aboutApp && context.uploadKind !== 'report') {
+          const said = changesCase ? [] : earlierMessages;
+          context.caseInstruction += toiletInstruction(text, said);
+          if (suggestsHighSugar([...said, text].join(' . ')))
+            context.caseInstruction +=
+              '\nPassing urine often together with great thirst can mean high blood sugar. Name it in plain words as a cause to check, even if another cause also fits, and do not say it is certain.';
+        }
         const lead = urgentCareLead(safety, language);
         // Name real tests that fit, but never let a test delay someone who needs care now.
         if (
