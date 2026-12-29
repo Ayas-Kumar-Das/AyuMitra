@@ -1,7 +1,8 @@
 // Starts the private test copy of AyuMitra with real sign-up and sign-in.
 //
 // Accounts are kept in a small database inside work/accounts-test on this computer. The live
-// site's database is never opened. Emails are not sent: they appear in a test inbox page instead.
+// site's database is never opened. Emails appear in a test inbox page, and are also really sent
+// once backend/.env.email.local is filled in.
 
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -12,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseEnv } from 'node:util';
 import { localQuery } from '../backend/src/accounts/account-database.js';
 import { createAccounts } from '../backend/src/accounts/account-service.js';
+import { createEmailSender } from '../backend/src/email/send-email.js';
 import { createPreviewApi } from '../backend/src/preview/preview-api.js';
 
 const backendPort = Number(process.env.AYU_ACCOUNTS_BACKEND_PORT || 3012);
@@ -25,12 +27,13 @@ function settings(name) {
 }
 // Only AI and Google sign-in settings are read. A database address is deliberately ignored.
 const allowed =
-  /^(?:(?:GEMINI|GROQ)_API_KEY(?:_TANN|_MANN)?|SARVAM_\w+|VOICE_PROVIDER|AYU_(?:DEV|MODEL|MAX|ALLOW)_\w+|(?:GEMINI|GROQ)_FREE_TIER_CONFIRMED|GOOGLE_CLIENT_(?:ID|SECRET))$/;
+  /^(?:(?:GEMINI|GROQ)_API_KEY(?:_TANN|_MANN)?|SARVAM_\w+|VOICE_PROVIDER|AYU_(?:DEV|MODEL|MAX|ALLOW)_\w+|(?:GEMINI|GROQ)_FREE_TIER_CONFIRMED|GOOGLE_CLIENT_(?:ID|SECRET)|SMTP_\w+|EMAIL_FROM_\w+)$/;
 const found = Object.fromEntries(
   Object.entries({
     ...settings('.env'),
     ...settings('.env.local'),
     ...settings('.env.conversation.local'),
+    ...settings('.env.email.local'),
   }).filter(([name]) => allowed.test(name)),
 );
 
@@ -48,10 +51,14 @@ const env = {
 };
 const { query, close } = await localQuery(folder + 'database');
 const inbox = [];
+const realEmail = createEmailSender(env);
 const accounts = createAccounts({
   env,
   query,
-  sendEmail: async (message) => void inbox.unshift({ ...message, at: new Date() }),
+  sendEmail: async (message) => {
+    inbox.unshift({ ...message, at: new Date() });
+    await realEmail?.(message);
+  },
 });
 const api = createPreviewApi({ env, accounts });
 
@@ -60,7 +67,7 @@ const inboxPage = () => `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="4">
 <title>Test inbox</title><body style="margin:0;padding:24px;font:16px/1.5 system-ui;background:#e9eef0">
 <h1 style="font-size:22px">Test inbox</h1>
-<p>Emails from the test copy land here instead of being sent. Newest first.</p>
+<p>Emails from the test copy land here so you can read them without real email. Newest first.</p>
 ${
   inbox
     .slice(0, 10)
@@ -98,6 +105,9 @@ const site = spawn(process.execPath, [vite, '--host', 'localhost', '--port', Str
   },
 });
 console.log('AyuMitra test copy: http://localhost:' + sitePort);
+console.log(
+  'Real emails:        ' + (realEmail ? 'on' : 'off, showing them in the test inbox only'),
+);
 console.log('Test inbox:         http://localhost:' + sitePort + '/api/test-inbox');
 
 let stopping = false;

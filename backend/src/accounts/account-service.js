@@ -12,6 +12,7 @@ import { createAttempts } from './account-attempts.js';
 import { databaseDialect, neonQuery } from './account-database.js';
 import { createAccountRecords } from './account-records.js';
 import { codeEmail } from './code-email.js';
+import { createEmailSender } from '../email/send-email.js';
 import { brokenPasswordRules } from './password-rules.js';
 
 const root = '/api/account/';
@@ -113,6 +114,7 @@ const cookieValue = (request, name) =>
 /** Returns null unless accounts are switched on, which keeps the public demo unchanged. */
 export function createAccounts({ env = process.env, now = Date.now, query, sendEmail } = {}) {
   if (env.AYU_ACCOUNTS_ENABLED !== 'true') return null;
+  if (sendEmail === undefined) sendEmail = createEmailSender(env);
   const secret = env.AYU_ACCOUNT_SECRET;
   if (!secret || secret.length < 32)
     throw new Error('Set AYU_ACCOUNT_SECRET to at least 32 random characters.');

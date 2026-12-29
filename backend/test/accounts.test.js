@@ -101,6 +101,8 @@ const chat = (id, text) => ({
 
 test('accounts stay off unless switched on', () => {
   assert.equal(createAccounts({ env: {} }), null);
+  // Half-filled email settings must not disturb a site that has accounts switched off.
+  assert.equal(createAccounts({ env: { SMTP_USER: 'half@example.com' } }), null);
   assert.throws(() => createAccounts({ env: { AYU_ACCOUNTS_ENABLED: 'true' } }), /SECRET/);
 });
 

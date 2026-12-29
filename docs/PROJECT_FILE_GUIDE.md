@@ -502,4 +502,6 @@ Accounts are off unless the server has `AYU_ACCOUNTS_ENABLED=true` with `AYU_ACC
 - `scripts/dev-accounts.js`: starts the test copy. `design/signup/`: the approved screen and email designs.
 - Tests: `backend/test/accounts.test.js`, `frontend/tests/accounts.spec.ts` with `accounts-fixture.mjs`.
 
-Still needed before going live: email sending (SMTP), Google sign-in keys, the tables in Neon, and a privacy policy review.
+Still needed before going live: SMTP settings in Vercel, Google sign-in keys, the tables in Neon, and a privacy policy review.
+
+Email: see [email setup](EMAIL_SETUP.md). `backend/src/email/email-settings.js` reads the sending and receiving settings, `send-email.js` sends, and `scripts/check-email.js` (`npm run check:email`) tests both.
