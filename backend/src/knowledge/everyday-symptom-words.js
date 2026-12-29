@@ -95,6 +95,22 @@ const wound = words(
   'घाव|ज़ख्म|जख्म|ଘା|କ୍ଷତ',
 );
 
+// The guidelines file ringworm under its medical name, "dermatophytoses".
+const ringworm = words(
+  'ring ?worms?|tinea|daad khaj|daad khujli|fungal (?:skin )?infection',
+  'ଯାଦୁ',
+);
+const daad = words('daad|jadu', 'दाद');
+const itchy = words(
+  'itch|itches|itchy|itching|khujli|khujlee|khaj|kundei|kundia',
+  'खुजली|खाज|କୁଣ୍ଡେଇ|କୁଣ୍ଡିଆ',
+);
+const roundShape = words('round|ring|rings|circle|circles|circular|coin|gol|gola', 'गोल|ଗୋଲ');
+const skinMark = words(
+  'patch|patches|spots?|marks?|rash|rashes|skin|circles?|rings?|daag|dhabba|chakatta|chakatte|dag|daga|chamda|charma',
+  'दाग|धब्ब|चकत्त|त्वचा|ଦାଗ|ଚର୍ମ',
+);
+
 const found = (pattern, text) => [...text.matchAll(pattern)].map((match) => match.index);
 /** Whether both patterns occur within a short distance, so unrelated remarks do not combine. */
 function near(first, second, text, distance = 70) {
@@ -140,6 +156,13 @@ export function everydaySymptoms(text) {
   if (thirsty) add('thirst', 'polydipsia');
   if (frequentPee && thirsty) add('diabetes');
   if (has(pale, said) && has(tired, said)) add('anaemia', 'anemia', 'pallor');
+  if (
+    has(ringworm, said) ||
+    near(daad, itchy, said) ||
+    near(daad, skinMark, said, 40) ||
+    (near(roundShape, itchy, said) && near(roundShape, skinMark, said, 40))
+  )
+    add('ringworm', 'tinea', 'dermatophytoses', 'fungal');
   for (const [pattern, term] of direct) if (has(pattern, said)) add(term);
   // With high sugar, a wound on the foot is the problem to look up, not sugar in general.
   if (cues.includes('diabetes') && near(foot, wound, said, 40)) add('diabetic', 'foot', 'ulcer');

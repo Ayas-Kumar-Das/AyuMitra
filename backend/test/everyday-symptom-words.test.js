@@ -48,6 +48,26 @@ test('everyday phrases map to the medical words used by the guidelines', () => {
   assert.deepEqual(cues('my phone calls keep coming coming all night'), []);
 });
 
+test('everyday descriptions of ringworm reach its medical name', () => {
+  for (const text of [
+    'I have a round itchy patch on my arm that is getting bigger',
+    'skin round round circle coming, very itching',
+    'pair pe daad ho gaya hai, bahut khujli hai',
+    'gol daag hai aur khujli hoti hai',
+    'मुझे दाद है और खुजली होती है',
+    'is ringworm contagious?',
+  ])
+    assert.ok(cues(text).includes('dermatophytoses'), text);
+  for (const text of [
+    'my dad has a cough and itching eyes',
+    'sabne mere gaane ko daad di',
+    'jadu dekhne gaye the',
+    'my eyes are itchy all year round',
+    'I bought a round table',
+  ])
+    assert.ok(!cues(text).includes('dermatophytoses'), text);
+});
+
 test('weakness beside a clearer problem does not turn the search into low blood', () => {
   const motions = 'subah se loose motion ho raha hai aur kamzori hai';
   assert.doesNotMatch(expandClinicalQuery(motions), /an[a]?emia|weakness/);
