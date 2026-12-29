@@ -408,9 +408,9 @@ export function ProfileDashboard({
                 <span>
                   Use my health profile in AyuTann answers
                   <small id="health-use-note">
-                    When this is on, your age, gender and health details go to Google’s AI service
-                    with your AyuTann questions. If you ask about a family member you added, their
-                    details go instead. Names are not sent. AyuMann never gets health details.
+                    When this is on, your age, gender and health details, or those of a family
+                    member you ask about, go to Google’s AI with your AyuTann questions. Names are
+                    not sent. AyuMann never gets health details.
                   </small>
                 </span>
                 <input
@@ -490,8 +490,7 @@ export function ProfileDashboard({
                 <div>
                   <strong>Delete my profile</strong>
                   <small>
-                    Removes your profile, family members and saved chats from this device. This
-                    cannot be undone.
+                    Removes your profile, family and saved chats from this device for good.
                   </small>
                 </div>
                 <button

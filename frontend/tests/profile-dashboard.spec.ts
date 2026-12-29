@@ -163,6 +163,10 @@ test('every profile tab opens without a scroll bar on common laptop screens', as
     });
   });
   await page.reload();
+  // Other computers use wider letters, so leave room for text that wraps sooner.
+  await page.addStyleTag({
+    content: '#main * { font-family: Verdana, "DejaVu Sans" !important; }',
+  });
   const extra: Record<string, number> = {};
   for (const [width, height] of [
     [1536, 730],
@@ -178,7 +182,8 @@ test('every profile tab opens without a scroll bar on common laptop screens', as
           .locator(part)
           .evaluate((el) => Math.max(0, el.scrollHeight - el.clientHeight));
       await page.waitForTimeout(300);
-      if (height === 730) await page.screenshot({ path: info.outputPath(tab.slice(0, 2) + '.png') });
+      if (height === 730)
+        await page.screenshot({ path: info.outputPath(tab.slice(0, 2) + '.png') });
     }
   }
   expect(Object.entries(extra).filter(([, size]) => size > 0)).toEqual([]);
