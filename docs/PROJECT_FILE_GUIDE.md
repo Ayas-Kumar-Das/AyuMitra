@@ -105,7 +105,7 @@ For a live demo, see the [teacher and judge walkthrough](JUDGE_WALKTHROUGH.md) f
 | [`backend/src/health-reference/reference-lookups.js`](../backend/src/health-reference/reference-lookups.js) | Supplies curated reference identifiers. | Shared |
 | [`backend/src/routes/api-error.js`](../backend/src/routes/api-error.js) | Defines application errors and reusable checks. | Shared |
 | [`backend/src/routes/request-validation.js`](../backend/src/routes/request-validation.js) | Checks and normalizes API inputs. | Shared |
-| [`backend/src/ai/chat-gateway.js`](../backend/src/ai/chat-gateway.js) | Selects models and controls provider permissions and fallback. | Shared |
+| [`backend/src/ai/chat-gateway.js`](../backend/src/ai/chat-gateway.js) | Selects models and controls provider permissions and fallback, including moving on from a Google model that stays silent (6 seconds, or 15 with attachments). | Shared |
 | [`backend/src/ai/google-stream.js`](../backend/src/ai/google-stream.js) | Reads Google's streamed text fragments. | Shared |
 | [`backend/src/ai/google-fixtures.js`](../backend/src/ai/google-fixtures.js) | Lists reviewed synthetic benchmarks and recognizes harmless conversation. | Shared |
 | [`backend/src/ai/hosted-input-policy.js`](../backend/src/ai/hosted-input-policy.js) | Classifies educational intent locally, generalizes question framing and checks outgoing hosted turns. | Shared |

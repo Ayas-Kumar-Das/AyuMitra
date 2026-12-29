@@ -252,3 +252,132 @@ for (const category of ['provider_timeout', 'stream_interrupted'])
       }
     }
   });
+
+// Streams the given pieces, waiting before each, and stops as soon as the request is aborted.
+const slowStream = (pieces, signal) =>
+  new Response(
+    new ReadableStream({
+      async start(controller) {
+        signal.addEventListener('abort', () => controller.error(signal.reason), { once: true });
+        for (const [ms, item] of pieces) {
+          await new Promise((resolve) => setTimeout(resolve, ms));
+          if (signal.aborted) return;
+          controller.enqueue(
+            new TextEncoder().encode('data: ' + JSON.stringify(item) + '\r\n\r\n'),
+          );
+        }
+        controller.close();
+      },
+    }),
+    { headers: { 'Content-Type': 'text/event-stream' } },
+  );
+const neverAnswers = (signal) =>
+  new Promise((resolve, reject) =>
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+  );
+const quick = (handler, list) => {
+  const calls = [];
+  const router = createGoogleFallback(
+    createGateway({
+      env,
+      fetcher: (url, options) => {
+        if (!options.method)
+          return list
+            ? list(options)
+            : Response.json({
+                models: googlePriority.map((id) => ({
+                  name: 'models/' + id,
+                  supportedGenerationMethods: ['generateContent'],
+                })),
+              });
+        const model = /models\/([^:]+):/.exec(url)[1];
+        calls.push(model);
+        return handler(model, options.signal);
+      },
+    }),
+    { wait: async () => {}, firstWordLimit: () => 60 },
+  );
+  return { calls, router };
+};
+
+test('a model that stays silent is replaced by the next one, before or after it connects', async () => {
+  for (const silent of [
+    neverAnswers,
+    (signal) => slowStream([[5000, text('Late', 'STOP')]], signal),
+  ]) {
+    const { calls, router } = quick((model, signal) =>
+      model === googlePriority[0] ? silent(signal) : success(),
+    );
+    const deltas = [];
+    const began = Date.now();
+    const result = await router.generate({
+      module: 'tann',
+      messages,
+      onDelta: (delta) => deltas.push(delta),
+    });
+    assert.equal(result.model, googlePriority[1]);
+    assert.deepEqual(calls, googlePriority.slice(0, 2));
+    assert.deepEqual(deltas, ['First ', 'second']);
+    assert.ok(Date.now() - began < 2000);
+  }
+});
+
+test('a model that has started writing is never replaced, however slowly it writes', async () => {
+  const { calls, router } = quick((model, signal) =>
+    slowStream(
+      [
+        [5, text('Slow ')],
+        [150, text('but ')],
+        [150, text('steady', 'STOP')],
+      ],
+      signal,
+    ),
+  );
+  const result = await router.generate({ module: 'tann', messages });
+  assert.equal(result.text, 'Slow but steady');
+  assert.deepEqual(calls, [googlePriority[0]]);
+});
+
+test('the last model may take its time when the others stay silent', async () => {
+  const { calls, router } = quick((model, signal) =>
+    model === googlePriority[2]
+      ? slowStream([[200, text('Here', 'STOP')]], signal)
+      : neverAnswers(signal),
+  );
+  assert.equal((await router.generate({ module: 'tann', messages })).model, googlePriority[2]);
+  assert.deepEqual(calls, googlePriority);
+});
+
+test('closing the chat while a model is silent stops without trying another', async () => {
+  const { calls, router } = quick((model, signal) => neverAnswers(signal));
+  const chat = new AbortController();
+  setTimeout(() => chat.abort(new Error('closed')), 20);
+  await assert.rejects(
+    router.generate({ module: 'tann', messages, signal: chat.signal }),
+    /closed/,
+  );
+  assert.equal(calls.length, 1);
+});
+
+test('a model list that never arrives does not hold up the reply', async () => {
+  const { calls, router } = quick(success, ({ signal }) => neverAnswers(signal));
+  assert.equal((await router.generate({ module: 'tann', messages })).text, 'First second');
+  assert.deepEqual(calls, [googlePriority[0]]);
+});
+
+test('ordinary messages switch after about six seconds, photos and reports later', async () => {
+  const limits = async (attachments) => {
+    const seen = [];
+    const router = createGoogleFallback(
+      async (request) => {
+        seen.push(request.firstWordMs);
+        throw Object.assign(new Error('silent'), { name: 'TimeoutError' });
+      },
+      { wait: async () => {} },
+    );
+    await assert.rejects(router.generate({ module: 'tann', messages: [], attachments }));
+    return seen;
+  };
+  assert.deepEqual(await limits([]), [6000, 12000, undefined]);
+  assert.deepEqual(await limits([{ kind: 'image' }]), [15000, 15000, undefined]);
+});

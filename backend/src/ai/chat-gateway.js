@@ -120,6 +120,21 @@ export async function discover(
   return models;
 }
 
+// Pass a stream through, reporting when its first bytes arrive.
+async function* onceStarted(body, started) {
+  for await (const bytes of body) {
+    started();
+    yield bytes;
+  }
+}
+
+// How long a model may stay silent before the next one is tried. Photos and reports take
+// longer to start. The last model has no limit of its own beyond the reply deadline.
+const attachmentSilenceMs = 15000;
+const silenceMs = [6000, 12000];
+const patience = (index, hasAttachments) =>
+  hasAttachments ? attachmentSilenceMs : silenceMs[Math.min(index, silenceMs.length - 1)];
+
 export function createGateway({ env = process.env, fetcher = fetch, now = Date.now } = {}) {
   const adapters = { gemini: generateChatWithGemini, groq: generateChatWithGroq };
   const cached = new Map();
@@ -146,6 +161,7 @@ export function createGateway({ env = process.env, fetcher = fetch, now = Date.n
     onDelta,
     responseSchema,
     attachments = [],
+    firstWordMs,
   }) {
     const { provider, model } = modelConfig;
     if (
@@ -198,7 +214,18 @@ export function createGateway({ env = process.env, fetcher = fetch, now = Date.n
     };
     signal?.throwIfAborted();
     if (!stream) takeRequest();
-    if (!(await available(provider, module)).includes(model)) {
+    let listTimer;
+    // A slow model list must not hold up a reply: the model is already on the approved list,
+    // and Google itself reports one that is unavailable.
+    const models = await (stream
+      ? Promise.race([
+          available(provider, module),
+          new Promise((resolve) => {
+            listTimer = setTimeout(resolve, Math.min(4000, firstWordMs ?? 4000), [model]);
+          }),
+        ]).finally(() => clearTimeout(listTimer))
+      : available(provider, module));
+    if (!models.includes(model)) {
       throw new ApiError(
         503,
         stream ? 'model_unavailable' : 'configuration',
@@ -221,7 +248,9 @@ export function createGateway({ env = process.env, fetcher = fetch, now = Date.n
         signal,
       );
     const deadline = AbortSignal.timeout(timeout);
-    const streamSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
+    const silence = new AbortController();
+    let silenceTimer;
+    const streamSignal = AbortSignal.any([deadline, silence.signal, ...(signal ? [signal] : [])]);
     const request = {
       module,
       model,
@@ -233,24 +262,33 @@ export function createGateway({ env = process.env, fetcher = fetch, now = Date.n
       responseSchema,
       openStream:
         stream && provider === 'gemini'
-          ? (url, payload) =>
-              openGoogleStream(fetcher, url, {
+          ? async (url, payload) => {
+              if (firstWordMs)
+                silenceTimer = setTimeout(
+                  () => silence.abort(new DOMException('The model stayed silent.', 'TimeoutError')),
+                  firstWordMs,
+                );
+              const body = await openGoogleStream(fetcher, url, {
                 method: 'POST',
                 headers: { ...headers, 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),
                 signal: streamSignal,
-              })
+              });
+              return onceStarted(body, () => clearTimeout(silenceTimer));
+            }
           : undefined,
     };
-    const result = await adapters[provider](request).catch(async (error) => {
-      // Fetch may surface a generic AbortError while reading the SSE body. Preserve the actual
-      // deadline reason.
-      if (stream && streamSignal.aborted) throw streamSignal.reason;
-      if (stream || !retry || error.code !== 'provider_overloaded') throw error;
-      takeRequest();
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      return adapters[provider](request);
-    });
+    const result = await adapters[provider](request)
+      .finally(() => clearTimeout(silenceTimer))
+      .catch(async (error) => {
+        // Fetch may surface a generic AbortError while reading the SSE body. Preserve the actual
+        // deadline reason.
+        if (stream && streamSignal.aborted) throw streamSignal.reason;
+        if (stream || !retry || error.code !== 'provider_overloaded') throw error;
+        takeRequest();
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return adapters[provider](request);
+      });
     if (
       typeof result.text !== 'string' ||
       !result.text.trim() ||
@@ -267,7 +305,10 @@ export function createGateway({ env = process.env, fetcher = fetch, now = Date.n
 // Try the configured models in order. Access, safety, cancellation and partial replies have their
 // own stop conditions.
 // Try the next Google model only when the current attempt fails in a recoverable way.
-export function createGoogleFallback(generate, { wait = delay, now = Date.now } = {}) {
+export function createGoogleFallback(
+  generate,
+  { wait = delay, now = Date.now, firstWordLimit = patience } = {},
+) {
   const diagnostics = [];
   // An incomplete provider stream is retryable only while no text was disclosed.
   // The stop conditions below still make safety/access/account limits terminal.
@@ -320,6 +361,10 @@ export function createGoogleFallback(generate, { wait = delay, now = Date.now } 
             ...request,
             modelConfig: { provider: 'gemini', model },
             stream: true,
+            firstWordMs:
+              index < order.length - 1
+                ? firstWordLimit(index, Boolean(request.attachments?.length))
+                : undefined,
             onDelta: script
               ? undefined
               : onDelta &&
@@ -354,6 +399,7 @@ export function createGoogleFallback(generate, { wait = delay, now = Date.now } 
                 recovery = await generate({
                   ...attemptRequest,
                   stream: false,
+                  firstWordMs: undefined,
                   onDelta: undefined,
                   responseSchema: undefined,
                   attachments: [],
