@@ -692,11 +692,6 @@
   margin: 0;
   font-size: 0.875rem;
 }
-.profile-export-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
 .profile-tab-card .takeaway-list {
   max-height: none;
   overflow: visible;
@@ -804,15 +799,6 @@
   accent-color: #02456d;
 }
 @media (min-width: 760px) {
-  .profile-tab-card .profile-export-actions {
-    justify-content: space-between;
-    flex-wrap: nowrap;
-  }
-  .profile-tab-card .profile-export-actions button {
-    white-space: nowrap;
-    font-size: 0.79rem;
-    padding-inline: 10px;
-  }
   .profile-tab-card .bmi-card {
     padding-block: 6px;
   }

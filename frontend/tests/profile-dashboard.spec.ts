@@ -1,4 +1,5 @@
 /** Verifies profile migration, BMI, anonymous family selection, editable dashboard and local exports. */
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 test('profile workspace migrates old records and exports PDF and JSON', async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -45,16 +46,40 @@ test('profile workspace migrates old records and exports PDF and JSON', async ({
   await expect(dialog).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('profile-desktop.png') });
   await page.getByRole('tab', { name: 'Privacy & Exports' }).click();
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'ayu-local-chats-v1',
+      JSON.stringify([
+        { id: 'c1', module: 'tann', updatedAt: 1, messages: [{ role: 'user', text: 'My chat' }] },
+      ]),
+    ),
+  );
   const jsonEvent = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download Data (JSON)', exact: true }).click();
-  expect((await jsonEvent).suggestedFilename()).toBe('ayumitra-health-summary.json');
+  await page.getByRole('button', { name: 'Download a copy of my data', exact: true }).click();
+  const copy = await jsonEvent;
+  expect(copy.suggestedFilename()).toBe('ayumitra-my-data.json');
+  await copy.saveAs(info.outputPath('copy.json'));
+  const data = JSON.parse(await readFile(info.outputPath('copy.json'), 'utf8'));
+  expect(data.profile.familyMembers[0].name).toBe('Synthetic Father');
+  expect(data.savedChats[0].messages[0].text).toBe('My chat');
   const pdfEvent = page.waitForEvent('download');
-  await page
-    .getByRole('button', { name: 'Download Health Summary (FHIR PDF)', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Download summary for doctor', exact: true }).click();
   const pdf = await pdfEvent;
-  expect(pdf.suggestedFilename()).toBe('ayumitra-fhir-health-summary.pdf');
+  expect(pdf.suggestedFilename()).toBe('ayumitra-summary.pdf');
   await pdf.saveAs(info.outputPath('summary.pdf'));
+  const mine = await readFile(info.outputPath('summary.pdf'), 'latin1');
+  expect(mine).toContain('Synthetic reader');
+  expect(mine).not.toContain('Synthetic Father');
+  await page.getByLabel('Whose summary?').selectOption({ label: 'Synthetic Father (Father)' });
+  const fatherEvent = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download summary for doctor', exact: true }).click();
+  const father = await fatherEvent;
+  expect(father.suggestedFilename()).toBe('ayumitra-summary-father.pdf');
+  await father.saveAs(info.outputPath('father.pdf'));
+  const his = await readFile(info.outputPath('father.pdf'), 'latin1');
+  expect(his).toContain('Synthetic Father');
+  expect(his).not.toContain('Synthetic reader');
+  await page.screenshot({ path: info.outputPath('privacy-desktop.png') });
   await page.setViewportSize({ width: 375, height: 812 });
   await page.screenshot({ path: info.outputPath('profile-phone.png') });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
@@ -112,6 +137,63 @@ test('typeahead accepts medicine results and custom health entries', async ({ pa
   const p = await page.evaluate(() => JSON.parse(localStorage.getItem('ayu-local-profile-v1')!));
   expect(p.ongoingMedications).toEqual(['Synthetic Paracetamol']);
   expect(p.conditions).toEqual(['Custom user condition']);
+});
+test('everyday words find conditions, surgeries and allergies without any request', async ({
+  page,
+}, info) => {
+  await page.goto('http://localhost:5177/profile');
+  const found = await page.evaluate(async () => {
+    const m = await import('/src/features/profile/health-suggestions.ts' as string);
+    const lists = [m.conditionSuggestions, m.surgerySuggestions, m.allergySuggestions];
+    const find = (typed: string, list: number) => m.matchSuggestions(typed, lists[list]);
+    return {
+      repeated: lists.map((list) => new Set(list.map((x: string[]) => x[0])).size - list.length),
+      sugar: find('sugar', 0)[0],
+      bp: find('bp', 0),
+      highBp: find('high bp', 0),
+      stones: find('pathri', 0),
+      half: find('thy', 0)[0],
+      appendix: find('appendix ka operation', 1),
+      section: find('c section', 1),
+      womb: find('bachedani', 1),
+      combiflam: find('combiflam', 2),
+      nothing: find('zzz', 0),
+    };
+  });
+  expect(found).toEqual({
+    repeated: [0, 0, 0],
+    sugar: 'Diabetes',
+    bp: ['High blood pressure', 'Low blood pressure'],
+    highBp: ['High blood pressure'],
+    stones: ['Gallstones', 'Kidney stones'],
+    half: 'Thyroid disorder',
+    appendix: ['Appendix removal'],
+    section: ['Caesarean section'],
+    womb: ['Uterus removal (hysterectomy)'],
+    combiflam: ['Ibuprofen / NSAID sensitivity'],
+    nothing: [],
+  });
+  await page.getByLabel('Age', { exact: true }).fill('30');
+  await page.getByRole('tab', { name: 'Health Snapshot' }).click();
+  const requests: string[] = [];
+  page.on('request', (r) => requests.push(r.url()));
+  await page.getByRole('textbox', { name: 'Past surgeries', exact: true }).fill('stent');
+  await page.getByRole('button', { name: 'Heart stent (angioplasty)', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Existing conditions', exact: true }).fill('My own word');
+  await page.getByRole('button', { name: 'Add “My own word”', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Remove My own word' })).toBeVisible();
+  await page.getByRole('textbox', { name: 'Existing conditions', exact: true }).fill('pathri');
+  await page.screenshot({ path: info.outputPath('snapshot-desktop.png') });
+  await page.getByRole('button', { name: 'Let AyuTann use them', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Let AyuTann use them' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('ayu-local-profile-v1')!),
+  );
+  expect(saved.surgeries).toEqual(['Heart stent (angioplasty)']);
+  expect(saved.conditions).toEqual(['My own word']);
+  expect(saved.healthConsent).toBe(true);
+  expect(requests).toEqual([]);
 });
 test('family context stays anonymous through follow-ups and nothing is saved from replies', async ({
   page,
@@ -213,20 +295,25 @@ test('first visit and unfinished profiles render immediately, save locally and e
   await expect(page.getByLabel('Name', { exact: true })).toBeVisible();
   await expect(page.locator('.bmi-card')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add family member', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Fill sample profile', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Fill sample profile' })).toHaveCount(0);
+  await page.getByLabel('Name', { exact: true }).fill('First name');
+  await page.getByLabel('Age', { exact: true }).fill('28');
+  await page.getByLabel('Height (cm)', { exact: true }).fill('165');
+  await page.getByLabel('Weight (kg)', { exact: true }).fill('60');
   await expect(page.locator('.bmi-card')).toContainText('22.0');
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Synthetic browser reader');
   await page.getByLabel('Height (cm)', { exact: true }).fill('170');
   expect(
     await page.evaluate(() => JSON.parse(localStorage.getItem('ayu-local-profile-v1')!).name),
-  ).toBe('Sample Test User');
+  ).toBe('First name');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem('ayu-local-profile-v1')!),
   );
   expect(saved.name).toBe('Synthetic browser reader');
   expect(saved.heightCm).toBe(170);
-  expect(saved.healthConsent).toBe(true);
+  expect(saved.healthConsent).toBe(false);
   await page.evaluate(() => {
     const p = JSON.parse(localStorage.getItem('ayu-local-profile-v1')!);
     p.onboarded = false;

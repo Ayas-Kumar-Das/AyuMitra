@@ -145,17 +145,16 @@ test('preview profile export, safe medicine links and root recovery boundary rem
   page,
 }) => {
   await page.goto('http://localhost:5178/profile');
-  await page.getByRole('button', { name: 'Fill sample profile', exact: true }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Synthetic reader');
+  await page.getByLabel('Age', { exact: true }).fill('28');
   await page.getByRole('tab', { name: 'Privacy & Exports' }).click();
-  await page.getByLabel('Personalize AyuTann with my health profile').uncheck();
+  await expect(page.getByLabel('Use my health profile in AyuTann answers')).not.toBeChecked();
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download Data (JSON)', exact: true }).click();
-  expect((await download).suggestedFilename()).toBe('ayumitra-health-summary.json');
+  await page.getByRole('button', { name: 'Download a copy of my data', exact: true }).click();
+  expect((await download).suggestedFilename()).toBe('ayumitra-my-data.json');
   const pdf = page.waitForEvent('download');
-  await page
-    .getByRole('button', { name: 'Download Health Summary (FHIR PDF)', exact: true })
-    .click();
-  expect((await pdf).suggestedFilename()).toBe('ayumitra-fhir-health-summary.pdf');
+  await page.getByRole('button', { name: 'Download summary for doctor', exact: true }).click();
+  expect((await pdf).suggestedFilename()).toBe('ayumitra-summary.pdf');
   await page.route('**/api/medicines/everyday', (r) => r.fulfill({ json: { groups: [] } }));
   await page.route('**/api/medicines/suggest?*', (r) =>
     r.fulfill({

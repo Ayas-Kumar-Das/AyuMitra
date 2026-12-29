@@ -281,9 +281,10 @@ Backend profile context update: user-profile-context.js validates bounded measur
 ## Local health workspace
 
 - `frontend/src/features/profile/ProfileDashboard.tsx`: device-local profile workspace, family editing, explicit saves and export/account actions. The regular managed-account screen remains separate.
-- `frontend/src/features/profile/HealthFields.tsx`: shared height/weight/BMI display and keyboard-accessible searchable health tags; medicines use the existing public search endpoint with cancellation and 250ms debounce.
+- `frontend/src/features/profile/HealthFields.tsx`: shared height/weight/BMI display and keyboard-accessible health tags. Medicines use the public search endpoint with cancellation and 250ms debounce; conditions, surgeries and allergies search the built-in list. Anything typed can still be added.
+- `frontend/src/features/profile/health-suggestions.ts`: conditions, surgeries and medicine allergies with everyday English and Hindi words (`matchSuggestions()`), searched on the device with no request.
 - `frontend/src/features/profile/local-profile-store.ts`: backward-compatible v1 migration, bounded measurements/family records, explicit takeaways, adult defaults, minor restrictions, BMI calculations and conservative family matching.
-- `frontend/src/features/profile/health-export.ts`: FHIR R4 resource-organized JSON and paginated jsPDF health summary. The data is user reported, not a certified or validated clinical exchange document. Browser-shaped images preserve non-Latin PDF paragraphs; other PDF paragraphs remain searchable text.
+- `frontend/src/features/profile/health-export.ts`: `downloadDoctorSummary()` makes a plain-language PDF for one chosen person; `downloadMyData()` saves the profile, family members, saved chats and a FHIR R4 resource-organized copy as JSON. The data is user reported, not a certified or validated clinical exchange document. Browser-shaped images preserve non-Latin PDF paragraphs; other PDF paragraphs remain searchable text.
 - `frontend/src/features/profile/LocalProfile.tsx`: local sign-in/onboarding and the dashboard export.
 - `frontend/tests/profile-dashboard.spec.ts`: migration, BMI boundaries, profile layout, gender-first relationships, medicine/custom tags, anonymous family follow-ups, explicit takeaway saving, and PDF/JSON downloads.
 
@@ -332,7 +333,7 @@ The shared chat component now hides voice controls when its capability is unavai
 
 ## Browser-only profile workspace
 
-- `frontend/src/features/profile/ProfileDashboard.tsx`: first-visit and saved-profile editor with Personal Basics, Health Snapshot, and Privacy & Exports tabs. Save changes commits the profile to local storage. Includes a synthetic sample profile, adult-only clinical fields, family editing, BMI, and JSON/FHIR PDF exports. No profile API or Neon writes.
+- `frontend/src/features/profile/ProfileDashboard.tsx`: first-visit and saved-profile editor with Personal Basics, Health Snapshot, and Privacy & Exports tabs. Save changes commits the profile to local storage. Health use in AyuTann starts off and is offered on the Health Snapshot tab. Deleting saved chats or the profile asks first. Includes adult-only clinical fields, family editing, BMI and downloads. No profile API or Neon writes.
 - `frontend/src/components/Header.tsx`: desktop/mobile Contact Us links open Gmail compose using the configured support address.
 - `frontend/tests/profile-dashboard.spec.ts` and `frontend/tests/local-profile.spec.ts`: workspace visibility, autosaving, minor restrictions, consent, anonymous chat context and exports.
 

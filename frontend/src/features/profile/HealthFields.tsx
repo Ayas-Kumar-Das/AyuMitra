@@ -5,34 +5,22 @@
 /** Accessible searchable tags and measurement controls shared by self and family editors. */
 import { useEffect, useState } from 'react';
 import { publicApi } from '../../services/api';
+import {
+  allergySuggestions,
+  conditionSuggestions,
+  matchSuggestions,
+  medicineExamples,
+  surgerySuggestions,
+  type HealthSuggestion,
+} from './health-suggestions';
 import { calculateBmi, type HealthMeasurements } from './local-profile-store';
 export const healthFields = [
-  ['ongoingMedications', 'Ongoing medications', ['Pan-D', 'Telma 40', 'Metformin 500']],
-  [
-    'conditions',
-    'Existing conditions',
-    [
-      'Asthma',
-      'Migraine',
-      'High blood pressure',
-      'PCOS',
-      'Gastritis',
-      'Thyroid disorder',
-      'Diabetes',
-      'VSD',
-    ],
-  ],
-  [
-    'surgeries',
-    'Past surgeries',
-    ['Appendectomy', 'Caesarean section', 'Cataract surgery', 'Gallbladder removal'],
-  ],
-  [
-    'allergies',
-    'Drug allergies',
-    ['Penicillin allergy', 'Ibuprofen / NSAID sensitivity', 'Sulfonamide allergy'],
-  ],
+  ['ongoingMedications', 'Ongoing medications', medicineExamples],
+  ['conditions', 'Existing conditions', conditionSuggestions],
+  ['surgeries', 'Past surgeries', surgerySuggestions],
+  ['allergies', 'Drug allergies', allergySuggestions],
 ] as const;
+const maxTags = 10;
 export function Tags({
   label,
   value,
@@ -41,7 +29,7 @@ export function Tags({
 }: {
   label: string;
   value: string[];
-  suggestions: readonly string[];
+  suggestions: readonly HealthSuggestion[];
   onChange: (v: string[]) => void;
 }) {
   const [draft, setDraft] = useState(''),
@@ -71,17 +59,19 @@ export function Tags({
       c.abort();
     };
   }, [draft, label]);
-  const options = [
-    ...new Set([
-      ...remote,
-      ...suggestions.filter((x) => x.toLowerCase().includes(draft.toLowerCase())),
-    ]),
-  ]
+  const typed = draft.trim();
+  const full = value.length >= maxTags;
+  const options = (
+    typed
+      ? [...new Set([...remote, ...matchSuggestions(typed, suggestions)])]
+      : suggestions.map(([name]) => name)
+  )
     .filter((x) => !value.includes(x))
-    .slice(0, 8);
+    .slice(0, typed ? 8 : 3);
+  const known = [...options, ...value].some((x) => x.toLowerCase() === typed.toLowerCase());
   const add = (text: string) => {
     const clean = text.trim().slice(0, 80);
-    if (clean && !value.includes(clean) && value.length < 10) onChange([...value, clean]);
+    if (clean && !value.includes(clean) && !full) onChange([...value, clean]);
     setDraft('');
   };
   return (
@@ -112,13 +102,19 @@ export function Tags({
           }
         }}
       />
-      <small role="status">{busy ? 'Searching…' : error}</small>
+      <small role="status">{busy ? 'Searching…' : full ? 'You can add up to 10.' : error}</small>
       <div className="local-tags">
-        {(draft ? options : suggestions.filter((x) => !value.includes(x)).slice(0, 3)).map((x) => (
-          <button type="button" key={x} onClick={() => add(x)}>
-            {x}
+        {!full &&
+          options.map((x) => (
+            <button type="button" key={x} onClick={() => add(x)}>
+              {x}
+            </button>
+          ))}
+        {!full && typed && !known && (
+          <button type="button" className="local-tag-own" onClick={() => add(typed)}>
+            Add “{typed}”
           </button>
-        ))}
+        )}
       </div>
     </fieldset>
   );

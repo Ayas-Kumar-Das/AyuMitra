@@ -753,13 +753,6 @@ function AppContent() {
                 profileRef.current = saved;
               }}
               onDelete={removeLocal}
-              onSignOut={() => {
-                clearLocalHistorySessions();
-                setLocalSignedIn(false);
-                setLocalProfile(null);
-                familySubjects.current.clear();
-                setTemporary(true);
-              }}
             />
           ) : (
             <ProfilePage

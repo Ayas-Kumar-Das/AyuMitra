@@ -51,15 +51,15 @@ async function chat(page: Page) {
   await page.goto('http://localhost:5177/');
   await page.getByRole('button', { name: 'Open text chat', exact: true }).click();
 }
-test('adult onboarding enables health by default while saved history remains optional', async ({
-  page,
-}) => {
+test('health use and saved history stay off until chosen', async ({ page }) => {
   await fixture(page);
   await signIn(page);
   await page.getByRole('tab', { name: 'Health Snapshot' }).click();
   await page.getByRole('button', { name: 'Penicillin allergy', exact: true }).click();
   await page.getByRole('tab', { name: 'Privacy & Exports' }).click();
-  await expect(page.getByLabel('Personalize AyuTann with my health profile')).toBeChecked();
+  const use = page.getByLabel('Use my health profile in AyuTann answers');
+  await expect(use).not.toBeChecked();
+  await use.check();
   await page.getByLabel('Save chat history on this device').check();
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await chat(page);
@@ -90,7 +90,16 @@ test('adult onboarding enables health by default while saved history remains opt
   await page.goto('http://localhost:5177/profile');
   await expect(page.getByText('Saved chats on this device', { exact: true })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Privacy & Exports' }).click();
-  await page.getByLabel('Save chat history on this device').uncheck();
+  const keep = page.getByLabel('Save chat history on this device');
+  await keep.uncheck();
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(keep).toBeChecked();
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('ayu-local-chats-v1')!)),
+  ).toEqual(state.chats);
+  await keep.uncheck();
+  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   expect(await page.evaluate(() => localStorage.getItem('ayu-local-chats-v1'))).toBeNull();
 });
@@ -114,7 +123,7 @@ test('delete data clears device profile and archives', async ({ page }) => {
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await page.getByRole('tab', { name: 'Privacy & Exports' }).click();
   page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'Clear local profile', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete my profile', exact: true }).click();
   expect(await page.evaluate(() => localStorage.getItem('ayu-local-profile-v1'))).toBeNull();
 });
 test('profile edits preserve manual appearance and archives keep all messages', async ({
@@ -323,9 +332,7 @@ test('hosted adult context excludes identifying fields and isolates Mann clinica
   }
 });
 
-test('health consent can be withdrawn and sign-out preserves the saved profile', async ({
-  page,
-}) => {
+test('health consent can be withdrawn and keeps the saved profile', async ({ page }) => {
   await fixture(page);
   await signIn(page);
   await page.getByRole('tab', { name: 'Health Snapshot' }).click();
@@ -333,22 +340,12 @@ test('health consent can be withdrawn and sign-out preserves the saved profile',
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await page.goto('http://localhost:5177/profile');
   await page.getByRole('tab', { name: 'Privacy & Exports' }).click();
-  await page.getByLabel('Personalize AyuTann with my health profile').uncheck();
+  await page.getByLabel('Use my health profile in AyuTann answers').uncheck();
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem('ayu-local-profile-v1')!),
   );
   expect(saved.healthConsent).toBe(false);
   expect(saved.conditions).toEqual(['Asthma']);
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page.getByLabel('Name', { exact: true })).toBeVisible();
-  await page.reload();
-  await expect(page.getByLabel('Name', { exact: true })).toBeVisible();
-  expect(
-    await page.evaluate(() => JSON.parse(localStorage.getItem('ayu-local-profile-v1')!).conditions),
-  ).toEqual(['Asthma']);
-  await page.getByLabel('Name', { exact: true }).fill('New local test');
-  await page.getByLabel('Age', { exact: true }).fill('28');
-  await page.getByRole('tab', { name: 'Privacy & Exports' }).click();
-  await expect(page.getByLabel('Personalize AyuTann with my health profile')).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toHaveCount(0);
 });

@@ -30,19 +30,6 @@
   line-height: 1.05;
   letter-spacing: -0.01em;
 }
-.profile-workspace.profile-tab-workspace > header > .profile-sample {
-  position: static;
-  border-color: transparent;
-  background: transparent;
-  color: var(--pf-muted);
-  font-size: 0.875rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.profile-workspace.profile-tab-workspace > header > .profile-sample:hover {
-  color: var(--pf-navy);
-}
-
 .profile-shell {
   display: grid;
   grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
@@ -405,4 +392,86 @@
 }
 .health-card-groups {
   align-content: start;
+}
+
+/* Privacy & Exports: each choice or action is one row with its plain explanation. */
+.profile-shell .profile-setting small,
+.profile-data-row small {
+  display: block;
+  max-width: 62ch;
+  margin-top: 4px;
+  color: var(--pf-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.profile-shell .profile-tab-card .profile-setting input {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+}
+.profile-data-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--pf-line);
+  border-radius: 12px;
+  background: var(--pf-field);
+}
+.profile-data-row + .profile-data-row {
+  margin-top: 8px;
+}
+.profile-data-row strong {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.profile-data-row label {
+  display: grid;
+  gap: 4px;
+  max-width: 20rem;
+  margin-top: 10px;
+}
+.profile-data-row > button {
+  flex: none;
+  min-height: 44px;
+}
+.profile-data-row.is-danger {
+  border-color: #a8432f40;
+  background: #fdf5f2;
+}
+.profile-workspace .profile-shell .profile-delete {
+  border-color: var(--pf-allergy);
+  background: var(--pf-allergy);
+  color: #fff;
+}
+.profile-use-ask {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--pf-line);
+  border-radius: 12px;
+  background: #f3f7f8;
+}
+.profile-use-ask p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+.profile-use-ask button {
+  flex: none;
+  min-height: 44px;
+}
+.local-tags .local-tag-own {
+  border-style: dashed;
+}
+@media (max-width: 620px) {
+  .profile-data-row,
+  .profile-use-ask {
+    align-items: stretch;
+    flex-direction: column;
+  }
 }

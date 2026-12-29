@@ -14,11 +14,12 @@ import {
   emptyMeasurements,
   newLocalProfile,
   readActiveLocalProfile,
+  readLocalChats,
   sanitizeProfile,
   type LocalProfile,
   type FamilyMemberProfile,
 } from './local-profile-store';
-import { downloadFhirHealthPdf, downloadHealthJson } from './health-export';
+import { downloadDoctorSummary, downloadMyData } from './health-export';
 /** Initials for the health card monogram. */
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -101,7 +102,7 @@ function HealthCard({ profile }: { profile: LocalProfile }) {
       <p className="health-card-note">
         <ShieldCheck size={16} aria-hidden="true" />
         {adult(profile) && profile.healthConsent
-          ? 'Saved only on this device. AyuTann uses it to tailor answers.'
+          ? 'Saved on this device. Health details also go to Google’s AI with your AyuTann questions.'
           : 'Saved only on this device. AyuTann does not use it right now.'}
       </p>
     </aside>
@@ -150,14 +151,12 @@ export function ProfileDashboard({
   back,
   onSave,
   onDelete,
-  onSignOut,
 }: {
   profile: LocalProfile | null;
   back: string;
   onSignIn: () => void;
   onSave: (p: LocalProfile) => void;
   onDelete: () => void;
-  onSignOut: () => void;
 }) {
   const [draft, setDraft] = useState(
       () => profile ?? readActiveLocalProfile() ?? newLocalProfile('', '', null),
@@ -165,7 +164,8 @@ export function ProfileDashboard({
     [member, setMember] = useState<FamilyMemberProfile | null>(null),
     [genderChosen, setGenderChosen] = useState(false),
     [message, setMessage] = useState(''),
-    [dirty, setDirty] = useState(false);
+    [dirty, setDirty] = useState(false),
+    [summaryFor, setSummaryFor] = useState('');
   const tabs = ['Personal Basics', 'Health Snapshot', 'Privacy & Exports'] as const;
   const [tab, setTab] = useState(0);
   const lastSaved = useRef('');
@@ -176,10 +176,22 @@ export function ProfileDashboard({
     } else if (JSON.stringify(profile) !== lastSaved.current) setDraft(profile);
   }, [profile]);
   // Ignore our own sanitized prop echo so typing spaces does not move the cursor or erase drafts.
-  const save = (next = draft) => {
-    setDraft(next);
+  const save = () => {
     try {
-      const safe = sanitizeProfile({ ...next, onboarded: true });
+      const safe = sanitizeProfile({ ...draft, onboarded: true });
+      // Saving with history off removes the stored chats, so ask before that happens.
+      if (
+        profile?.historyConsent &&
+        !safe.historyConsent &&
+        readLocalChats().length > 0 &&
+        !window.confirm(
+          'Your saved chats will be deleted from this device. This cannot be undone. Continue?',
+        )
+      ) {
+        if (adult(draft)) setDraft({ ...draft, historyConsent: true });
+        setMessage('Nothing was changed. Your saved chats are still here.');
+        return;
+      }
       lastSaved.current = JSON.stringify(safe);
       onSave(safe);
       setDirty(false);
@@ -188,22 +200,19 @@ export function ProfileDashboard({
       setMessage('Could not save on this device. Check browser storage and try again.');
     }
   };
+  const downloadSummary = async () => {
+    const safe = sanitizeProfile(draft);
+    try {
+      await downloadDoctorSummary(safe.familyMembers.find((m) => m.id === summaryFor) ?? safe);
+    } catch {
+      setMessage('The PDF could not be made. Please try again.');
+    }
+  };
   const patch = (v: Partial<LocalProfile>) => {
-    const next = { ...draft, ...v };
-    if (!adult(draft) && adult(next)) next.healthConsent = true;
-    setDraft(next);
+    setDraft({ ...draft, ...v });
     setDirty(true);
     setMessage('');
   };
-  const sample = () =>
-    save({
-      ...newLocalProfile('Sample Test User', '', 28),
-      onboarded: true,
-      gender: 'Female',
-      heightCm: 165,
-      weightKg: 60,
-      healthConsent: adult(draft) ? draft.healthConsent : true,
-    });
   // Family edits stay in the same local store; clinical details are sanitized for minors.
   const updateMember = setMember;
   const newMember = () => {
@@ -229,9 +238,6 @@ export function ProfileDashboard({
           Back
         </Link>
         <h1>Your health, in one place</h1>
-        <button type="button" className="profile-sample" onClick={sample}>
-          Fill sample profile
-        </button>
       </header>
       <div className="profile-shell">
         <HealthCard profile={draft} />
@@ -374,9 +380,22 @@ export function ProfileDashboard({
             <section>
               <h2>Health snapshot</h2>
               {adult(draft) ? (
-                <fieldset className="profile-health-fields">
-                  <Snapshot value={draft} patch={patch} />
-                </fieldset>
+                <>
+                  {!draft.healthConsent && (
+                    <div className="profile-use-ask">
+                      <p>
+                        AyuTann is not using these details. Allow it to give you answers that fit
+                        you? They would go to Google’s AI with your questions, without your name.
+                      </p>
+                      <button type="button" onClick={() => patch({ healthConsent: true })}>
+                        Let AyuTann use them
+                      </button>
+                    </div>
+                  )}
+                  <fieldset className="profile-health-fields">
+                    <Snapshot value={draft} patch={patch} />
+                  </fieldset>
+                </>
               ) : (
                 <p>
                   Enter an age of 18 or older in Personal Basics to unlock your health snapshot.
@@ -391,20 +410,43 @@ export function ProfileDashboard({
             hidden={tab !== 2}
           >
             <section>
-              <h2>Privacy choices</h2>
+              <h2>What AyuTann can use</h2>
               <label className="profile-setting">
-                <span>Personalize AyuTann with my health profile</span>
+                <span>
+                  Use my health profile in AyuTann answers
+                  <small id="health-use-note">
+                    When this is on, your age, gender and health details go to Google’s AI service
+                    with your AyuTann questions. If you ask about a family member you added, their
+                    details go instead. Names are not sent. AyuMann never gets health details.
+                  </small>
+                </span>
                 <input
                   type="checkbox"
+                  aria-label="Use my health profile in AyuTann answers"
+                  aria-describedby="health-use-note"
                   checked={adult(draft) && draft.healthConsent}
                   disabled={!adult(draft)}
                   onChange={(e) => patch({ healthConsent: e.target.checked })}
                 />
               </label>
+              {!adult(draft) && (
+                <p>These choices open once the age in Personal Basics is 18 or older.</p>
+              )}
+            </section>
+            <section>
+              <h2>Saved chats</h2>
               <label className="profile-setting">
-                <span>Save chat history on this device</span>
+                <span>
+                  Save chat history on this device
+                  <small id="history-note">
+                    Lets you reopen old chats here. Anyone using this device can read them. Turning
+                    this off deletes the chats already saved.
+                  </small>
+                </span>
                 <input
                   type="checkbox"
+                  aria-label="Save chat history on this device"
+                  aria-describedby="history-note"
                   checked={draft.historyConsent}
                   disabled={!adult(draft)}
                   onChange={(e) => patch({ historyConsent: e.target.checked })}
@@ -434,35 +476,69 @@ export function ProfileDashboard({
               </section>
             )}
             <section>
-              <h2>Your data</h2>
-              <div className="profile-export-actions">
-                <button onClick={() => downloadHealthJson(sanitizeProfile(draft))}>
-                  Download Data (JSON)
+              <h2>Download</h2>
+              <div className="profile-data-row">
+                <div>
+                  <strong>Summary for a doctor</strong>
+                  <small>
+                    A PDF with one person’s conditions, medicines, allergies and surgeries.
+                  </small>
+                  {draft.familyMembers.length > 0 && (
+                    <label>
+                      Whose summary?
+                      <select value={summaryFor} onChange={(e) => setSummaryFor(e.target.value)}>
+                        <option value="">{draft.name.trim() || 'Me'} (you)</option>
+                        {draft.familyMembers.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} ({m.relationship})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </div>
+                <button onClick={() => void downloadSummary()}>Download summary for doctor</button>
+              </div>
+              <div className="profile-data-row">
+                <div>
+                  <strong>Copy of my data</strong>
+                  <small>
+                    One file with your profile, family members and saved chats, to keep as a backup
+                    copy.
+                  </small>
+                </div>
+                <button onClick={() => downloadMyData(sanitizeProfile(draft))}>
+                  Download a copy of my data
                 </button>
+              </div>
+            </section>
+            <section>
+              <h2>Delete</h2>
+              <div className="profile-data-row is-danger">
+                <div>
+                  <strong>Delete my profile</strong>
+                  <small>
+                    Removes your profile, family members and saved chats from this device. This
+                    cannot be undone.
+                  </small>
+                </div>
                 <button
-                  onClick={() =>
-                    void downloadFhirHealthPdf(sanitizeProfile(draft)).catch(() =>
-                      setMessage('PDF export failed. Please try again.'),
-                    )
-                  }
-                >
-                  Download Health Summary (FHIR PDF)
-                </button>
-                <button onClick={onSignOut}>Sign out</button>
-                <button
+                  className="profile-delete"
                   onClick={() => {
                     if (
                       window.confirm(
-                        'Delete this device’s profile and saved data? This cannot be undone.',
+                        'Delete your profile, family members and saved chats from this device? This cannot be undone.',
                       )
                     ) {
                       onDelete();
                       setDraft(newLocalProfile('', '', null));
-                      setMessage('Local profile cleared.');
+                      setSummaryFor('');
+                      setDirty(false);
+                      setMessage('Your profile was deleted from this device.');
                     }
                   }}
                 >
-                  Clear local profile
+                  Delete my profile
                 </button>
               </div>
             </section>

@@ -302,12 +302,13 @@ export function InfoDialog({
             </p>
             <h3>Your health profile</h3>
             <p>
-              AyuTann uses your health details only if you turn on “Personalize AyuTann with my
-              health profile”. AyuMann never receives your medical details.
+              AyuTann uses your health details only if you turn on “Use my health profile in AyuTann
+              answers”. They are then sent to Google’s AI service with your AyuTann questions,
+              without your name. AyuMann never receives your medical details.
             </p>
             <h3>Deleting your data</h3>
             <p>
-              Open Profile, then Privacy &amp; Exports, and choose Clear local profile. This removes
+              Open Profile, then Privacy &amp; Exports, and choose Delete my profile. This removes
               everything AyuMitra saved in this browser.
             </p>
             <p className="legal-contact">

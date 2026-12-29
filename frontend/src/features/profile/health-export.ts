@@ -2,7 +2,12 @@
 // dashboard uses it for export, independently of either assistant's chat requests.
 
 /** Builds a user-reported FHIR R4 collection and paginated client-side PDF; no provider receives exports. */
-import { calculateBmi, type LocalProfile } from './local-profile-store';
+import {
+  calculateBmi,
+  readLocalChats,
+  type FamilyMemberProfile,
+  type LocalProfile,
+} from './local-profile-store';
 export function buildFhirSummary(profile: LocalProfile) {
   const patientId = profile.id,
     ref = { reference: 'urn:uuid:' + patientId };
@@ -103,21 +108,33 @@ export function buildFhirSummary(profile: LocalProfile) {
     })),
   };
 }
-export function downloadHealthJson(profile: LocalProfile) {
+/** Everything this browser keeps for the person: profile, family members and saved chats. */
+export function downloadMyData(profile: LocalProfile) {
   const url = URL.createObjectURL(
     new Blob(
-      [JSON.stringify({ schemaVersion: 1, profile, fhir: buildFhirSummary(profile) }, null, 2)],
+      [
+        JSON.stringify(
+          {
+            schemaVersion: 2,
+            profile,
+            savedChats: readLocalChats(),
+            fhir: buildFhirSummary(profile),
+          },
+          null,
+          2,
+        ),
+      ],
       { type: 'application/json' },
     ),
   );
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'ayumitra-health-summary.json';
+  a.download = 'ayumitra-my-data.json';
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-/** Wraps and paginates every paragraph; health notes and family entries are never silently truncated. */
-export async function downloadFhirHealthPdf(profile: LocalProfile) {
+/** One person’s summary in plain words. Every paragraph wraps and paginates, never truncated. */
+export async function downloadDoctorSummary(person: LocalProfile | FamilyMemberProfile) {
   const { jsPDF } = await import('jspdf');
   await document.fonts.ready;
   const doc = new jsPDF();
@@ -193,54 +210,42 @@ export async function downloadFhirHealthPdf(profile: LocalProfile) {
   };
   const section = (title: string, text: string) => {
     write(title, 15);
-    write(text || 'Not provided');
+    write(text || 'Not filled in');
   };
   const bmi = calculateBmi(
-    profile.heightUnit,
-    profile.heightCm,
-    profile.heightFt,
-    profile.heightIn,
-    profile.weightKg,
+    person.heightUnit,
+    person.heightCm,
+    person.heightFt,
+    person.heightIn,
+    person.weightKg,
   );
-  write('AyuMitra health summary', 22);
-  section(
-    'Bundle',
-    'Generated: ' +
-      new Date().toLocaleString() +
-      '\nProfile ID: ' +
-      profile.id +
-      '\nHL7 FHIR R4 Patient Summary - resource-organized user-reported export. Not a validated clinical document.',
-  );
-  section(
-    'Patient',
-    `${profile.name}\nAge: ${profile.age ?? 'Not provided'} | Gender: ${profile.gender} | Language: ${profile.language}`,
+  const height =
+    person.heightUnit === 'cm'
+      ? person.heightCm && person.heightCm + ' cm'
+      : person.heightFt !== null && person.heightFt + ' ft ' + (person.heightIn ?? 0) + ' in';
+  write('Health summary', 22);
+  write(
+    'Made with AyuMitra on ' +
+      new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) +
+      '. These details were typed in by the user and have not been checked by a doctor.',
   );
   section(
-    'Observation - Vital Signs',
-    `Height: ${profile.heightUnit === 'cm' ? (profile.heightCm ?? 'Not provided') + ' cm' : (profile.heightFt ?? '?') + ' ft ' + (profile.heightIn ?? '?') + ' in'}\nWeight: ${profile.weightKg ?? 'Not provided'} kg\nBMI: ${bmi?.bmi ?? 'Not calculated'} | ${bmi?.category ?? ''}`,
+    person.name.trim() || 'Name not filled in',
+    `Age: ${person.age ?? 'Not filled in'}\nGender: ${person.gender}\nHeight: ${height || 'Not filled in'}\nWeight: ${person.weightKg ? person.weightKg + ' kg' : 'Not filled in'}\nBMI: ${bmi ? bmi.bmi + ' (' + bmi.category + ')' : 'Not calculated'}`,
   );
-  section('MedicationStatement', profile.ongoingMedications.join('\n'));
-  section('Condition', [...profile.conditions, profile.additionalNotes].filter(Boolean).join('\n'));
-  section('Procedure', profile.surgeries.join('\n'));
-  section('AllergyIntolerance', profile.allergies.join('\n'));
-  for (const member of profile.familyMembers) {
-    const b = calculateBmi(
-      member.heightUnit,
-      member.heightCm,
-      member.heightFt,
-      member.heightIn,
-      member.weightKg,
-    );
+  section('Medicine allergies', person.allergies.join('\n'));
+  section('Current medicines', person.ongoingMedications.join('\n'));
+  section('Health conditions', person.conditions.join('\n'));
+  section('Past surgeries', person.surgeries.join('\n'));
+  section('Other notes', person.additionalNotes);
+  if ('tannSummaries' in person && person.tannSummaries.length)
     section(
-      'RelatedPerson',
-      `${member.name} - ${member.relationship}\nAge: ${member.age ?? 'Not provided'} | ${member.gender}\nHeight: ${member.heightUnit === 'cm' ? member.heightCm + ' cm' : member.heightFt + ' ft ' + member.heightIn + ' in'} | Weight: ${member.weightKg ?? '?'} kg | BMI: ${b?.bmi ?? '?'} ${b?.category ?? ''}\nMedicines: ${member.ongoingMedications.join(', ')}\nConditions: ${member.conditions.join(', ')}\nSurgeries: ${member.surgeries.join(', ')}\nAllergies: ${member.allergies.join(', ')}\nNotes: ${member.additionalNotes}`,
+      'Saved from AyuTann (AI-written)',
+      person.tannSummaries.map((x) => x.savedAt.slice(0, 10) + '\n' + x.text).join('\n\n'),
     );
-  }
-  if (!profile.familyMembers.length) section('RelatedPerson', 'None saved');
-  if (profile.tannSummaries.length)
-    section(
-      'ClinicalImpression - user-saved takeaways',
-      profile.tannSummaries.map((x) => x.savedAt + '\n' + x.text).join('\n\n'),
-    );
-  doc.save('ayumitra-fhir-health-summary.pdf');
+  doc.save(
+    'relationship' in person
+      ? `ayumitra-summary-${person.relationship.toLowerCase().replace(/[^a-z]+/g, '-')}.pdf`
+      : 'ayumitra-summary.pdf',
+  );
 }
