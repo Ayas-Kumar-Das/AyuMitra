@@ -8,10 +8,11 @@ async function renderChat(
   url = 'https://www.icmr.gov.in/guide.PDF?download=1',
   documentId?: string,
   localMode = false,
+  rights?: string,
 ) {
   await page.goto('/');
   await page.evaluate(
-    async ({ module, citedIds, url, documentId, localMode }) => {
+    async ({ module, citedIds, url, documentId, localMode, rights }) => {
       const load = (path: string) => import(/* @vite-ignore */ path);
       const reactModule = await load('/node_modules/.vite/deps/react.js');
       const React = reactModule.default ?? reactModule;
@@ -41,6 +42,7 @@ async function renderChat(
               section: 'Section 1.3',
               page: 12,
               documentId,
+              rights,
               excerpt:
                 'Synthetic reference excerpt for interface testing.\nThis is not medical advice.',
             },
@@ -105,7 +107,7 @@ async function renderChat(
       document.body.replaceChildren(host);
       createRoot(host).render(React.createElement(Harness));
     },
-    { module, citedIds, url, documentId, localMode },
+    { module, citedIds, url, documentId, localMode, rights },
   );
   const dialog = page.getByRole('dialog', {
     name: module === 'tann' ? 'AyuTann' : 'AyuMann',
@@ -122,6 +124,22 @@ async function renderChat(
   ).toBeVisible();
   return dialog;
 }
+
+test('text copied from the NHS shows its date, link and licence, and no NHS badge', async ({
+  page,
+}) => {
+  const url = 'https://www.nhs.uk/conditions/heartburn-and-acid-reflux/';
+  const rights =
+    'Information from the NHS website as at 291226. Information from the NHS website is licensed under the Open Government Licence v3.0.';
+  const dialog = await renderChat(page, 'tann', ['source-1'], url, undefined, false, rights);
+  await expect(dialog.getByText(/^Based on/)).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Sources (1)', exact: true }).click();
+  await expect(dialog.locator('blockquote')).toContainText('This is not medical advice.');
+  await expect(
+    dialog.getByRole('link', { name: 'Information from the NHS website as at 291226' }),
+  ).toHaveAttribute('href', url);
+  await expect(dialog.getByRole('link', { name: 'Open Government Licence v3.0' })).toBeVisible();
+});
 
 test('cited Tann sources expand below the answer with compact citation and PDF page link', async ({
   page,

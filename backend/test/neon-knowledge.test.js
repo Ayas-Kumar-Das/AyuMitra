@@ -90,6 +90,28 @@ test('clinical Neon schema and retrieval keep imports idempotent and search read
   const again = await syncClinicalKnowledge(sql, records);
   assert.equal(again.passages, 203);
   assert.equal(again.documents, 3);
+  // Adding one page leaves every other record approved and in place.
+  const extra = 'Synthetic added page text for database tests only.';
+  const added = {
+    ...records,
+    documents: [{ ...records.documents[0], document_slug: 'added', passage_count: 1 }],
+    passages: [
+      {
+        ...records.passages[0],
+        passage_id: 'added-1',
+        document_slug: 'added',
+        passage_text: extra,
+        passage_hash: digest(extra),
+        clean_text_hash: digest(extra),
+      },
+    ],
+  };
+  assert.equal((await syncClinicalKnowledge(sql, added, { addOnly: true })).passages, 204);
+  const [approved] =
+    await sql`SELECT count(*)::int AS n FROM ayumitra_clinical_passages WHERE hosted_approved`;
+  assert.equal(approved.n, 204);
+  await sql`DELETE FROM ayumitra_clinical_passages WHERE passage_id='added-1'`;
+  await sql`DELETE FROM ayumitra_clinical_documents WHERE document_slug='added'`;
   const indexes =
     await sql`SELECT indexname FROM pg_indexes WHERE tablename='ayumitra_clinical_passages'`;
   assert.ok(indexes.some((row) => row.indexname === 'idx_ayumitra_clinical_passages_tsv'));

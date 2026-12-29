@@ -10,7 +10,11 @@ export const clinicalMigration = readFileSync(
   'utf8',
 );
 
-export async function syncClinicalKnowledge(sql, records, { progress = () => {} } = {}) {
+export async function syncClinicalKnowledge(
+  sql,
+  records,
+  { progress = () => {}, addOnly = false } = {},
+) {
   if (records.integrity !== 'ok') throw new Error('SQLite integrity must be ok before syncing.');
   // Split only between fixed CREATE statements, preserving the SQL function body.
   // Every operation is additive and idempotent if a later import batch fails.
@@ -58,13 +62,16 @@ export async function syncClinicalKnowledge(sql, records, { progress = () => {} 
       totalPassages: records.passages.length,
     });
   }
-  // Withdraw stale approvals without deleting source records or source hashes.
-  await sql`UPDATE public.ayumitra_clinical_passages SET hosted_approved=false WHERE NOT(passage_id=ANY(${records.passages.map((passage) => passage.passage_id)}::text[]))`;
-  // A corrected readable label can move passages to a new slug. Remove only
-  // obsolete empty summary aliases; no passage or source file is deleted.
-  await sql`DELETE FROM public.ayumitra_clinical_documents d WHERE NOT(document_slug=ANY(${records.documents.map((document) => document.document_slug)}::text[]))
-    AND NOT EXISTS(SELECT 1 FROM public.ayumitra_clinical_passages p WHERE p.document_slug=d.document_slug)`;
-  await sql`UPDATE public.ayumitra_clinical_documents d SET passage_count=(SELECT count(*) FROM public.ayumitra_clinical_passages p WHERE p.document_slug=d.document_slug AND p.hosted_approved),synced_at=now()`;
+  // Adding a few chosen documents must leave every other record as it is.
+  if (!addOnly) {
+    // Withdraw stale approvals without deleting source records or source hashes.
+    await sql`UPDATE public.ayumitra_clinical_passages SET hosted_approved=false WHERE NOT(passage_id=ANY(${records.passages.map((passage) => passage.passage_id)}::text[]))`;
+    // A corrected readable label can move passages to a new slug. Remove only
+    // obsolete empty summary aliases; no passage or source file is deleted.
+    await sql`DELETE FROM public.ayumitra_clinical_documents d WHERE NOT(document_slug=ANY(${records.documents.map((document) => document.document_slug)}::text[]))
+      AND NOT EXISTS(SELECT 1 FROM public.ayumitra_clinical_passages p WHERE p.document_slug=d.document_slug)`;
+    await sql`UPDATE public.ayumitra_clinical_documents d SET passage_count=(SELECT count(*) FROM public.ayumitra_clinical_passages p WHERE p.document_slug=d.document_slug AND p.hosted_approved),synced_at=now()`;
+  }
   const [summary] =
     await sql`SELECT (SELECT count(*)::int FROM public.ayumitra_clinical_documents) AS documents,
     count(*)::int AS passages,count(*) FILTER(WHERE cardinality(embedding_vector)=768)::int AS embedded_passages,

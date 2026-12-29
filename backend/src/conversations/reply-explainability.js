@@ -155,6 +155,7 @@ export function replyExplainability({
               publisher: source.publisher,
               page: source.page,
               section: source.section,
+              ...(source.rights ? { rights: source.rights } : {}),
               excerpt: source.excerpt,
               matchPercent: Math.max(
                 68,

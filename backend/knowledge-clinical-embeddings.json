@@ -1,13 +1,13 @@
 {
   "model": "gemini-embedding-2",
   "dimension": 768,
-  "eligiblePassages": 3420,
-  "coveredPassages": 3420,
-  "requests": 8,
-  "savedUniqueVectors": 193,
+  "eligiblePassages": 3427,
+  "coveredPassages": 3427,
+  "requests": 1,
+  "savedUniqueVectors": 7,
   "integrity": "ok",
   "status": "complete",
-  "eligibleUniqueHashes": 3168,
-  "coveredUniqueHashes": 3168,
+  "eligibleUniqueHashes": 3175,
+  "coveredUniqueHashes": 3175,
   "remainingUniqueHashes": 0
 }

@@ -2,6 +2,8 @@
 // The optional disclosure keeps details out of the main conversation.
 import { useId, useState } from 'react';
 import type { Reply } from '../../services/api';
+import { NhsCredit } from './NhsCredit';
+import { nhsAttribution } from './reply-references';
 function SupportExplainability({ reply }: { reply: Reply }) {
   const [open, setOpen] = useState(false),
     id = useId();
@@ -151,6 +153,9 @@ export function MessageExplainability({ reply }: { reply: Reply }) {
                 .join(' · ')}
             </p>
             <blockquote className="m-0 text-sm">{source.excerpt}</blockquote>
+            {nhsAttribution(source.rights) && (
+              <NhsCredit attribution={nhsAttribution(source.rights)!} />
+            )}
           </section>
         ))}
         {showEmergencyNotice && (

@@ -18,6 +18,17 @@ try {
   if (!connection || !new URL(connection).hostname.endsWith('.neon.tech'))
     throw new Error('A configured Neon connection is required.');
   const records = clinicalSyncRecords();
+  // --only=id,id adds or refreshes just those passages; everything else stays untouched.
+  const only = process.argv
+    .find((flag) => flag.startsWith('--only='))
+    ?.slice(7)
+    .split(',');
+  if (only) {
+    records.passages = records.passages.filter((passage) => only.includes(passage.passage_id));
+    if (records.passages.length !== only.length) throw new Error('Unknown passage ID in --only.');
+    const slugs = new Set(records.passages.map((passage) => passage.document_slug));
+    records.documents = records.documents.filter((document) => slugs.has(document.document_slug));
+  }
   console.log(
     JSON.stringify({
       operation: 'clinical_sync',
@@ -29,6 +40,7 @@ try {
     }),
   );
   const summary = await syncClinicalKnowledge(neon(connection), records, {
+    addOnly: Boolean(only),
     progress: (progress) => console.log(JSON.stringify(progress)),
   });
   console.log(JSON.stringify({ status: 'complete', ...summary }));

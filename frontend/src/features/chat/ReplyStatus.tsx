@@ -4,7 +4,7 @@
 /** Live steps, urgency marker and source line for AyuTann replies. */
 import { Check, Clock, House, Siren, BookOpenCheck } from 'lucide-react';
 import type { Reply, ReplyProgress } from '../../services/api';
-import { citedSources } from './reply-references';
+import { citedSources, nhsAttribution } from './reply-references';
 import './reply-status.css';
 
 const stepText = (step: ReplyProgress) =>
@@ -79,7 +79,9 @@ function joinNames(names: string[]) {
 
 /** "Based on ICMR and WHO guidelines", from the publishers the reply actually cites. */
 export function SourceBadge({ reply }: { reply: Reply }) {
+  // NHS terms allow its name beside the unchanged copy in Sources, not on a reworded answer.
   const publishers = citedSources(reply)
+    .filter((source) => !nhsAttribution(source.rights))
     .map((source) => source.publisher)
     .filter(Boolean)
     .map(shortPublisher);

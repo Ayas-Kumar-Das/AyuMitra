@@ -8,7 +8,8 @@ import { useId, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { BookOpen } from '../../components/animate-ui/icons/AnimatedIcons';
 import type { Module, Reply } from '../../services/api';
-import { citedSources, referenceLink } from './reply-references';
+import { citedSources, nhsAttribution, referenceLink } from './reply-references';
+import { NhsCredit } from './NhsCredit';
 
 export function MessageSources({
   module,
@@ -47,6 +48,7 @@ export function MessageSources({
         <ol>
           {sources.map((source) => {
             const link = referenceLink(source.url, source.page, source.documentId);
+            const nhs = nhsAttribution(source.rights);
             const location =
               Number.isInteger(source.page) && Number(source.page) > 0
                 ? 'Page ' + source.page
@@ -59,7 +61,16 @@ export function MessageSources({
                     {location}
                   </span>
                 )}
-                {link && (
+                {nhs && (
+                  <>
+                    {source.section && <p className="m-0 text-xs">{source.section}</p>}
+                    <blockquote className="m-0 text-sm whitespace-pre-line">
+                      {source.excerpt}
+                    </blockquote>
+                    <NhsCredit attribution={nhs} url={source.url} />
+                  </>
+                )}
+                {link && !nhs && (
                   <a
                     href={link.href}
                     target="_blank"

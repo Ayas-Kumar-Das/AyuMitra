@@ -47,7 +47,7 @@
   },
   {
     "id": "nhs-ovulation-discharge",
-    "status": "indexed",
+    "status": "unchanged",
     "pages": 0,
     "selectedPages": 0,
     "indexedPages": [],
@@ -58,12 +58,89 @@
   },
   {
     "id": "asrm-ovulation-hormones",
-    "status": "indexed",
+    "status": "unchanged",
     "pages": 0,
     "selectedPages": 0,
     "indexedPages": [],
     "passages": 1,
     "textBytes": 331,
+    "duplicates": 0,
+    "failures": []
+  },
+  {
+    "id": "nhs-heartburn-symptoms",
+    "status": "indexed",
+    "pages": 0,
+    "selectedPages": 0,
+    "indexedPages": [],
+    "passages": 1,
+    "textBytes": 599,
+    "duplicates": 0,
+    "failures": []
+  },
+  {
+    "id": "nhs-heartburn-causes",
+    "status": "indexed",
+    "pages": 0,
+    "selectedPages": 0,
+    "indexedPages": [],
+    "passages": 1,
+    "textBytes": 642,
+    "duplicates": 0,
+    "failures": []
+  },
+  {
+    "id": "nhs-heartburn-self-care",
+    "status": "indexed",
+    "pages": 0,
+    "selectedPages": 0,
+    "indexedPages": [],
+    "passages": 1,
+    "textBytes": 870,
+    "duplicates": 0,
+    "failures": []
+  },
+  {
+    "id": "nhs-heartburn-pharmacist",
+    "status": "indexed",
+    "pages": 0,
+    "selectedPages": 0,
+    "indexedPages": [],
+    "passages": 1,
+    "textBytes": 609,
+    "duplicates": 0,
+    "failures": []
+  },
+  {
+    "id": "nhs-heartburn-see-a-gp",
+    "status": "indexed",
+    "pages": 0,
+    "selectedPages": 0,
+    "indexedPages": [],
+    "passages": 1,
+    "textBytes": 469,
+    "duplicates": 0,
+    "failures": []
+  },
+  {
+    "id": "nhs-heartburn-treatment",
+    "status": "indexed",
+    "pages": 0,
+    "selectedPages": 0,
+    "indexedPages": [],
+    "passages": 1,
+    "textBytes": 599,
+    "duplicates": 0,
+    "failures": []
+  },
+  {
+    "id": "nhs-heartburn-tests",
+    "status": "indexed",
+    "pages": 0,
+    "selectedPages": 0,
+    "indexedPages": [],
+    "passages": 1,
+    "textBytes": 575,
     "duplicates": 0,
     "failures": []
   }

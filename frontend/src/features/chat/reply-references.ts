@@ -53,6 +53,10 @@ export function citedSources(reply: Reply) {
   });
 }
 
+/** The attribution for text copied unchanged from the NHS website, or null for other sources. */
+export const nhsAttribution = (rights?: string | null) =>
+  /^Information from the NHS website as at \d{6}/u.exec(rights ?? '')?.[0] ?? null;
+
 // Allow only public web URL schemes. Preserve existing fragments and query strings.
 export function referenceLink(url?: string | null, page?: number, documentId?: string) {
   const hasPage = Number.isInteger(page) && Number(page) > 0;

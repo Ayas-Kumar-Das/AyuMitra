@@ -9,7 +9,7 @@ import { ApiError } from '../src/routes/api-error.js';
 test('local reference index returns traceable content, rejects cross-module and weak matches, and handles missing files', () => {
   const index = createRetrieval();
   try {
-    assert.equal(index.count, 6);
+    assert.equal(index.count, 13);
     const sources = index.search('tann', 'Do antibiotics treat the common cold?');
     assert.equal(sources[0]?.id, 'cdc-common-cold-antibiotics');
     assert.match(sources[0].excerpt, /viral infection/);
@@ -21,6 +21,9 @@ test('local reference index returns traceable content, rejects cross-module and 
       index.search('tann', 'common cold symptoms coughing sore throat').map((source) => source.id),
       ['cdc-common-cold-symptoms'],
     );
+    const [acidity] = index.search('tann', 'heartburn relief after eating at bed time');
+    assert.equal(acidity?.id, 'nhs-heartburn-self-care');
+    assert.match(acidity.rights, /^Information from the NHS website as at \d{6}\./);
     assert.equal(
       index.search('mann', 'mental health stress sleep self care')[0]?.id,
       'nimh-mental-health-self-care',

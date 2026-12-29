@@ -153,5 +153,236 @@
       "publicCitationDisplay": false,
       "textSha256": "01096ca278d1a36361bf31f12356f11a1771fbee5ba25d619a5c47da067547ca"
     }
+  },
+  {
+    "id": "nhs-heartburn-symptoms",
+    "file": "heartburn-symptoms.txt",
+    "title": "Heartburn and acid reflux",
+    "publisher": "NHS",
+    "url": "https://www.nhs.uk/conditions/heartburn-and-acid-reflux/",
+    "section": "Symptoms of acid reflux",
+    "terms": "heartburn acidity acid reflux symptoms burning chest sour taste burps after eating what is",
+    "requires": [
+      "heartburn",
+      "acidity",
+      "acid",
+      "reflux",
+      "gerd",
+      "gord",
+      "gastritis"
+    ],
+    "module": "tann",
+    "date": "2023-11-20",
+    "rights": "Information from the NHS website as at 291226. Information from the NHS website is licensed under the Open Government Licence v3.0.",
+    "policyUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+    "permissions": {
+      "localDiscovery": true,
+      "localExtraction": true,
+      "localSearch": true,
+      "localContext": true,
+      "hostedEmbedding": true,
+      "hostedGeneration": "google-synthetic",
+      "developerCitationDisplay": true,
+      "publicCitationDisplay": true,
+      "textSha256": "016b610e696170737c6460beaf71ef39af046eb28fac4da60c4d0a66f782c27a"
+    }
+  },
+  {
+    "id": "nhs-heartburn-causes",
+    "file": "heartburn-causes.txt",
+    "title": "Heartburn and acid reflux",
+    "publisher": "NHS",
+    "url": "https://www.nhs.uk/conditions/heartburn-and-acid-reflux/",
+    "section": "Causes of heartburn and acid reflux",
+    "terms": "heartburn acidity acid reflux causes why spicy food coffee smoking pregnancy stress ibuprofen",
+    "requires": [
+      "heartburn",
+      "acidity",
+      "acid",
+      "reflux",
+      "gerd",
+      "gord",
+      "gastritis"
+    ],
+    "module": "tann",
+    "date": "2023-11-20",
+    "rights": "Information from the NHS website as at 291226. Information from the NHS website is licensed under the Open Government Licence v3.0.",
+    "policyUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+    "permissions": {
+      "localDiscovery": true,
+      "localExtraction": true,
+      "localSearch": true,
+      "localContext": true,
+      "hostedEmbedding": true,
+      "hostedGeneration": "google-synthetic",
+      "developerCitationDisplay": true,
+      "publicCitationDisplay": true,
+      "textSha256": "375ac68c0906403a1874192ad86ef6d32cc58d463ad46a003a89774ab96b4a10"
+    }
+  },
+  {
+    "id": "nhs-heartburn-self-care",
+    "file": "heartburn-self-care.txt",
+    "title": "Heartburn and acid reflux",
+    "publisher": "NHS",
+    "url": "https://www.nhs.uk/conditions/heartburn-and-acid-reflux/",
+    "section": "How you can ease heartburn and acid reflux yourself",
+    "terms": "heartburn acidity acid reflux relief help home remedy what to do eat meals sleep bed lying",
+    "requires": [
+      "heartburn",
+      "acidity",
+      "acid",
+      "reflux",
+      "gerd",
+      "gord",
+      "gastritis"
+    ],
+    "module": "tann",
+    "date": "2023-11-20",
+    "rights": "Information from the NHS website as at 291226. Information from the NHS website is licensed under the Open Government Licence v3.0.",
+    "policyUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+    "permissions": {
+      "localDiscovery": true,
+      "localExtraction": true,
+      "localSearch": true,
+      "localContext": true,
+      "hostedEmbedding": true,
+      "hostedGeneration": "google-synthetic",
+      "developerCitationDisplay": true,
+      "publicCitationDisplay": true,
+      "textSha256": "270c02fb76f337f4957854fac98924db5387896fdd5a117fc5d5321c905349be"
+    }
+  },
+  {
+    "id": "nhs-heartburn-pharmacist",
+    "file": "heartburn-pharmacist.txt",
+    "title": "Heartburn and acid reflux",
+    "publisher": "NHS",
+    "url": "https://www.nhs.uk/conditions/heartburn-and-acid-reflux/",
+    "section": "A pharmacist can help with heartburn and acid reflux",
+    "terms": "heartburn acidity acid reflux pharmacist medicine medicines antacid antacids alginates chemist",
+    "requires": [
+      "heartburn",
+      "acidity",
+      "acid",
+      "reflux",
+      "gerd",
+      "gord",
+      "gastritis"
+    ],
+    "module": "tann",
+    "date": "2023-11-20",
+    "rights": "Information from the NHS website as at 291226. Information from the NHS website is licensed under the Open Government Licence v3.0.",
+    "policyUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+    "permissions": {
+      "localDiscovery": true,
+      "localExtraction": true,
+      "localSearch": true,
+      "localContext": true,
+      "hostedEmbedding": true,
+      "hostedGeneration": "google-synthetic",
+      "developerCitationDisplay": true,
+      "publicCitationDisplay": true,
+      "textSha256": "4fd5af977e4de49df6b02e6abe212110365c6bdc8bb17544679b65f321cd952d"
+    }
+  },
+  {
+    "id": "nhs-heartburn-see-a-gp",
+    "file": "heartburn-see-a-gp.txt",
+    "title": "Heartburn and acid reflux",
+    "publisher": "NHS",
+    "url": "https://www.nhs.uk/conditions/heartburn-and-acid-reflux/",
+    "section": "See a GP",
+    "terms": "heartburn acidity acid reflux doctor when see worse vomiting swallowing weight loss",
+    "requires": [
+      "heartburn",
+      "acidity",
+      "acid",
+      "reflux",
+      "gerd",
+      "gord",
+      "gastritis"
+    ],
+    "module": "tann",
+    "date": "2023-11-20",
+    "rights": "Information from the NHS website as at 291226. Information from the NHS website is licensed under the Open Government Licence v3.0.",
+    "policyUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+    "permissions": {
+      "localDiscovery": true,
+      "localExtraction": true,
+      "localSearch": true,
+      "localContext": true,
+      "hostedEmbedding": true,
+      "hostedGeneration": "google-synthetic",
+      "developerCitationDisplay": true,
+      "publicCitationDisplay": true,
+      "textSha256": "07b0da76858fc1250fc65763d3ad8bfc0b659fe13a2577dde114cfd1357d6ce0"
+    }
+  },
+  {
+    "id": "nhs-heartburn-treatment",
+    "file": "heartburn-treatment.txt",
+    "title": "Heartburn and acid reflux",
+    "publisher": "NHS",
+    "url": "https://www.nhs.uk/conditions/heartburn-and-acid-reflux/",
+    "section": "Treatment for heartburn and acid reflux from a GP",
+    "terms": "heartburn acidity acid reflux treatment medicine omeprazole lansoprazole famotidine ppi",
+    "requires": [
+      "heartburn",
+      "acidity",
+      "acid",
+      "reflux",
+      "gerd",
+      "gord",
+      "gastritis"
+    ],
+    "module": "tann",
+    "date": "2023-11-20",
+    "rights": "Information from the NHS website as at 291226. Information from the NHS website is licensed under the Open Government Licence v3.0.",
+    "policyUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+    "permissions": {
+      "localDiscovery": true,
+      "localExtraction": true,
+      "localSearch": true,
+      "localContext": true,
+      "hostedEmbedding": true,
+      "hostedGeneration": "google-synthetic",
+      "developerCitationDisplay": true,
+      "publicCitationDisplay": true,
+      "textSha256": "483a6fe285be539d5eea0dc511f20f7134e86bffcbe76510c5e6c95343a9a135"
+    }
+  },
+  {
+    "id": "nhs-heartburn-tests",
+    "file": "heartburn-tests.txt",
+    "title": "Heartburn and acid reflux",
+    "publisher": "NHS",
+    "url": "https://www.nhs.uk/conditions/heartburn-and-acid-reflux/",
+    "section": "Tests and treatments for severe heartburn and acid reflux",
+    "terms": "heartburn acidity acid reflux tests test gastroscopy endoscopy severe surgery bacteria",
+    "requires": [
+      "heartburn",
+      "acidity",
+      "acid",
+      "reflux",
+      "gerd",
+      "gord",
+      "gastritis"
+    ],
+    "module": "tann",
+    "date": "2023-11-20",
+    "rights": "Information from the NHS website as at 291226. Information from the NHS website is licensed under the Open Government Licence v3.0.",
+    "policyUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+    "permissions": {
+      "localDiscovery": true,
+      "localExtraction": true,
+      "localSearch": true,
+      "localContext": true,
+      "hostedEmbedding": true,
+      "hostedGeneration": "google-synthetic",
+      "developerCitationDisplay": true,
+      "publicCitationDisplay": true,
+      "textSha256": "30c6b1e7c5a280fa8fe3ecbd39dc0d97162f20a9bbc91782365cdf26e1b22544"
+    }
   }
 ]

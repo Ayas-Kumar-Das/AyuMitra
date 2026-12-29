@@ -79,6 +79,8 @@ export interface Citation {
   url: string;
   section?: string | null;
   excerpt: string;
+  /** Attribution or licence note supplied with the source. */
+  rights?: string | null;
   page?: number;
   kind?: string;
   documentId?: string;
@@ -112,6 +114,7 @@ export interface ReplyExplainability {
     publisher?: string;
     page?: number;
     section?: string;
+    rights?: string;
     excerpt: string;
     matchPercent: number;
   }[];
