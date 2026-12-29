@@ -41,6 +41,11 @@ test('everyday phrases map to the medical words used by the guidelines', () => {
     assert.deepEqual(cues(text), [], text);
   assert.ok(suggestsHighSugar('bar bar peshab aur bahut pyaas'));
   assert.ok(!suggestsHighSugar('bar bar peshab'));
+  // Repeating a word is how many people say "a lot".
+  assert.ok(
+    suggestsHighSugar('my mother pee going going all night and bottle bottle water finish'),
+  );
+  assert.deepEqual(cues('my phone calls keep coming coming all night'), []);
 });
 
 test('weakness beside a clearer problem does not turn the search into low blood', () => {

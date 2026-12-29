@@ -19,7 +19,7 @@ const toilet = words(
   'टॉयलेट|टायलेट|बाथरूम|वॉशरूम|ଟଏଲେଟ|ଟଏଲେଟ୍|ବାଥରୁମ|ବାଥରୁମ୍',
 );
 const often = words(
-  'too much|too many|so much|so many|very much|many many|many times?|a lot|lots|again (?:and )?again|often|frequent\\w*|constantly|every (?:hour|half|few|\\d+)|all the time|keep|keeps|kept|non ?stop|zyada|jyada|jada|bah?ut baar|baa?r[ -]?baa?r|barbar|baa?rambaa?r|bahut thara|bahuta thara|ghana ghana',
+  'going going|go go|coming coming|come come|jata jata|jati jati|all night|whole night|raat bhar|too much|too many|so much|so many|very much|many many|many times?|a lot|lots|again (?:and )?again|often|frequent\\w*|constantly|every (?:hour|half|few|\\d+)|all the time|keep|keeps|kept|non ?stop|zyada|jyada|jada|bah?ut baar|baa?r[ -]?baa?r|barbar|baa?rambaa?r|bahut thara|bahuta thara|ghana ghana',
   'बार[ -]?बार|बारबार|ज्यादा|ज़्यादा|ବାରମ୍ବାର|ବହୁତ ଥର|ଅଧିକ ଥର',
 );
 const burning = words(
@@ -40,7 +40,7 @@ const loosePhrase = words(
 );
 const constipated = words('constipat\\w*|bunged up|kab[zj]|qabz|koshtha\\w*', 'कब्ज|क़ब्ज़|କୋଷ୍ଠକାଠିନ୍ୟ');
 const thirst = words(
-  'thirst|thirsty|(?:drink|drinks|drinking) (?:so |very |too )?(?:much|many|very|too|lots?|a lot)(?: of)?(?: the)?(?: water)?|water (?:so |very |too )much|pyaa?s|soo?sa|sho+sa|shosha|(?:bahut|zyada|jyada) (?:paani|pani) (?:pee|pi)\\w*|(?:paani|pani) (?:bahut|zyada|jyada) (?:pee|pi)\\w*',
+  '(?:bottle bottle|glass glass|drink drink|drinking drinking) (?:of )?(?:water|paani|pani)|(?:water|paani|pani) (?:drink drink|drinking drinking|bottle bottle)|thirst|thirsty|(?:drink|drinks|drinking) (?:so |very |too )?(?:much|many|very|too|lots?|a lot)(?: of)?(?: the)?(?: water)?|water (?:so |very |too )much|pyaa?s|soo?sa|sho+sa|shosha|(?:bahut|zyada|jyada) (?:paani|pani) (?:pee|pi)\\w*|(?:paani|pani) (?:bahut|zyada|jyada) (?:pee|pi)\\w*',
   'प्यास|ଶୋଷ|ପିଆସ',
 );
 const drinkingAdvice =
