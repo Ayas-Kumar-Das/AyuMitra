@@ -152,6 +152,61 @@ test('a person signs up, chats, comes back and signs out', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('leaving the profile asks about unsaved changes, and only then', async ({ page }) => {
+  await page.goto(site + '/sign-in');
+  await signUp(page, newEmail());
+  await agree(page);
+  await expect(page).toHaveURL(site + '/');
+  const ask = page.getByRole('dialog', { name: 'Save your changes?' });
+  const name = page.getByLabel('Name', { exact: true }).first();
+  const open = async () => {
+    await page.locator('a[href="/profile"]').first().click();
+    await expect(name).toBeVisible();
+  };
+  const back = page.getByRole('link', { name: 'Back', exact: true });
+
+  // Nothing changed, or a change that was undone: no question.
+  await open();
+  await back.click();
+  await expect(page).toHaveURL(site + '/');
+  await open();
+  await name.fill('Ash');
+  await name.fill('Asha');
+  await back.click();
+  await expect(page).toHaveURL(site + '/');
+  await expect(ask).toBeHidden();
+
+  await open();
+  await name.fill('Asha Rao');
+  await back.click();
+  await ask.getByRole('button', { name: 'Close' }).click();
+  await expect(ask).toBeHidden();
+  await expect(name).toHaveValue('Asha Rao');
+  // The browser's own back button asks too.
+  await page.goBack();
+  await ask.getByRole('button', { name: 'Leave without saving' }).click();
+  await expect(page).toHaveURL(site + '/');
+  await open();
+  await expect(name).toHaveValue('Asha');
+
+  await page.getByRole('tab', { name: 'Health Snapshot' }).click();
+  await page.getByRole('button', { name: 'Appendix removal' }).click();
+  await expect(page.locator('.health-card')).toContainText('Appendix removal');
+  await page.locator('a[href="/medicines"]').first().click();
+  await ask.getByRole('button', { name: 'Save and leave' }).click();
+  await expect(page).toHaveURL(site + '/medicines');
+  await page.goto(site + '/profile');
+  await expect(page.locator('.health-card')).toContainText('Appendix removal');
+
+  // Signing out with a change still open must not get stuck behind the question.
+  await name.fill('Someone');
+  await page.getByRole('tab', { name: 'Privacy & Exports' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByText('You are signed out.')).toBeVisible();
+  await expect(page).toHaveURL(site + '/');
+});
+
 test('the next person on a shared computer sees nothing of the last one', async ({
   page,
   context,
@@ -301,4 +356,111 @@ for (const width of [320, 375, 1280])
     await page.waitForTimeout(1500);
     await shot('9-hold');
     await page.mouse.up();
+  });
+
+for (const [width, height] of [
+  [1440, 800],
+  [375, 760],
+])
+  test(`nothing scrolls without a reason or leaves blank space at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const shot = (name: string) =>
+      process.env.AYU_SHOTS
+        ? page.screenshot({ path: `${process.env.AYU_SHOTS}/look-${width}-${name}.png` })
+        : undefined;
+    const extra = (selector: string) =>
+      page.locator(selector).evaluate((el) => ({
+        across: el.scrollWidth - el.clientWidth,
+        down: el.scrollHeight - el.clientHeight,
+      }));
+    await page.goto(site + '/sign-in');
+    const google = page.getByRole('button', { name: 'Continue with Google' });
+    const colour = () => google.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const before = await colour();
+    await google.hover();
+    await page.waitForTimeout(400);
+    expect(await colour()).not.toBe(before);
+    await shot('google');
+
+    const email = newEmail();
+    await page.getByLabel('Email').fill(email);
+    await page.getByRole('button', { name: 'Email me a code' }).click();
+    await enterCode(page, email);
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Save password' }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Asha');
+    await page.getByLabel('Age').fill('30');
+    await page.getByLabel('Height (cm)').fill('5.4');
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('check the height');
+    await page.getByRole('button', { name: 'ft-in' }).click();
+    await page.getByLabel('Feet').fill('5');
+    await page.getByLabel('Inches').fill('4');
+    await page.getByLabel('Weight (kg)').fill('60');
+    await shot('about');
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.getByRole('button', { name: 'Existing conditions' }).click();
+    await page.getByRole('button', { name: 'Asthma', exact: true }).click();
+    await page.getByRole('button', { name: 'Past surgeries' }).click();
+    await expect(page.getByRole('button', { name: /Existing conditions/ })).toContainText('Asthma');
+    await shot('health');
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    const agreeLine = await page.locator('.acct-tick > span').boundingBox();
+    expect(agreeLine!.height).toBeLessThan(34);
+    await page.getByRole('button', { name: 'privacy policy' }).click();
+    await page.waitForTimeout(400);
+    await shot('policy');
+    expect((await extra('.policy-dialog')).across).toBe(0);
+    await page.getByRole('button', { name: 'Close' }).click();
+    await agree(page);
+    await expect(page).toHaveURL(site + '/');
+
+    for (const [path, name] of [
+      ['/', 'tann'],
+      ['/ayumann', 'mann'],
+    ]) {
+      await page.goto(site + path);
+      await page.getByRole('button', { name: 'Open text chat' }).first().click();
+      await expect(page.locator('.chat-welcome')).toBeVisible();
+      await page.waitForTimeout(900);
+      await shot('chat-' + name);
+      expect((await extra('.chat-messages')).down).toBe(0);
+    }
+
+    await page.goto(site + '/profile');
+    await expect(page.locator('.health-card')).toContainText('5′4″');
+    await expect(page.locator('.health-card')).toContainText('22.7');
+    if (width > 860) {
+      const wide = await page.evaluate(() => {
+        const text = document.createRange();
+        text.selectNodeContents(document.querySelector('.profile-workspace h1')!);
+        const card = document.querySelector('.health-card')!.getBoundingClientRect();
+        return card.width - text.getBoundingClientRect().width;
+      });
+      expect(Math.abs(wide)).toBeLessThan(6);
+    }
+    const names = ['Personal Basics', 'Health Snapshot', 'Privacy & Exports'];
+    for (const name of names) {
+      await page.getByRole('tab', { name }).click();
+      await page.waitForTimeout(300);
+      await shot('profile-' + name.slice(0, 2));
+      // The last thing in each card sits close to the card's own bottom edge.
+      const blank = await page.evaluate(() => {
+        const gap = (card: Element, last: Element) =>
+          card.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom;
+        const panel = document.querySelector('[role=tabpanel]:not([hidden])')!;
+        return [
+          gap(
+            document.querySelector('.health-card')!,
+            document.querySelector('.health-card')!.lastElementChild!,
+          ),
+          gap(panel, panel.lastElementChild!),
+        ];
+      });
+      for (const size of blank) expect(size, name).toBeLessThan(40);
+    }
+    await page.getByRole('button', { name: 'Delete my profile' }).click();
+    await page.waitForTimeout(400);
+    await shot('leaving');
+    expect(await extra('.leave-dialog')).toEqual({ across: 0, down: 0 });
   });

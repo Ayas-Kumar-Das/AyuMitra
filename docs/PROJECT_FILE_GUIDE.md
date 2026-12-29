@@ -465,7 +465,7 @@ Composer attachments are grouped by source file inside the message capsule, with
 ## Landing alignment and plain-language help (2 December 2026)
 
 - The landing hero positions "Namaste", the intro, the buttons and "Mitra!" from the centre of the screen in the same unit as the hand (`--unit`), so the words keep the same distance from the hand on every desktop size. The rules are at the end of `frontend/src/styles/tailwind.css`.
-- `frontend/src/features/info/InfoDialogs.tsx` has plain-language Terms, Privacy Policy and a tap-to-open FAQ (doctor, data, languages, cost, reports, medicines, family, emergencies). Urgent help is a red pill on the home page instead of a link inside every dialog.
+- `frontend/src/features/info/InfoDialogs.tsx` has plain-language Terms, Privacy Policy and a tap-to-open FAQ (doctor, data, languages, cost, reports, medicines, family, emergencies). The privacy wording lives in `PrivacyPolicy.tsx` beside it and changes when accounts are on. Urgent help is a red pill on the home page instead of a link inside every dialog.
 
 ## Phone layout (2 December 2026)
 

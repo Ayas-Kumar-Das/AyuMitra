@@ -1,5 +1,5 @@
-// The two ways of leaving: signing out, which asks once, and deleting everything, which asks why,
-// explains what disappears and then needs a button to be held down.
+// Every way of leaving: signing out, which asks once, deleting everything, which asks why,
+// explains what disappears and then needs a button to be held down, and leaving unsaved changes.
 
 import { useEffect, useRef, useState } from 'react';
 import { Modal } from '../../components/Modal';
@@ -52,6 +52,35 @@ export function SignOutDialog({
             }}
           >
             {busy ? 'Signing out…' : 'Sign out'}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/** Asked when someone leaves the profile page with changes they have not saved. */
+export function UnsavedDialog({
+  saving,
+  onStay,
+  onLeave,
+  onSave,
+}: {
+  saving: boolean;
+  onStay: () => void;
+  onLeave: () => void;
+  onSave: () => void;
+}) {
+  return (
+    <Modal title="Save your changes?" kind="leave-dialog" onClose={onStay}>
+      <div className="dialog-body leave-body">
+        <p>You changed your profile but have not saved it yet.</p>
+        <div className="leave-actions">
+          <button className="secondary" disabled={saving} onClick={onLeave}>
+            Leave without saving
+          </button>
+          <button className="primary" disabled={saving} onClick={onSave}>
+            {saving ? 'Saving…' : 'Save and leave'}
           </button>
         </div>
       </div>

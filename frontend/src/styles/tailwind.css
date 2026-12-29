@@ -1648,3 +1648,16 @@ html.profile-route-transition::view-transition-new(root) {
 .hero .hero-controls .direct-talk-actions .glass-surface {
   height: 44px !important;
 }
+
+/* Before the first message the greeting sits in the middle, with nothing to scroll. On a very
+   short screen it can still scroll, so no example question is ever cut off. */
+.chat-workspace .chat-messages:has(> .chat-welcome) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(var(--composer-dock-height, 144px) + 8px);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.chat-workspace .chat-messages > .chat-welcome {
+  margin: auto;
+}

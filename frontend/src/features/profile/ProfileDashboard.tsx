@@ -6,11 +6,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import './profile-dashboard.css';
-import { Link } from 'react-router-dom';
+import { Link, useBlocker } from 'react-router-dom';
 import { Modal } from '../../components/Modal';
 import { Measurements, Tags, healthFields } from './HealthFields';
 import {
   adult,
+  clinicalPayload,
   emptyMeasurements,
   newLocalProfile,
   readActiveLocalProfile,
@@ -21,7 +22,7 @@ import {
 } from './local-profile-store';
 import { downloadDoctorSummary, downloadMyData } from './health-export';
 import { TopToast, useTopToast } from '../../components/TopToast';
-import { DeleteDialog, SignOutDialog } from '../account/LeaveDialogs';
+import { DeleteDialog, SignOutDialog, UnsavedDialog } from '../account/LeaveDialogs';
 import { accountsOn, type LeavingReason } from '../../services/accountClient';
 import { errorText } from '../../services/api';
 /** Initials for the health card monogram. */
@@ -32,13 +33,11 @@ function initials(name: string) {
     '·'
   );
 }
-function bmiOf(profile: LocalProfile) {
-  const metres = (profile.heightCm ?? 0) / 100;
-  return metres > 0 && profile.weightKg ? profile.weightKg / (metres * metres) : null;
-}
+const comparable = (profile: LocalProfile) => JSON.stringify(sanitizeProfile(profile));
 /** Read-only summary of what AyuTann can see, updated as the person types. */
 function HealthCard({ profile }: { profile: LocalProfile }) {
-  const bmi = bmiOf(profile);
+  const { bmi, heightCm } = clinicalPayload(profile);
+  const inFeet = profile.heightUnit === 'ft_in';
   const vitals: [string, string, string?][] = [
     [
       'Age',
@@ -48,8 +47,12 @@ function HealthCard({ profile }: { profile: LocalProfile }) {
     ['BMI', bmi ? bmi.toFixed(1) : '—'],
     [
       'Height',
-      profile.heightCm ? String(Math.round(profile.heightCm)) : '—',
-      profile.heightCm ? 'cm' : undefined,
+      !heightCm
+        ? '—'
+        : inFeet
+          ? `${profile.heightFt}′${profile.heightIn}″`
+          : String(Math.round(heightCm)),
+      heightCm && !inFeet ? 'cm' : undefined,
     ],
     [
       'Weight',
@@ -61,6 +64,7 @@ function HealthCard({ profile }: { profile: LocalProfile }) {
     ['Allergies', profile.allergies, 'is-allergy'],
     ['Medicines', profile.ongoingMedications, ''],
     ['Conditions', profile.conditions, ''],
+    ['Past surgeries', profile.surgeries, ''],
   ];
   return (
     <aside className="health-card" aria-label="Profile summary">
@@ -175,13 +179,45 @@ export function ProfileDashboard({
   const [saving, setSaving] = useState(false);
   const [leaving, setLeaving] = useState<'sign-out' | 'delete' | null>(null);
   const lastSaved = useRef('');
+  // What the page looked like when it was last loaded or saved, to tell real changes from none.
+  const [unchanged, setUnchanged] = useState(() => comparable(draft));
+  const changed = dirty && comparable(draft) !== unchanged;
+  // Signing out and deleting take people off this page on purpose.
+  const free = useRef(false);
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      changed && !free.current && currentLocation.pathname !== nextLocation.pathname,
+  );
+  useEffect(() => {
+    if (!changed) return;
+    // Closing or reloading the tab shows the browser's own question.
+    const ask = (event: BeforeUnloadEvent) => {
+      if (!free.current) event.preventDefault();
+    };
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [changed]);
+  const leaveFreely = async (work: () => void | Promise<void>) => {
+    free.current = true;
+    try {
+      await work();
+    } finally {
+      free.current = false;
+    }
+  };
   useEffect(() => {
     if (!profile) {
-      setDraft(newLocalProfile('', '', null));
+      const empty = newLocalProfile('', '', null);
+      setDraft(empty);
+      setUnchanged(comparable(empty));
       setTab(0);
-    } else if (JSON.stringify(profile) !== lastSaved.current) setDraft(profile);
+    } else if (JSON.stringify(profile) !== lastSaved.current) {
+      setDraft(profile);
+      setUnchanged(comparable(profile));
+    }
   }, [profile]);
   // Ignore our own sanitized prop echo so typing spaces does not move the cursor or erase drafts.
+  /** Resolves to true once everything is safely saved. */
   const save = async () => {
     try {
       const safe = sanitizeProfile({ ...draft, onboarded: true });
@@ -196,7 +232,7 @@ export function ProfileDashboard({
         )
       ) {
         setMessage('Nothing was changed. Your saved chats are still here.');
-        return;
+        return false;
       }
       const before = lastSaved.current;
       lastSaved.current = JSON.stringify(safe);
@@ -208,8 +244,10 @@ export function ProfileDashboard({
         throw error;
       }
       setDirty(false);
+      setUnchanged(comparable(safe));
       setMessage('');
       showToast('Changes saved');
+      return true;
     } catch (error) {
       showToast(
         accountsOn
@@ -217,6 +255,7 @@ export function ProfileDashboard({
           : 'Could not save on this device. Check browser storage and try again.',
         'problem',
       );
+      return false;
     } finally {
       setSaving(false);
     }
@@ -540,8 +579,8 @@ export function ProfileDashboard({
               </div>
             </section>
           </div>
-          <footer className="profile-tab-footer" data-dirty={dirty}>
-            <p role="status">{message || (dirty ? 'You have unsaved changes.' : '')}</p>
+          <footer className="profile-tab-footer" data-dirty={changed}>
+            <p role="status">{message || (changed ? 'You have unsaved changes.' : '')}</p>
             <button className="primary" disabled={saving} onClick={() => void save()}>
               {saving ? 'Saving…' : 'Save changes'}
             </button>
@@ -549,14 +588,22 @@ export function ProfileDashboard({
         </div>
       </div>
       <TopToast toast={toast} />
+      {blocker.state === 'blocked' && (
+        <UnsavedDialog
+          saving={saving}
+          onStay={() => blocker.reset()}
+          onLeave={() => blocker.proceed()}
+          onSave={() => void save().then((saved) => (saved ? blocker.proceed() : blocker.reset()))}
+        />
+      )}
       {leaving === 'sign-out' && onSignOut && (
-        <SignOutDialog onClose={() => setLeaving(null)} onSignOut={onSignOut} />
+        <SignOutDialog onClose={() => setLeaving(null)} onSignOut={() => leaveFreely(onSignOut)} />
       )}
       {leaving === 'delete' && (
         <DeleteDialog
           onClose={() => setLeaving(null)}
           onDelete={async (reasons, note) => {
-            await onDelete(reasons, note);
+            await leaveFreely(() => onDelete(reasons, note));
             if (accountsOn) return;
             setLeaving(null);
             setDraft(newLocalProfile('', '', null));

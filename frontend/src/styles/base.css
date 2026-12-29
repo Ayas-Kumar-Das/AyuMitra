@@ -29,6 +29,8 @@
   }
   body {
     @apply m-0 min-w-[280px];
+    /* Avoids a last line with only a word or two on it. */
+    text-wrap: pretty;
   }
   body:has(dialog[open]) {
     @apply overflow-hidden;

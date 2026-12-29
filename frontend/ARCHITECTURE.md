@@ -2,7 +2,7 @@
 
 ## Entry points
 
-- `src/main.tsx` boots React Router and the local styles.
+- `src/main.tsx` boots React Router (a data router, so the profile page can ask about unsaved changes) and the local styles.
 - `src/app/App.tsx` coordinates the route, account, page preferences and active overlay. The fixed header stays mounted across the two landing routes.
 - `src/landing/` renders the artwork and owns the cinematic timeline. Hero text, images and controls are separate elements.
 - `src/features/` contains sign-in, profile onboarding, the conversation controller, dialogs and the lazy-loaded utility pages.

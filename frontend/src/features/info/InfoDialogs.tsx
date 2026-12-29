@@ -12,6 +12,7 @@ import { errorText, modules, publicApi, type Language, type Module } from '../..
 
 import type { Conversation } from '../chat/useConversation';
 import { accountsOn } from '../../services/accountClient';
+import { PrivacyPolicy } from './PrivacyPolicy';
 import './legal-dialogs.css';
 
 export function UrgentDialog({ language, close }: { language: Language; close: () => void }) {
@@ -260,6 +261,7 @@ export function InfoDialog({
             ? 'Frequently asked questions'
             : 'Terms & Conditions'
       }
+      kind={kind === 'privacy' ? 'policy-dialog' : ''}
       onClose={close}
     >
       <div className="dialog-body legal-body grid gap-4 min-w-0">
@@ -292,56 +294,7 @@ export function InfoDialog({
             </p>
           </>
         ) : kind === 'privacy' ? (
-          <>
-            {accountsOn ? (
-              <>
-                <h3>What is saved to your account</h3>
-                <p>
-                  Your email, profile, family members and chats are saved in AyuMitra’s database so
-                  you can use them on any device. Your password is stored scrambled, never as the
-                  real word. Photos and files from chats are not saved. Other users cannot open your
-                  account. On a shared phone or computer, sign out when you finish.
-                </p>
-              </>
-            ) : (
-              <>
-                <h3>What stays on your device</h3>
-                <p>
-                  Your profile, family members and saved chats are stored only in this browser. We
-                  do not keep them on a server. Anyone using this device can see them, so be careful
-                  on shared phones or computers.
-                </p>
-              </>
-            )}
-            <h3>What is sent to get a reply</h3>
-            <p>
-              To answer you, your message and any file you attach are sent to Google’s AI service,
-              and voice clips to Sarvam for speech. Names, phone numbers, email and ID numbers are
-              removed from text before it is sent where we can detect them. Photos are sent as they
-              are, so avoid photographing ID cards or faces.
-            </p>
-            <h3>Your health profile</h3>
-            <p>
-              AyuTann uses your health details only if you turn on “Use my health profile in AyuTann
-              answers”. They are then sent to Google’s AI service with your AyuTann questions,
-              without your name. AyuMann never receives your medical details.
-            </p>
-            <h3>Deleting your data</h3>
-            <p>
-              Chats are saved {accountsOn ? 'to your account' : 'on this device'} unless you turn on
-              Temporary Chat. You can delete any chat from Chat History.
-            </p>
-            <p>
-              Open Profile, then Privacy &amp; Exports, and choose Delete my profile. This removes{' '}
-              {accountsOn
-                ? 'your account, profile and every chat from our database. If you tell us why you are leaving, that answer is kept without your name.'
-                : 'everything AyuMitra saved in this browser.'}
-            </p>
-            <p className="legal-contact">
-              Questions about your data? Email{' '}
-              <a href="mailto:ayuumitra@gmail.com">ayuumitra@gmail.com</a>.
-            </p>
-          </>
+          <PrivacyPolicy />
         ) : (
           <div className="faq-list">
             {faqs.map(([question, answer]) => (

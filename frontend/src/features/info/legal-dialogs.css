@@ -50,3 +50,56 @@
     transition: none;
   }
 }
+
+/* The privacy policy is wide on a computer and one column on a phone. */
+.policy-dialog {
+  width: min(62rem, calc(100% - 2.25rem));
+  max-width: none;
+}
+.policy-dialog .dialog-header,
+.policy-dialog .dialog-body {
+  padding-inline: clamp(18px, 3vw, 36px);
+}
+.policy-promises {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 24px;
+  margin: 0 0 8px;
+  padding: 18px 22px;
+  border-radius: 16px;
+  background: #e6eff2;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  list-style: none;
+}
+.policy-promises strong {
+  display: block;
+  color: #02456d;
+}
+.policy-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 44px;
+}
+.policy-sections h3 {
+  margin: 0 0 4px;
+}
+.policy-sections ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.6;
+  list-style: disc;
+}
+@media (max-width: 760px) {
+  .policy-promises {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 18px;
+    padding: 16px;
+  }
+  .policy-sections {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+}

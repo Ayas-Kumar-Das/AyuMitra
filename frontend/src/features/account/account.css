@@ -143,6 +143,66 @@
   outline: none;
   box-shadow: 0 0 0 4px #02456d1f;
 }
+.acct-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.acct-body p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  margin: 0;
+  color: var(--ink-deep);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.acct-body input {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  margin-top: 6px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+.acct-body input:focus {
+  border-color: var(--ink);
+  outline: none;
+  box-shadow: 0 0 0 4px #02456d1f;
+}
+.acct-height {
+  display: flex;
+  gap: 8px;
+}
+.acct-units {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.acct-units button {
+  min-height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font-size: 0.82rem;
+}
+.acct-units button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fffaf2;
+}
+.acct-card .acct-optional {
+  margin: -8px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
 .acct-pair {
   display: grid;
   grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
@@ -159,6 +219,24 @@
   border-radius: 999px;
   font-size: 1.02rem;
   font-weight: 600;
+}
+@media (hover: hover) {
+  .acct-card .secondary:not(:disabled):hover {
+    border-color: var(--ink);
+    background: #e6eff2;
+    box-shadow: 0 4px 14px #02456d1f;
+  }
+  .acct-row:hover,
+  .acct-units button:not([aria-pressed='true']):hover {
+    background: #eef4f5;
+  }
+  .acct-switch button:not(:disabled):hover,
+  .acct-tick button:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+.acct-card .secondary:not(:disabled):active {
+  background: #d8e5ea;
 }
 .acct-card .acct-suggest {
   min-height: 46px;
@@ -208,6 +286,9 @@
 }
 .acct-tick button {
   min-height: 0;
+}
+.acct-tick span label {
+  display: inline;
 }
 .acct-problem {
   min-height: 1.5em;
@@ -397,19 +478,52 @@
 }
 
 .acct-health {
-  display: grid;
-  gap: 14px;
+  border-top: 1px solid #e4dccd;
+}
+.acct-health > div {
+  border-bottom: 1px solid #e4dccd;
+}
+.acct-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink-deep);
+  font-weight: 600;
+  text-align: left;
+}
+.acct-row > span {
+  min-width: 0;
+}
+.acct-row small {
+  display: block;
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acct-row svg {
+  flex: none;
 }
 .acct-health fieldset {
   min-width: 0;
   margin: 0;
-  padding: 0;
+  padding: 0 8px 12px;
   border: 0;
 }
+/* The row above already shows the name of the list. */
 .acct-health legend {
-  margin-bottom: 6px;
-  color: var(--ink-deep);
-  font-weight: 600;
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
 }
 .acct-health input {
   width: 100%;
@@ -562,6 +676,7 @@
 }
 .leave-body p {
   margin: 0;
+  text-wrap: balance;
   font-size: 1rem;
 }
 .leave-reasons {
@@ -574,6 +689,8 @@
   border: 0;
 }
 .leave-reasons label {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   min-height: 44px;

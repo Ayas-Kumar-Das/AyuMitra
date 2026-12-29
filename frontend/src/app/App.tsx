@@ -16,7 +16,6 @@ import {
   useState,
   type MouseEvent,
 } from 'react';
-import { flushSync } from 'react-dom';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { AppErrorBoundary } from '../components/AppErrorBoundary';
@@ -749,6 +748,8 @@ function AppContent() {
       )
     )
       return;
+    // With unsaved changes the page asks first, so there is nothing to animate yet.
+    if (document.querySelector('.profile-tab-footer[data-dirty="true"]')) return;
     event.preventDefault();
     // Load the account route before the browser captures either transition frame.
     if (url.pathname === '/profile' && !anonymousLocal)
@@ -756,7 +757,7 @@ function AppContent() {
     if (location.pathname !== pathname) return;
     document.documentElement.classList.add('profile-route-transition');
     const transition = document.startViewTransition(() =>
-      flushSync(() => navigate(url.pathname + url.search + url.hash)),
+      navigate(url.pathname + url.search + url.hash, { flushSync: true }),
     );
     void transition.finished
       .catch(() => {})

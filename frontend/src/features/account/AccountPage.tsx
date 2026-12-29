@@ -2,7 +2,7 @@
 // App shows it whenever someone who is not signed in opens a chat, Medicines or their profile.
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Check, Eye, EyeOff, PhoneCall, Sparkles } from 'lucide-react';
+import { Check, Eye, EyeOff, Minus, PhoneCall, Plus, Sparkles } from 'lucide-react';
 import { accountApi, type Member } from '../../services/accountClient';
 import { errorText, ApiError, type Module } from '../../services/api';
 import { healthFields, Tags } from '../profile/HealthFields';
@@ -182,6 +182,116 @@ function NewPassword({
     </>
   );
 }
+
+/** Height in centimetres or in feet and inches, and weight. Both can be left empty. */
+function BodySize({
+  value,
+  onChange,
+}: {
+  value: LocalProfile;
+  onChange: (part: Partial<LocalProfile>) => void;
+}) {
+  const number = (key: 'heightCm' | 'heightFt' | 'heightIn' | 'weightKg', name: string) => (
+    <input
+      type="number"
+      inputMode="decimal"
+      min={0}
+      step="any"
+      aria-label={name}
+      placeholder={key === 'heightFt' ? 'ft' : key === 'heightIn' ? 'in' : undefined}
+      value={value[key] ?? ''}
+      onChange={(event) =>
+        onChange({ [key]: event.target.value === '' ? null : Number(event.target.value) })
+      }
+    />
+  );
+  return (
+    <div className="acct-body">
+      <div role="group" aria-label="Height">
+        <p>
+          Height
+          <span className="acct-units" role="group" aria-label="Height unit">
+            {(
+              [
+                ['cm', 'cm'],
+                ['ft_in', 'ft-in'],
+              ] as const
+            ).map(([unit, label]) => (
+              <button
+                key={unit}
+                type="button"
+                aria-pressed={value.heightUnit === unit}
+                onClick={() => onChange({ heightUnit: unit })}
+              >
+                {label}
+              </button>
+            ))}
+          </span>
+        </p>
+        <div className="acct-height">
+          {value.heightUnit === 'cm' ? (
+            number('heightCm', 'Height (cm)')
+          ) : (
+            <>
+              {number('heightFt', 'Feet')}
+              {number('heightIn', 'Inches')}
+            </>
+          )}
+        </div>
+      </div>
+      <div>
+        <p>Weight (kg)</p>
+        {number('weightKg', 'Weight (kg)')}
+      </div>
+    </div>
+  );
+}
+
+/** The four health lists as short rows. Only the row being filled in is open. */
+function HealthRows({
+  value,
+  onChange,
+}: {
+  value: LocalProfile;
+  onChange: (part: Partial<LocalProfile>) => void;
+}) {
+  const [open, setOpen] = useState('');
+  return (
+    <div className="acct-health">
+      {healthFields.map(([key, label, suggestions]) => (
+        <div key={key}>
+          <button
+            type="button"
+            className="acct-row"
+            aria-expanded={open === key}
+            onClick={() => setOpen(open === key ? '' : key)}
+          >
+            <span>
+              {label}
+              {value[key].length > 0 && open !== key && <small>{value[key].join(', ')}</small>}
+            </span>
+            {open === key ? (
+              <Minus size={18} aria-hidden="true" />
+            ) : (
+              <Plus size={18} aria-hidden="true" />
+            )}
+          </button>
+          {open === key && (
+            <Tags
+              label={label}
+              suggestions={suggestions}
+              value={value[key]}
+              onChange={(next) => onChange({ [key]: next })}
+            />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const outside = (value: number | null, min: number, max: number) =>
+  value !== null && (value < min || value > max);
 
 export function AccountPage({
   member,
@@ -568,7 +678,20 @@ export function AccountPage({
                 else if (draft.age < 18)
                   setProblem('AyuMitra accounts are for people aged 18 and over.');
                 else if (draft.age > 120) setProblem('Please check the age.');
-                else go('health');
+                else if (
+                  draft.heightUnit === 'cm'
+                    ? outside(draft.heightCm, 90, 260)
+                    : outside(draft.heightFt, 3, 8) || outside(draft.heightIn, 0, 11.99)
+                )
+                  setProblem('Please check the height, or leave it empty.');
+                else if (outside(draft.weightKg, 20, 400))
+                  setProblem('Please check the weight, or leave it empty.');
+                else {
+                  // Someone exactly 5 feet tall may leave the inches empty.
+                  if (draft.heightFt !== null && draft.heightIn === null)
+                    setDraft({ ...draft, heightIn: 0 });
+                  go('health');
+                }
               })}
             >
               <label>
@@ -612,6 +735,14 @@ export function AccountPage({
                   </select>
                 </label>
               </div>
+              <BodySize
+                value={draft}
+                onChange={(part) => {
+                  setDraft({ ...draft, ...part });
+                  setProblem('');
+                }}
+              />
+              <p className="acct-optional">Height and weight are optional.</p>
               {problemLine}
               <button className="primary">Next</button>
             </form>,
@@ -619,24 +750,14 @@ export function AccountPage({
         {step === 'health' &&
           main(
             'Anything Ayu should know?',
-            'Optional. You can change this later in your profile.',
+            'Optional. You can also add these later in Profile.',
             <form
               onSubmit={(event) => {
                 event.preventDefault();
                 go('privacy');
               }}
             >
-              <div className="acct-health">
-                {healthFields.map(([key, label, suggestions]) => (
-                  <Tags
-                    key={key}
-                    label={label}
-                    suggestions={suggestions}
-                    value={draft[key]}
-                    onChange={(value) => setDraft({ ...draft, [key]: value })}
-                  />
-                ))}
-              </div>
+              <HealthRows value={draft} onChange={(part) => setDraft({ ...draft, ...part })} />
               <label className="acct-tick">
                 <input
                   type="checkbox"
@@ -644,8 +765,8 @@ export function AccountPage({
                   onChange={(event) => setDraft({ ...draft, healthConsent: event.target.checked })}
                 />
                 <span>
-                  Let AyuTann use these in its answers. They go to Google’s AI with your questions,
-                  without your name.
+                  Let AyuTann use my health details in its answers. They go to Google’s AI without
+                  my name.
                 </span>
               </label>
               <button className="primary">
