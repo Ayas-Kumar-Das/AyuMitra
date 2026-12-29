@@ -59,9 +59,9 @@ import {
   deleteLocalAccount,
   saveLocalThread,
   clinicalPayload,
-  matchFamily,
   type LocalProfile,
 } from '../features/profile/local-profile-store';
+import { chatSubject, type ChatSubject } from '../features/profile/chat-subject';
 
 const MedicinesPage = lazy(() => import('../features/medicines/MedicinesPage'));
 const ProfilePage = lazy(() =>
@@ -180,7 +180,7 @@ function AppContent() {
   remoteRef.current = local?.llm.provider !== 'local';
   hostedProfileRef.current =
     local?.llm.provider === 'gemini' && local.llm.hostedProfileContext === true;
-  const familySubjects = useRef(new Map<string, string>());
+  const familySubjects = useRef(new Map<string, ChatSubject>());
   const localClient = useMemo(
     () =>
       createLocalConversationClient((module, text, sessionId) => {
@@ -189,22 +189,15 @@ function AppContent() {
         if (!adult(profile)) return { minorMode: true };
         if (remoteRef.current && !hostedProfileRef.current) return {};
         if (module !== 'tann' || !profile.healthConsent) return {};
-        const matched = module === 'tann' ? matchFamily(profile, text || '') : undefined;
-        if (sessionId && matched) familySubjects.current.set(sessionId, matched.id);
-        else if (
-          sessionId &&
-          /\b(?:i have|myself|for me|my symptoms|father|mother|wife|husband|papa|maa)\b/i.test(
-            text || '',
-          )
-        )
-          familySubjects.current.delete(sessionId);
+        const known = familySubjects.current.get(sessionId || '');
+        const about = chatSubject(profile, text || '', known);
+        if (sessionId) familySubjects.current.set(sessionId, about);
         const subject =
-          module === 'tann'
-            ? matched ||
-              profile.familyMembers.find(
-                (m) => m.id === familySubjects.current.get(sessionId || ''),
-              )
+          typeof about === 'object'
+            ? profile.familyMembers.find((m) => m.id === about.memberId)
             : undefined;
+        // Someone who is not saved gets no health details, never the account owner's.
+        if (about !== 'self' && !subject) return { minorMode: false };
         return {
           minorMode: false,
           userProfileContext: {

@@ -363,30 +363,6 @@ export function newLocalProfile(
   };
 }
 
-/** Selects one unambiguous relative; never guesses between multiple matching relatives. */
-export function matchFamily(profile: LocalProfile, text: string) {
-  const normalize = (value: string) =>
-    ' ' +
-    value
-      .toLocaleLowerCase()
-      .normalize('NFKC')
-      .replace(/[^\p{L}\p{N}]+/gu, ' ')
-      .trim() +
-    ' ';
-  const words = normalize(text),
-    aliases: Record<string, string[]> = {
-      Father: ['papa', 'dad', 'daddy', 'father'],
-      Mother: ['maa', 'mummy', 'mom', 'mum', 'mother'],
-      Wife: ['wife'],
-      Husband: ['husband'],
-    };
-  const hits = profile.familyMembers.filter((m) =>
-    [m.name, m.relationship, ...(aliases[m.relationship] || [])]
-      .filter((x) => x.trim())
-      .some((x) => words.includes(normalize(x))),
-  );
-  return hits.length === 1 ? hits[0] : undefined;
-}
 export function clinicalPayload(p: LocalProfile | FamilyMemberProfile) {
   const result = calculateBmi(p.heightUnit, p.heightCm, p.heightFt, p.heightIn, p.weightKg);
   const cm =

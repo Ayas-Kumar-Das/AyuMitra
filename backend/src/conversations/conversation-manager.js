@@ -1036,9 +1036,11 @@ export function createConversations({
         // AyuTann tags symptom replies with how soon to get care; the tag never reaches the user.
         let urgency;
         const tagged = result.text.replace(
-          /\s*\[urgency:\s*(home|soon|now)\s*\]\s*/gi,
+          // Any other level ("none"), or a tag cut off at the length limit, is dropped.
+          /\s*\[urgency:\s*([^\]]*)(?:\]\s*|$)/gi,
           (_, level) => {
-            urgency = level.toLowerCase();
+            const known = level.trim().toLowerCase();
+            if (['home', 'soon', 'now'].includes(known)) urgency = known;
             return ' ';
           },
         );

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { permittedUserProfile } from '../src/conversations/user-profile-context.js';
+import { buildMessages } from '../src/conversations/model-messages.js';
 import { createConversations } from '../src/conversations/conversation-manager.js';
 const profile = {
   name: 'Synthetic Priya',
@@ -429,4 +430,23 @@ test('short triage answers carry the previous symptom even after a cited reply',
     await service.send('test', id, { text }, {}, {});
     assert.equal(queries.at(-1), carry ? opening + ' ' + text : text);
   }
+});
+
+test('the prompt says whose details these are and asks for every relevant warning', () => {
+  const prompt = (userProfileContext) =>
+    buildMessages({
+      module: 'tann',
+      language: 'en',
+      history: [],
+      text: 'Can I take Combiflam?',
+      context: { userProfileContext },
+      maxBytes: 20000,
+      allowUserProfileContext: true,
+    })[0].content;
+  const own = prompt({ age: 35, conditions: ['Asthma', 'Gastritis'] });
+  assert.match(own, /about the user themself/);
+  assert.match(own, /name each one that matters, not only the first/);
+  const relative = prompt({ age: 35, activeSubject: { relationship: 'Father', age: 72 } });
+  assert.match(relative, /This message is about activeSubject/);
+  assert.doesNotMatch(relative, /about the user themself/);
 });

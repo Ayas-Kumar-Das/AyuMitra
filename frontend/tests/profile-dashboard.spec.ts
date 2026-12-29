@@ -295,6 +295,7 @@ test('family context stays anonymous through follow-ups and nothing is saved fro
       ...m.newLocalProfile('Private owner'),
       age: 30,
       onboarded: true,
+      allergies: ['Penicillin'],
       healthConsent: true,
       familyMembers: [
         {
@@ -323,6 +324,27 @@ test('family context stays anonymous through follow-ups and nothing is saved fro
     expect(p.activeSubject.conditions).toEqual(['Asthma']);
     expect(JSON.stringify(p)).not.toMatch(/Private owner|Private relative|name|email|password/);
     await expect(page.locator('.chat-turn')).toHaveCount(index + 1);
+    await expect(page.getByPlaceholder('Write a message…')).toHaveValue('');
+  }
+  // Back to the owner: their own details, never the father's.
+  // A relative who is not saved: nobody's details, never the owner's.
+  for (const [index, [text, expected]] of (
+    [
+      ['mujhe doctor ne Augmentin di hai', 'owner'],
+      ['meri maa ko bukhar hai', 'nobody'],
+      ['since Monday', 'nobody'],
+      ['my stomach hurts', 'owner'],
+    ] as const
+  ).entries()) {
+    const sent = page.waitForRequest('**/api/dev/ayu/sessions/*/messages');
+    await page.getByPlaceholder('Write a message…').fill(text);
+    await page.getByRole('button', { name: 'Send message' }).click();
+    const p = (await sent).postDataJSON().userProfileContext;
+    if (expected === 'owner') {
+      expect(p.activeSubject, text).toBeUndefined();
+      expect(p.allergies, text).toEqual(['Penicillin']);
+    } else expect(p, text).toBeUndefined();
+    await expect(page.locator('.chat-turn')).toHaveCount(index + 3);
     await expect(page.getByPlaceholder('Write a message…')).toHaveValue('');
   }
   expect(

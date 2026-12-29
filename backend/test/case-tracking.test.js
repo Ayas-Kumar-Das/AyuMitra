@@ -261,3 +261,35 @@ test('the Gemini adapter ranks causes before answering and keeps the photo scan 
     causes: [{ name: 'oral thrush', likelihood: 'most likely' }],
   });
 });
+
+test('an unknown or cut-off urgency tag never reaches the reply', async () => {
+  for (const [ending, urgency] of [
+    ['[urgency:none]', undefined],
+    ['[urgency: ]', undefined],
+    ['[urgency:ho', undefined],
+    ['[urgency:soon]', 'soon'],
+  ]) {
+    const conversations = createConversations({
+      store: { profile: async () => ({ id: 'p', kind: 'self', details: { age: 30 } }) },
+      medicationLookup: async () => [],
+      retrieve: async () => ({ status: 'ready', sources: [] }),
+      generate: async () => ({
+        text: 'Rest the knee for two days. ' + ending,
+        status: 'complete',
+      }),
+    });
+    const { id } = await conversations.start('a', {
+      module: 'tann',
+      mode: 'temporary',
+      profileId: 'p',
+    });
+    const reply = await conversations.send(
+      'a',
+      id,
+      { text: 'My father has knee pain, can he take Combiflam?' },
+      { externalConsent: true },
+    );
+    assert.equal(reply.text, 'Rest the knee for two days.', ending);
+    assert.equal(reply.urgency, urgency, ending);
+  }
+});
