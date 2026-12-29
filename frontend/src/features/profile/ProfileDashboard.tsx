@@ -20,6 +20,10 @@ import {
   type FamilyMemberProfile,
 } from './local-profile-store';
 import { downloadDoctorSummary, downloadMyData } from './health-export';
+import { TopToast, useTopToast } from '../../components/TopToast';
+import { DeleteDialog, SignOutDialog } from '../account/LeaveDialogs';
+import { accountsOn, type LeavingReason } from '../../services/accountClient';
+import { errorText } from '../../services/api';
 /** Initials for the health card monogram. */
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -143,14 +147,19 @@ function Snapshot({
 export function ProfileDashboard({
   profile,
   back,
+  email,
   onSave,
   onDelete,
+  onSignOut,
 }: {
   profile: LocalProfile | null;
   back: string;
+  /** The signed-in person's email, when accounts are switched on. */
+  email?: string;
   onSignIn: () => void;
-  onSave: (p: LocalProfile) => void;
-  onDelete: () => void;
+  onSave: (p: LocalProfile) => void | Promise<void>;
+  onDelete: (reasons: LeavingReason[], note: string) => void | Promise<void>;
+  onSignOut?: () => Promise<void>;
 }) {
   const [draft, setDraft] = useState(
       () => profile ?? readActiveLocalProfile() ?? newLocalProfile('', '', null),
@@ -162,6 +171,9 @@ export function ProfileDashboard({
     [summaryFor, setSummaryFor] = useState('');
   const tabs = ['Personal Basics', 'Health Snapshot', 'Privacy & Exports'] as const;
   const [tab, setTab] = useState(0);
+  const [toast, showToast] = useTopToast();
+  const [saving, setSaving] = useState(false);
+  const [leaving, setLeaving] = useState<'sign-out' | 'delete' | null>(null);
   const lastSaved = useRef('');
   useEffect(() => {
     if (!profile) {
@@ -170,11 +182,12 @@ export function ProfileDashboard({
     } else if (JSON.stringify(profile) !== lastSaved.current) setDraft(profile);
   }, [profile]);
   // Ignore our own sanitized prop echo so typing spaces does not move the cursor or erase drafts.
-  const save = () => {
+  const save = async () => {
     try {
       const safe = sanitizeProfile({ ...draft, onboarded: true });
       // Without an adult age the saved chats and health details are removed, so ask first.
       if (
+        !accountsOn &&
         profile?.historyConsent &&
         !safe.historyConsent &&
         readLocalChats().length > 0 &&
@@ -185,12 +198,27 @@ export function ProfileDashboard({
         setMessage('Nothing was changed. Your saved chats are still here.');
         return;
       }
+      const before = lastSaved.current;
       lastSaved.current = JSON.stringify(safe);
-      onSave(safe);
+      setSaving(true);
+      try {
+        await onSave(safe);
+      } catch (error) {
+        lastSaved.current = before;
+        throw error;
+      }
       setDirty(false);
-      setMessage('Saved on this device.');
-    } catch {
-      setMessage('Could not save on this device. Check browser storage and try again.');
+      setMessage('');
+      showToast('Changes saved');
+    } catch (error) {
+      showToast(
+        accountsOn
+          ? errorText(error)
+          : 'Could not save on this device. Check browser storage and try again.',
+        'problem',
+      );
+    } finally {
+      setSaving(false);
     }
   };
   const downloadSummary = async () => {
@@ -485,30 +513,28 @@ export function ProfileDashboard({
               </div>
             </section>
             <section>
-              <h2 className="sr-only">Delete</h2>
+              <h2 className={onSignOut ? undefined : 'sr-only'}>
+                {onSignOut ? 'Account' : 'Delete'}
+              </h2>
+              {onSignOut && (
+                <div className="profile-data-row">
+                  <div>
+                    <strong>Sign out</strong>
+                    <small>Signed in as {email}</small>
+                  </div>
+                  <button onClick={() => setLeaving('sign-out')}>Sign out</button>
+                </div>
+              )}
               <div className="profile-data-row is-danger">
                 <div>
                   <strong>Delete my profile</strong>
                   <small>
-                    Removes your profile, family and saved chats from this device for good.
+                    {accountsOn
+                      ? 'Removes your account, profile, family and all chats for good.'
+                      : 'Removes your profile, family and saved chats from this device for good.'}
                   </small>
                 </div>
-                <button
-                  className="profile-delete"
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        'Delete your profile, family members and saved chats from this device? This cannot be undone.',
-                      )
-                    ) {
-                      onDelete();
-                      setDraft(newLocalProfile('', '', null));
-                      setSummaryFor('');
-                      setDirty(false);
-                      setMessage('Your profile was deleted from this device.');
-                    }
-                  }}
-                >
+                <button className="profile-delete" onClick={() => setLeaving('delete')}>
                   Delete my profile
                 </button>
               </div>
@@ -516,12 +542,30 @@ export function ProfileDashboard({
           </div>
           <footer className="profile-tab-footer" data-dirty={dirty}>
             <p role="status">{message || (dirty ? 'You have unsaved changes.' : '')}</p>
-            <button className="primary" onClick={() => save()}>
-              Save changes
+            <button className="primary" disabled={saving} onClick={() => void save()}>
+              {saving ? 'Saving…' : 'Save changes'}
             </button>
           </footer>
         </div>
       </div>
+      <TopToast toast={toast} />
+      {leaving === 'sign-out' && onSignOut && (
+        <SignOutDialog onClose={() => setLeaving(null)} onSignOut={onSignOut} />
+      )}
+      {leaving === 'delete' && (
+        <DeleteDialog
+          onClose={() => setLeaving(null)}
+          onDelete={async (reasons, note) => {
+            await onDelete(reasons, note);
+            if (accountsOn) return;
+            setLeaving(null);
+            setDraft(newLocalProfile('', '', null));
+            setSummaryFor('');
+            setDirty(false);
+            showToast('Your profile was deleted');
+          }}
+        />
+      )}
       {member && (
         <Modal
           title="Family member"

@@ -216,6 +216,14 @@ type Options = {
   signal?: AbortSignal;
 };
 
+const signInRequired = 'ayu-sign-in-required';
+/** Tells the app that the server no longer recognises this person, so it can lock the screen. */
+export const reportSignedOut = () => window.dispatchEvent(new Event(signInRequired));
+export function onSignedOut(run: () => void) {
+  window.addEventListener(signInRequired, run);
+  return () => window.removeEventListener(signInRequired, run);
+}
+
 async function request<T>(path: string, options: Options = {}, token?: string): Promise<T> {
   const headers = new Headers({ Accept: 'application/json' });
   if (token) headers.set('Authorization', 'Bearer ' + token);
@@ -232,6 +240,7 @@ async function request<T>(path: string, options: Options = {}, token?: string): 
     const payload = await response.json().catch(() => undefined);
     if (!response.ok) {
       const detail = payload?.error;
+      if (detail?.code === 'sign_in_required') reportSignedOut();
       throw new ApiError(
         response.status,
         detail?.code ?? 'request_failed',

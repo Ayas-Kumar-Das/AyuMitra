@@ -486,3 +486,20 @@ Composer attachments are grouped by source file inside the message capsule, with
 - Prettier formats the code (`.prettierrc.json`): run `npm run format`, or `npm run format:check` to verify. `.gitattributes` keeps Unix line endings.
 - `.github/workflows/tests.yml` runs the backend tests, the frontend type-check/build and the browser tests on every push and pull request. Tests that need local-only data (the processed ICMR manifest, the SQLite index) skip when it is missing.
 
+## Sign-up and accounts (test copy only, December 2026)
+
+Accounts are off unless the server has `AYU_ACCOUNTS_ENABLED=true` with `AYU_ACCOUNT_SECRET` (32 or more characters) and the site is built with `VITE_AYU_ACCOUNTS=true`. The live site has none of these, so it keeps its device-only profile. Run `npm run dev:accounts` for the private test copy: accounts go to `work/accounts-test/` and emails appear at `/api/test-inbox`.
+
+- `backend/src/accounts/account-service.js`: the `/api/account/*` routes for emailed codes, passwords, Google, sign-out, deletion, and saved profile and chats. Better Auth handles passwords and sessions inside our server; its own routes are closed except the Google return address.
+- `backend/src/accounts/account-records.js`: saved profile and chats, always looked up by the signed-in person's id. Chats are compressed.
+- `backend/src/accounts/account-attempts.js`: limits on guessing passwords and codes.
+- `backend/src/accounts/account-database.js`: Neon connection, and the local database used by tests and the test copy.
+- `backend/src/accounts/password-rules.js` and `frontend/src/features/account/password-rules.ts`: the same password rules for server and screen; a test keeps them in step.
+- `backend/src/accounts/code-email.js`: the code email.
+- `backend/migrations/008_accounts.sql`: account tables. Not applied to the live database.
+- `frontend/src/features/account/AccountPage.tsx`: the `/sign-in` page. `LeaveDialogs.tsx`: sign-out and hold-to-delete dialogs. `account-vault.ts`: keeps the signed-in person's data in memory only and sends changes to the server.
+- `frontend/src/services/accountClient.ts`: calls the account routes. `frontend/src/components/TopToast.tsx`: the short message at the top.
+- `scripts/dev-accounts.js`: starts the test copy. `design/signup/`: the approved screen and email designs.
+- Tests: `backend/test/accounts.test.js`, `frontend/tests/accounts.spec.ts` with `accounts-fixture.mjs`.
+
+Still needed before going live: email sending (SMTP), Google sign-in keys, the tables in Neon, and a privacy policy review.

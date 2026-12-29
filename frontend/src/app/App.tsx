@@ -17,7 +17,7 @@ import {
   type MouseEvent,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { AppErrorBoundary } from '../components/AppErrorBoundary';
 import { isBrowserSttSupported, isBrowserTtsSupported } from '../services/browserSpeech';
@@ -34,6 +34,7 @@ import {
   type Persona,
   type Profile,
   type Settings,
+  onSignedOut,
 } from '../services/api';
 import { authAvailable, getAuth, getToken, restoreIdentity, type Identity } from '../services/auth';
 import { AuthDialog } from '../features/auth/AuthDialog';
@@ -58,10 +59,21 @@ import {
   clearLocalChats,
   deleteLocalAccount,
   saveLocalThread,
+  saveAccountProfile,
+  readDeviceProfile,
+  readDeviceChats,
+  forgetDeviceData,
   clinicalPayload,
   type LocalProfile,
 } from '../features/profile/local-profile-store';
 import { chatSubject, type ChatSubject } from '../features/profile/chat-subject';
+import { accountApi, accountsOn, type LeavingReason, type Member } from '../services/accountClient';
+import {
+  closeVault,
+  finishSaving,
+  onVaultChange,
+  openVault,
+} from '../features/account/account-vault';
 
 const MedicinesPage = lazy(() => import('../features/medicines/MedicinesPage'));
 const ProfilePage = lazy(() =>
@@ -69,6 +81,11 @@ const ProfilePage = lazy(() =>
     default: module.ProfilePage,
   })),
 );
+const AccountPage = lazy(() =>
+  import('../features/account/AccountPage').then((module) => ({ default: module.AccountPage })),
+);
+/** Changing this key tells other open tabs that somebody signed in or out. */
+const accountTabKey = 'ayu-account-changed';
 const SpeechTest = import.meta.env.DEV ? lazy(() => import('../features/speech/SpeechTest')) : null;
 const KnowledgeTest = import.meta.env.DEV
   ? lazy(() => import('../features/developer/KnowledgeTest'))
@@ -132,6 +149,11 @@ function AppContent() {
     anonymousLocal ? readActiveLocalProfile() : null,
   );
   const [onboarding, setOnboarding] = useState(false);
+  // With accounts on: undefined while checking, null when nobody is signed in.
+  const [member, setMember] = useState<Member | null | undefined>(accountsOn ? undefined : null);
+  const [accountProblem, setAccountProblem] = useState('');
+  const [, refreshChats] = useState(0);
+  const memberReady = Boolean(member?.ready && localProfile?.onboarded && adult(localProfile));
   const [temporary, setTemporary] = useState(false);
   const profileRef = useRef(localProfile);
   profileRef.current = localProfile;
@@ -264,7 +286,7 @@ function AppContent() {
   }, [tannLocal.turns, mannLocal.turns, temporary, localProfile]);
   // Synchronize revocation/deletion across tabs without writing to account APIs.
   useEffect(() => {
-    if (!anonymousLocal) return;
+    if (!anonymousLocal || accountsOn) return;
     const sync = (event: StorageEvent) => {
       if (
         event.key === 'ayu-local-profile-v1' ||
@@ -300,6 +322,114 @@ function AppContent() {
     } catch {
       setNotice('Browser storage is unavailable. Enable local storage to save a test profile.');
     }
+  }
+  /** Loads the saved profile and chats of the person who just signed in. */
+  async function openMember(next: Member) {
+    const saved = await openVault(next.id);
+    setMember(next);
+    setLocalProfile(readActiveLocalProfile());
+    return Boolean(saved?.onboarded);
+  }
+  function tellOtherTabs() {
+    try {
+      localStorage.setItem(accountTabKey, crypto.randomUUID());
+    } catch {
+      /* Other tabs still find out from the server on their next request. */
+    }
+  }
+  /** Clears everything personal from the screen and from memory. */
+  function lockMember() {
+    closeVault();
+    clearLocalHistory();
+    familySubjects.current.clear();
+    profileRef.current = null;
+    setLocalProfile(null);
+    setMember(null);
+    setTemporary(false);
+    open(null);
+  }
+  const lockRef = useRef(lockMember);
+  lockRef.current = lockMember;
+  const checkMember = useCallback(async () => {
+    setAccountProblem('');
+    try {
+      const { user } = await accountApi.me();
+      if (user?.ready) await openMember(user);
+      else setMember(null);
+    } catch (error) {
+      setAccountProblem(errorText(error));
+    }
+    // openMember only uses stable setters.
+  }, []);
+  useEffect(() => {
+    if (!accountsOn) return;
+    onVaultChange((problem) => {
+      refreshChats((count) => count + 1);
+      if (problem) setNotice(problem);
+    });
+    void checkMember();
+    const stopWatching = onSignedOut(() => {
+      // Signing in with a wrong password also answers "not signed in"; only lock a signed-in tab.
+      if (!memberRef.current) return;
+      lockRef.current();
+      setNotice('Please sign in again.');
+      navigate('/sign-in');
+    });
+    const otherTab = (event: StorageEvent) => {
+      if (event.key === accountTabKey) window.location.reload();
+    };
+    window.addEventListener('storage', otherTab);
+    return () => {
+      stopWatching();
+      window.removeEventListener('storage', otherTab);
+    };
+  }, [checkMember]);
+  async function finishMember(profile: LocalProfile, moveChats: boolean) {
+    const chats = moveChats ? readDeviceChats() : [];
+    const saved = await saveAccountProfile(profile);
+    for (const chat of chats) saveLocalThread(saved, chat);
+    // The browser's own copy goes only after every chat has safely arrived.
+    if (moveChats) {
+      if (!(await finishSaving()))
+        throw new Error('Some chats could not be moved yet. Please try again.');
+      forgetDeviceData();
+    }
+    setLocalProfile(saved);
+    profileRef.current = saved;
+  }
+  const leaving = useRef(false);
+  useEffect(() => {
+    leaving.current = false;
+  }, [pathname]);
+  function leaveForFrontPage(message: string) {
+    // Stops the private page from sending the person to sign in while the move happens.
+    leaving.current = true;
+    navigate('/', { replace: true });
+    lockMember();
+    tellOtherTabs();
+    setNotice(message);
+  }
+  async function signOutMember() {
+    if (!(await finishSaving()))
+      throw new Error('Your latest messages are not saved yet. Check your internet and try again.');
+    await accountApi.signOut();
+    leaveForFrontPage('You are signed out.');
+  }
+  async function deleteMember(reasons: LeavingReason[], note: string) {
+    await accountApi.deleteEverything(reasons, note);
+    leaveForFrontPage('Your account and all your data are deleted.');
+  }
+  const memberRef = useRef(member);
+  memberRef.current = member;
+  /** Sends people who still need to sign in to that page, then back to what they wanted. */
+  function needsMember(wanted: Module) {
+    if (!accountsOn || memberReady) return false;
+    if (member === undefined && !accountProblem) {
+      setNotice('One moment, checking your sign-in…');
+      return true;
+    }
+    navigate('/sign-in', { state: { chat: wanted } });
+    return true;
   }
   function clearLocalHistory() {
     clearLocalChats();
@@ -420,6 +550,7 @@ function AppContent() {
       '/ayumann': 'AyuMann',
       '/medicines': 'Medicines',
       '/profile': 'Profile',
+      ...(accountsOn && { '/sign-in': 'Sign in' }),
     };
     document.title = (names[pathname] ?? 'Page unavailable') + ' · AyuMitra';
     window.scrollTo(0, 0);
@@ -471,6 +602,7 @@ function AppContent() {
     );
   }
   async function openLocal(module: Module, voice: boolean) {
+    if (needsMember(module)) return;
     if (voice && (!local || local.voice.live?.[module])) primeLiveAudio(module);
     const request = ++localOpenRequest.current;
     if (overlayRef.current !== 'chat') setTemporary(false);
@@ -721,6 +853,43 @@ function AppContent() {
             onFaq={() => open('faq')}
             onTerms={() => open('terms')}
           />
+        ) : accountsOn &&
+          ['/sign-in', '/medicines', '/profile'].includes(pathname) &&
+          !memberReady ? (
+          accountProblem ? (
+            <main id="main" tabIndex={-1} className="utility">
+              <p role="alert">{accountProblem}</p>
+              <button className="secondary" onClick={() => void checkMember()}>
+                Try again
+              </button>
+            </main>
+          ) : member === undefined ? (
+            <main id="main" tabIndex={-1} className="utility">
+              <p role="status">Checking your sign-in…</p>
+            </main>
+          ) : leaving.current ? null : pathname !== '/sign-in' ? (
+            <Navigate to="/sign-in" replace state={{ page: pathname }} />
+          ) : (
+            <AccountPage
+              member={member}
+              deviceData={{ profile: readDeviceProfile(), chats: readDeviceChats() }}
+              onMember={async (next) => {
+                const finished = await openMember(next);
+                tellOtherTabs();
+                return finished;
+              }}
+              onFinish={finishMember}
+              onUrgent={urgent}
+              onPrivacy={() => open('privacy')}
+            />
+          )
+        ) : accountsOn && pathname === '/sign-in' ? (
+          <SignedInRedirect
+            onChat={(module) => {
+              navigate(moduleRoutes[module], { replace: true });
+              void openLocal(module, false);
+            }}
+          />
         ) : pathname === '/medicines' ? (
           <MedicinesPage back={back} />
         ) : pathname === '/profile' ? (
@@ -729,9 +898,11 @@ function AppContent() {
               profile={localProfile}
               back={back}
               onSignIn={() => signIn()}
-              onSave={(p) => {
+              email={member?.email}
+              onSignOut={accountsOn ? signOutMember : undefined}
+              onSave={async (p) => {
                 const previous = profileRef.current;
-                const saved = saveLocalProfile(p);
+                const saved = accountsOn ? await saveAccountProfile(p) : saveLocalProfile(p);
                 setLocalSignedIn(true);
                 if (previous?.historyConsent !== saved.historyConsent)
                   setTemporary(!saved.historyConsent);
@@ -745,7 +916,7 @@ function AppContent() {
                 setLocalProfile(saved);
                 profileRef.current = saved;
               }}
-              onDelete={removeLocal}
+              onDelete={accountsOn ? deleteMember : removeLocal}
             />
           ) : (
             <ProfilePage
@@ -885,6 +1056,18 @@ function AppContent() {
       )}
     </div>
   );
+}
+
+/** After signing in, returns people to the chat or page they were trying to open. */
+function SignedInRedirect({ onChat }: { onChat: (module: Module) => void }) {
+  const wanted = useLocation().state as { chat?: Module; page?: string } | null;
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!wanted?.chat || opened.current) return;
+    opened.current = true;
+    onChat(wanted.chat);
+  }, [wanted, onChat]);
+  return wanted?.chat ? null : <Navigate to={wanted?.page ?? '/'} replace />;
 }
 
 /** Keeps every route and chat rendering failure inside one recoverable shell. */

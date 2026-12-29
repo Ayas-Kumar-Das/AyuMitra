@@ -14,6 +14,21 @@ export default defineConfig({
   },
   webServer: [
     {
+      command: 'node tests/accounts-fixture.mjs',
+      url: 'http://127.0.0.1:3192/health',
+      timeout: 30000,
+    },
+    {
+      command: 'npm run dev -- --port 5179',
+      url: 'http://localhost:5179',
+      env: {
+        VITE_AYU_PREVIEW_DEMO: 'true',
+        VITE_AYU_ACCOUNTS: 'true',
+        AYU_BACKEND_URL: 'http://127.0.0.1:3192',
+      },
+      timeout: 30000,
+    },
+    {
       command: 'npm run dev -- --port 5178',
       url: 'http://localhost:5178',
       env: { VITE_AYU_PREVIEW_DEMO: 'true', AYU_BACKEND_URL: 'http://127.0.0.1:3191' },

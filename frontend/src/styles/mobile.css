@@ -511,7 +511,7 @@
 /* Profile on phones: compact title, a slim health card, one-line tabs and a save bar that
    sits above the tab bar. */
 @media (max-width: 760px) {
-  html .profile-workspace.profile-tab-workspace {
+  html main#main.profile-tab-workspace {
     height: auto;
     min-height: 100svh;
     overflow: visible;

@@ -118,8 +118,11 @@ test('delete data clears device profile and archives', async ({ page }) => {
   await signIn(page);
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await page.getByRole('tab', { name: 'Privacy & Exports' }).click();
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Delete my profile', exact: true }).click();
+  await page.getByRole('button', { name: 'Hold to delete everything' }).hover();
+  await page.mouse.down();
+  await expect(page.getByText('Your profile was deleted')).toBeVisible({ timeout: 8000 });
+  await page.mouse.up();
   expect(await page.evaluate(() => localStorage.getItem('ayu-local-profile-v1'))).toBeNull();
 });
 test('profile edits preserve manual appearance and archives keep all messages', async ({

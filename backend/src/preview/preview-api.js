@@ -34,6 +34,7 @@ import { createNeonKnowledgeSearch } from '../knowledge/neon-knowledge-search.js
 import { createMedicineGenerics } from '../medicines/medicine-generics.js';
 import { handleMedicineGenericRoute } from '../routes/medicine-generic-routes.js';
 import { createSharedRateLimit } from './shared-rate-limit.js';
+import { createAccounts } from '../accounts/account-service.js';
 import { createReplyStream } from '../routes/reply-stream.js';
 
 const scope = '/api/preview/ayu',
@@ -108,6 +109,7 @@ export function createPreviewApi({
   dictation = createDictation({ env }),
   synthesize = createSarvamTts({ env }),
   sharedLimit = createSharedRateLimit({ env, now }),
+  accounts = createAccounts({ env, now }),
 } = {}) {
   let signer, notes, provider, medicineSearch, medicineGuides, clinical;
   const buckets = new Map();
@@ -299,8 +301,28 @@ export function createPreviewApi({
     try {
       if (env.AYU_PREVIEW_DEMO !== 'true')
         throw new ApiError(404, 'not_found', 'Preview demo is disabled.');
+      // Google returns people from its own site, so that one page visit skips the same-site check.
+      // Its answer is checked by the sign-in library, using a one-time value kept in a cookie.
+      if (accounts?.finishGoogle && request.method === 'GET') {
+        const returned = new URL(request.url, 'http://localhost');
+        if (returned.pathname === accounts.googleReturn) {
+          const site = previewRequestOrigin(
+            { socket: request.socket, headers: { host: request.headers.host } },
+            env,
+          );
+          return await accounts.finishGoogle(request, response, new URL(request.url, site));
+        }
+      }
       const origin = previewRequestOrigin(request, env);
       const url = new URL(request.url, origin);
+      if (accounts && url.pathname.startsWith('/api/account/'))
+        return await accounts.handle(request, response, url);
+      // With accounts on, only these answers are public. Everything else needs a signed-in person.
+      const isPublic =
+        request.method === 'GET' &&
+        ['/health', '/api/v1/emergency-guidance', scope + '/status'].includes(url.pathname);
+      const member =
+        accounts && !isPublic ? await accounts.requireMember(request, response, origin) : null;
       if (url.pathname.startsWith('/api/voice/live-'))
         return await voiceLive.handle(request, response);
       limit(request);
@@ -406,7 +428,7 @@ export function createPreviewApi({
           activeDictation--;
         }
       }
-      const visitor = identity(request, response);
+      const visitor = member ? { sub: member.id } : identity(request, response);
       const profile = { id: visitor.sub, kind: 'self', details: {}, authorization: null };
       const hosted = env.AYU_ALLOW_HOSTED_PROFILE_CONTEXT !== 'false';
       if (url.pathname === scope + '/status' && request.method === 'GET') {
@@ -428,7 +450,7 @@ export function createPreviewApi({
         return send({
           enabled: true,
           preview: true,
-          authRequired: false,
+          authRequired: Boolean(accounts),
           persistent: false,
           profile,
           llm: {
@@ -496,6 +518,8 @@ export function createPreviewApi({
         });
         if (!['tann', 'mann'].includes(old.module) || !z.string().uuid().safeParse(old.sub).success)
           throw new ApiError(401, 'preview_session', 'Invalid session proof.');
+        if (member && old.sub !== member.id)
+          throw new ApiError(403, 'preview_session', 'This chat belongs to another account.');
         const { turns: history, coping } = historyFor(data.data, old, 2 * 60 * 60_000);
         const claims = {
           id: randomUUID(),

@@ -1,0 +1,9 @@
+Confirm your email
+
+Your AyuMitra code is {{code}}
+It works once, for {{minutes}} minutes.
+
+Keep this code to yourself. AyuMitra will never call or message you to ask for it.
+Yeh code kisi ko na batayein.
+
+Didn't ask for this? You can ignore this email. Nobody can use your email here without the code.

@@ -8,6 +8,7 @@ import { Cardio, Mirage } from 'ldrs/react';
 import 'ldrs/react/Cardio.css';
 import 'ldrs/react/Mirage.css';
 import { GeminiLiveCall } from '../voice/GeminiLiveCall';
+import { accountsOn } from '../../services/accountClient';
 import {
   readLocalChats,
   readLocalThreadTitles,
@@ -956,7 +957,8 @@ export function ChatDialog({
                 {!isTemporaryChat && (
                   <p className="sidebar-footnote">
                     {archiveEnabled
-                      ? 'Your conversations are saved on this device.'
+                      ? 'Your conversations are saved ' +
+                        (accountsOn ? 'to your account.' : 'on this device.')
                       : 'Your conversations stay in this tab until they end or expire.'}
                   </p>
                 )}

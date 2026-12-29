@@ -1,6 +1,7 @@
 // Connects browser chat, dictation and status checks to the local or public preview server.
 
 import type { ChatAttachment } from '../features/chat/chat-attachments';
+import { reportSignedOut } from './api';
 /** Connects the browser to the temporary loopback conversation API.
  * It reads streamed reply fragments and reports completion to the chat controls.
  */
@@ -92,6 +93,7 @@ async function call(path: string, options: RequestInit = {}) {
     });
     if (!response.ok) {
       const issue = (await response.json().catch(() => null))?.error;
+      if (issue?.code === 'sign_in_required') reportSignedOut();
       throw new ApiError(
         response.status,
         issue?.code ?? 'request_failed',

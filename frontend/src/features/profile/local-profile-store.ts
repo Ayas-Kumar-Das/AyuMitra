@@ -3,6 +3,15 @@
 
 /** Stores explicitly consented local test profiles and compact, device-only chat archives. */
 import type { Module } from '../../services/api';
+import { accountsOn } from '../../services/accountClient';
+import {
+  closeVault,
+  removeVaultChat,
+  saveVaultChat,
+  saveVaultProfile,
+  vaultChats,
+  vaultProfile,
+} from '../account/account-vault';
 export type BmiCategory =
   'Underweight' | 'Normal' | 'Overweight' | 'Obesity Class I' | 'Obesity Class II+';
 export interface HealthMeasurements {
@@ -208,6 +217,7 @@ export function sanitizeProfile(p: LocalProfile): LocalProfile {
 }
 /** Signing out hides the saved device profile without deleting it. */
 export function readActiveLocalProfile(): LocalProfile | null {
+  if (accountsOn) return readLocalProfile();
   try {
     return localStorage.getItem('ayu-local-signed-in-v1') === 'false' ? null : readLocalProfile();
   } catch {
@@ -215,11 +225,22 @@ export function readActiveLocalProfile(): LocalProfile | null {
   }
 }
 export function setLocalSignedIn(value: boolean) {
+  if (accountsOn) return;
   localStorage.setItem('ayu-local-signed-in-v1', String(value));
 }
 export function readLocalProfile(): LocalProfile | null {
+  return accountsOn ? checkedProfile(vaultProfile()) : readDeviceProfile();
+}
+/** The profile kept by this browser from before accounts existed. */
+export function readDeviceProfile() {
   try {
-    const p = JSON.parse(localStorage.getItem(profileKey) || 'null');
+    return checkedProfile(JSON.parse(localStorage.getItem(profileKey) || 'null'));
+  } catch {
+    return null;
+  }
+}
+function checkedProfile(p: LocalProfile | null): LocalProfile | null {
+  try {
     if (
       !p ||
       p.version !== 1 ||
@@ -241,7 +262,18 @@ export function saveLocalProfile(p: LocalProfile) {
   if (!safe.historyConsent) clearLocalChats();
   return safe;
 }
+/** Saves to the signed-in account, and finishes only when the server has it. */
+export async function saveAccountProfile(p: LocalProfile) {
+  const safe = sanitizeProfile(p);
+  if (!adult(safe)) throw new Error('AyuMitra accounts are for people aged 18 and over.');
+  await saveVaultProfile(safe);
+  return safe;
+}
 export function readLocalChats(): LocalThread[] {
+  return accountsOn ? vaultChats() : readDeviceChats();
+}
+/** The chats kept by this browser from before accounts existed. */
+export function readDeviceChats(): LocalThread[] {
   try {
     const rows = JSON.parse(localStorage.getItem(historyKey) || '[]');
     return Array.isArray(rows)
@@ -268,6 +300,10 @@ export function saveLocalThread(profile: LocalProfile | null, thread: LocalThrea
     chats.find((r) => r.id === thread.id)?.title ??
     thread.messages[0]?.text.trim().slice(0, 80) ??
     'Saved chat';
+  if (accountsOn) {
+    saveVaultChat({ ...thread, title });
+    return true;
+  }
   const rows = chats.filter((r) => r.id !== thread.id);
   return writeLocalChats([...rows, { ...thread, title }]);
 }
@@ -328,10 +364,22 @@ function writeLocalChats(threads: LocalThread[]) {
   }
 }
 export function clearLocalChats() {
+  if (!accountsOn) clearDeviceChats();
+}
+function clearDeviceChats() {
   localStorage.removeItem(historyKey);
   localStorage.removeItem(threadTitlesKey);
 }
+/** Removes what this browser kept from before accounts, once it has moved to an account. */
+export function forgetDeviceData() {
+  localStorage.removeItem(profileKey);
+  clearDeviceChats();
+}
 export function deleteLocalAccount() {
+  if (accountsOn) {
+    closeVault();
+    return;
+  }
   for (const key of Object.keys(localStorage))
     if (key.startsWith('ayu-')) localStorage.removeItem(key);
   for (const key of Object.keys(sessionStorage))
@@ -389,6 +437,8 @@ export function clinicalPayload(p: LocalProfile | FamilyMemberProfile) {
 const threadTitlesKey = 'ayu-local-chat-titles-v1';
 /** Reads explicitly chosen titles independently of transcript retention. */
 export function readLocalThreadTitles(): Record<string, string> {
+  if (accountsOn)
+    return Object.fromEntries(vaultChats().map((chat) => [chat.id, chat.title ?? '']));
   try {
     const titles: unknown = JSON.parse(localStorage.getItem(threadTitlesKey) ?? '{}');
     if (!titles || typeof titles !== 'object' || Array.isArray(titles)) return {};
@@ -403,6 +453,11 @@ export function readLocalThreadTitles(): Record<string, string> {
 export function renameLocalThread(id: string, title: string) {
   const clean = title.trim().slice(0, 80);
   if (!clean) return;
+  if (accountsOn) {
+    const chat = vaultChats().find((item) => item.id === id);
+    if (chat) saveVaultChat({ ...chat, title: clean });
+    return;
+  }
   const titles = Object.entries(readLocalThreadTitles()).filter(([key]) => key !== id);
   localStorage.setItem(
     threadTitlesKey,
@@ -417,6 +472,10 @@ export function renameLocalThread(id: string, title: string) {
 
 /** Removes one local archive and its explicit title. */
 export function deleteLocalThread(id: string) {
+  if (accountsOn) {
+    removeVaultChat(id);
+    return;
+  }
   writeLocalChats(readLocalChats().filter((thread) => thread.id !== id));
   const titles = readLocalThreadTitles();
   delete titles[id];

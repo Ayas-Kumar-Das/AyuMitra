@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev:ayu": "node scripts/dev-ayu.js",
+    "dev:accounts": "node scripts/dev-accounts.js",
     "build": "npm run build --prefix frontend",
     "test:preview": "node --test backend/test/preview-api.test.js",
     "build:preview": "node scripts/build-preview.js",

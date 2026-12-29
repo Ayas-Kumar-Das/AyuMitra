@@ -1,0 +1,285 @@
+// Signs up, signs in and leaves the way a person would, and checks that nothing personal stays
+// behind in the browser.
+import { expect, test, type Page } from '@playwright/test';
+
+const site = 'http://localhost:5179';
+const password = 'Mango#Tree77Rive';
+let count = 0;
+const newEmail = () => `person${Date.now()}${count++}@gmail.com`;
+
+async function latestCode(page: Page, email: string) {
+  const inbox = await (await page.request.get(site + '/api/test-inbox')).json();
+  const mail = inbox.find((item: { to: string }) => item.to === email);
+  return /\d{6}/.exec(mail.subject)![0];
+}
+async function enterCode(page: Page, email: string) {
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  await page.getByLabel('6-digit code').fill(await latestCode(page, email));
+  await page.getByRole('button', { name: 'Confirm email' }).click();
+}
+/** Goes from the email step to the last step. */
+async function signUp(page: Page, email: string, name = 'Asha') {
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Email me a code' }).click();
+  await enterCode(page, email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Save password' }).click();
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByLabel('Age').fill('30');
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: 'Skip for now' }).click();
+}
+async function agree(page: Page) {
+  await page.getByLabel('I agree to the').check();
+  await page.getByRole('button', { name: 'Start chatting' }).click();
+}
+async function say(page: Page, text: string) {
+  const box = page.getByRole('dialog').getByRole('textbox').first();
+  await box.fill(text);
+  await box.press('Enter');
+  await expect(page.getByText('What has been on your mind today?').last()).toBeVisible();
+}
+const stored = (page: Page) =>
+  page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
+async function openPrivacy(page: Page) {
+  await page.goto(site + '/profile');
+  await page.getByRole('tab', { name: 'Privacy & Exports' }).click();
+}
+
+test('everything except the front page and emergency help needs an account', async ({ page }) => {
+  await page.goto(site);
+  await expect(page.locator('#main')).toBeVisible();
+  for (const path of ['/medicines', '/profile']) {
+    await page.goto(site + path);
+    await expect(page.getByRole('heading', { name: 'Welcome to AyuMitra' })).toBeVisible();
+  }
+  await page.getByRole('button', { name: /Emergency help/ }).click();
+  await expect(page.getByRole('dialog')).toContainText('112');
+});
+
+test('a person signs up, chats, comes back and signs out', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const email = newEmail();
+  await page.goto(site + '/ayumann');
+  await page
+    .getByRole('button', { name: /chat|talk/i })
+    .first()
+    .click();
+  await expect(page.getByRole('heading', { name: 'Welcome to AyuMitra' })).toBeVisible();
+
+  await page.getByLabel('Email').fill('someone@mailinator.com');
+  await page.getByRole('button', { name: 'Email me a code' }).click();
+  await expect(page.getByRole('alert')).toContainText(/temporary/i);
+
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Email me a code' }).click();
+  await page.getByLabel('6-digit code').fill('000000');
+  await page.getByRole('button', { name: 'Confirm email' }).click();
+  await expect(page.getByRole('alert')).not.toBeEmpty();
+  await enterCode(page, email);
+
+  const box = page.getByLabel('Password', { exact: true });
+  await box.fill('Password2024#x');
+  await page.getByRole('button', { name: 'Save password' }).click();
+  await expect(page.getByRole('alert')).toContainText('Not saved yet');
+  await box.fill(password);
+  await page.getByRole('button', { name: 'Save password' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Asha');
+  await page.getByLabel('Age').fill('16');
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('18');
+  await page.getByLabel('Age').fill('30');
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: 'Skip for now' }).click();
+  await agree(page);
+
+  // The chat they first asked for opens by itself.
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await say(page, 'my private worry');
+  await page.waitForTimeout(500);
+  expect(await stored(page)).not.toMatch(/private worry|Asha|gmail/);
+
+  await page.reload();
+  await openPrivacy(page);
+  await expect(page.getByText('Signed in as ' + email)).toBeVisible();
+  const chats = () =>
+    page.evaluate(async () =>
+      (await fetch('/api/account/chats', { headers: { 'X-Ayu-Preview': '1' } })).text(),
+    );
+  expect(await chats()).toContain('my private worry');
+
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  const toast = page.locator('.top-toast');
+  await expect(toast).toHaveText('Changes saved');
+  expect((await toast.boundingBox())!.y).toBeLessThan(60);
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sign out?' });
+  await dialog.getByRole('button', { name: 'Stay signed in' }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await dialog.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByText('You are signed out.')).toBeVisible();
+  await expect(page).toHaveURL(site + '/');
+  expect(await stored(page)).not.toMatch(/private worry|Asha|gmail/);
+  expect(await chats()).toContain('sign_in_required');
+  await page.goBack();
+  await expect(page.getByText(email)).toBeHidden();
+
+  // The same browser is already known, so the password alone is enough to return.
+  await page.goto(site + '/sign-in');
+  await page.getByRole('button', { name: 'Sign in' }).last().click();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(password);
+  await page.locator('form').getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(site + '/');
+  expect(errors).toEqual([]);
+});
+
+test('the next person on a shared computer sees nothing of the last one', async ({
+  page,
+  context,
+}) => {
+  await page.goto(site + '/sign-in');
+  await signUp(page, newEmail(), 'Asha');
+  await agree(page);
+  await expect(page).toHaveURL(site + '/');
+  const other = await context.newPage();
+  await openPrivacy(other);
+  await openPrivacy(page);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
+  // A second open tab locks itself too.
+  await expect(other.getByRole('heading', { name: 'Welcome to AyuMitra' })).toBeVisible();
+
+  await page.goto(site + '/sign-in');
+  await signUp(page, newEmail(), 'Ravi');
+  await agree(page);
+  await expect(page).toHaveURL(site + '/');
+  await page.goto(site + '/profile');
+  await expect(page.getByLabel('Name', { exact: true }).first()).toHaveValue('Ravi');
+  await expect(page.getByText('Asha')).toHaveCount(0);
+});
+
+test('deleting needs reasons, a warning and a full three-second hold', async ({ page }) => {
+  const email = newEmail();
+  await page.goto(site + '/sign-in');
+  await signUp(page, email);
+  await agree(page);
+  await expect(page).toHaveURL(site + '/');
+  await openPrivacy(page);
+  await page.getByRole('button', { name: 'Delete my profile' }).click();
+  await page.getByText('Hard to use').click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  const hold = page.getByRole('button', { name: 'Hold to delete everything' });
+  await hold.click();
+  await hold.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(1200);
+  await page.mouse.up();
+  await page.waitForTimeout(2500);
+  await expect(hold).toBeVisible();
+  await page.mouse.down();
+  await expect(page.getByText('Your account and all your data are deleted.')).toBeVisible({
+    timeout: 8000,
+  });
+  await page.mouse.up();
+  await page.goto(site + '/sign-in');
+  await page.getByRole('button', { name: 'Sign in' }).last().click();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(password);
+  await page.locator('form').getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('alert')).not.toBeEmpty();
+});
+
+test('chats already on this device move to the account only when the person says so', async ({
+  page,
+}) => {
+  await page.goto(site);
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'ayu-local-chats-v1',
+      JSON.stringify([
+        {
+          id: 'old-1',
+          module: 'tann',
+          updatedAt: Date.now(),
+          messages: [{ role: 'user', text: 'an older question' }],
+        },
+      ]),
+    ),
+  );
+  await page.goto(site + '/sign-in');
+  await signUp(page, newEmail());
+  await page.getByLabel('I agree to the').check();
+  await page.getByRole('button', { name: 'Start chatting' }).click();
+  await expect(page.getByRole('alert')).toContainText('Choose');
+  await page.getByLabel('They are mine').check();
+  await page.getByRole('button', { name: 'Start chatting' }).click();
+  await expect(page).toHaveURL(site + '/');
+  expect(await stored(page)).not.toContain('an older question');
+  const chats = await page.evaluate(async () =>
+    (await fetch('/api/account/chats', { headers: { 'X-Ayu-Preview': '1' } })).text(),
+  );
+  expect(chats).toContain('an older question');
+});
+
+for (const width of [320, 375, 1280])
+  test(`the sign-up steps fit a ${width}px screen`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const shot = async (name: string) => {
+      const extra = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(extra, name).toBeLessThanOrEqual(0);
+      if (process.env.AYU_SHOTS)
+        await page.screenshot({
+          path: `${process.env.AYU_SHOTS}/${width}-${name}.png`,
+          fullPage: true,
+        });
+    };
+    const email = newEmail();
+    await page.goto(site + '/sign-in');
+    await page.getByLabel('Email').fill(email);
+    await shot('1-email');
+    await page.getByRole('button', { name: 'Email me a code' }).click();
+    await page.getByLabel('6-digit code').fill('123');
+    await shot('2-code');
+    await enterCode(page, email);
+    await page.getByRole('button', { name: 'Suggest a strong password' }).click();
+    await shot('3-password');
+    await page.getByRole('button', { name: 'Save password' }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Asha');
+    await page.getByLabel('Age').fill('30');
+    await shot('4-about');
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await shot('5-health');
+    await page.getByRole('button', { name: 'Skip for now' }).click();
+    await shot('6-privacy');
+    await agree(page);
+    await expect(page).toHaveURL(site + '/');
+    await openPrivacy(page);
+    await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+    await page.waitForTimeout(400);
+    await shot('7-profile');
+    // At the end of the page nothing may cover the last button.
+    await page.evaluate(() =>
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
+    );
+    const bars = await page.evaluate(() => {
+      const button = document.querySelector('.profile-delete')!.getBoundingClientRect();
+      const hit = document.elementFromPoint(button.x + 20, button.bottom - 4);
+      return { covered: !hit?.closest('.profile-delete'), bottom: button.bottom, scroll: scrollY };
+    });
+    expect(bars).toMatchObject({ covered: false });
+    await page.getByRole('button', { name: 'Delete my profile' }).click();
+    await page.waitForTimeout(400);
+    await shot('8-reasons');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Hold to delete everything' }).hover();
+    await page.mouse.down();
+    await page.waitForTimeout(1500);
+    await shot('9-hold');
+    await page.mouse.up();
+  });

@@ -11,6 +11,7 @@ import { ActionFeedback, useAction } from '../../components/ActionFeedback';
 import { errorText, modules, publicApi, type Language, type Module } from '../../services/api';
 
 import type { Conversation } from '../chat/useConversation';
+import { accountsOn } from '../../services/accountClient';
 import './legal-dialogs.css';
 
 export function UrgentDialog({ language, close }: { language: Language; close: () => void }) {
@@ -206,7 +207,10 @@ const faqs: [string, string][] = [
   ],
   [
     'Is my data private?',
-    'Your profile and saved chats stay in this browser. To reply, your message is sent to Google’s AI service, with names, phone numbers and ID numbers removed where they can be detected. See the Privacy Policy for details.',
+    (accountsOn
+      ? 'Your profile and chats are saved to your account, and only you can open them after signing in.'
+      : 'Your profile and saved chats stay in this browser.') +
+      ' To reply, your message is sent to Google’s AI service, with names, phone numbers and ID numbers removed where they can be detected. See the Privacy Policy for details.',
   ],
   [
     'Which languages can I use?',
@@ -226,7 +230,9 @@ const faqs: [string, string][] = [
   ],
   [
     'Are my chats saved?',
-    'Only if you turn on “Save chat history on this device” in Profile. Temporary Chat is never saved.',
+    accountsOn
+      ? 'Yes, to your account, so you can find them on any device. Temporary Chat is never saved.'
+      : 'With an adult profile, chats are saved on this device. Temporary Chat is never saved.',
   ],
   [
     'Is it free?',
@@ -287,12 +293,26 @@ export function InfoDialog({
           </>
         ) : kind === 'privacy' ? (
           <>
-            <h3>What stays on your device</h3>
-            <p>
-              Your profile, family members and saved chats are stored only in this browser. We do
-              not keep them on a server. Anyone using this device can see them, so be careful on
-              shared phones or computers.
-            </p>
+            {accountsOn ? (
+              <>
+                <h3>What is saved to your account</h3>
+                <p>
+                  Your email, profile, family members and chats are saved in AyuMitra’s database so
+                  you can use them on any device. Your password is stored scrambled, never as the
+                  real word. Photos and files from chats are not saved. Other users cannot open your
+                  account. On a shared phone or computer, sign out when you finish.
+                </p>
+              </>
+            ) : (
+              <>
+                <h3>What stays on your device</h3>
+                <p>
+                  Your profile, family members and saved chats are stored only in this browser. We
+                  do not keep them on a server. Anyone using this device can see them, so be careful
+                  on shared phones or computers.
+                </p>
+              </>
+            )}
             <h3>What is sent to get a reply</h3>
             <p>
               To answer you, your message and any file you attach are sent to Google’s AI service,
@@ -308,12 +328,14 @@ export function InfoDialog({
             </p>
             <h3>Deleting your data</h3>
             <p>
-              With a profile, chats are saved on this device unless you turn on Temporary Chat. You
-              can delete any chat from Chat History.
+              Chats are saved {accountsOn ? 'to your account' : 'on this device'} unless you turn on
+              Temporary Chat. You can delete any chat from Chat History.
             </p>
             <p>
-              Open Profile, then Privacy &amp; Exports, and choose Delete my profile. This removes
-              everything AyuMitra saved in this browser.
+              Open Profile, then Privacy &amp; Exports, and choose Delete my profile. This removes{' '}
+              {accountsOn
+                ? 'your account, profile and every chat from our database. If you tell us why you are leaving, that answer is kept without your name.'
+                : 'everything AyuMitra saved in this browser.'}
             </p>
             <p className="legal-contact">
               Questions about your data? Email{' '}
