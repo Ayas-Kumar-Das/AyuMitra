@@ -6,7 +6,7 @@ import { PassThrough } from 'node:stream';
 import { createSpeechApi } from '../src/speech/speech-test-api.js';
 import { cleanWhisperTranscript, createGroqStt } from '../src/speech/groq-stt.js';
 import { createEdgeTts } from '../src/speech/edge-tts.js';
-import { inspectWav } from '../src/speech/wav.js';
+import { inspectWav, splitWav } from '../src/speech/wav.js';
 import { createGeminiStt } from '../src/speech/gemini-stt.js';
 import { createDictation } from '../src/speech/dictation.js';
 import { createPreviewApi } from '../src/preview/preview-api.js';
@@ -29,6 +29,22 @@ function wav(seconds = 1) {
   return data;
 }
 
+test('long recordings split at the quietest moment without losing a sample', () => {
+  const audio = wav(60);
+  for (let at = 44; at < audio.length; at += 2) audio.writeInt16LE(at % 4 ? 4000 : -4000, at);
+  // Pauses at 20-21 s and 45-46 s.
+  for (const pause of [20, 45]) audio.fill(0, 44 + pause * 32000, 44 + (pause + 1) * 32000);
+  const parts = splitWav(audio, 28);
+  const seconds = parts.map((part) => inspectWav(part).durationSeconds);
+  assert.equal(parts.length, 3);
+  assert.ok(seconds[0] > 20 && seconds[0] < 21, String(seconds));
+  assert.ok(seconds[0] + seconds[1] > 45 && seconds[0] + seconds[1] < 46, String(seconds));
+  assert.deepEqual(Buffer.concat(parts.map((part) => part.subarray(44))), audio.subarray(44));
+  assert.deepEqual(splitWav(wav(28), 28), [wav(28)]);
+  // Just over the limit must not leave a last part too short to transcribe.
+  assert.ok(splitWav(wav(29), 28).every((part) => inspectWav(part).durationSeconds >= 1));
+});
+
 test('WAV validation measures sample duration and strips metadata', () => {
   const sample = wav();
   const metadata = Buffer.from('JUNK\x04\x00\x00\x00test', 'latin1');
@@ -37,7 +53,7 @@ test('WAV validation measures sample duration and strips metadata', () => {
   const { audio, durationSeconds } = inspectWav(augmented);
   assert.equal(durationSeconds, 1);
   assert.deepEqual(audio, sample);
-  assert.throws(() => inspectWav(wav(16)), { code: 'invalid_audio' });
+  assert.throws(() => inspectWav(wav(61)), { code: 'invalid_audio' });
   assert.throws(() => inspectWav(wav(0.125)), { code: 'invalid_audio' });
   assert.throws(() => inspectWav(Buffer.from('RIFFsomething')), {
     code: 'invalid_audio',
@@ -143,7 +159,7 @@ test('HTTP speech testing is local, opt-in, authenticated, bounded and stateless
       await endpoint('transcribe', {
         method: 'POST',
         headers: audioHeaders,
-        body: wav(16),
+        body: wav(61),
       })
     ).status,
     400,
@@ -270,7 +286,7 @@ test('Gemini accepts bounded WAV only, with the module key and inline audio', as
     });
   };
   const stt = createGeminiStt({ env, fetcher });
-  await assert.rejects(stt({ audio: wav(16), module: 'mann' }), {
+  await assert.rejects(stt({ audio: wav(61), module: 'mann' }), {
     code: 'invalid_audio',
   });
   await assert.rejects(
@@ -379,7 +395,7 @@ test('preview dictation reports per-assistant readiness and validates bounded WA
   assert.equal((await send(audio, undefined, { Origin: 'https://example.invalid' })).status, 403);
   assert.equal((await send(audio, undefined, { 'X-Ayu-Speech-Consent': '' })).status, 403);
   assert.equal((await send(audio, 'language=od')).status, 400);
-  assert.equal((await send(wav(16))).status, 400);
+  assert.equal((await send(wav(61))).status, 400);
   assert.equal((await send(wav())).status, 400);
   assert.equal((await send(Buffer.alloc(3_000_001))).status, 413);
   const result = await send(audio);

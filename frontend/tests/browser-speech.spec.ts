@@ -564,6 +564,60 @@ test('the voice gate calibrates noise and ends each speech turn once at its conf
   expect(result).toEqual([expected, expected]);
 });
 
+test('recorded turns allow thinking pauses, instant talking, room noise and clicks', async ({
+  page,
+}) => {
+  await page.goto('http://localhost:5178/');
+  const ended = await page.evaluate(async () => {
+    const { createTurnGate } = await import('/src/services/voice-silence.ts' as string);
+    // Returns the second at which the turn ends, for syllable-like speech in a steady room.
+    const run = (
+      spans: number[][],
+      room: (t: number) => number = () => 0.004,
+      click: (t: number) => number = () => 0,
+    ) => {
+      const gate = createTurnGate();
+      for (let t = 0; t < 60000; t += 8) {
+        const span = spans.find(([from, to]) => t >= from && t < to);
+        const voice = span
+          ? 0.01 + 0.11 * Math.abs(Math.sin((Math.PI * 4 * (t - span[0])) / 1000))
+          : 0;
+        const wobble = 1 + 0.12 * Math.sin(t * 1.7);
+        if (gate.sample(Math.hypot(voice, room(t), click(t)) * wobble, 8).ended) return t / 1000;
+      }
+      return null;
+    };
+    const story = Array.from({ length: 10 }, (_, i) => [1000 + i * 4000, 4300 + i * 4000]);
+    return {
+      question: run([[1000, 3000]]),
+      thinking: run([
+        [1000, 3000],
+        [5000, 8000],
+      ]),
+      instant: run([[0, 2500]]),
+      instantWithFan: run([[0, 3000]], () => 0.03),
+      fanSwitchedOn: run([[1000, 5000]], (t) => (t > 3000 ? 0.04 : 0.004)),
+      clicks: run([[1000, 4000]], undefined, (t) => (t > 4000 && t % 1000 < 40 ? 0.1 : 0)),
+      story: run(story),
+      quiet: run([]),
+      fanOnly: run([], () => 0.03),
+    };
+  });
+  const near = (value: number | null, finished: number, extra = 0.4) => {
+    expect(value).toBeGreaterThan(finished + 2.3);
+    expect(value).toBeLessThan(finished + 2.5 + extra);
+  };
+  near(ended.question, 3);
+  near(ended.thinking, 8);
+  near(ended.instant, 2.5);
+  near(ended.instantWithFan, 3);
+  near(ended.fanSwitchedOn, 5);
+  near(ended.clicks, 4, 2.6);
+  near(ended.story, 40.3);
+  expect(ended.quiet).toBeNull();
+  expect(ended.fanOnly).toBeNull();
+});
+
 test('resumes Web Audio and resets media playback to the system output after a device change', async ({
   page,
 }) => {

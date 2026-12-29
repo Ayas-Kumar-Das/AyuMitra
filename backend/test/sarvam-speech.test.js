@@ -9,8 +9,8 @@ import { voiceProvider, geminiLiveSelected } from '../src/speech/voice-provider.
 import { createVoiceLive } from '../src/routes/voice-live.js';
 import { createPreviewApi } from '../src/preview/preview-api.js';
 
-function wav() {
-  const audio = Buffer.alloc(32044);
+function wav(seconds = 1) {
+  const audio = Buffer.alloc(44 + 32000 * seconds);
   audio.write('RIFF');
   audio.writeUInt32LE(audio.length - 8, 4);
   audio.write('WAVEfmt ', 8);
@@ -22,7 +22,7 @@ function wav() {
   audio.writeUInt16LE(2, 32);
   audio.writeUInt16LE(16, 34);
   audio.write('data', 36);
-  audio.writeUInt32LE(32000, 40);
+  audio.writeUInt32LE(32000 * seconds, 40);
   return audio;
 }
 const env = {
@@ -69,6 +69,33 @@ test('Saaras v4 uses multipart, correct Indic language tags and original-languag
   for (const language of ['auto', 'en', 'hi', 'od', 'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa'])
     assert.equal((await stt({ audio: wav(), language })).provider, 'sarvam');
   await assert.rejects(stt({ audio: Buffer.from('invalid') }));
+});
+
+test('a one-minute recording is sent in parts under 30 seconds and joined in order', async () => {
+  const sizes = [];
+  const stt = createSarvamStt({
+    env,
+    fetcher: async (url, options) => {
+      const index = sizes.push(options.body.get('file').size) - 1;
+      // The first part answers last, so joining must follow the recording, not arrival.
+      await new Promise((resolve) => setTimeout(resolve, 30 - index * 10));
+      return Response.json({
+        transcript: ['Mujhe do din se bukhar hai aur', 'pet mein bhi dard hai', 'aaj'][index],
+        language_code: 'en-IN',
+      });
+    },
+  });
+  const result = await stt({ audio: wav(60), language: 'en' });
+  assert.equal(sizes.length, 3);
+  assert.ok(sizes.every((size) => size <= 44 + 32000 * 28));
+  assert.match(result.transcript, /bukhar hai aur pet mein bhi dard hai aaj$/);
+  await assert.rejects(
+    createSarvamStt({
+      env,
+      fetcher: async () => new Response('', { status: 429 }),
+    })({ audio: wav(60) }),
+    { status: 429 },
+  );
 });
 
 test('explicit voice providers isolate routes, auto prefers Sarvam, and keyless Docker uses browser', async () => {

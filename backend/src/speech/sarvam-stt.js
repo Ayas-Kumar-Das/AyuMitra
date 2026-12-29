@@ -8,8 +8,12 @@ import {
 } from '../conversations/regional-languages.js';
 import { ApiError } from '../routes/api-error.js';
 import { inspectRecordedAudio } from './recorded-audio.js';
+import { splitWav } from './wav.js';
 import { cleanWhisperTranscript } from './groq-stt.js';
 import { sarvamSelected, sarvamLanguage, sarvamLanguages } from './voice-provider.js';
+
+// Sarvam's REST endpoint accepts at most 30 seconds, so longer recordings go in parts.
+const partSeconds = 28;
 
 export function createSarvamStt({ env = process.env, fetcher = fetch } = {}) {
   return async ({ audio, language = 'auto', mimeType = 'audio/wav', signal }) => {
@@ -19,19 +23,24 @@ export function createSarvamStt({ env = process.env, fetcher = fetch } = {}) {
     if (!sarvamLanguages.includes(languageCode))
       throw new ApiError(400, 'invalid_audio', 'Unsupported speech language.');
     const model = env.SARVAM_STT_MODEL || 'saaras:v4';
-    const form = new FormData();
     const recording = await inspectRecordedAudio(audio, mimeType);
-    form.set('file', new Blob([recording.audio], { type: recording.mimeType }), recording.filename);
-    form.set('model', model);
-    form.set('mode', 'transcribe');
-    form.set('language_code', languageCode);
-    try {
+    const stopParts = new AbortController();
+    const transcribePart = async (part) => {
+      const form = new FormData();
+      form.set('file', new Blob([part], { type: recording.mimeType }), recording.filename);
+      form.set('model', model);
+      form.set('mode', 'transcribe');
+      form.set('language_code', languageCode);
       const response = await fetcher('https://api.sarvam.ai/speech-to-text', {
         method: 'POST',
         redirect: 'error',
         body: form,
         headers: { 'api-subscription-key': env.SARVAM_API_KEY.trim() },
-        signal: AbortSignal.any([AbortSignal.timeout(15000), ...(signal ? [signal] : [])]),
+        signal: AbortSignal.any([
+          AbortSignal.timeout(15000),
+          stopParts.signal,
+          ...(signal ? [signal] : []),
+        ]),
       });
       if (!response.ok) {
         await response.body?.cancel().catch(() => {});
@@ -44,7 +53,23 @@ export function createSarvamStt({ env = process.env, fetcher = fetch } = {}) {
       const result = await response.json();
       if (typeof result.transcript !== 'string' || result.transcript.length > 8000)
         throw new ApiError(502, 'stt_unavailable', 'Sarvam returned an invalid transcript.');
-      let transcript = cleanWhisperTranscript(result.transcript);
+      return { text: cleanWhisperTranscript(result.transcript), code: result.language_code };
+    };
+    try {
+      const parts = await Promise.all(
+        (recording.filename === 'recording.wav'
+          ? splitWav(recording.audio, partSeconds)
+          : [recording.audio]
+        ).map(transcribePart),
+      );
+      let transcript = parts
+        .map((part) => part.text)
+        .filter(Boolean)
+        .join(' ');
+      // The part with the most words decides the language of the whole recording.
+      const result = {
+        language_code: parts.reduce((a, b) => (b.text.length > a.text.length ? b : a)).code,
+      };
       const reported =
         sarvamLanguages.includes(result.language_code) && result.language_code !== 'unknown'
           ? result.language_code
@@ -101,6 +126,7 @@ export function createSarvamStt({ env = process.env, fetcher = fetch } = {}) {
         model,
       };
     } catch (error) {
+      stopParts.abort();
       signal?.throwIfAborted();
       if (error instanceof ApiError) throw error;
       throw new ApiError(503, 'stt_unavailable', 'Sarvam dictation could not connect.');

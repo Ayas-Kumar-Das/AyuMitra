@@ -44,7 +44,7 @@ export function createGeminiStt({ env = process.env, fetcher = fetch } = {}) {
             ],
             generationConfig: {
               temperature: 0,
-              maxOutputTokens: 1024,
+              maxOutputTokens: 2048,
               thinkingConfig: { thinkingLevel: 'MINIMAL' },
             },
           }),

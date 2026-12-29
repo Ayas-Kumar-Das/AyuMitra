@@ -272,7 +272,7 @@ export default function SpeechTest({ close }: { close: () => void }) {
               }}
             />
           </label>
-          <p className="hint">Up to 15 seconds. WAV uploads must use mono 16-bit PCM.</p>
+          <p className="hint">Up to 1 minute. WAV uploads must use mono 16-bit PCM.</p>
           <p role="status">{captureStatus}</p>
           {captureError && (
             <p className="error" role="alert">

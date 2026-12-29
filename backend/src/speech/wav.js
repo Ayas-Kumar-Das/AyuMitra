@@ -7,7 +7,54 @@
 import { ApiError } from '../routes/api-error.js';
 
 export const maxAudioBytes = 3_000_000;
-export const maxSeconds = 15;
+export const maxSeconds = 60;
+
+// Wrap mono 16-bit samples in a plain WAV container.
+function wavFile(data, rate) {
+  const audio = Buffer.allocUnsafe(44 + data.length);
+  audio.write('RIFF', 0);
+  audio.writeUInt32LE(audio.length - 8, 4);
+  audio.write('WAVEfmt ', 8);
+  audio.writeUInt32LE(16, 16);
+  audio.writeUInt16LE(1, 20);
+  audio.writeUInt16LE(1, 22);
+  audio.writeUInt32LE(rate, 24);
+  audio.writeUInt32LE(rate * 2, 28);
+  audio.writeUInt16LE(2, 32);
+  audio.writeUInt16LE(16, 34);
+  audio.write('data', 36);
+  audio.writeUInt32LE(data.length, 40);
+  data.copy(audio, 44);
+  return audio;
+}
+
+// Cut a normalized recording into parts a provider accepts, each at the quietest moment near
+// the end of the part so words stay whole.
+export function splitWav(audio, partSeconds) {
+  const rate = audio.readUInt32LE(24);
+  const total = (audio.length - 44) / 2;
+  const step = Math.round(rate / 50);
+  const parts = [];
+  let start = 0;
+  while (total - start > partSeconds * rate) {
+    const last = Math.min(start + partSeconds * rate, total - rate) - step * 10;
+    let cut = last;
+    let quietest = Infinity;
+    for (let from = last; from >= start + (partSeconds * rate) / 2; from -= step) {
+      let energy = 0;
+      for (let at = from; at < from + step * 10; at += 4)
+        energy += audio.readInt16LE(44 + at * 2) ** 2;
+      if (energy < quietest) {
+        quietest = energy;
+        cut = from + step * 5;
+      }
+    }
+    parts.push(wavFile(audio.subarray(44 + start * 2, 44 + cut * 2), rate));
+    start = cut;
+  }
+  parts.push(start ? wavFile(audio.subarray(44 + start * 2), rate) : audio);
+  return parts;
+}
 
 // Accept the canonical PCM WAV we produce in the browser or an equivalent WAV
 // with bounded metadata chunks. Duration comes from validated sample data.
@@ -18,7 +65,7 @@ export function inspectWav(buffer) {
     throw new ApiError(
       400,
       'invalid_audio',
-      'Use a mono 16-bit PCM WAV between 0.25 and 15 seconds.',
+      'Use a mono 16-bit PCM WAV between 0.25 and 60 seconds.',
     );
   };
   if (
@@ -62,19 +109,6 @@ export function inspectWav(buffer) {
   if (position !== buffer.length || !(durationSeconds >= 0.25 && durationSeconds <= maxSeconds))
     reject();
   // Forward a normalized container with no file metadata or extra chunks.
-  const audio = Buffer.allocUnsafe(44 + data.length);
-  audio.write('RIFF', 0);
-  audio.writeUInt32LE(audio.length - 8, 4);
-  audio.write('WAVEfmt ', 8);
-  audio.writeUInt32LE(16, 16);
-  audio.writeUInt16LE(1, 20);
-  audio.writeUInt16LE(1, 22);
-  audio.writeUInt32LE(rate, 24);
-  audio.writeUInt32LE(rate * 2, 28);
-  audio.writeUInt16LE(2, 32);
-  audio.writeUInt16LE(16, 34);
-  audio.write('data', 36);
-  audio.writeUInt32LE(data.length, 40);
-  data.copy(audio, 44);
+  const audio = wavFile(data, rate);
   return { durationSeconds, audio };
 }

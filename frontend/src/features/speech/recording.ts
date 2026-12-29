@@ -11,9 +11,9 @@ import {
   followDefaultAudioOutput,
   voiceCaptureConstraints,
 } from '../../services/audio-devices';
-import { createVoiceSilenceGate } from '../../services/voice-silence';
+import { createTurnGate } from '../../services/voice-silence';
 
-export const maxRecordingSeconds = 15;
+export const maxRecordingSeconds = 60;
 
 // Request the microphone, collect samples until stopped, and release recording resources on
 // cancellation.
@@ -29,7 +29,7 @@ export async function startRecording(
     throw new Error('Microphone recording requires a supported browser on localhost.');
   }
   const context = new AudioContext({ sampleRate: 16000 });
-  const gate = createVoiceSilenceGate(1300);
+  const gate = createTurnGate();
   const microphone = createMicrophoneInput(context, voiceCaptureConstraints, signal, (message) => {
     gate.reset();
     onDeviceNotice?.(message);

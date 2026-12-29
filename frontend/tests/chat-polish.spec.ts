@@ -26,7 +26,19 @@ async function mountChat(page: Page, reduced = true) {
       await context.resume();
       // Quiet first, like a real room, so the microphone warm-up learns silence; then speak.
       gain.gain.setValueAtTime(0, context.currentTime);
-      gain.gain.setValueAtTime(0.08, context.currentTime + 0.6);
+      const talk: number[][] = (window as any).talkSpans ?? [[0.6]];
+      const opened = context.currentTime;
+      for (const [from, to] of talk) {
+        if (to === undefined) gain.gain.setValueAtTime(0.08, opened + from);
+        // Voice-like syllables, four a second with quiet dips between them.
+        else
+          for (let at = from; at < to; at += 0.025)
+            gain.gain.setValueAtTime(
+              0.015 + 0.15 * Math.abs(Math.sin(Math.PI * 4 * (at - from))),
+              opened + at,
+            );
+        if (to !== undefined) gain.gain.setValueAtTime(0, opened + to);
+      }
       for (const track of destination.stream.getTracks()) {
         const stop = track.stop.bind(track);
         track.stop = () => {
@@ -270,6 +282,33 @@ test('voice shows thinking and speaking, with working playback pause/resume', as
   await expect(page.locator('.voice-stage-caption')).toHaveText('Speaking…');
   await page.getByRole('button', { name: 'End voice call' }).click();
   await expect(page.locator('.ayu-message')).toContainText('Synthetic answer for Voice response');
+});
+
+test('talking instantly with a two-second thinking pause sends one whole turn by itself', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['microphone']);
+  await page.addInitScript(() => {
+    (window as any).talkSpans = [
+      [0, 2],
+      [4, 6],
+    ];
+  });
+  await mountChat(page);
+  const clips: number[] = [];
+  await page.route('**/api/dev/ayu/speech/transcribe?*', (route) => {
+    clips.push((route.request().postDataBuffer()!.length - 44) / 32000);
+    return route.fulfill({ json: { text: 'Whole story' } });
+  });
+  await page.getByRole('button', { name: 'Dictate message', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toHaveValue(
+    'Whole story',
+    { timeout: 15000 },
+  );
+  expect(clips).toHaveLength(1);
+  expect(clips[0]).toBeGreaterThan(7.5);
+  expect(clips[0]).toBeLessThan(10);
 });
 
 test('dictation splits into three pills, pauses/resumes and transcribes on Stop', async ({
