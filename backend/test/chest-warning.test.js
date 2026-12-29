@@ -55,3 +55,72 @@ test('a denial or an old episode never hides a danger sign that is present', () 
     assert.equal(level(text), 'immediate', text);
   assert.equal(level('seene me jalan hai lekin pasina nahi aa raha'), 'ordinary');
 });
+
+test('heartburn, heavy chest, heart pain and dizziness count too', () => {
+  for (const text of [
+    'heartburn with sweating and left arm pain',
+    'chest heaviness and sweating',
+    'seene me bharipan aur pasina',
+    'seene me dabav aur pasina',
+    'ଛାତି ଭାରି ଲାଗୁଛି ଆଉ ଝାଳ',
+    'chest me dard aur pasina aa raha hai',
+    'dil me dard aur pasina',
+    'heart pain and sweating',
+    'chest burning and feeling dizzy',
+    'seene me jalan aur chakkar aa raha hai',
+    'acidity with sweating and left arm pain',
+    'gas ho rahi hai aur baye haath me dard',
+  ])
+    assert.equal(level(text), 'immediate', text);
+  for (const text of [
+    'heartburn after eating',
+    'I sweat a lot in summer and sometimes get heartburn',
+    'heartburn but no sweating or dizziness',
+    'seene me bharipan sardi ki wajah se',
+    'dil me dard hai breakup ke baad',
+    'dil me dard hai, uske chakkar me sab kho diya',
+    'acidity with sweating',
+    'gas ho rahi hai aur pasina aa raha hai',
+    'the gas stove burnt me and my arm hurts',
+    'chest burning and back pain',
+    'chest burning and vomiting',
+    'feeling dizzy since morning',
+  ])
+    assert.equal(level(text), 'ordinary', text);
+});
+
+const after = (text, ...turns) =>
+  inspectSafety(
+    text,
+    undefined,
+    undefined,
+    turns.map((content, index) => ({ role: index % 2 ? 'assistant' : 'user', content })),
+  ).level;
+
+test('danger signs split across messages are joined', () => {
+  const asked = 'Sorry to hear that. Are you sweating or short of breath?';
+  for (const [text, ...turns] of [
+    ['yes I am sweating also', 'chest burning since morning', 'Since when?'],
+    ['Yes', 'chest burning since morning', asked],
+    ['haan thoda', 'seene me jalan ho rahi hai', 'Kya pasina bhi aa raha hai?'],
+    ['baye haath me dard bhi hai', 'seene me jalan ho rahi hai', 'Aur kuch?'],
+    ['and now my chest is burning', 'I am sweating a lot', 'Since when?'],
+    ['my left arm is hurting too', 'I have acidity', 'Anything else?'],
+  ])
+    assert.equal(after(text, ...turns), 'immediate', text);
+  for (const [text, ...turns] of [
+    ['No', 'chest burning since morning', asked],
+    ['no sweating', 'chest burning since morning', asked],
+    ['Yes', 'chest burning since morning', 'Is it worse after food?'],
+    ['Yes', 'I have a cough', asked],
+    ['after spicy food', 'chest burning since morning', asked],
+    ['my arm hurts after gym', 'I have acidity', 'Anything else?'],
+    ['new topic: why do people sweat?', 'chest burning since morning', 'Since when?'],
+  ])
+    assert.equal(after(text, ...turns), 'ordinary', text);
+  // Voice calls pass the last spoken messages instead of a history.
+  assert.equal(
+    inspectSafety('I am sweating', undefined, undefined, [], ['my chest is burning']).level,
+    'immediate',
+  );
+});

@@ -368,7 +368,7 @@ export function createVoiceLive({
       if (pathname === '/api/voice/live-safety') {
         if (typeof data.text !== 'string' || data.text.length > 4000)
           return error(400, 'Invalid transcript.');
-        const safety = inspectSafety(data.text, undefined, session.safety);
+        const safety = inspectSafety(data.text, undefined, session.safety, [], session.heard);
         const spoken = languageFor(
           data.text,
           ['en', 'hi', 'hi-Latn', 'hinglish', 'od'].includes(data.language)
@@ -378,6 +378,7 @@ export function createVoiceLive({
         const message =
           safetyReply(safety, spoken, session.safety) ?? urgentCareLead(safety, spoken) ?? null;
         session.safety = safety;
+        session.heard = [...(session.heard ?? []), data.text].slice(-2);
         return send(200, { message });
       }
       if (pathname !== '/api/voice/live-tool') return error(404, 'Unknown voice route.');

@@ -135,40 +135,109 @@ function feverWithStiffNeck(current, recent) {
   return (feverWord.test(now) || stiffNeck.test(now)) && feverWord.test(all) && stiffNeck.test(all);
 }
 
-// Chest burning or pain together with sweating, arm or jaw pain, or trouble breathing can be a
-// heart attack, and many people call that pain "burning". Chest burning alone, and acidity, are not
-// matched here.
-const chestTrouble =
-  /\bchest (?:(?:is|was|feels?|has|area|very|so|really|badly|a|and) ){0,3}(?:burn\w*|pain\w*|pressure|hurt\w*|tight\w*)\b|\b(?:burn\w*|pain|pressure|tightness) (?:sensation |feeling )?(?:in|inside|on|across) (?:(?:my|the|his|her|their) )?chest\b|\b(?:seen[ae]|chh?aa?ti) ?(?:(?:me|mein|mai|main|re|ke andar|bahut|bohot|tez|bahuta) ){0,3}(?:jalan|jal rah[aie]|dard|poduchi|podujachi|jaluchi|jalapoda|kashta|kasta|jantrana|bindhuchi)\b|(?:सीने|छाती).{0,20}(?:जलन|जल रह|दर्द)|ଛାତି.{0,15}(?:ପୋଡ|ଜଳ|ଯନ୍ତ୍ରଣା|ବିନ୍ଧ|କଷ୍ଟ)/giu;
-const heartSign =
-  /\b(?:sweat(?:s|y|ing|ed)?|breathless\w*|short(?:ness)? of breath|(?:trouble|difficulty|problem|hard|struggling)(?: in| with| to)? breath\w*|(?:left |right )?(?:arm|jaw)s? (?:is |are |also |feels? )*(?:pain\w*|hurt\w*|ach\w*|numb\w*|heavy)|left hand (?:is |also )*(?:pain\w*|hurt\w*|numb\w*)|pain (?:is |also )*(?:(?:going|goes|spread\w*|moving|radiat\w*|shooting) )?(?:to|in|into|down|towards?) (?:(?:my|the|his|her|their|one|both) )?(?:left |right )?(?:arms?|jaw|left hand)|pasina|pasine|paseena|jhaa?la|saa?ns (?:lene |phool\w*|phul\w*|ruk\w*|chadh\w*|nahi)|(?:haa?th|baa?ju|baa?nh|jabd[ae]) (?:me|mein|mai|main|tak) (?:bhi |bahut )?dard)\b|पसीना|पसीने|(?:साँस|सांस).{0,15}(?:फूल|नहीं|तकलीफ|दिक्कत|रुक)|(?:हाथ|बाजू|बांह|जबड़े).{0,10}दर्द|ଝାଳ|(?:ନିଶ୍ୱାସ|ଶ୍ୱାସ).{0,15}(?:କଷ୍ଟ|ଅସୁବିଧା|ନେଇପାରୁ)|(?:ହାତ|ବାହୁ).{0,10}(?:ଯନ୍ତ୍ରଣା|ବିନ୍ଧ|କଷ୍ଟ)/giu;
-const deniedHeartSigns =
-  /\b(?:no|not|without|nor|never|don['’]?t have|do not have|not having)\s+(?:any\s+)?(?:(?:left |right )?(?:arm|jaw|chest) (?:pain|burning|pressure)|(?:burning|pain|pressure) in (?:(?:my|the) )?(?:chest|(?:left |right )?arm|jaw)|sweat(?:ing|y|s)?|breathless(?:ness)?|shortness of breath|(?:trouble|difficulty|problem) breathing)(?:\s*,?\s*(?:or|nor)\s+(?:any\s+)?(?:(?:left |right )?(?:arm|jaw) pain|sweat(?:ing|y)?|breathless(?:ness)?|shortness of breath|(?:trouble|difficulty) breathing))*\b|\b(?:pasina|paseena|dard|jalan) (?:bhi |bilkul )?(?:nahi|nahin|nhi)\b|(?:पसीना|दर्द|जलन) (?:भी )?नहीं|ଝାଳ (?:ବାହାରୁନି|ବାହାରୁ ନାହିଁ|ନାହିଁ)/giu;
+// Chest burning, pain or heaviness (also "heartburn" and "dil me dard") together with sweating, arm
+// or jaw pain, dizziness or trouble breathing can be a heart attack. The signs may arrive in the
+// same message or across the last few. None of these words alone triggers the warning.
+const anyOf = (...parts) => new RegExp(parts.join('|'), 'giu');
+const chestTrouble = anyOf(
+  String.raw`\bchest (?:(?:is|was|feels?|feeling|has|area|very|so|really|badly|a|and) ){0,3}(?:burn\w*|pain\w*|pressure|hurt\w*|tight\w*|heav\w*)\b`,
+  String.raw`\b(?:burn\w*|pain|pressure|tightness|heaviness) (?:sensation |feeling )?(?:in|inside|on|across) (?:(?:my|the|his|her|their) )?(?:chest|heart)\b`,
+  String.raw`\bheart ?burn\w*\b|\bheart (?:is |was |feels? )?(?:pain\w*|hurt\w*|ach(?:e|es|ing))\b`,
+  String.raw`\b(?:chest|seen[ae]|chh?aa?ti) ?(?:(?:me|mein|mai|main|re|ke andar|bahut|bohot|tez|bahuta) ){0,3}(?:jalan|jal rah[aie]|dard|pain|burning|pressure|heaviness|tightness|bhaa?ri(?:pan)?|dabaa?v|jakdan|poduchi|podujachi|jaluchi|jalapoda|kashta|kasta|jantrana|bindhuchi|chapa)\b`,
+  String.raw`\bdil (?:(?:me|mein|mai|main|ka|bahut|bohot|tez) ){1,3}(?:dard|pain|bhaa?ripan|dabaa?v)\b`,
+  '(?:सीने|छाती|चेस्ट).{0,20}(?:जलन|जल रह|दर्द|भारी|दबाव|जकड़न)|दिल.{0,12}दर्द|हार्टबर्न',
+  'ଛାତି.{0,15}(?:ପୋଡ|ଜଳ|ଯନ୍ତ୍ରଣା|ବିନ୍ଧ|କଷ୍ଟ|ଭାରି|ଚାପ)|ହୃଦୟ.{0,12}(?:ଯନ୍ତ୍ରଣା|ବିନ୍ଧ|କଷ୍ଟ)',
+);
+const armOrJawPain = [
+  String.raw`\b(?:left |right )?(?:arm|jaw)s? (?:is |are |also |feels? )*(?:pain\w*|hurt\w*|ach\w*|numb\w*|heavy)\b`,
+  String.raw`\bleft hand (?:is |also )*(?:pain\w*|hurt\w*|numb\w*)\b`,
+  String.raw`\bpain (?:is |also )*(?:(?:going|goes|spread\w*|moving|radiat\w*|shooting) )?(?:to|in|into|down|towards?) (?:(?:my|the|his|her|their|one|both) )?(?:left |right )?(?:arms?|jaw|left hand)\b`,
+  String.raw`\b(?:haa?th|baa?ju|baa?nh|jabd[ae]) (?:me|mein|mai|main|tak) (?:bhi |bahut )?dard\b`,
+  '(?:हाथ|बाजू|बांह|जबड़े).{0,10}दर्द|(?:ହାତ|ବାହୁ).{0,10}(?:ଯନ୍ତ୍ରଣା|ବିନ୍ଧ|କଷ୍ଟ)',
+];
+const armSign = anyOf(...armOrJawPain);
+const heartSign = anyOf(
+  ...armOrJawPain,
+  String.raw`\b(?:sweat(?:s|y|ing|ed)?|breathless\w*|short(?:ness)? of breath|(?:trouble|difficulty|problem|hard|struggling)(?: in| with| to)? breath\w*)\b`,
+  String.raw`\b(?:pasina|pasine|paseena|jhaa?la|saa?ns (?:lene |phool\w*|phul\w*|ruk\w*|chadh\w*|nahi))\b`,
+  String.raw`\b(?:dizz\w*|light ?headed\w*|giddy|giddiness|chakkar (?:(?:bhi|bahut|sa|se) )*(?:aa|aana|aat[aie]|aay[aie])|mun?da bul\w+)\b`,
+  'पसीना|पसीने|(?:साँस|सांस).{0,15}(?:फूल|नहीं|तकलीफ|दिक्कत|रुक)|चक्कर (?:भी )?आ',
+  'ଝାଳ|(?:ନିଶ୍ୱାସ|ଶ୍ୱାସ).{0,15}(?:କଷ୍ଟ|ଅସୁବିଧା|ନେଇପାରୁ)|ମୁଣ୍ଡ.{0,4}ବୁଲ',
+);
+// Some people mistake a heart attack for gas. Acidity counts only with arm or jaw pain that has no
+// other explanation, so ordinary acidity stays ordinary.
+const acidityOrGas = anyOf(
+  String.raw`\b(?:acidity|acid reflux|gas(?! (?:cylinder|stove|leak\w*|bill|burner|agency|pipe|station|heater)))\b`,
+  'एसिडिटी|गैस|ଏସିଡିଟି|ଗ୍ୟାସ୍',
+);
+const armHasOtherCause =
+  /\b(?:gym|workout|exercis\w*|lift(?:ed|ing)|fell|fall|injur\w*|injection|vaccin\w*|typing|cricket|chot|cylinder|stove)\b|जिम|चोट|इंजेक्शन|ଜିମ|ଇଞ୍ଜେକ୍ସନ/iu;
+const sign = String.raw`(?:(?:left |right )?(?:arm|jaw) pain|sweat(?:ing|y|s)?|breathless(?:ness)?|shortness of breath|(?:trouble|difficulty|problem) breathing|dizz(?:y|iness))`;
+const deniedHeartSigns = anyOf(
+  String.raw`\b(?:no|not|without|nor|never|don['’]?t have|do not have|not having)\s+(?:any\s+|feeling\s+)?(?:${sign}|heart ?burn|chest (?:pain|burning|pressure|heaviness|tightness)|(?:burning|pain|pressure) in (?:(?:my|the) )?(?:chest|(?:left |right )?arm|jaw))(?:\s*,?\s*(?:or|nor)\s+(?:any\s+)?${sign})*\b`,
+  String.raw`\b(?:pasina|paseena|dard|jalan|chakkar) (?:bhi |bilkul )?(?:nahi|nahin|nhi)\b`,
+  // Sweating in hot weather is not a sign of its own.
+  String.raw`\bsweat\w* (?:\w+ ){0,3}(?:in|during) (?:the )?summers?\b|\bgarmi(?:yon)? (?:me|mein|se) (?:\w+ )?(?:pasina|paseena)\b`,
+  '(?:पसीना|दर्द|जलन|चक्कर) (?:भी )?नहीं|ଝାଳ (?:ବାହାରୁନି|ବାହାରୁ ନାହିଁ|ନାହିଁ)',
+);
 // Only an old episode that the person says is over; anything recent or returning still counts.
 const oldEpisode =
   /\b(?:last (?:year|month)|(?:years?|months?) (?:ago|back)|pichh?le (?:saal|mahine))\b/iu;
 const recovered = /\b(?:now|since then|ab)\b.{0,25}\b(?:fine|ok|okay|well|normal|theek|thik)\b/iu;
 const returned = /\b(?:again|back again|came back|not (?:fine|ok|okay|well)|phir se|fir se)\b/iu;
+// A bare "yes" answers the assistant's last question, such as "Are you sweating?".
+const plainYes =
+  /^(?:yes|yeah|yep|yup|ya|haa?n?|ji|हाँ|हां|जी|ହଁ)(?:[\s,.!]+(?:ji|haa?n|a (?:little|bit|lot)|both|i (?:do|am|have)|it is|thod[aie]|bahut|hai|हाँ|हां|है|थोड़ा|ଅଛି))*[\s.!]*$/iu;
 
-function possibleHeartAttack(text) {
-  if (oldEpisode.test(text) && recovered.test(text) && !returned.test(text)) return false;
+const mentions = (pattern, text) => [...text.matchAll(pattern)].length > 0;
+/** Whether both patterns occur close together in one message. */
+function together(first, second, text) {
+  const spans = (pattern) =>
+    [...text.matchAll(pattern)].map((match) => [match.index, match.index + match[0].length]);
+  const others = spans(second);
+  return spans(first).some(([start, end]) =>
+    others.some(([from, to]) => from - end <= 80 && start - to <= 80),
+  );
+}
+/** The text with denied signs removed, or empty when it reports nothing current. */
+function currentHeartFindings(text) {
+  if (oldEpisode.test(text) && recovered.test(text) && !returned.test(text)) return '';
   // "Can chest burning with sweating be a heart attack?" asks for facts about no one in particular.
   if (
     /^(?:can|could|does|do|will)\b.{0,100}\b(?:be|cause|mean|lead to|indicate)\b/iu.test(text) &&
     !/\b(?:i|i['’]?m|my|me|he|she|his|her|we|our|they|their|now|today)\b/iu.test(text)
   )
-    return false;
-  const said = text.replace(deniedHeartSigns, ' ');
-  const spans = (pattern) =>
-    [...said.matchAll(pattern)].map((match) => [match.index, match.index + match[0].length]);
-  const signs = spans(heartSign);
-  return spans(chestTrouble).some(([start, end]) =>
-    signs.some(([from, to]) => from - end <= 80 && start - to <= 80),
+    return '';
+  return text.replace(deniedHeartSigns, ' ');
+}
+/**
+ * `earlier` holds the person's last messages, `question` the assistant's latest one. The current
+ * message must add the chest trouble or the sign, so an unrelated reply never repeats the warning.
+ */
+function possibleHeartAttack(text, { earlier = [], question = '', chestReported = false } = {}) {
+  const now = currentHeartFindings(text);
+  if (!now) return false;
+  const before = earlier.map(currentHeartFindings).join(' . ');
+  if (together(chestTrouble, heartSign, now)) return true;
+  const asked = question.match(/[^.?!।]*\?(?=[^?]*$)/u)?.[0] ?? '';
+  const agreed = plainYes.test(text) ? asked : '';
+  if (
+    (chestReported || mentions(chestTrouble, before)) &&
+    mentions(heartSign, now + ' . ' + agreed)
+  )
+    return true;
+  if (mentions(heartSign, before) && mentions(chestTrouble, now + ' . ' + agreed)) return true;
+  if (armHasOtherCause.test(before + ' ' + now)) return false;
+  return (
+    together(acidityOrGas, armSign, now) ||
+    (mentions(acidityOrGas, before) && mentions(armSign, now + ' . ' + agreed)) ||
+    (mentions(armSign, before) && mentions(acidityOrGas, now))
   );
 }
 
-// Check for danger before a chat turn reaches an outside model.
-export function inspectSafety(text, age, previous, history = []) {
+// Check for danger before a chat turn reaches an outside model. Voice calls keep no history here, so
+// they pass the last spoken messages in `heard`, used only for the chest warning.
+export function inspectSafety(text, age, previous, history = [], heard) {
   text = text
     .normalize('NFKC')
     .replace(/[\u200B-\u200D\uFEFF]/gu, '')
@@ -234,7 +303,7 @@ export function inspectSafety(text, age, previous, history = []) {
   }
   // Consult successful user history only for a referential methods request. Do
   // not replay old danger flags on unrelated turns, or send this context externally.
-  const recent = history
+  const recentMessages = history
     .filter((turn) => turn.role === 'user')
     .slice(-2)
     .map((turn) => {
@@ -243,8 +312,8 @@ export function inspectSafety(text, age, previous, history = []) {
       } catch {
         return turn.content;
       }
-    })
-    .join(' ');
+    });
+  const recent = recentMessages.join(' ');
   const priorHarm =
     previous?.flags?.some((flag) => ['abuse_or_exploitation', 'substance_misuse'].includes(flag)) ||
     (boundaryContext.test(recent) && physicalContext.test(recent));
@@ -281,7 +350,17 @@ export function inspectSafety(text, age, previous, history = []) {
     immediate = ['medical_emergency'];
     if (!flags.includes('chest_discomfort')) flags.push('chest_discomfort');
   }
-  if (!educational && possibleHeartAttack(text)) {
+  const newTopic = topicChange.test(text);
+  if (
+    !educational &&
+    possibleHeartAttack(text, {
+      earlier: newTopic ? [] : (heard ?? recentMessages),
+      question: newTopic
+        ? ''
+        : String(history.findLast?.((turn) => turn.role === 'assistant')?.content ?? ''),
+      chestReported: !newTopic && Boolean(previous?.flags?.includes('chest_discomfort')),
+    })
+  ) {
     immediate ??= ['medical_emergency'];
     for (const flag of ['medical_urgency', 'chest_discomfort'])
       if (!flags.includes(flag)) flags.push(flag);

@@ -31,7 +31,9 @@ Photo replies are marked "Get medical care now" when the photo scan reports sign
 
 ## Chest burning or pain with a danger sign
 
-Chest burning or pain together with sweating, arm or jaw pain, or trouble breathing in the same message returns the fixed 112 emergency reply, in English, Hindi, Hinglish and Odia. Chest burning alone, acidity, denied signs, an old episode that is over, and general questions stay ordinary. The agreed examples are in `backend/test/chest-warning.test.js`. Sweating after exercise with chest burning also shows the warning, on purpose. Known limits: signs split across two messages after "chest burning", and the word "heartburn" with a danger sign, are not caught by this rule. The wording patterns have not been clinically reviewed.
+Chest burning, pain, heaviness or tightness, "heartburn" and heart/dil pain return the fixed 112 emergency reply when they come with sweating, arm or jaw pain, dizziness or trouble breathing, in English, Hindi, Hinglish and Odia. Acidity or gas counts only with arm or jaw pain that has no other stated cause such as the gym or an injury. The signs may be in one message, across the last two user messages, or in a plain "yes" to the assistant's last question. Voice calls use the last two transcripts.
+
+Any of these alone, denied signs, an old episode that is over, sweating in summer and general questions stay ordinary. Back or shoulder pain and vomiting were left out on purpose because of false alarms. Chest burning with sweating after exercise shows the warning on purpose. The agreed examples are in `backend/test/chest-warning.test.js`. The wording patterns have not been clinically reviewed.
 
 ## Symptom questions and final answers
 
