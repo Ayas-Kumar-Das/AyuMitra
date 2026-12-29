@@ -4,7 +4,7 @@
 
 /** Desktop profile workspace with explicit browser-only saves; medical fields remain user reported and device-local. */
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import './profile-dashboard.css';
 import { Link } from 'react-router-dom';
 import { Modal } from '../../components/Modal';
@@ -99,12 +99,6 @@ function HealthCard({ profile }: { profile: LocalProfile }) {
           ))}
         </div>
       )}
-      <p className="health-card-note">
-        <ShieldCheck size={16} aria-hidden="true" />
-        {adult(profile) && profile.healthConsent
-          ? 'Saved on this device. Health details also go to Google’s AI with your AyuTann questions.'
-          : 'Saved only on this device. AyuTann does not use it right now.'}
-      </p>
     </aside>
   );
 }
@@ -179,16 +173,15 @@ export function ProfileDashboard({
   const save = () => {
     try {
       const safe = sanitizeProfile({ ...draft, onboarded: true });
-      // Saving with history off removes the stored chats, so ask before that happens.
+      // Without an adult age the saved chats and health details are removed, so ask first.
       if (
         profile?.historyConsent &&
         !safe.historyConsent &&
         readLocalChats().length > 0 &&
         !window.confirm(
-          'Your saved chats will be deleted from this device. This cannot be undone. Continue?',
+          'Without an age of 18 or older, your saved chats and health details will be deleted from this device. This cannot be undone. Continue?',
         )
       ) {
-        if (adult(draft)) setDraft({ ...draft, historyConsent: true });
         setMessage('Nothing was changed. Your saved chats are still here.');
         return;
       }
@@ -327,7 +320,7 @@ export function ProfileDashboard({
                 <p>Enter an adult age to enable health details and personalization.</p>
               )}
             </section>
-            <section>
+            <section className="profile-family">
               <h2>Family members</h2>
               <div className="family-list">
                 {draft.familyMembers.map((m) => (
@@ -378,14 +371,14 @@ export function ProfileDashboard({
             hidden={tab !== 1}
           >
             <section>
-              <h2>Health snapshot</h2>
+              <h2 className="sr-only">Health snapshot</h2>
               {adult(draft) ? (
                 <>
                   {!draft.healthConsent && (
                     <div className="profile-use-ask">
                       <p>
-                        AyuTann is not using these details. Allow it to give you answers that fit
-                        you? They would go to Google’s AI with your questions, without your name.
+                        AyuTann is not using these details yet. If you allow it, they go to Google’s
+                        AI with your questions, without your name.
                       </p>
                       <button type="button" onClick={() => patch({ healthConsent: true })}>
                         Let AyuTann use them
@@ -433,26 +426,6 @@ export function ProfileDashboard({
                 <p>These choices open once the age in Personal Basics is 18 or older.</p>
               )}
             </section>
-            <section>
-              <h2>Saved chats</h2>
-              <label className="profile-setting">
-                <span>
-                  Save chat history on this device
-                  <small id="history-note">
-                    Lets you reopen old chats here. Anyone using this device can read them. Turning
-                    this off deletes the chats already saved.
-                  </small>
-                </span>
-                <input
-                  type="checkbox"
-                  aria-label="Save chat history on this device"
-                  aria-describedby="history-note"
-                  checked={draft.historyConsent}
-                  disabled={!adult(draft)}
-                  onChange={(e) => patch({ historyConsent: e.target.checked })}
-                />
-              </label>
-            </section>
             {draft.tannSummaries.length > 0 && (
               <section>
                 <h2>Saved AyuTann takeaways</h2>
@@ -477,43 +450,42 @@ export function ProfileDashboard({
             )}
             <section>
               <h2>Download</h2>
-              <div className="profile-data-row">
-                <div>
-                  <strong>Summary for a doctor</strong>
-                  <small>
-                    A PDF with one person’s conditions, medicines, allergies and surgeries.
-                  </small>
-                  {draft.familyMembers.length > 0 && (
-                    <label>
-                      Whose summary?
-                      <select value={summaryFor} onChange={(e) => setSummaryFor(e.target.value)}>
-                        <option value="">{draft.name.trim() || 'Me'} (you)</option>
-                        {draft.familyMembers.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.name} ({m.relationship})
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
+              <div className="profile-data-pair">
+                <div className="profile-data-row">
+                  <div>
+                    <strong>Summary for a doctor</strong>
+                    <small>A PDF with one person’s health details.</small>
+                    {draft.familyMembers.length > 0 && (
+                      <label>
+                        Whose summary?
+                        <select value={summaryFor} onChange={(e) => setSummaryFor(e.target.value)}>
+                          <option value="">{draft.name.trim() || 'Me'} (you)</option>
+                          {draft.familyMembers.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name} ({m.relationship})
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                  </div>
+                  <button onClick={() => void downloadSummary()}>
+                    Download summary for doctor
+                  </button>
                 </div>
-                <button onClick={() => void downloadSummary()}>Download summary for doctor</button>
-              </div>
-              <div className="profile-data-row">
-                <div>
-                  <strong>Copy of my data</strong>
-                  <small>
-                    One file with your profile, family members and saved chats, to keep as a backup
-                    copy.
-                  </small>
+                <div className="profile-data-row">
+                  <div>
+                    <strong>Copy of my data</strong>
+                    <small>Your profile, family and saved chats.</small>
+                  </div>
+                  <button onClick={() => downloadMyData(sanitizeProfile(draft))}>
+                    Download a copy of my data
+                  </button>
                 </div>
-                <button onClick={() => downloadMyData(sanitizeProfile(draft))}>
-                  Download a copy of my data
-                </button>
               </div>
             </section>
             <section>
-              <h2>Delete</h2>
+              <h2 className="sr-only">Delete</h2>
               <div className="profile-data-row is-danger">
                 <div>
                   <strong>Delete my profile</strong>

@@ -152,6 +152,8 @@ export function sanitizeProfile(p: LocalProfile): LocalProfile {
     email: String(p.email).slice(0, 120),
   };
   safe.healthConsent = Boolean(p.healthConsent) && adult(safe);
+  // Adult chats are kept on the device; Temporary Chat is the one way to leave a chat unsaved.
+  safe.historyConsent = adult(safe);
   for (const field of ['ongoingMedications', 'conditions', 'surgeries', 'allergies'] as const)
     safe[field] = cleanTags(p[field]);
   if (adult(safe)) {
@@ -201,7 +203,6 @@ export function sanitizeProfile(p: LocalProfile): LocalProfile {
     safe.conditions = [];
     safe.surgeries = [];
     safe.allergies = [];
-    safe.historyConsent = false;
   }
   return safe;
 }

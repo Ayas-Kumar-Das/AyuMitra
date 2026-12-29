@@ -133,8 +133,8 @@ export const surgerySuggestions: readonly HealthSuggestion[] = [
 export const allergySuggestions: readonly HealthSuggestion[] = [
   ['Penicillin allergy', 'amoxicillin augmentin ampicillin mox antibiotic'],
   ['Ibuprofen / NSAID sensitivity', 'brufen combiflam diclofenac voveran painkiller naproxen'],
-  ['Sulfonamide allergy', 'sulfa sulpha septran bactrim cotrimoxazole antibiotic'],
   ['Aspirin allergy', 'disprin ecosprin painkiller'],
+  ['Sulfonamide allergy', 'sulfa sulpha septran bactrim cotrimoxazole antibiotic'],
   ['Paracetamol allergy', 'crocin dolo calpol acetaminophen'],
   ['Cephalosporin allergy', 'cefixime ceftriaxone cephalexin taxim antibiotic'],
   ['Ciprofloxacin / quinolone allergy', 'cipro ofloxacin levofloxacin antibiotic'],

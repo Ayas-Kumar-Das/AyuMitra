@@ -175,8 +175,8 @@ export function LocalOnboarding({
         {step === 3 && (
           <>
             <p>
-              You control health personalization and saved history. You can change either choice in
-              your profile.
+              You control whether AyuTann uses your health details. You can change this in your
+              profile.
             </p>
             <label className="switch-line">
               <input
@@ -188,17 +188,9 @@ export function LocalOnboarding({
               Personalize AyuTann with my health profile
             </label>
 
-            <label className="switch-line">
-              <input
-                type="checkbox"
-                disabled={!adult(p)}
-                checked={adult(p) && p.historyConsent}
-                onChange={(e) => patch({ historyConsent: e.target.checked })}
-              />
-              Save chat history locally in my profile
-            </label>
             <p>
-              Chat history is optional. You can edit or delete your saved details from your profile.
+              Chats are saved on this device unless you turn on Temporary Chat. You can delete any
+              chat from Chat History.
             </p>
           </>
         )}

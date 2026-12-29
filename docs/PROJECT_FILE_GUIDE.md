@@ -268,7 +268,7 @@ Medicine ingredient grouping refinement: `medicine-search-groups.js` now groups 
 ## Local profile request boundary
 
 - `frontend/src/features/profile/LocalProfile.tsx`: local test sign-in, skippable questionnaire, dashboard, export and deletion. No managed account API calls.
-- `frontend/src/features/profile/local-profile-store.ts`: versioned device-only profiles and full transcripts for retained chats. Adult consent is required to save chat history, and Temporary Chat stays out of that history.
+- `frontend/src/features/profile/local-profile-store.ts`: versioned device-only profiles and full transcripts for retained chats. Chats from adult profiles are kept on the device; Temporary Chat stays out of that history.
 - `frontend/src/styles/local-profile.css`: local profile form and archive presentation in the existing warm-paper style.
 - `backend/src/conversations/user-profile-context.js`: validates profile payloads and selects adult-consented AyuTann health context or AyuMann identity-only context. Hosted Gemini receives only consented adult, identifier-filtered context when the explicit local development gate is enabled; Mann never receives clinical fields.
 - `backend/test/user-profile-context.test.js` and `frontend/tests/local-profile.spec.ts`: synthetic privacy and onboarding regressions.
@@ -333,7 +333,7 @@ The shared chat component now hides voice controls when its capability is unavai
 
 ## Browser-only profile workspace
 
-- `frontend/src/features/profile/ProfileDashboard.tsx`: first-visit and saved-profile editor with Personal Basics, Health Snapshot, and Privacy & Exports tabs. Save changes commits the profile to local storage. Health use in AyuTann starts off and is offered on the Health Snapshot tab. Deleting saved chats or the profile asks first. Includes adult-only clinical fields, family editing, BMI and downloads. No profile API or Neon writes.
+- `frontend/src/features/profile/ProfileDashboard.tsx`: first-visit and saved-profile editor with Personal Basics, Health Snapshot, and Privacy & Exports tabs. Save changes commits the profile to local storage. Health use in AyuTann starts off and is offered on the Health Snapshot tab. The separate save-chats setting was removed: Temporary Chat is the only switch. Actions that delete saved chats or the profile ask first. On common laptop sizes every tab fits without a scroll bar (tested). Includes adult-only clinical fields, family editing, BMI and downloads. No profile API or Neon writes.
 - `frontend/src/components/Header.tsx`: desktop/mobile Contact Us links open Gmail compose using the configured support address.
 - `frontend/tests/profile-dashboard.spec.ts` and `frontend/tests/local-profile.spec.ts`: workspace visibility, autosaving, minor restrictions, consent, anonymous chat context and exports.
 

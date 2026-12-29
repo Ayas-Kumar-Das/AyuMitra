@@ -308,6 +308,10 @@ export function InfoDialog({
             </p>
             <h3>Deleting your data</h3>
             <p>
+              With a profile, chats are saved on this device unless you turn on Temporary Chat. You
+              can delete any chat from Chat History.
+            </p>
+            <p>
               Open Profile, then Privacy &amp; Exports, and choose Delete my profile. This removes
               everything AyuMitra saved in this browser.
             </p>

@@ -138,6 +138,51 @@ test('typeahead accepts medicine results and custom health entries', async ({ pa
   expect(p.ongoingMedications).toEqual(['Synthetic Paracetamol']);
   expect(p.conditions).toEqual(['Custom user condition']);
 });
+test('every profile tab opens without a scroll bar on common laptop screens', async ({
+  page,
+}, info) => {
+  await page.goto('http://localhost:5177/profile');
+  await page.evaluate(async () => {
+    const m = await import('/src/features/profile/local-profile-store.ts' as string);
+    m.saveLocalProfile({
+      ...m.newLocalProfile('Reader'),
+      age: 28,
+      heightCm: 165,
+      weightKg: 60,
+      conditions: ['Asthma'],
+      familyMembers: [
+        {
+          ...m.emptyMeasurements,
+          id: 'father',
+          name: 'Papa',
+          relationship: 'Father',
+          gender: 'Male',
+          age: 60,
+        },
+      ],
+    });
+  });
+  await page.reload();
+  const extra: Record<string, number> = {};
+  for (const [width, height] of [
+    [1536, 730],
+    [1920, 950],
+    [1366, 650],
+    [1280, 720],
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (const tab of ['Personal Basics', 'Health Snapshot', 'Privacy & Exports']) {
+      await page.getByRole('tab', { name: tab }).click();
+      for (const part of ['.health-card', '[role=tabpanel]:not([hidden])'])
+        extra[`${width}x${height} ${tab} ${part}`] = await page
+          .locator(part)
+          .evaluate((el) => Math.max(0, el.scrollHeight - el.clientHeight));
+      await page.waitForTimeout(300);
+      if (height === 730) await page.screenshot({ path: info.outputPath(tab.slice(0, 2) + '.png') });
+    }
+  }
+  expect(Object.entries(extra).filter(([, size]) => size > 0)).toEqual([]);
+});
 test('everyday words find conditions, surgeries and allergies without any request', async ({
   page,
 }, info) => {

@@ -51,7 +51,7 @@ async function chat(page: Page) {
   await page.goto('http://localhost:5177/');
   await page.getByRole('button', { name: 'Open text chat', exact: true }).click();
 }
-test('health use and saved history stay off until chosen', async ({ page }) => {
+test('health use stays off until chosen and chats save unless temporary', async ({ page }) => {
   await fixture(page);
   await signIn(page);
   await page.getByRole('tab', { name: 'Health Snapshot' }).click();
@@ -60,7 +60,6 @@ test('health use and saved history stay off until chosen', async ({ page }) => {
   const use = page.getByLabel('Use my health profile in AyuTann answers');
   await expect(use).not.toBeChecked();
   await use.check();
-  await page.getByLabel('Save chat history on this device').check();
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await chat(page);
   await page.getByPlaceholder('Write a message…').fill('Explain a general example.');
@@ -89,19 +88,15 @@ test('health use and saved history stay off until chosen', async ({ page }) => {
   ).toEqual(state.chats);
   await page.goto('http://localhost:5177/profile');
   await expect(page.getByText('Saved chats on this device', { exact: true })).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Privacy & Exports' }).click();
-  const keep = page.getByLabel('Save chat history on this device');
-  await keep.uncheck();
+  // Clearing the adult age removes chats, so it asks first and keeps them if refused.
+  await page.getByLabel('Age', { exact: true }).fill('');
   page.once('dialog', (dialog) => dialog.dismiss());
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
-  await expect(keep).toBeChecked();
   expect(
     await page.evaluate(() => JSON.parse(localStorage.getItem('ayu-local-chats-v1')!)),
   ).toEqual(state.chats);
-  await keep.uncheck();
-  page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
-  expect(await page.evaluate(() => localStorage.getItem('ayu-local-chats-v1'))).toBeNull();
+  await page.getByRole('tab', { name: 'Privacy & Exports' }).click();
+  await expect(page.getByText('Save chat history', { exact: false })).toHaveCount(0);
 });
 test('under-18 profiles cannot save clinical context or chat archives', async ({ page }) => {
   await fixture(page);
@@ -110,11 +105,12 @@ test('under-18 profiles cannot save clinical context or chat archives', async ({
   await expect(page.getByText('Enter an age of 18 or older', { exact: false })).toBeVisible();
   await page.getByRole('tab', { name: 'Privacy & Exports' }).click();
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
-  await expect(page.getByLabel('Save chat history on this device')).toBeDisabled();
+  await expect(page.getByLabel('Use my health profile in AyuTann answers')).toBeDisabled();
   await page.goto('http://localhost:5177/profile');
   await expect(page.getByRole('button', { name: 'Add family member' })).toBeDisabled();
   const p = await page.evaluate(() => JSON.parse(localStorage.getItem('ayu-local-profile-v1')!));
   expect(p.healthConsent).toBe(false);
+  expect(p.historyConsent).toBe(false);
   expect(p.familyMembers).toEqual([]);
 });
 test('delete data clears device profile and archives', async ({ page }) => {
