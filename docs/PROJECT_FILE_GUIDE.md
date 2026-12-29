@@ -505,3 +505,5 @@ Accounts are off unless the server has `AYU_ACCOUNTS_ENABLED=true` with `AYU_ACC
 Still needed before going live: SMTP settings in Vercel, Google sign-in keys, the tables in Neon, and a privacy policy review.
 
 Email: see [email setup](EMAIL_SETUP.md). `backend/src/email/email-settings.js` reads the sending and receiving settings, `send-email.js` sends, and `scripts/check-email.js` (`npm run check:email`) tests both.
+
+Signing in is asked only for chat, voice and Profile. The front pages, emergency help and Medicines are open. `frontend/src/features/account/ProfileInvite.tsx` is the signed-out Profile page. See [Google sign-in setup](GOOGLE_SIGN_IN_SETUP.md).

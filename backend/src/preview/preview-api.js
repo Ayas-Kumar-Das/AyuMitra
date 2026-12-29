@@ -318,9 +318,11 @@ export function createPreviewApi({
       if (accounts && url.pathname.startsWith('/api/account/'))
         return await accounts.handle(request, response, url);
       // With accounts on, only these answers are public. Everything else needs a signed-in person.
+      // Medicine pages are general reference and hold nothing personal.
       const isPublic =
         request.method === 'GET' &&
-        ['/health', '/api/v1/emergency-guidance', scope + '/status'].includes(url.pathname);
+        (['/health', '/api/v1/emergency-guidance', scope + '/status'].includes(url.pathname) ||
+          url.pathname.startsWith('/api/medicines/'));
       const member =
         accounts && !isPublic ? await accounts.requireMember(request, response, origin) : null;
       if (url.pathname.startsWith('/api/voice/live-'))

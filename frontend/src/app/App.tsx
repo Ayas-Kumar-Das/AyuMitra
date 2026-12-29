@@ -68,6 +68,7 @@ import {
 } from '../features/profile/local-profile-store';
 import { chatSubject, type ChatSubject } from '../features/profile/chat-subject';
 import { accountApi, accountsOn, type LeavingReason, type Member } from '../services/accountClient';
+import type { SignInRequest } from '../features/account/AccountPage';
 import {
   closeVault,
   finishSaving,
@@ -83,6 +84,11 @@ const ProfilePage = lazy(() =>
 );
 const AccountPage = lazy(() =>
   import('../features/account/AccountPage').then((module) => ({ default: module.AccountPage })),
+);
+const ProfileInvite = lazy(() =>
+  import('../features/account/ProfileInvite').then((module) => ({
+    default: module.ProfileInvite,
+  })),
 );
 /** Changing this key tells other open tabs that somebody signed in or out. */
 const accountTabKey = 'ayu-account-changed';
@@ -100,7 +106,7 @@ type Overlay =
   'auth' | 'chat' | 'history' | 'about' | 'terms' | 'privacy' | 'faq' | 'urgent' | null;
 
 function AppContent() {
-  const { pathname, search, hash } = useLocation();
+  const { pathname, search, hash, state: locationState } = useLocation();
   const navigate = useNavigate();
   const speechOpen = Boolean(
     SpeechTest &&
@@ -397,13 +403,7 @@ function AppContent() {
     setLocalProfile(saved);
     profileRef.current = saved;
   }
-  const leaving = useRef(false);
-  useEffect(() => {
-    leaving.current = false;
-  }, [pathname]);
   function leaveForFrontPage(message: string) {
-    // Stops the private page from sending the person to sign in while the move happens.
-    leaving.current = true;
     navigate('/', { replace: true });
     lockMember();
     tellOtherTabs();
@@ -422,13 +422,13 @@ function AppContent() {
   const memberRef = useRef(member);
   memberRef.current = member;
   /** Sends people who still need to sign in to that page, then back to what they wanted. */
-  function needsMember(wanted: Module) {
+  function needsMember(wanted: Module, voice: boolean) {
     if (!accountsOn || memberReady) return false;
     if (member === undefined && !accountProblem) {
       setNotice('One moment, checking your sign-in…');
       return true;
     }
-    navigate('/sign-in', { state: { chat: wanted } });
+    navigate('/sign-in', { state: { chat: wanted, voice } satisfies SignInRequest });
     return true;
   }
   function clearLocalHistory() {
@@ -602,7 +602,7 @@ function AppContent() {
     );
   }
   async function openLocal(module: Module, voice: boolean) {
-    if (needsMember(module)) return;
+    if (needsMember(module, voice)) return;
     if (voice && (!local || local.voice.live?.[module])) primeLiveAudio(module);
     const request = ++localOpenRequest.current;
     if (overlayRef.current !== 'chat') setTemporary(false);
@@ -853,9 +853,7 @@ function AppContent() {
             onFaq={() => open('faq')}
             onTerms={() => open('terms')}
           />
-        ) : accountsOn &&
-          ['/sign-in', '/medicines', '/profile'].includes(pathname) &&
-          !memberReady ? (
+        ) : accountsOn && ['/sign-in', '/profile'].includes(pathname) && !memberReady ? (
           accountProblem ? (
             <main id="main" tabIndex={-1} className="utility">
               <p role="alert">{accountProblem}</p>
@@ -867,11 +865,22 @@ function AppContent() {
             <main id="main" tabIndex={-1} className="utility">
               <p role="status">Checking your sign-in…</p>
             </main>
-          ) : leaving.current ? null : pathname !== '/sign-in' ? (
-            <Navigate to="/sign-in" replace state={{ page: pathname }} />
+          ) : pathname === '/profile' ? (
+            <ProfileInvite
+              unfinished={Boolean(member?.ready)}
+              onCreate={() =>
+                navigate('/sign-in', { state: { page: '/profile' } satisfies SignInRequest })
+              }
+              onSignIn={() =>
+                navigate('/sign-in', {
+                  state: { page: '/profile', returning: true } satisfies SignInRequest,
+                })
+              }
+            />
           ) : (
             <AccountPage
               member={member}
+              request={(locationState as SignInRequest | null) ?? {}}
               deviceData={{ profile: readDeviceProfile(), chats: readDeviceChats() }}
               onMember={async (next) => {
                 const finished = await openMember(next);
@@ -885,9 +894,9 @@ function AppContent() {
           )
         ) : accountsOn && pathname === '/sign-in' ? (
           <SignedInRedirect
-            onChat={(module) => {
+            onChat={(module, voice) => {
               navigate(moduleRoutes[module], { replace: true });
-              void openLocal(module, false);
+              void openLocal(module, voice);
             }}
           />
         ) : pathname === '/medicines' ? (
@@ -1059,13 +1068,13 @@ function AppContent() {
 }
 
 /** After signing in, returns people to the chat or page they were trying to open. */
-function SignedInRedirect({ onChat }: { onChat: (module: Module) => void }) {
-  const wanted = useLocation().state as { chat?: Module; page?: string } | null;
+function SignedInRedirect({ onChat }: { onChat: (module: Module, voice: boolean) => void }) {
+  const wanted = useLocation().state as SignInRequest | null;
   const opened = useRef(false);
   useEffect(() => {
     if (!wanted?.chat || opened.current) return;
     opened.current = true;
-    onChat(wanted.chat);
+    onChat(wanted.chat, Boolean(wanted.voice));
   }, [wanted, onChat]);
   return wanted?.chat ? null : <Navigate to={wanted?.page ?? '/'} replace />;
 }

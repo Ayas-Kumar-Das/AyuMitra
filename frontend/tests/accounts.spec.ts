@@ -46,13 +46,28 @@ async function openPrivacy(page: Page) {
   await page.getByRole('tab', { name: 'Privacy & Exports' }).click();
 }
 
-test('everything except the front page and emergency help needs an account', async ({ page }) => {
-  await page.goto(site);
-  await expect(page.locator('#main')).toBeVisible();
-  for (const path of ['/medicines', '/profile']) {
+test('the site opens freely and asks for an account only for chat, voice or a profile', async ({
+  page,
+}) => {
+  const welcome = page.getByRole('heading', { name: 'Welcome to AyuMitra' });
+  for (const path of ['/', '/ayumann', '/medicines']) {
     await page.goto(site + path);
-    await expect(page.getByRole('heading', { name: 'Welcome to AyuMitra' })).toBeVisible();
+    await expect(page.getByRole('main')).toBeVisible();
+    await page.waitForTimeout(600);
+    await expect(page).toHaveURL(site + path);
+    await expect(welcome).toHaveCount(0);
   }
+  await page.goto(site + '/profile');
+  await expect(page.getByRole('heading', { name: 'Your health, in one place' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await page.goBack();
+  await page.getByRole('button', { name: 'Create free account' }).click();
+  await expect(welcome).toBeVisible();
+
+  await page.goto(site + '/ayumann');
+  await page.getByRole('button', { name: 'Tap to Speak' }).click();
+  await expect(page.getByText('Create a free account to talk with AyuMann.')).toBeVisible();
   await page.getByRole('button', { name: /Emergency help/ }).click();
   await expect(page.getByRole('dialog')).toContainText('112');
 });
@@ -151,7 +166,7 @@ test('the next person on a shared computer sees nothing of the last one', async 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
   // A second open tab locks itself too.
-  await expect(other.getByRole('heading', { name: 'Welcome to AyuMitra' })).toBeVisible();
+  await expect(other.getByRole('button', { name: 'Create free account' })).toBeVisible();
 
   await page.goto(site + '/sign-in');
   await signUp(page, newEmail(), 'Ravi');
@@ -240,6 +255,10 @@ for (const width of [320, 375, 1280])
         });
     };
     const email = newEmail();
+    await page.goto(site + '/profile');
+    await expect(page.getByRole('button', { name: 'Create free account' })).toBeVisible();
+    await page.waitForTimeout(700);
+    await shot('0-invite');
     await page.goto(site + '/sign-in');
     await page.getByLabel('Email').fill(email);
     await shot('1-email');

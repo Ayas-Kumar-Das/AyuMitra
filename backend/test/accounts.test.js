@@ -281,11 +281,13 @@ test('a live chat cannot be continued or reopened from another account', async (
     (await asha.call('/api/preview/ayu/sessions/recover', { sessionToken: opened.body.id })).status,
     200,
   );
-  // Signed out, only emergency help, the health check and the status are answered.
+  // Signed out, only general information is answered, never chat or voice.
   const guest = browser();
   assert.equal((await guest.call(path, message)).status, 401);
-  for (const route of ['/api/medicines/search?q=dolo', '/api/medicines/everyday'])
-    assert.equal((await guest.call(route)).status, 401);
+  // This test server has no medicine data, but the page must not ask for an account.
+  assert.notEqual((await guest.call('/api/medicines/everyday')).status, 401);
+  assert.equal((await guest.call('/api/preview/ayu/sessions', { module: 'tann' })).status, 401);
+  assert.equal((await guest.call('/api/preview/ayu/speech/synthesize', {})).status, 401);
   assert.equal((await guest.call('/api/voice/live-token', {})).status, 401);
   assert.equal((await guest.call('/api/v1/emergency-guidance')).status, 200);
   assert.equal((await guest.call('/api/preview/ayu/status')).body.authRequired, true);

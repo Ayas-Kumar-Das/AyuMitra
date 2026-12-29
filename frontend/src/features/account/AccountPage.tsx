@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Check, Eye, EyeOff, PhoneCall, Sparkles } from 'lucide-react';
 import { accountApi, type Member } from '../../services/accountClient';
-import { errorText, ApiError } from '../../services/api';
+import { errorText, ApiError, type Module } from '../../services/api';
 import { healthFields, Tags } from '../profile/HealthFields';
 import {
   newLocalProfile,
@@ -15,6 +15,14 @@ import { brokenPasswordRules, passwordRules, suggestPassword } from './password-
 import './account.css';
 
 type Step = 'create' | 'sign-in' | 'forgot' | 'code' | 'password' | 'about' | 'health' | 'privacy';
+/** What the person was trying to do when they were asked to sign in. */
+export interface SignInRequest {
+  chat?: Module;
+  voice?: boolean;
+  page?: string;
+  /** Opens on "Sign in" instead of "Create account". */
+  returning?: boolean;
+}
 export interface DeviceData {
   profile: LocalProfile | null;
   chats: LocalThread[];
@@ -177,6 +185,7 @@ function NewPassword({
 
 export function AccountPage({
   member,
+  request,
   deviceData,
   onMember,
   onFinish,
@@ -185,6 +194,7 @@ export function AccountPage({
 }: {
   /** Someone already signed in who still has steps left, for example after coming from Google. */
   member: Member | null;
+  request: SignInRequest;
   deviceData: DeviceData;
   /** Resolves to true when this person already has a saved profile and needs no more steps. */
   onMember: (member: Member) => Promise<boolean>;
@@ -192,7 +202,9 @@ export function AccountPage({
   onUrgent: () => void;
   onPrivacy: () => void;
 }) {
-  const [step, setStep] = useState<Step>(member?.ready ? 'about' : 'create');
+  const [step, setStep] = useState<Step>(
+    member?.ready ? 'about' : request.returning ? 'sign-in' : 'create',
+  );
   const [email, setEmail] = useState(member?.email ?? '');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
@@ -347,7 +359,9 @@ export function AccountPage({
         {step === 'create' &&
           main(
             'Welcome to AyuMitra',
-            'Create a free account to start.',
+            request.chat
+              ? `Create a free account to ${request.voice ? 'talk' : 'chat'} with ${request.chat === 'mann' ? 'AyuMann' : 'AyuTann'}.`
+              : 'Create a free account to start.',
             <>
               {googleButton}
               <form onSubmit={submit(askForCode)}>
