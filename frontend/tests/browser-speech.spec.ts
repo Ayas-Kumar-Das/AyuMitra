@@ -321,6 +321,13 @@ test.describe('cloud dictation', () => {
     await expect.poll(states).toEqual(['ended', 'live']);
     await page.evaluate(() => (window as any).unplugMic());
     await expect.poll(states).toEqual(['ended', 'ended', 'live']);
+    // Stopping before the new microphone hears anything correctly says "No speech detected",
+    // so wait for the wave to move. This also proves the replacement feeds the recording.
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll<HTMLElement>('.audio-wave i')].some(
+        (bar) => Number(/scaleY\(([\d.]+)\)/.exec(bar.style.transform)?.[1]) > 0.121,
+      ),
+    );
     await page.waitForTimeout(400);
     expect(clips).toBe(0);
     await page.getByRole('button', { name: 'Stop and transcribe', exact: true }).click();

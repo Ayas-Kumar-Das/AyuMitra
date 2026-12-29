@@ -111,6 +111,12 @@ async function mountChat(page: Page, reduced = true) {
   await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toBeVisible();
 }
 
+/** Finishes the held reply once it was requested; "Thinking…" already shows while transcribing. */
+async function finishVoiceReply(page: Page) {
+  await page.waitForFunction(() => typeof (window as any).finishVoiceReply === 'function');
+  await page.evaluate(() => (window as any).finishVoiceReply());
+}
+
 test('attachment menu dismisses outside and Escape leaves the chat open', async ({ page }) => {
   await mountChat(page);
   const trigger = page.getByRole('button', { name: 'Attachment options', exact: true });
@@ -256,7 +262,7 @@ test('voice shows thinking and speaking, with working playback pause/resume', as
     }),
   );
   await expect(page.locator('.voice-stage-caption')).toHaveText('Thinking…');
-  await page.evaluate(() => (window as any).finishVoiceReply());
+  await finishVoiceReply(page);
   await expect(page.locator('.voice-stage-caption')).toHaveText('Speaking…');
   await page.getByRole('button', { name: 'Pause playback' }).click();
   await expect(page.locator('.voice-stage-caption')).toHaveText('Paused');
@@ -474,7 +480,7 @@ test('sending a photo moves its thumbnail into the optimistic and completed mess
   await page.getByRole('button', { name: 'Send message', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Remove attachment skin.png' })).toHaveCount(0);
   await expect(page.locator('.pending-message img')).toBeVisible();
-  await page.evaluate(() => (window as any).finishVoiceReply());
+  await finishVoiceReply(page);
   await expect(page.locator('.user-message img')).toBeVisible();
   await expect(page.locator('.pending-message')).toHaveCount(0);
 });
