@@ -68,6 +68,25 @@ test('everyday descriptions of ringworm reach its medical name', () => {
     assert.ok(!cues(text).includes('dermatophytoses'), text);
 });
 
+test('everyday acidity words are understood, but possible heart trouble is not called acidity', () => {
+  for (const text of [
+    'khana khane ke baad seene me jalan aur khatti dakar',
+    'chest burning after eating and sour water coming in mouth',
+    'pet mein gas aur acidity ho rahi hai',
+    'ମୋ ଛାତି ପୋଡୁଛି ଖାଇବା ପରେ',
+    'सीने में जलन और खट्टी डकार',
+  ])
+    assert.ok(cues(text).includes('heartburn'), text);
+  for (const text of [
+    'chest pain with sweating and left arm pain',
+    'seene me jalan aur pasina aa raha hai',
+    'chest pain since morning',
+    'burning when I pee',
+    'my pet dog is ill',
+  ])
+    assert.ok(!cues(text).includes('heartburn'), text);
+});
+
 test('weakness beside a clearer problem does not turn the search into low blood', () => {
   const motions = 'subah se loose motion ho raha hai aur kamzori hai';
   assert.doesNotMatch(expandClinicalQuery(motions), /an[a]?emia|weakness/);

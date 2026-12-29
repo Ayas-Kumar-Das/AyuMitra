@@ -111,6 +111,23 @@ const skinMark = words(
   'दाग|धब्ब|चकत्त|त्वचा|ଦାଗ|ଚର୍ମ',
 );
 
+// Acidity, or burning in the chest or stomach, and sour burps. Plain chest pain is never included.
+const acidity = words(
+  'acidity|acid reflux|heart ?burn|gerd|gord|sour (?:burps?|burping|belch\\w*|taste|water)|(?:khatt[aie]|khata) (?:dakaa?r\\w*|paani|pani|pan[iy]a?)|ambila? (?:hakuti|dhakara|pani)|ombol',
+  'एसिडिटी|खट्टी डकार|खट्टा पानी|ଏସିଡିଟି|ଅମ୍ଳ|ଖଟା ହାକୁଟି',
+);
+const chestOrStomach = words(
+  'chest|stomach|tummy|belly|seen[ae]|chh?ati|chaa?ti(?:re)?|pet|peta|buk',
+  'सीन[ाे]|छाती|पेट|ଛାତି|ପେଟ',
+);
+const burningOnly = words(
+  'burn|burns|burning|fire|jalan|jal rah[aie]|poduchi|podujachi|jaluchi|jalapoda',
+  'जलन|जल रह|ଜଳା|ଜଳୁଛି|ପୋଡ଼ୁଛି|ପୋଡୁଛି',
+);
+// Possible heart trouble must not be looked up as acidity.
+const heartWarning =
+  /sweat|pasin[ae]|paseen|jhaa?la|\b(?:left )?arm\b|\bjaw\b|breath|sa+ns|पसीन|सांस|साँस|ଝାଳ|ନିଶ୍ୱାସ/iu;
+
 const found = (pattern, text) => [...text.matchAll(pattern)].map((match) => match.index);
 /** Whether both patterns occur within a short distance, so unrelated remarks do not combine. */
 function near(first, second, text, distance = 70) {
@@ -163,6 +180,11 @@ export function everydaySymptoms(text) {
     (near(roundShape, itchy, said) && near(roundShape, skinMark, said, 40))
   )
     add('ringworm', 'tinea', 'dermatophytoses', 'fungal');
+  if (
+    !heartWarning.test(said) &&
+    (has(acidity, said) || (!peeing && near(chestOrStomach, burningOnly, said, 30)))
+  )
+    add('heartburn', 'reflux');
   for (const [pattern, term] of direct) if (has(pattern, said)) add(term);
   // With high sugar, a wound on the foot is the problem to look up, not sugar in general.
   if (cues.includes('diabetes') && near(foot, wound, said, 40)) add('diabetic', 'foot', 'ulcer');

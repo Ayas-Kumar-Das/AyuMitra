@@ -357,6 +357,13 @@ export function createNeonKnowledgeSearch({
           )
             continue;
           if (everyday.length && !aboutMain(row.document_title + ' ' + row.passage_text)) continue;
+          // Many pages mention gastritis or reflux in passing, so acidity needs a page about it
+          // or about another problem the person described.
+          if (
+            mainTerms.has('heartburn') &&
+            !headedByMain(passageTopic(row.document_title, row.section_heading, row.passage_text))
+          )
+            continue;
           const words = new Set(tokenize(row.document_title + ' ' + row.passage_text)),
             overlap = terms.filter((term) => words.has(term) && !genericTerms.has(term));
           const labels = conceptsOf(row.document_title + ' ' + row.passage_text),
