@@ -4,11 +4,12 @@
 
 /** Desktop profile workspace with explicit browser-only saves; medical fields remain user reported and device-local. */
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ArrowLeft } from 'lucide-react';
 import './profile-dashboard.css';
 import { Link, useBlocker } from 'react-router-dom';
 import { Modal } from '../../components/Modal';
-import { Measurements, Tags, healthFields } from './HealthFields';
+import { FieldProblem, Measurements, Tags, healthFields } from './HealthFields';
 import {
   adult,
   ageText,
@@ -122,6 +123,25 @@ function withAge(member: FamilyMemberProfile): FamilyMemberProfile {
   const { age, ageMonths } = member;
   if (ageMonths === null || ageMonths === undefined) return member;
   return { ...member, age: (age ?? 0) + Math.floor(ageMonths / 12), ageMonths: ageMonths % 12 };
+}
+/** What still has to be filled in or corrected before a family member can be saved. */
+function memberProblems({ name, age, ageMonths }: FamilyMemberProfile) {
+  const noMonths = ageMonths === null || ageMonths === undefined;
+  const whole = (value: number, most: number) =>
+    Number.isInteger(value) && value >= 0 && value <= most;
+  return {
+    name: name.trim() ? undefined : 'Please add a name.',
+    age:
+      age === null && noMonths
+        ? 'Add the years, the months or both.'
+        : age !== null && !whole(age, 120)
+          ? 'Please check the years.'
+          : !noMonths && !whole(ageMonths, 36)
+            ? 'Months can be 0 to 36.'
+            : age === 0 && noMonths
+              ? 'Under 1 year? Please add the months.'
+              : undefined,
+  };
 }
 function Snapshot({
   value,
@@ -283,20 +303,12 @@ export function ProfileDashboard({
   };
   // Family members can be any age; a child's details need a parent's permission to be used.
   const updateMember = setMember;
-  // The browser shows this message at the Years box when someone saves without an age.
-  const yearsBox = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const noMonths = member?.ageMonths === null || member?.ageMonths === undefined;
-    yearsBox.current?.setCustomValidity(
-      !member || !noMonths || (member.age ?? 0) > 0
-        ? ''
-        : member.age === 0
-          ? 'For a baby under 1 year, please add the months.'
-          : 'Please fill in the years, the months or both.',
-    );
-  }, [member, genderChosen]);
+  // Messages appear under the fields only after someone has tried to save.
+  const [tried, setTried] = useState(false);
+  const problems: { name?: string; age?: string } = tried && member ? memberProblems(member) : {};
   const newMember = () => {
     setGenderChosen(false);
+    setTried(false);
     setMember({
       ...emptyMeasurements,
       id: crypto.randomUUID(),
@@ -425,6 +437,7 @@ export function ProfileDashboard({
                     <button
                       onClick={() => {
                         setGenderChosen(true);
+                        setTried(false);
                         setMember(m);
                       }}
                     >
@@ -643,8 +656,18 @@ export function ProfileDashboard({
         >
           <form
             className="family-editor"
+            noValidate
             onSubmit={(e) => {
               e.preventDefault();
+              const form = e.currentTarget;
+              flushSync(() => setTried(true));
+              const wrong = form.querySelector<HTMLElement>('[aria-invalid="true"]');
+              if (wrong) {
+                wrong.focus({ preventScroll: true });
+                // Bring the field's name into view too, not only its box.
+                (wrong.closest('label') ?? wrong).scrollIntoView({ block: 'nearest' });
+                return;
+              }
               const next = {
                 ...draft,
                 familyMembers: [
@@ -695,21 +718,26 @@ export function ProfileDashboard({
                       ))}
                     </select>
                   </label>
-                  <label>
-                    Name
-                    <input
-                      required
-                      maxLength={60}
-                      value={member.name}
-                      onChange={(e) => updateMember({ ...member, name: e.target.value })}
-                    />
-                  </label>
+                  <div>
+                    <label>
+                      Name
+                      <input
+                        required
+                        maxLength={60}
+                        aria-invalid={Boolean(problems.name) || undefined}
+                        aria-describedby="problem-name"
+                        value={member.name}
+                        onChange={(e) => updateMember({ ...member, name: e.target.value })}
+                      />
+                    </label>
+                    <FieldProblem id="problem-name" text={problems.name} />
+                  </div>
                   <div className="family-age">
                     <label>
                       Years
                       <input
-                        ref={yearsBox}
                         type="number"
+                        aria-invalid={Boolean(problems.age) || undefined}
                         min={0}
                         max={120}
                         aria-describedby="family-age-note"
@@ -725,6 +753,7 @@ export function ProfileDashboard({
                     <label>
                       Months
                       <input
+                        aria-invalid={Boolean(problems.age) || undefined}
                         type="number"
                         min={0}
                         max={36}
@@ -738,7 +767,11 @@ export function ProfileDashboard({
                         }
                       />
                     </label>
-                    <small id="family-age-note">Months are optional above 1 year</small>
+                    {problems.age ? (
+                      <FieldProblem id="family-age-note" text={problems.age} />
+                    ) : (
+                      <small id="family-age-note">Months are optional above 1 year</small>
+                    )}
                   </div>
                 </>
               )}
@@ -749,6 +782,7 @@ export function ProfileDashboard({
                   value={member}
                   onChange={(p) => updateMember({ ...member, ...p })}
                   child={isChild(withAge(member))}
+                  check={tried}
                 />
                 <Snapshot
                   value={member}

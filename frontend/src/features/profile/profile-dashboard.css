@@ -746,3 +746,27 @@
 .family-editor > .measurement-grid {
   align-items: start;
 }
+
+/* A message in our own style under the field, in place of the browser's pop-up. */
+.field-problem {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 6px 0 0;
+  color: #a8432f;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.field-problem svg {
+  flex: none;
+  margin-top: 1px;
+}
+.family-age .field-problem {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+}
+.family-profile-sheet .family-editor input[aria-invalid='true'] {
+  border-color: #a8432f !important;
+  background: #fdf3ee;
+}

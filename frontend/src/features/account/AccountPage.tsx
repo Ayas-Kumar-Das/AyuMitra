@@ -381,7 +381,14 @@ export function AccountPage({
     setWait(30);
     go('code');
   }
+  /** Stops with a plain message under the field instead of the browser's own pop-up. */
+  function checkEmail() {
+    if (!email.trim()) throw new Error('Enter your email.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+      throw new Error('Check the email. It should look like asha@gmail.com.');
+  }
   async function askForCode() {
+    checkEmail();
     await accountApi.sendCode(email);
     showCode();
   }
@@ -474,7 +481,7 @@ export function AccountPage({
               : 'Create a free account to start.',
             <>
               {googleButton}
-              <form onSubmit={submit(askForCode)}>
+              <form noValidate onSubmit={submit(askForCode)}>
                 {emailField}
                 {problemLine}
                 <button className="primary" disabled={busy}>
@@ -496,7 +503,10 @@ export function AccountPage({
             <>
               {googleButton}
               <form
+                noValidate
                 onSubmit={submit(async () => {
+                  checkEmail();
+                  if (!password) throw new Error('Enter your password.');
                   const result = await accountApi.signIn(email, password);
                   setReplacing(false);
                   if (result.user) await arrive(result.user);
@@ -541,6 +551,7 @@ export function AccountPage({
             'First we email you a code, to be sure it is you.',
             <>
               <form
+                noValidate
                 onSubmit={submit(async () => {
                   setReplacing(true);
                   await askForCode();

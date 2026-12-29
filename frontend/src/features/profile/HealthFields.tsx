@@ -4,6 +4,7 @@
 
 /** Accessible searchable tags and measurement controls shared by self and family editors. */
 import { useEffect, useState } from 'react';
+import { CircleAlert } from 'lucide-react';
 import { publicApi } from '../../services/api';
 import {
   allergySuggestions,
@@ -21,6 +22,16 @@ export const healthFields = [
   ['allergies', 'Drug allergies', allergySuggestions],
 ] as const;
 const maxTags = 10;
+/** A short message under a field that still needs something. */
+export function FieldProblem({ id, text }: { id: string; text?: string }) {
+  if (!text) return null;
+  return (
+    <p className="field-problem" id={id} role="alert">
+      <CircleAlert size={15} aria-hidden="true" />
+      {text}
+    </p>
+  );
+}
 export function Tags({
   label,
   value,
@@ -124,12 +135,15 @@ export function Measurements({
   onChange,
   segmented = false,
   child = false,
+  check,
 }: {
   value: HealthMeasurements;
   onChange: (p: Partial<HealthMeasurements>) => void;
   segmented?: boolean;
   /** Adult BMI groups do not fit children, so the BMI card is left out. */
   child?: boolean;
+  /** Set by forms with their own messages; true once someone has tried to save. */
+  check?: boolean;
 }) {
   const bmi = calculateBmi(
     value.heightUnit,
@@ -138,19 +152,37 @@ export function Measurements({
     value.heightIn,
     value.weightKg,
   );
-  const number = (key: keyof HealthMeasurements, label: string, min: number, max: number) => (
-    <label>
-      {label}
-      <input
-        type="number"
-        min={min}
-        max={max}
-        step="any"
-        value={value[key] ?? ''}
-        onChange={(e) => onChange({ [key]: e.target.value === '' ? null : Number(e.target.value) })}
-      />
-    </label>
-  );
+  const number = (key: keyof HealthMeasurements, label: string, min: number, max: number) => {
+    const typed = value[key];
+    const wrong = check && typeof typed === 'number' && (typed < min || typed > max);
+    const field = (
+      <label>
+        {label}
+        <input
+          type="number"
+          aria-invalid={wrong || undefined}
+          aria-describedby={wrong ? 'problem-' + key : undefined}
+          min={min}
+          max={max}
+          step="any"
+          value={value[key] ?? ''}
+          onChange={(e) =>
+            onChange({ [key]: e.target.value === '' ? null : Number(e.target.value) })
+          }
+        />
+      </label>
+    );
+    if (check === undefined) return field;
+    return (
+      <div>
+        {field}
+        <FieldProblem
+          id={'problem-' + key}
+          text={wrong ? `Use a number from ${min} to ${Math.floor(max)}.` : undefined}
+        />
+      </div>
+    );
+  };
   return (
     <>
       <div className="measurement-grid">
@@ -214,7 +246,8 @@ export function Measurements({
         )}
         {number('weightKg', 'Weight (kg)', 1, 700)}
       </div>
-      {!child && (
+      {/* The family form is long, so there the card waits until it has something to show. */}
+      {!child && (bmi || check === undefined) && (
         <div className="bmi-card" aria-live="polite">
           <strong>
             {bmi ? bmi.bmi.toFixed(1) : '—'} <span>BMI</span>

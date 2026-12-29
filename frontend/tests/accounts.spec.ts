@@ -83,6 +83,11 @@ test('a person signs up, chats, comes back and signs out', async ({ page }) => {
     .click();
   await expect(page.getByRole('heading', { name: 'Welcome to AyuMitra' })).toBeVisible();
 
+  await page.getByRole('button', { name: 'Email me a code' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Enter your email.');
+  await page.getByLabel('Email').fill('asha');
+  await page.getByRole('button', { name: 'Email me a code' }).click();
+  await expect(page.getByRole('alert')).toContainText('Check the email');
   await page.getByLabel('Email').fill('someone@mailinator.com');
   await page.getByRole('button', { name: 'Email me a code' }).click();
   await expect(page.getByRole('alert')).toContainText(/temporary/i);

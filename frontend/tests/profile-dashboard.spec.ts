@@ -422,11 +422,20 @@ test('a baby or child can be added with health details, used only after a parent
   await form.getByLabel('Name', { exact: true }).fill('Rohan');
   // Neither box, or 0 years alone, is not enough.
   const save = form.getByRole('button', { name: 'Save family member' });
-  const complaint = () =>
-    form.getByLabel('Years').evaluate((el: HTMLInputElement) => el.validationMessage);
-  expect(await complaint()).toContain('years, the months or both');
+  await expect(form.getByRole('alert')).toHaveCount(0);
+  await form.getByLabel('Name', { exact: true }).fill('');
+  await save.click();
+  await expect(form.getByText('Please add a name.')).toBeVisible();
+  await expect(form.getByLabel('Name', { exact: true })).toBeFocused();
+  await expect(form.getByText('Add the years, the months or both.')).toBeVisible();
+  await page.waitForTimeout(300);
+  if (process.env.AYU_SHOTS) await page.screenshot({ path: process.env.AYU_SHOTS + '/err.png' });
+  await form.getByLabel('Name', { exact: true }).fill('Rohan');
+  await expect(form.getByText('Please add a name.')).toHaveCount(0);
   await form.getByLabel('Years').fill('0');
-  expect(await complaint()).toContain('add the months');
+  await expect(form.getByText('Please add the months')).toBeVisible();
+  await form.getByLabel('Weight (kg)').fill('900');
+  await expect(form.getByText('Use a number from 1 to 700.')).toBeVisible();
   await save.click();
   await expect(form).toBeVisible();
   await form.getByLabel('Years').fill('');
@@ -464,7 +473,10 @@ test('a baby or child can be added with health details, used only after a parent
   await form.getByLabel('Years').fill('35');
   await form.getByLabel('Months').fill('');
   await expect(form.getByRole('checkbox')).toHaveCount(0);
-  await expect(form.locator('.bmi-card')).toBeVisible();
+  await expect(form.locator('.bmi-card')).toHaveCount(0);
+  await form.getByLabel('Height (cm)').fill('170');
+  await form.getByLabel('Weight (kg)').fill('70');
+  await expect(form.locator('.bmi-card')).toContainText('24.2');
 
   await page.setViewportSize({ width: 375, height: 760 });
   await form.getByLabel('Years').fill('');
