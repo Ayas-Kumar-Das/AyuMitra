@@ -4,6 +4,7 @@
   "installCommand": "npm install --include=dev",
   "buildCommand": "npm run build:preview",
   "outputDirectory": "frontend/dist",
+  "regions": ["sin1"],
   "functions": {
     "api/[...route].js": {
       "maxDuration": 60,
