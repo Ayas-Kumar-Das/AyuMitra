@@ -38,6 +38,7 @@ const replyInstructions = {
   ),
   en: 'Write the reply in English.',
   hi: 'Write in natural Hindi using Devanagari. Keep ordinary technical names where useful.',
+  mr: 'Write in natural everyday Marathi using Devanagari, as people in Maharashtra speak. Use Marathi words and grammar (आहे, नाही, मला, तुम्हाला), never Hindi. Keep ordinary technical names where useful.',
   'hi-Latn':
     'The user typed Hindi or Hinglish in English letters, so reply the same way: everyday Hinglish written only in Latin letters, the way Indians chat on WhatsApp (for example: "Kab se ho raha hai? Thoda paani pi ke dekho."). Keep English words as English. Use common chat spellings such as hai, nahi, kya, thoda, kab se. Never use Devanagari. Use respectful tum or aap. Never force slang or textbook Hindi.',
   hinglish:

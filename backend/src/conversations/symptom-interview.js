@@ -20,6 +20,7 @@ const finalLabels = {
     'Kaun se doctor',
   ],
   hi: ['क्या लग रहा है', 'अभी क्या करें', 'डॉक्टर को कब दिखाएँ', 'कौन सा टेस्ट', 'कौन से डॉक्टर'],
+  mr: ['काय वाटतंय', 'आता काय करावं', 'डॉक्टरांना कधी दाखवावं', 'कोणती टेस्ट', 'कोणते डॉक्टर'],
   od: ['କ’ଣ ଲାଗୁଛି', 'ଏବେ କ’ଣ କରିବେ', 'ଡାକ୍ତରଙ୍କୁ କେବେ ଦେଖାଇବେ', 'କେଉଁ ଟେଷ୍ଟ', 'କେଉଁ ଡାକ୍ତର'],
   'od-Latn': [
     'Kana laguchi',
@@ -33,6 +34,7 @@ const notSure = {
   en: 'Not sure',
   'hi-Latn': 'Pata nahi',
   hi: 'पता नहीं',
+  mr: 'माहीत नाही',
   od: 'ଜାଣିନି',
   'od-Latn': 'Jani nahi',
 };
@@ -64,7 +66,8 @@ export function takeChoices(reply, language) {
     // A reply cut off at its length limit can end inside the tag.
     .replace(/\s*\[choices:[^\]]*$/iu, '')
     .trim();
-  const unsure = /^(?:not sure|don['’]?t know|pata nahi|पता नहीं|ଜାଣିନି|jani ?nahi|jani ?ni)$/iu;
+  const unsure =
+    /^(?:not sure|don['’]?t know|pata nahi|पता नहीं|माह[ीि]त नाही|ଜାଣିନି|jani ?nahi|jani ?ni)$/iu;
   const choices = [
     ...new Set(
       found.map((row) =>

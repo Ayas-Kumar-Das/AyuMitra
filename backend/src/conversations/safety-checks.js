@@ -505,7 +505,7 @@ const localeOf = (language) =>
     ? 'od'
     : ['hinglish', 'hi-Latn'].includes(language)
       ? 'hinglish'
-      : language === 'hi'
+      : ['hi', 'mr'].includes(language)
         ? 'hi'
         : 'en';
 
@@ -521,6 +521,8 @@ export function safetyReply(safety, language, previous) {
   // Urgent guidance for Odia typed in English letters uses the reviewed Odia-script wording
   // rather than an unreviewed Romanized version.
   if (language === 'od-Latn') language = 'od';
+  // Marathi readers get the reviewed Hindi wording, in the script they write, not English.
+  if (language === 'mr') language = 'hi';
   const locale = ['hi', 'od', 'hinglish'].includes(language)
     ? language
     : language === 'hi-Latn'

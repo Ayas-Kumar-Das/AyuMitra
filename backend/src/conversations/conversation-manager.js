@@ -23,6 +23,7 @@ import { hasBlockedReplyContent } from './reply-validation.js';
 import { takeReplyGesture } from './reply-gesture.js';
 import { replyExplainability } from './reply-explainability.js';
 import { inspectSafety, safetyReply, urgentCareLead } from './safety-checks.js';
+import { cleanStrayLetters, hasStrayLetters } from './stray-letters.js';
 import {
   parsePhotoFindings,
   photoFindingsMessages,
@@ -972,13 +973,23 @@ export function createConversations({
         // hidden.
         const sendDelta = sources.length || language === 'od' ? undefined : options.onDelta;
         const heldDeltas = [];
+        // Letters the user wrote or uploaded may be repeated back; others are model slips.
+        const userWrote = [
+          text,
+          ...session.history.filter((turn) => turn.role === 'user').map((turn) => turn.content),
+          ...options.attachments.map((item) => item.text ?? ''),
+        ].join('\n');
         let pendingDelta = '';
         let blockedDelta = false;
         const guardDelta = (fragment) => {
           if (blockedDelta) return;
           pendingDelta += fragment;
           heldDeltas.push(fragment);
-          if (hasBlockedReplyContent(pendingDelta)) {
+          // After a stray letter, wait for the complete reply, which arrives cleaned.
+          if (
+            hasBlockedReplyContent(pendingDelta) ||
+            hasStrayLetters(pendingDelta, language, userWrote)
+          ) {
             blockedDelta = true;
             heldDeltas.length = 0;
             return;
@@ -1038,7 +1049,7 @@ export function createConversations({
         const cited = new Set();
         // AyuTann tags symptom replies with how soon to get care; the tag never reaches the user.
         let urgency;
-        const tagged = result.text.replace(
+        const tagged = cleanStrayLetters(result.text, language, userWrote).replace(
           // Any other level ("none"), or a tag cut off at the length limit, is dropped.
           /\s*\[urgency:\s*([^\]]*)(?:\]\s*|$)/gi,
           (_, level) => {

@@ -42,15 +42,13 @@ Type the way you normally do. All of these say "I have a fever", and AyuMitra an
 | Bengali | আমার জ্বর হয়েছে | amar jor hoyeche |
 | Tamil | எனக்கு காய்ச்சல் இருக்கிறது | enakku kaichal irukku |
 | Telugu | నాకు జ్వరం వచ్చింది | naaku jwaram vachindi |
-| Marathi* | मला ताप आला आहे | mala taap aala aahe |
+| Marathi | मला ताप आला आहे | mala taap aala aahe |
 | Gujarati | મને તાવ આવ્યો છે | mane taav aavyo chhe |
 | Kannada | ನನಗೆ ಜ್ವರ ಬಂದಿದೆ | nanage jwara bandide |
 | Malayalam | എനിക്ക് പനിയുണ്ട് | enikku pani undu |
 | Punjabi | ਮੈਨੂੰ ਬੁਖਾਰ ਹੈ | mainu bukhar hai |
 
 Mixing languages is fine too, as in Hinglish.
-
-*\* For now, type Marathi in English letters. In its own script it looks like Hindi to AyuMitra, so the answer may come back in Hindi.*
 
 ## What you can do
 

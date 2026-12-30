@@ -7,7 +7,7 @@ This page follows one message from the moment it is sent to the moment the answe
 ## Step by step
 
 1. **Someone writes or speaks.** They pick AyuTann for the body or AyuMann for feelings. Example: "Peshab me jalan ho rahi hai", which means "It burns when I pass urine". With a free account they can also speak; the speech becomes text and follows the same path.
-2. **AyuMitra works out the language.** It handles English, Hindi, Odia, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam and Punjabi, in their own script or in English letters. The reply uses the same one. One known gap: Marathi typed in its own script can be answered in Hindi, because both use the same letters.
+2. **AyuMitra works out the language.** It handles English, Hindi, Odia, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam and Punjabi, in their own script or in English letters. The reply uses the same one.
 3. **Emergencies are checked first.** Fixed rules do this, not the AI. If someone writes about chest pain with sweating, they see emergency help and 112 straight away.
 4. **Everyday words become medical words.** "Jalan" while passing urine is also searched as "dysuria", so the right health pages can be found.
 5. **Trusted health pages are searched.** AyuTann looks through 3,427 short passages from publishers such as WHO, ICMR, NHM, CDC and NHS, by meaning and by exact words. Up to four of the best go on. AyuMann uses its own small set of calming exercises instead.

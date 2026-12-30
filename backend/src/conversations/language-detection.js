@@ -8,6 +8,7 @@ import {
   canonicalLanguage,
   conversationLanguages,
   indicativeSpeechCode,
+  looksMarathi,
   regionalCodes,
   regionalScript,
 } from './regional-languages.js';
@@ -106,7 +107,14 @@ export function languageFor(text, preferred, previousLanguage) {
     return guess.language + '-Latn';
   if (!indic && markedLanguages.length === 1) return markedLanguages[0] + '-Latn';
   if (indic) {
-    const language = canonicalLanguage(indic);
+    // A short Marathi follow-up without telling words stays Marathi.
+    const language =
+      indic === 'hi-IN' &&
+      /^mr/.test(previousLanguage ?? '') &&
+      /\p{Script=Devanagari}/u.test(text) &&
+      looksMarathi(text) === undefined
+        ? 'mr'
+        : canonicalLanguage(indic);
     return hasNativeIndicScript(text) ? language : language + '-Latn';
   }
   if (/\bhinglish\b/i.test(text)) return 'hi-Latn';
