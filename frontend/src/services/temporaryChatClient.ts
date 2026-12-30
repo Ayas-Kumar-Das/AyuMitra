@@ -2,6 +2,8 @@
 
 import type { ChatAttachment } from '../features/chat/chat-attachments';
 import { reportSignedOut } from './api';
+import { accountsOn } from './accountClient';
+import { deviceNote } from './device-note';
 /** Connects the browser to the temporary loopback conversation API.
  * It reads streamed reply fragments and reports completion to the chat controls.
  */
@@ -84,6 +86,7 @@ export interface LocalStatus {
 async function call(path: string, options: RequestInit = {}) {
   const headers = new Headers(options.headers);
   headers.set(previewDemo ? 'X-Ayu-Preview' : 'X-Ayu-Development', '1');
+  if (accountsOn && path.startsWith('sessions')) headers.set('X-Ayu-Device', await deviceNote());
   try {
     const response = await fetch(root + path, {
       ...options,

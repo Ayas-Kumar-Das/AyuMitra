@@ -46,7 +46,7 @@ async function openPrivacy(page: Page) {
   await page.getByRole('tab', { name: 'Privacy & Exports' }).click();
 }
 
-test('the site opens freely and asks for an account only for chat, voice or a profile', async ({
+test('the site opens freely and asks for an account only for voice or a profile', async ({
   page,
 }) => {
   const welcome = page.getByRole('heading', { name: 'Welcome to AyuMitra' });
@@ -67,7 +67,7 @@ test('the site opens freely and asks for an account only for chat, voice or a pr
 
   await page.goto(site + '/ayumann');
   await page.getByRole('button', { name: 'Tap to Speak' }).click();
-  await expect(page.getByText('Create a free account to talk with AyuMann.')).toBeVisible();
+  await expect(page.getByText('Talking with AyuMann needs an account. It is free.')).toBeVisible();
   await page.getByRole('button', { name: /Emergency help/ }).click();
   await expect(page.getByRole('dialog')).toContainText('112');
 });
@@ -81,6 +81,7 @@ test('a person signs up, chats, comes back and signs out', async ({ page }) => {
     .getByRole('button', { name: /chat|talk/i })
     .first()
     .click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Create free account' }).click();
   await expect(page.getByRole('heading', { name: 'Welcome to AyuMitra' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Email me a code' }).click();
@@ -155,6 +156,50 @@ test('a person signs up, chats, comes back and signs out', async ({ page }) => {
   await page.locator('form').getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(site + '/');
   expect(errors).toEqual([]);
+});
+
+test('a guest is told the rules, gets ten messages, and cannot start again in a new window', async ({
+  page,
+  browser,
+}) => {
+  await page.goto(site + '/');
+  await page.getByRole('button', { name: 'Open text chat' }).click();
+  const chat = page.getByRole('dialog');
+  await expect(chat).toContainText('You can send 10 messages to AyuTann without an account.');
+  await expect(chat).toContainText('This chat will not be saved.');
+  await expect(chat.getByRole('checkbox', { name: 'Temporary Chat' })).toHaveCount(0);
+
+  // Voice inside the chat asks for the free account too.
+  await chat.getByRole('button', { name: 'Voice chat' }).click();
+  await expect(page.getByText('Talking with AyuTann needs an account. It is free.')).toBeVisible();
+  await page.goBack();
+  await page.getByRole('button', { name: 'Open text chat' }).click();
+
+  for (let left = 9; left > 0; left--) {
+    await say(page, 'I slept badly, night ' + left);
+    await expect(chat.locator('.guest-count')).toContainText(
+      left === 1 ? '1 free message left' : left + ' free messages left',
+    );
+  }
+  await say(page, 'and the last one');
+  await expect(
+    chat.getByRole('heading', { name: 'Your free messages with AyuTann are used up' }),
+  ).toBeVisible();
+  await expect(chat.getByRole('textbox')).toHaveCount(0);
+  await expect(chat).toContainText('and the last one');
+  expect(await stored(page)).not.toMatch(/slept badly/);
+  await chat.getByRole('button', { name: 'Emergency help' }).click();
+  await expect(page.getByRole('dialog')).toContainText('112');
+
+  // A private window has no cookie and no storage, yet the messages stay used.
+  const fresh = await browser.newContext();
+  const other = await fresh.newPage();
+  await other.goto(site + '/');
+  await other.getByRole('button', { name: 'Open text chat' }).click();
+  await expect(
+    other.getByRole('heading', { name: 'Your free messages with AyuTann are used up' }),
+  ).toBeVisible();
+  await fresh.close();
 });
 
 test('leaving the profile asks about unsaved changes, and only then', async ({ page }) => {

@@ -73,6 +73,8 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
   const [problem, setProblem] = useState<Problem | null>(null);
   const [expired, setExpired] = useState(false);
   const [restartRequired, setRestartRequired] = useState(false);
+  // Free messages left for someone without an account; undefined once signed in.
+  const [guestLeft, setGuestLeft] = useState<number>();
   const draftScope = useRef<{ module: Module; profileId: string } | null>(null);
   const inFlight = useRef(false);
   const retryTurn = useRef<{ key: string; id: string } | null>(null);
@@ -217,6 +219,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
       creationClock.current = Math.max(Date.now(), creationClock.current + 1);
       setCreatedAt(creationClock.current);
       setSession(created);
+      setGuestLeft(created.guest?.left);
       setArchiveId(archive?.id);
       setRestartRequired(false);
       if (!archive) setTurns([]);
@@ -399,6 +402,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
       })();
       if (!isCurrent()) return false;
       retryTurn.current = null;
+      if (reply.guestLeft !== undefined) setGuestLeft(reply.guestLeft);
       setTurns((history) => [
         ...history,
         {
@@ -418,6 +422,11 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
       setDraft((current) => current || content);
       interrupted =
         temporaryOnly && error instanceof ApiError && error.code === 'stream_interrupted';
+      // The sign-up card explains this one, so no error line is needed.
+      if (error instanceof ApiError && error.code === 'guest_limit') {
+        setGuestLeft(0);
+        return false;
+      }
       const gone = error instanceof ApiError && error.status === 404;
       if (gone) {
         setExpired(true);
@@ -565,6 +574,7 @@ export function useConversation(api: ConversationClient, temporaryOnly = false) 
     end,
     expired,
     restartRequired,
+    guestLeft,
   };
 }
 export type Conversation = ReturnType<typeof useConversation>;

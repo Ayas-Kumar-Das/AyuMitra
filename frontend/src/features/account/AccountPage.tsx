@@ -477,7 +477,9 @@ export function AccountPage({
           main(
             'Welcome to AyuMitra',
             request.chat
-              ? `Create a free account to ${request.voice ? 'talk' : 'chat'} with ${request.chat === 'mann' ? 'AyuMann' : 'AyuTann'}.`
+              ? request.voice
+                ? `Talking with ${request.chat === 'mann' ? 'AyuMann' : 'AyuTann'} needs an account. It is free.`
+                : `Create a free account to chat with ${request.chat === 'mann' ? 'AyuMann' : 'AyuTann'}.`
               : 'Create a free account to start.',
             <>
               {googleButton}

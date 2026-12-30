@@ -71,6 +71,8 @@ export interface Session {
   profileId: string;
   mode: Mode;
   expiresAt: string;
+  /** Only for people without an account: how many messages they may still send. */
+  guest?: { limit: number; left: number };
 }
 export interface Citation {
   id: string;
@@ -134,6 +136,8 @@ export interface ReplyProgress {
   publishers?: string[];
 }
 export interface Reply {
+  /** Free messages left for someone without an account. */
+  guestLeft?: number;
   /** How soon to get care, for AyuTann symptom replies: at home, see a doctor soon, or now. */
   urgency?: 'home' | 'soon' | 'now';
   /** Short answers the user can tap instead of typing, for AyuTann's newest question. */

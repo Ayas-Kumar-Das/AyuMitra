@@ -31,6 +31,18 @@ const sections: [string, ReactNode][] = [
           keep them on a server.
         </p>,
       ],
+  ...(accountsOn
+    ? ([
+        [
+          'If you chat without an account',
+          <p>
+            We do not save the chat. To count your free messages we keep a cookie in your browser
+            and a scrambled code made from your network and type of device. We cannot turn the code
+            back into your network address. It is deleted about a year after your last visit.
+          </p>,
+        ],
+      ] satisfies [string, ReactNode][])
+    : []),
   [
     'What we never save',
     <ul>

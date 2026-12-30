@@ -10,7 +10,7 @@ import { createPreviewApi } from '../src/preview/preview-api.js';
 
 const strong = 'Mango#Tree77Rive';
 
-async function site(t, extra = {}, sendEmail) {
+async function site(t, extra = {}, sendEmail, { generate, now } = {}) {
   const { query, close } = await localQuery();
   const inbox = [];
   const env = {
@@ -27,14 +27,18 @@ async function site(t, extra = {}, sendEmail) {
   const accounts = createAccounts({
     env,
     query,
+    ...(now && { now }),
     sendEmail: sendEmail === undefined ? async (message) => void inbox.push(message) : sendEmail,
   });
   const api = createPreviewApi({
     env,
     accounts,
     sharedLimit: null,
+    ...(now && { now }),
     model: {
-      generate: async () => ({ text: 'Synthetic reply.', provider: 'gemini', status: 'complete' }),
+      generate:
+        generate ??
+        (async () => ({ text: 'Synthetic reply.', provider: 'gemini', status: 'complete' })),
     },
     retrieval: { count: 0, search: () => [], close() {} },
   });
@@ -142,8 +146,11 @@ test('a new person confirms their email, sets a password and can then use the ap
   assert.equal(confirmed.body.user.ready, false);
   for (const line of confirmed.cookies) assert.match(line, /HttpOnly/i);
 
-  // Without a password the account is unfinished and cannot chat or save anything.
-  assert.equal((await asha.call('/api/preview/ayu/sessions', { module: 'tann' })).status, 401);
+  // Without a password the account is unfinished: it can only try the guest messages.
+  assert.equal(
+    (await asha.call('/api/preview/ayu/sessions', { module: 'tann' })).body.guest.limit,
+    10,
+  );
   assert.equal((await asha.account('chats')).status, 401);
   assert.equal(
     (await asha.account('password', { password: 'Password2024#x' })).body.error.code,
@@ -281,12 +288,16 @@ test('a live chat cannot be continued or reopened from another account', async (
     (await asha.call('/api/preview/ayu/sessions/recover', { sessionToken: opened.body.id })).status,
     200,
   );
-  // Signed out, only general information is answered, never chat or voice.
+  // Signed out, nobody can continue or reopen that chat, and voice stays closed.
   const guest = browser();
-  assert.equal((await guest.call(path, message)).status, 401);
+  assert.equal((await guest.call(path, message)).status, 403);
+  assert.equal(
+    (await guest.call('/api/preview/ayu/sessions/recover', { sessionToken: opened.body.id }))
+      .status,
+    403,
+  );
   // This test server has no medicine data, but the page must not ask for an account.
   assert.notEqual((await guest.call('/api/medicines/everyday')).status, 401);
-  assert.equal((await guest.call('/api/preview/ayu/sessions', { module: 'tann' })).status, 401);
   assert.equal((await guest.call('/api/preview/ayu/speech/synthesize', {})).status, 401);
   assert.equal((await guest.call('/api/voice/live-token', {})).status, 401);
   assert.equal((await guest.call('/api/v1/emergency-guidance')).status, 200);
@@ -442,4 +453,119 @@ test('the sign-up screen and the server agree on every password', async () => {
     );
   for (let i = 0; i < 300; i++)
     assert.deepEqual(brokenPasswordRules(screen.suggestPassword(personal), personal), []);
+});
+
+const phone = { 'X-Ayu-Device': 'device-note-of-one-phone' };
+const open = (person, module, headers = phone) =>
+  person.call('/api/preview/ayu/sessions', { module }, headers);
+const ask = (person, session, text = 'I feel a bit low today', headers = phone) =>
+  person.call(
+    '/api/preview/ayu/sessions/' + session.id + '/messages',
+    { text, externalConsent: true },
+    headers,
+  );
+
+test('a guest gets ten messages with each assistant, and coming back does not refill them', async (t) => {
+  // The site allows 30 requests a minute from one address, so time moves along as it would.
+  let time = Date.now();
+  const { browser, join, query } = await site(t, {}, undefined, { now: () => time });
+  const guest = browser();
+  const mann = (await open(guest, 'mann')).body;
+  assert.deepEqual(mann.guest, { limit: 10, left: 10 });
+  for (let left = 9; left >= 0; left--) {
+    const reply = await ask(guest, mann);
+    assert.equal(reply.status, 200);
+    assert.equal(reply.body.guestLeft, left);
+  }
+  const refused = await ask(guest, mann);
+  assert.equal(refused.status, 403);
+  assert.equal(refused.body.error.code, 'guest_limit');
+  // Danger is still answered, without the AI.
+  const danger = await ask(guest, mann, 'I want to kill myself');
+  assert.equal(danger.body.status, 'safety_response');
+  assert.equal(danger.body.guestLeft, 0);
+  assert.equal((await open(guest, 'tann')).body.guest.left, 10);
+
+  time += 61_000;
+  // Cleared browser or private window: no cookie, same phone and network.
+  const cleared = browser();
+  const again = (await open(cleared, 'mann')).body;
+  assert.equal(again.guest.left, 0);
+  assert.equal((await ask(cleared, again)).body.error.code, 'guest_limit');
+  // Same cookie with another device note, as after changing network.
+  const moved = { 'X-Ayu-Device': 'a-very-different-device' };
+  assert.equal((await open(guest, 'mann', moved)).body.guest.left, 0);
+  // Another phone on the same wifi is another person.
+  assert.equal((await open(browser(), 'mann', moved)).body.guest.left, 10);
+  // Days later it is still used up.
+  time += 30 * 24 * 60 * 60_000;
+  assert.equal((await open(browser(), 'mann')).body.guest.left, 0);
+
+  const stored = JSON.stringify((await query('SELECT * FROM ayu_attempts')).rows);
+  assert.doesNotMatch(stored, /127\.0\.0\.1|device-note|low today/);
+
+  // An account on that same phone has no such limit.
+  const member = await join('guest.turned.member@gmail.com');
+  const session = (await open(member, 'mann')).body;
+  assert.equal(session.guest, undefined);
+  const reply = await ask(member, session);
+  assert.equal(reply.status, 200);
+  assert.equal(reply.body.guestLeft, undefined);
+});
+
+test('a guest message without an answer, or with an emergency, is not used up', async (t) => {
+  let broken = true;
+  const { browser } = await site(t, {}, undefined, {
+    generate: async () => {
+      if (broken) throw new Error('offline');
+      return { text: 'Synthetic reply.', provider: 'gemini', status: 'complete' };
+    },
+  });
+  const guest = browser();
+  const session = (await open(guest, 'mann')).body;
+  assert.ok((await ask(guest, session)).status >= 500);
+  assert.equal((await ask(guest, session, 'I want to kill myself')).body.guestLeft, 10);
+  broken = false;
+  assert.equal((await ask(guest, session)).body.guestLeft, 9);
+});
+
+test('several tabs sending together cannot pass the guest limit', async (t) => {
+  const { accounts } = await site(t);
+  const visitor = { cookie: 'one', network: 'home', browser: 'chrome', device: 'phone' };
+  const results = await Promise.allSettled(
+    Array.from({ length: 25 }, () => accounts.guests.use('tann', visitor)),
+  );
+  assert.ok(results.filter((result) => result.status === 'fulfilled').length <= 10);
+  assert.equal(await accounts.guests.remaining('mann', visitor), 10);
+  // A script inventing a new device each time still meets the daily network limit.
+  let allowed = 0;
+  for (let i = 0; i < 230; i++)
+    allowed += await accounts.guests
+      .use('mann', { ...visitor, cookie: 'c' + i, device: 'd' + i })
+      .then(
+        () => 1,
+        () => 0,
+      );
+  assert.ok(allowed >= 180 && allowed <= 200, String(allowed));
+});
+
+test('voice always needs an account', async (t) => {
+  const { browser } = await site(t);
+  const guest = browser();
+  await open(guest, 'mann');
+  for (const path of [
+    '/api/preview/ayu/speech/transcribe?module=mann',
+    '/api/preview/ayu/speech/synthesize',
+    '/api/voice/live-token',
+  ]) {
+    const answer = await guest.call(
+      path,
+      { module: 'mann', text: 'Hello' },
+      {
+        'X-Ayu-Speech-Consent': '1',
+      },
+    );
+    assert.equal(answer.status, 401);
+    assert.equal(answer.body.error.code, 'sign_in_required');
+  }
 });

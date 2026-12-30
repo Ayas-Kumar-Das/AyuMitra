@@ -420,15 +420,25 @@ function AppContent() {
   }
   const memberRef = useRef(member);
   memberRef.current = member;
+  /** Someone without an account: may try a few typed messages, but not voice. */
+  const isGuest = accountsOn && member === null && !accountProblem;
   /** Sends people who still need to sign in to that page, then back to what they wanted. */
   function needsMember(wanted: Module, voice: boolean) {
-    if (!accountsOn || memberReady) return false;
+    if (!accountsOn || memberReady || (isGuest && !voice)) return false;
     if (member === undefined && !accountProblem) {
       setNotice('One moment, checking your sign-in…');
       return true;
     }
     navigate('/sign-in', { state: { chat: wanted, voice } satisfies SignInRequest });
     return true;
+  }
+  function leaveGuestChat(request: SignInRequest) {
+    dismiss();
+    navigate('/sign-in', { state: { chat: chatModule, ...request } satisfies SignInRequest });
+  }
+  /** A guest chat was never meant to be kept, and it cannot continue inside an account. */
+  function forgetGuestChats() {
+    for (const thread of [tannLocal, mannLocal]) thread.clear();
   }
   function clearLocalHistory() {
     clearLocalChats();
@@ -884,6 +894,7 @@ function AppContent() {
               request={(locationState as SignInRequest | null) ?? {}}
               deviceData={{ profile: readDeviceProfile(), chats: readDeviceChats() }}
               onMember={async (next) => {
+                forgetGuestChats();
                 const finished = await openMember(next);
                 tellOtherTabs();
                 return finished;
@@ -1031,6 +1042,15 @@ function AppContent() {
           onDismiss={dismiss}
           onEnded={dismiss}
           onUrgent={urgent}
+          guest={
+            isGuest
+              ? {
+                  onSignUp: () => leaveGuestChat({}),
+                  onSignIn: () => leaveGuestChat({ returning: true }),
+                  onVoice: () => leaveGuestChat({ voice: true }),
+                }
+              : undefined
+          }
           onProfile={() => {
             dismiss();
             navigate('/profile');

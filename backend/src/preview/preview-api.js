@@ -35,6 +35,7 @@ import { createMedicineGenerics } from '../medicines/medicine-generics.js';
 import { handleMedicineGenericRoute } from '../routes/medicine-generic-routes.js';
 import { createSharedRateLimit } from './shared-rate-limit.js';
 import { createAccounts } from '../accounts/account-service.js';
+import { guestMessageLimit } from '../accounts/guest-messages.js';
 import { createReplyStream } from '../routes/reply-stream.js';
 
 const scope = '/api/preview/ayu',
@@ -186,16 +187,30 @@ export function createPreviewApi({
         /* Expired or invalid cookie receives a fresh anonymous identity. */
       }
     }
-    const claims = { sub: randomUUID(), exp: now() + 60 * 60_000 };
+    // With accounts on, this cookie also remembers how many free messages a guest has used.
+    const seconds = accounts ? 365 * 24 * 3600 : 3600;
+    const claims = { sub: randomUUID(), exp: now() + seconds * 1000 };
     response.setHeader(
       'Set-Cookie',
       cookieName +
         '=' +
         getSigner().sign('identity', claims) +
-        '; Path=/api/preview/ayu; HttpOnly; SameSite=Strict; Max-Age=3600' +
+        '; Path=/api/preview/ayu; HttpOnly; SameSite=Strict; Max-Age=' +
+        seconds +
         (env.VERCEL === '1' || request.socket?.encrypted ? '; Secure' : ''),
     );
     return claims;
+  }
+  /** What a guest is recognised by. The device note is made in the browser from its screen and
+   * model; a made-up one only narrows the match, and the daily network limit still applies. */
+  function guestTraits(request, visitor) {
+    const device = String(request.headers['x-ayu-device'] ?? '');
+    return {
+      cookie: visitor.sub,
+      network: clientKey(request),
+      browser: String(request.headers['user-agent'] ?? '').slice(0, 400),
+      device: /^[\w-]{16,64}$/.test(device) ? device : '',
+    };
   }
   function historyFor(body, session, maxStaleMs = 0) {
     const history = body.recentHistory;
@@ -293,7 +308,7 @@ export function createPreviewApi({
       timer = setTimeout(() => controller.abort(), 45000);
     const onClose = () => controller.abort();
     response.once('close', onClose);
-    let service, account, internal;
+    let service, account, internal, counted;
     let acquired = false;
     const send = (value) => response.end(JSON.stringify(value));
     // Streams chat replies (progress, text, final reply or error) the same way as local dev.
@@ -317,14 +332,18 @@ export function createPreviewApi({
       const url = new URL(request.url, origin);
       if (accounts && url.pathname.startsWith('/api/account/'))
         return await accounts.handle(request, response, url);
-      // With accounts on, only these answers are public. Everything else needs a signed-in person.
-      // Medicine pages are general reference and hold nothing personal.
+      // With accounts on, only these answers are public. Medicine pages are general reference and
+      // hold nothing personal. Guests may also try a few typed messages; anything with voice costs
+      // money and needs a signed-in person.
       const isPublic =
         request.method === 'GET' &&
         (['/health', '/api/v1/emergency-guidance', scope + '/status'].includes(url.pathname) ||
           url.pathname.startsWith('/api/medicines/'));
+      const guestsMay = url.pathname.startsWith(scope + '/sessions');
       const member =
-        accounts && !isPublic ? await accounts.requireMember(request, response, origin) : null;
+        accounts && !isPublic
+          ? await accounts[guestsMay ? 'findMember' : 'requireMember'](request, response, origin)
+          : null;
       if (url.pathname.startsWith('/api/voice/live-'))
         return await voiceLive.handle(request, response);
       limit(request);
@@ -431,6 +450,7 @@ export function createPreviewApi({
         }
       }
       const visitor = member ? { sub: member.id } : identity(request, response);
+      const guest = accounts && !member ? guestTraits(request, visitor) : null;
       const profile = { id: visitor.sub, kind: 'self', details: {}, authorization: null };
       const hosted = env.AYU_ALLOW_HOSTED_PROFILE_CONTEXT !== 'false';
       if (url.pathname === scope + '/status' && request.method === 'GET') {
@@ -499,6 +519,12 @@ export function createPreviewApi({
           mode: 'temporary',
           profileId: visitor.sub,
           expiresAt: new Date(claims.exp).toISOString(),
+          ...(guest && {
+            guest: {
+              limit: guestMessageLimit,
+              left: await accounts.guests.remaining(claims.module, guest),
+            },
+          }),
         });
       }
       // Reopening a chat requires its previous session token and the exact history signed by the
@@ -520,7 +546,7 @@ export function createPreviewApi({
         });
         if (!['tann', 'mann'].includes(old.module) || !z.string().uuid().safeParse(old.sub).success)
           throw new ApiError(401, 'preview_session', 'Invalid session proof.');
-        if (member && old.sub !== member.id)
+        if (accounts && old.sub !== visitor.sub)
           throw new ApiError(403, 'preview_session', 'This chat belongs to another account.');
         const { turns: history, coping } = historyFor(data.data, old, 2 * 60 * 60_000);
         const claims = {
@@ -584,17 +610,29 @@ export function createPreviewApi({
         );
       active++;
       acquired = true;
+      // A guest with nothing left still gets the fixed emergency guidance, which needs no AI, so a
+      // message about danger is never answered with "create an account".
+      let refused;
+      if (guest)
+        try {
+          counted = await accounts.guests.use(session.module, guest);
+        } catch (error) {
+          refused = error;
+        }
       service = createConversations({
         validateReply,
         ttl: Math.max(1, session.exp - now()),
         now,
         store: { profile: async () => profile },
         medicationLookup: (text) => getMedicineSearch().medicationContext(text),
-        prepareTurn: (module, text, prior, options) =>
-          requireHostedInput(module, text, {
+        prepareTurn: (module, text, prior, options) => {
+          // The emergency check has already run by now; nothing else may be answered.
+          if (refused) throw refused;
+          return requireHostedInput(module, text, {
             educationalContext: prior.length > 0,
             hasAttachments: options.attachments.length > 0,
-          }),
+          });
+        },
         retrieve,
         generate: (request) =>
           getModel().generate({
@@ -617,15 +655,22 @@ export function createPreviewApi({
         { language: body.language ?? 'auto' },
         {
           signal: controller.signal,
-          attachments,
+          attachments: refused ? [] : attachments,
           externalConsent: true,
           userProfileContext: session.module === 'tann' ? body.userProfileContext : undefined,
           allowHostedProfileContext: hosted,
           minorMode: body.minorMode,
           turnId: body.turnId,
-          ...stream.callbacks,
+          ...(refused ? {} : stream.callbacks),
         },
       );
+      let guestLeft = refused ? 0 : counted?.left;
+      // Emergency guidance never uses up a free message.
+      if (counted && reply.status === 'safety_response') {
+        await counted.undo();
+        guestLeft++;
+      }
+      counted = undefined;
       const recentHistory =
         reply.status === 'safety_response'
           ? []
@@ -646,9 +691,17 @@ export function createPreviewApi({
       });
       // The notes already travel inside the signed history; the screen does not need them.
       const { caseNotes: _caseNotes, ...visible } = reply;
-      const result = { ...visible, recentHistory, historyReceipt };
+      const result = {
+        ...visible,
+        recentHistory,
+        historyReceipt,
+        ...(guest && { guestLeft }),
+      };
       stream.finish(result);
     } catch (error) {
+      // No answer arrived, so the free message is given back. Someone who closes the connection
+      // may already have read the answer, so that one stays counted.
+      if (counted && !response.destroyed) await counted.undo().catch(() => {});
       if (response.destroyed) return;
       const issue =
         error instanceof ApiError

@@ -11,6 +11,7 @@ import { ApiError } from '../routes/api-error.js';
 import { createAttempts } from './account-attempts.js';
 import { databaseDialect, neonQuery } from './account-database.js';
 import { createAccountRecords } from './account-records.js';
+import { createGuestMessages } from './guest-messages.js';
 import { codeEmail } from './code-email.js';
 import { createEmailSender } from '../email/send-email.js';
 import { brokenPasswordRules } from './password-rules.js';
@@ -121,6 +122,7 @@ export function createAccounts({ env = process.env, now = Date.now, query, sendE
   const run = query ?? neonQuery(env.DATABASE_URL);
   const records = createAccountRecords(run);
   const attempts = createAttempts({ query: run, secret, now });
+  const guests = createGuestMessages({ query: run, bucket: attempts.bucket, now });
   const signer = createPreviewSigner(secret, now);
   const google = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
   const libraries = new Map();
@@ -463,10 +465,15 @@ export function createAccounts({ env = process.env, now = Date.now, query, sendE
     },
   };
 
+  /** The person with a finished account behind this request, or null for a guest. */
+  async function findMember(request, response, origin) {
+    const person = await member(request, response, origin);
+    return person?.ready ? person : null;
+  }
   /** Stops the request unless it comes from a person with a finished account. */
   async function requireMember(request, response, origin) {
-    const person = await member(request, response, origin);
-    if (!person?.ready) throw new ApiError(401, 'sign_in_required', 'Please sign in to continue.');
+    const person = await findMember(request, response, origin);
+    if (!person) throw new ApiError(401, 'sign_in_required', 'Please sign in to continue.');
     return person;
   }
 
@@ -503,7 +510,9 @@ export function createAccounts({ env = process.env, now = Date.now, query, sendE
 
   return {
     handle,
+    findMember,
     requireMember,
+    guests,
     finishGoogle: google ? finishGoogle : null,
     googleReturn,
   };

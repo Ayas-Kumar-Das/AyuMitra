@@ -63,6 +63,7 @@ import { useFeedFollow } from './hooks/useFeedFollow';
 import { useKeyboardViewport } from './hooks/useKeyboardViewport';
 import { ChatTurn } from './messages/ChatTurn';
 import { ChatWelcome } from './messages/ChatWelcome';
+import { GuestCount, GuestFinished, GuestWelcome, type GuestActions } from '../account/GuestNotes';
 import { PendingReply } from './messages/PendingReply';
 import { AttachmentViewer, type ViewedAttachment } from './AttachmentViewer';
 import { usePopoverDismiss } from '../../hooks/usePopoverDismiss';
@@ -93,7 +94,9 @@ export function ChatDialog({
   conversation,
   online,
   onDismiss,
+  onUrgent,
   onProfile,
+  guest,
   local,
   voiceOpen,
   onVoice,
@@ -118,6 +121,8 @@ export function ChatDialog({
   onEnded: () => void;
   onUrgent: () => void;
   onProfile: () => void;
+  /** Set for people without an account, who may try a few typed messages. */
+  guest?: GuestActions;
   threads?: Partial<Record<Module, Conversation>>;
   local?: LocalStatus;
   voiceOpen?: boolean;
@@ -143,7 +148,9 @@ export function ChatDialog({
     send,
     end,
     stopWaiting,
+    guestLeft,
   } = conversation;
+  const guestFinished = Boolean(guest && guestLeft === 0);
   const isTemporaryChat = localTemporary ?? (!local && session?.mode === 'temporary');
   const actualModule = session?.module ?? module;
   const options = availableProfiles(profiles, actualModule);
@@ -674,7 +681,8 @@ export function ChatDialog({
         ) : undefined
       }
       headerEnd={
-        onLocalTemporary || session ? (
+        // Nothing a guest writes is saved, so there is no saving to switch off.
+        !guest && (onLocalTemporary || session) ? (
           <AnimateIcon asChild animateOnHover animation="path">
             <button
               type="button"
@@ -1052,7 +1060,19 @@ export function ChatDialog({
                         greetingName={greetingName}
                         isTemporaryChat={isTemporaryChat}
                         noMotion={noMotion}
-                        showExamples={Boolean(local)}
+                        note={
+                          guest &&
+                          session.guest &&
+                          Boolean(guestLeft) && (
+                            <GuestWelcome
+                              module={actualModule}
+                              limit={session.guest.limit}
+                              left={guestLeft!}
+                              onSignUp={guest.onSignUp}
+                            />
+                          )
+                        }
+                        showExamples={Boolean(local) && !guestFinished}
                         onExample={setDraft}
                       />
                     )}
@@ -1063,7 +1083,11 @@ export function ChatDialog({
                         module={actualModule}
                         onView={setViewing}
                         onAnswer={
-                          index === turns.length - 1 && !pending && !expired && !restartRequired
+                          index === turns.length - 1 &&
+                          !pending &&
+                          !expired &&
+                          !restartRequired &&
+                          !guestFinished
                             ? (answer) => void submit(undefined, false, answer)
                             : undefined
                         }
@@ -1134,7 +1158,17 @@ export function ChatDialog({
                       Use eligible saved context
                     </label>
                   )}
-                  {closing && speechActive ? null : geminiLive ? null : speechActive &&
+                  {guest && Boolean(guestLeft) && turns.length > 0 && (
+                    <GuestCount left={guestLeft!} onSignUp={guest.onSignUp} />
+                  )}
+                  {guest && guestFinished ? (
+                    <GuestFinished
+                      module={actualModule}
+                      onSignUp={guest.onSignUp}
+                      onSignIn={guest.onSignIn}
+                      onUrgent={onUrgent}
+                    />
+                  ) : closing && speechActive ? null : geminiLive ? null : speechActive &&
                     (serverStt || browserVoice) ? (
                     <VoiceStageBoundary
                       onExit={() => {
@@ -1448,11 +1482,12 @@ export function ChatDialog({
                               aria-label="Dictate message"
                               data-tooltip="Dictate"
                               data-shortcut="Ctrl+Shift+D"
-                              onClick={() =>
-                                (serverStt && (online || localStt)) || !browserStt
-                                  ? setDictating(true)
-                                  : toggleBrowserDictation()
-                              }
+                              onClick={() => {
+                                if (guest) guest.onVoice();
+                                else if ((serverStt && (online || localStt)) || !browserStt)
+                                  setDictating(true);
+                                else toggleBrowserDictation();
+                              }}
                             >
                               <Mic size={18} animateOnHover animation="wiggle" />
                             </button>
@@ -1495,6 +1530,7 @@ export function ChatDialog({
                                 event.preventDefault();
                                 if (pending === 'send') stopWaiting();
                                 else if (draft.trim() || attachedFiles.length) void submit();
+                                else if (guest) guest.onVoice();
                                 else {
                                   browserDictation.current.dispose();
                                   setBrowserListening(false);

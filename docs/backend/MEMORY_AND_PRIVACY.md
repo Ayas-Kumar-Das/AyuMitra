@@ -17,3 +17,5 @@ Hosted chat answers personal health questions after external-processing consent 
 With accounts switched on, a person's profile and chats (words only, no photos or files) are saved to their account and held in the browser's memory while signed in, never in browser storage. The sign-in cookie cannot be read by page scripts. Every read and write uses the id from the session, never one sent by the browser. Temporary Chat is not saved. Staff with database access can read saved chats; encrypting them is a later decision.
 
 Deleting removes the account, sessions, profile and chats at once. The optional leaving reason is kept with the month only, without a name, email or account id. Neon keeps a short restore history, so deleted rows disappear from backups after that window.
+
+Guest chats are not saved. To count free messages, `ayu_attempts` keeps only a number beside keyed fingerprints: one of the guest cookie (one year), one of network and device type together (90 days), and a daily one of the network as a backstop against scripts.

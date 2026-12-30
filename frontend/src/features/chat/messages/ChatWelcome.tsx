@@ -3,6 +3,7 @@
 
 /** Greeting shown before the first message, with tappable example questions. */
 import { AnimatePresence, motion } from 'motion/react';
+import type { ReactNode } from 'react';
 import type { Module } from '../../../services/api';
 
 const examples: Record<Module, string[]> = {
@@ -17,6 +18,7 @@ export function ChatWelcome({
   noMotion,
   showExamples,
   onExample,
+  note,
 }: {
   module: Module;
   greetingName?: string;
@@ -24,6 +26,8 @@ export function ChatWelcome({
   noMotion: boolean;
   showExamples: boolean;
   onExample: (question: string) => void;
+  /** Something to know before the first message. */
+  note?: ReactNode;
 }) {
   const heading =
     module === 'tann'
@@ -52,6 +56,7 @@ export function ChatWelcome({
           </motion.p>
         )}
       </AnimatePresence>
+      {note}
       <h3>{heading}</h3>
       <p>
         {module === 'tann'
