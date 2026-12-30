@@ -10,6 +10,7 @@ import {
   type FamilyMemberProfile,
   type LocalProfile,
 } from './local-profile-store';
+import type { MemoryNote } from '../../services/accountClient';
 export function buildFhirSummary(profile: LocalProfile) {
   const patientId = profile.id,
     ref = { reference: 'urn:uuid:' + patientId };
@@ -111,7 +112,7 @@ export function buildFhirSummary(profile: LocalProfile) {
   };
 }
 /** Everything this browser keeps for the person: profile, family members and saved chats. */
-export function downloadMyData(profile: LocalProfile) {
+export function downloadMyData(profile: LocalProfile, notes?: MemoryNote[]) {
   const url = URL.createObjectURL(
     new Blob(
       [
@@ -120,6 +121,7 @@ export function downloadMyData(profile: LocalProfile) {
             schemaVersion: 2,
             profile,
             savedChats: readLocalChats(),
+            ...(notes && { notes }),
             fhir: buildFhirSummary(profile),
           },
           null,

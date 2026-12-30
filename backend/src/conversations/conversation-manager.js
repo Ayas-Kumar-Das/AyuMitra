@@ -17,6 +17,7 @@ import { validateAttachments } from '../ai/chat-attachments.js';
 import { permittedUserProfile } from './user-profile-context.js';
 import { randomUUID, createHash } from 'node:crypto';
 import { ApiError, found, requireCondition } from '../routes/api-error.js';
+import { takeAskedMark } from './memory-notes.js';
 import { buildMessages, languageFor, relevantMemory } from './model-messages.js';
 import { hasBlockedReplyContent } from './reply-validation.js';
 import { takeReplyGesture } from './reply-gesture.js';
@@ -451,6 +452,8 @@ export function createConversations({
           const { language: _savedLanguage, ...profileContext } = authorizedProfile;
           context.userProfileContext = profileContext;
         }
+        // Notes from earlier chats, already limited to what this assistant may know.
+        if (options.remembered && !isMinor) context.remembered = options.remembered;
         if (options.allowPrivateContext && !prepareTurn && options.profileContext)
           context.profile = options.profileContext;
         if (session.module === 'tann' && useSavedContext && settings.tannProfileEnabled) {
@@ -1044,8 +1047,10 @@ export function createConversations({
             return ' ';
           },
         );
+        // AyuMann marks a reply that asked after something it remembered.
+        const { text: unmarked, asked } = takeAskedMark(tagged);
         // AyuMann tags replies with body language for the 3D figure; stripped for every module.
-        const { text: gestured, gesture } = takeReplyGesture(tagged);
+        const { text: gestured, gesture } = takeReplyGesture(unmarked);
         // AyuTann also tags its ranked causes, which steer the next search and question.
         const { text: withChoices, causes } = takeCauses(gestured);
         // Short answers the user can tap instead of typing.
@@ -1150,6 +1155,7 @@ export function createConversations({
           ...(session.module === 'tann' && urgency ? { urgency } : {}),
           ...(session.module === 'tann' && choices && !context.spokenReply ? { choices } : {}),
           ...(session.module === 'mann' && gesture ? { gesture } : {}),
+          ...(asked && context.remembered ? { askedAfter: true } : {}),
           ...(caseNotes ? { caseNotes } : {}),
           labMarkers,
           ...(session.module === 'mann' && sources.length

@@ -36,6 +36,16 @@ import { handleMedicineGenericRoute } from '../routes/medicine-generic-routes.js
 import { createSharedRateLimit } from './shared-rate-limit.js';
 import { createAccounts } from '../accounts/account-service.js';
 import { guestMessageLimit } from '../accounts/guest-messages.js';
+import {
+  addNotes,
+  chatForNotes,
+  markAsked,
+  memoryNotesTask,
+  notesRequest,
+  readNotesReply,
+  readWithin,
+  rememberedFor,
+} from '../conversations/memory-notes.js';
 import { createReplyStream } from '../routes/reply-stream.js';
 
 const scope = '/api/preview/ayu',
@@ -63,6 +73,10 @@ const messageSchema = z
     userProfileContext: userProfileSchema.optional(),
     language: z.enum(conversationLanguages).optional(),
     turnId: z.string().uuid().optional(),
+    // False in a Temporary Chat, which neither uses nor makes notes.
+    useNotes: z.boolean().default(false),
+    // The question is about someone else, so hints about the person themself stay out of it.
+    aboutOther: z.boolean().default(false),
   })
   .strict();
 
@@ -287,6 +301,50 @@ export function createPreviewApi({
     };
   }
 
+  /** Turns this person's finished chats into small notes: at most two chats, one call each. */
+  async function writeNotes(owner, signal) {
+    const { memory } = accounts;
+    const start = await memory.read(owner);
+    if (!start.on) return 0;
+    const recent = await memory.recentChats(owner, now() - readWithin);
+    const chats = recent.filter((chat) => chat.updatedAt >= start.since || chat.id === start.first);
+    let calls = 0,
+      written = 0;
+    // Oldest first, so that "the fever is gone" is read after "I have a fever".
+    for (const chat of chats.reverse()) {
+      const saved = await memory.read(owner);
+      const seen = saved.read[chat.id] ?? {};
+      if (!saved.on) break;
+      if (seen.quiet || (seen.count ?? 0) >= chat.messages.length) continue;
+      const reading = chatForNotes(chat, seen.count);
+      let found = { notes: [], ...reading };
+      if (reading.messages) {
+        if (calls === 2) break;
+        calls++;
+        const result = await getModel().generate({
+          module: 'tann',
+          task: memoryNotesTask,
+          notesFrom: chat.module,
+          messages: notesRequest({ chat, from: reading.from, memory: saved }),
+          signal,
+        });
+        try {
+          found = readNotesReply(result.text, { module: chat.module, chatAt: chat.updatedAt });
+        } catch {
+          // An unreadable answer leaves no note, and must not hold up the chats after it.
+          found = { notes: [] };
+        }
+      }
+      // The person may have deleted the chat or said no while the notes were being written.
+      if (!(await memory.hasChat(owner, chat.id))) continue;
+      await memory.change(owner, (latest) =>
+        latest.on ? addNotes(latest, { chat, found, now: now(), newId: randomUUID }) : latest,
+      );
+      written++;
+    }
+    return written;
+  }
+
   const voiceLive = createVoiceLive({
     env,
     now,
@@ -388,6 +446,8 @@ export function createPreviewApi({
       // Accept the existing development-client marker for preview smoke checks too.
       if (request.headers['x-ayu-preview'] !== '1' && request.headers['x-ayu-development'] !== '1')
         throw new ApiError(403, 'preview_origin', 'Use the AyuMitra preview client.');
+      if (accounts && url.pathname === scope + '/remember' && request.method === 'POST')
+        return send({ read: await writeNotes(member.id, controller.signal) });
       if (url.pathname === scope + '/speech/synthesize' && request.method === 'POST') {
         if (
           request.headers['x-ayu-preview'] !== '1' ||
@@ -648,6 +708,19 @@ export function createPreviewApi({
         profileId: visitor.sub,
       });
       service.restorePreviewHistory(account, internal.id, history, coping);
+      // A problem with the notes must never stand in the way of an answer.
+      const memory =
+        member && body.useNotes ? await accounts.memory.read(member.id).catch(() => null) : null;
+      const remembered =
+        memory &&
+        rememberedFor(session.module, memory, {
+          said: [...history.filter((turn) => turn.role === 'user'), body]
+            .map((turn) => turn.text)
+            .join('\n'),
+          opening: !history.length,
+          now: now(),
+          aboutRelative: body.aboutOther || Boolean(body.userProfileContext?.activeSubject),
+        });
       const reply = await service.send(
         account,
         internal.id,
@@ -660,6 +733,7 @@ export function createPreviewApi({
           userProfileContext: session.module === 'tann' ? body.userProfileContext : undefined,
           allowHostedProfileContext: hosted,
           minorMode: body.minorMode,
+          remembered: remembered?.instruction,
           turnId: body.turnId,
           ...(refused ? {} : stream.callbacks),
         },
@@ -690,7 +764,11 @@ export function createPreviewApi({
         coping: service.copingState(account, internal.id),
       });
       // The notes already travel inside the signed history; the screen does not need them.
-      const { caseNotes: _caseNotes, ...visible } = reply;
+      const { caseNotes: _caseNotes, askedAfter, ...visible } = reply;
+      if (remembered?.ask && reply.status !== 'safety_response')
+        await accounts.memory
+          .change(member.id, (saved) => markAsked(saved, remembered.ask, Boolean(askedAfter)))
+          .catch(() => {});
       const result = {
         ...visible,
         recentHistory,

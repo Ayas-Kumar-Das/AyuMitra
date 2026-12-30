@@ -569,3 +569,114 @@ test('voice always needs an account', async (t) => {
     assert.equal(answer.body.error.code, 'sign_in_required');
   }
 });
+
+test('notes pass from AyuTann to AyuMann, and only hints pass back', async (t) => {
+  const requests = [];
+  const answers = {
+    tann: {
+      danger: 'none',
+      notes: [
+        { about: 'self', note: 'had fever', lasts: 'short', certain: true, private: false },
+        { about: 'self', note: 'period is late', lasts: 'short', certain: true, private: false },
+      ],
+      finished: [],
+    },
+    mann: {
+      danger: 'none',
+      notes: [
+        { about: 'self', note: 'fought with wife', lasts: 'short', certain: true, private: false },
+      ],
+      hints: ['sleeping badly'],
+      finished: [],
+    },
+  };
+  const { join, browser, query } = await site(t, {}, undefined, {
+    generate: async (request) => {
+      requests.push(request);
+      return request.task === 'memory-notes'
+        ? { text: JSON.stringify(answers[request.notesFrom]), status: 'complete' }
+        : { text: 'Is your fever gone now? [asked] [gesture:open]', status: 'complete' };
+    },
+  });
+  const ravi = await join('ravi@gmail.com');
+  await ravi.account('profile', { profile: { name: 'Ravi' } });
+  const root = '/api/preview/ayu/';
+  const save = (id, module, ...said) =>
+    ravi.account('chat', {
+      id,
+      module,
+      updatedAt: Date.now(),
+      messages: said.flatMap((text) => [
+        { role: 'user', text },
+        { role: 'assistant', text: 'I understand.' },
+      ]),
+    });
+  const ask = async (module, text, extra = {}) => {
+    const { body } = await ravi.call(root + 'sessions', { module });
+    const reply = await ravi.call(`${root}sessions/${body.id}/messages`, {
+      text,
+      externalConsent: true,
+      useNotes: true,
+      ...extra,
+    });
+    assert.equal(reply.status, 200);
+    return { reply: reply.body, told: requests.at(-1).messages[0].content };
+  };
+  const read = async () => (await ravi.call(root + 'remember', {})).body.read;
+
+  // Nothing is read before the person says yes, and earlier chats are never read afterwards.
+  await save('old', 'mann', 'I lost my job');
+  await save('one', 'tann', 'I have fever and my period is late');
+  assert.equal(await read(), 0);
+  assert.deepEqual((await ravi.account('memory')).body, { on: null, notes: [] });
+  await ravi.account('memory', { on: true, chat: 'one' });
+  assert.equal(await read(), 1);
+  assert.equal(await read(), 0);
+  assert.equal(requests.length, 1);
+  assert.doesNotMatch(JSON.stringify(requests), /lost my job/);
+
+  // Saving the profile keeps the notes, and cannot read or forge them.
+  await ravi.account('profile', { profile: { name: 'Ravi K', memory: { on: false } } });
+  assert.deepEqual((await ravi.account('profile')).body, { profile: { name: 'Ravi K' } });
+  assert.equal((await ravi.account('memory')).body.notes.length, 2);
+
+  const first = await ask('mann', 'hi');
+  assert.equal(first.reply.text, 'Is your fever gone now?');
+  assert.equal(first.reply.askedAfter, undefined);
+  assert.match(first.told, /had fever \(told to AyuTann today\)/);
+  assert.doesNotMatch(first.told, /period is late/);
+  assert.doesNotMatch((await ask('mann', 'hi')).told, /ask once and lightly/);
+  assert.match((await ask('mann', 'my period is worrying me')).told, /period is late/);
+  // A Temporary Chat knows nothing.
+  assert.doesNotMatch((await ask('mann', 'hi', { useNotes: false })).told, /had fever/);
+
+  await save('two', 'mann', 'I fought with my wife and could not sleep');
+  assert.equal(await read(), 1);
+  const tann = (await ask('tann', 'I have a headache')).told;
+  assert.match(tann, /General wellbeing of the user lately: sleeping badly/);
+  assert.doesNotMatch(tann, /wife|fought/);
+
+  // Deleting a chat deletes its notes; single notes and all notes can go too.
+  await ravi.account('remove-chat', { id: 'two' });
+  let { notes } = (await ravi.account('memory')).body;
+  assert.deepEqual(
+    notes.map((note) => note.text),
+    ['had fever', 'period is late'],
+  );
+  ({ notes } = (await ravi.account('forget', { id: notes[0].id })).body);
+  assert.deepEqual(
+    notes.map((note) => note.text),
+    ['period is late'],
+  );
+  assert.deepEqual((await ravi.account('forget', { all: true })).body.notes, []);
+
+  // Nobody else, and no guest, can reach any of it.
+  assert.equal((await browser().call(root + 'remember', {})).status, 401);
+  assert.equal((await browser().account('memory')).status, 401);
+  const bina = await join('bina@gmail.com');
+  await bina.account('profile', { profile: { name: 'Bina' } });
+  assert.deepEqual((await bina.account('memory')).body, { on: null, notes: [] });
+
+  await ravi.account('delete', { confirm: 'delete-everything' });
+  assert.ok(!JSON.stringify((await query('SELECT * FROM ayu_profiles')).rows).includes('Ravi'));
+});

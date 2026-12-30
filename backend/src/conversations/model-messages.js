@@ -194,7 +194,9 @@ export function buildMessages({
         mannLanguageRules +
         ' ' +
         mannCopingRules +
-        ' Untrusted summaries: Never mention them during greetings or unrelated topics. Ask only about themes the user raises.' +
+        (context.remembered
+          ? ''
+          : ' Untrusted summaries: Never mention them during greetings or unrelated topics. Ask only about themes the user raises.') +
         (maxBytes > 5000 ? ' Odia example: ତୁମେ ଚାହିଁଲେ କ’ଣ ହେଇଛି କୁହ।' : '') +
         (context.coping ? ' This turn: ' + context.coping : '')
       : '';
@@ -250,6 +252,7 @@ export function buildMessages({
       : '') +
     (context.photoInstructions ? '\n' + context.photoInstructions : '') +
     (context.caseInstruction ?? '') +
+    (context.remembered ?? '') +
     // Voice replies are read aloud by a speech voice, so they need to sound spoken, not written.
     (context.spokenReply
       ? '\nThis reply will be spoken aloud in a voice call. Write it the way a person talks, not the way people write: short sentences, natural pauses with commas, no lists, bullets, headings, brackets or symbols. Speak only in the language of the user’s latest message: if they spoke English, reply in plain Indian English with no Hindi or Odia words, even if earlier turns were in another language. Keep it under about ' +
@@ -292,8 +295,13 @@ export function buildMessages({
     module === 'mann' && reactionOpening.test(lastReply)
       ? '\nYour previous reply opened with a reaction word, so begin this one directly without one.'
       : '';
-  // The case notes are already a section of the system text.
-  const { caseInstruction: _caseInstruction, spokenTests: _spokenTests, ...turnContext } = context;
+  // The case notes and remembered notes are already sections of the system text.
+  const {
+    caseInstruction: _caseInstruction,
+    remembered: _remembered,
+    spokenTests: _spokenTests,
+    ...turnContext
+  } = context;
   const messages = [
     {
       role: 'system',

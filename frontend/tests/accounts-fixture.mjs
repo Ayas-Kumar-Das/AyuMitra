@@ -28,8 +28,27 @@ const api = createPreviewApi({
     sendEmail: async (message) => void inbox.unshift(message),
   }),
   model: {
-    generate: async () => ({
-      text: 'That sounds tiring. What has been on your mind today?',
+    generate: async ({ task, notesFrom, messages }) => ({
+      text:
+        task === 'memory-notes'
+          ? JSON.stringify({
+              danger: 'none',
+              notes: [
+                {
+                  about: 'self',
+                  note: notesFrom === 'tann' ? 'had fever' : 'fought with sister',
+                  lasts: 'short',
+                  certain: true,
+                  private: false,
+                },
+              ],
+              hints: notesFrom === 'mann' ? ['sleeping badly'] : [],
+              finished: [],
+            })
+          : messages[0].content.includes('the user: had fever') &&
+              messages[0].content.includes('ask once and lightly')
+            ? 'Hey! You told AyuTann you had a fever. Is it gone now? [asked] [gesture:open]'
+            : 'That sounds tiring. What has been on your mind today?',
       provider: 'gemini',
       status: 'complete',
     }),

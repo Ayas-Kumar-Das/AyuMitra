@@ -22,6 +22,7 @@ const sections: [string, ReactNode][] = [
           <li>Height, weight and health details, only if you add them</li>
           <li>Family members you add</li>
           <li>The words of your chats with AyuTann and AyuMann</li>
+          <li>Small notes from those chats, only if you say yes</li>
         </ul>,
       ]
     : [
@@ -72,9 +73,45 @@ const sections: [string, ReactNode][] = [
     'Your health details',
     <p>
       AyuTann uses them only if you turn on “Use my health profile in AyuTann answers”. They then go
-      to Google’s AI with your questions, without your name. AyuMann never receives them.
+      to Google’s AI with your questions, without your name. AyuMann never receives the details in
+      your profile.
     </p>,
   ],
+  ...(accountsOn
+    ? ([
+        [
+          'What they remember between chats',
+          <>
+            <p>
+              If you say yes, Google’s AI turns a finished chat into a few short notes, such as “had
+              a fever”. They go to Google’s AI with your later messages.
+            </p>
+            <ul>
+              <li>
+                AyuMann can use the notes from AyuTann, about you or your family. Private subjects,
+                such as periods or sexual health, are not mentioned until you bring them up
+              </li>
+              <li>
+                AyuTann gets only small hints from AyuMann, such as “sleeping badly”, never what you
+                talked about
+              </li>
+              <li>
+                If you talk about not wanting to live, only a reminder to check in gently is kept.
+                Talk of violence at home leaves no note
+              </li>
+              <li>
+                Most notes disappear after about two weeks. Long-term ones, such as diabetes, stay
+                until you delete them
+              </li>
+            </ul>
+            <p>
+              See, delete or switch off notes in Profile, under Privacy &amp; Exports. Deleting a
+              chat also deletes its notes. Say “don’t remember this” and that chat leaves none.
+            </p>
+          </>,
+        ],
+      ] satisfies [string, ReactNode][])
+    : []),
   [
     'When you use your voice',
     <p>

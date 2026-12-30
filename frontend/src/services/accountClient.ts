@@ -16,12 +16,27 @@ export interface Member {
 }
 export type LeavingReason =
   'not-useful' | 'privacy' | 'hard-to-use' | 'wrong-answers' | 'just-trying' | 'other';
+export interface MemoryNote {
+  id: string;
+  from: 'tann' | 'mann';
+  at: number;
+  /** A hint for AyuTann from the fixed list; it has none of the fields below. */
+  hint?: string;
+  about?: string;
+  text?: string;
+  private?: boolean;
+}
+/** `on` is null until the person has answered whether notes may be kept. */
+export interface ChatMemory {
+  on: boolean | null;
+  notes: MemoryNote[];
+}
 type Cursor = { updatedAt: number; id: string };
 
-async function call<T>(path: string, body?: object): Promise<T> {
+async function call<T>(path: string, body?: object, root = '/api/account/'): Promise<T> {
   let response: Response;
   try {
-    response = await fetch('/api/account/' + path, {
+    response = await fetch(root + path, {
       method: body ? 'POST' : 'GET',
       headers: { 'X-Ayu-Preview': '1', ...(body && { 'Content-Type': 'application/json' }) },
       ...(body && { body: JSON.stringify(body) }),
@@ -77,4 +92,9 @@ export const accountApi = {
       })),
     }),
   removeChat: (id: string) => call<{ removed: true }>('remove-chat', { id }),
+  memory: () => call<ChatMemory>('memory'),
+  setMemory: (on: boolean, chat?: string) => call<ChatMemory>('memory', { on, chat }),
+  forget: (which: { id: string } | { all: true }) => call<ChatMemory>('forget', which),
+  /** Turns finished chats into notes and says how many were read. */
+  noteChats: () => call<{ read: number }>('remember', {}, '/api/preview/ayu/'),
 };

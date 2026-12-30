@@ -22,6 +22,9 @@ export function cleanReplyText(text: string) {
       // AyuMann's hidden body-language tag for the 3D figure, handled the same way.
       .replace(/\s*\[gesture:[^\]\r\n]*\]/gi, '')
       .replace(/\s*\[g(?:e(?:s(?:t(?:u(?:r(?:e(?::[a-z]*)?)?)?)?)?)?)?$/i, '')
+      // The hidden mark AyuMann adds after asking about something it remembered.
+      .replace(/\s*\[asked\]/gi, '')
+      .replace(/\s*\[a(?:s(?:k(?:e(?:d)?)?)?)?$/i, '')
       .trim()
   );
 }

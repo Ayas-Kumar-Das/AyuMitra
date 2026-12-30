@@ -1,0 +1,60 @@
+.memory-question {
+  max-width: 30rem;
+  margin: 0.5rem 0 1.25rem;
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid #02456d20;
+  border-radius: 16px;
+  background: #edf3ee;
+  color: #164b50;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.memory-question h3 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.memory-question p {
+  margin: 0.25rem 0 0.7rem;
+}
+.memory-question div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.memory-answer {
+  margin: 0.5rem 0 1.25rem;
+  color: #456478;
+  font-size: 0.85rem;
+}
+.memory-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.memory-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #02456d1f;
+}
+.memory-list span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.memory-list small {
+  display: block;
+  margin-top: 0.15rem;
+  color: #456478;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.memory-list button {
+  flex: none;
+}
+.memory-clear {
+  margin-top: 0.9rem;
+}

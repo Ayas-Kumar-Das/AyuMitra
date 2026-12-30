@@ -19,3 +19,15 @@ With accounts switched on, a person's profile and chats (words only, no photos o
 Deleting removes the account, sessions, profile and chats at once. The optional leaving reason is kept with the month only, without a name, email or account id. Neon keeps a short restore history, so deleted rows disappear from backups after that window.
 
 Guest chats are not saved. To count free messages, `ayu_attempts` keeps only a number beside keyed fingerprints: one of the guest cookie (one year), one of network and device type together (90 days), and a daily one of the network as a backstop against scripts.
+
+## Notes between chats
+
+Only for signed-in people who said yes, and never from a Temporary Chat. Google's free AI writes the notes from a finished chat after identifiers are removed, and relevant notes go along with later messages.
+
+- AyuMann may use AyuTann's notes about the person or their family. A private subject (periods, pregnancy, private parts, sexual health, HIV) is left out of the request until the person mentions it.
+- AyuTann gets only hints from a fixed list, such as "sleeping badly", about the person themself.
+- Talk of self-harm keeps only "Check in gently", for AyuMann. Violence at home, and "don't remember this", leave no note from that chat.
+- Friends, guesses, general questions, small talk and identifiers are not noted.
+- Short notes fade after 14 days. Deleting a chat, a note, all notes or the account removes them at once.
+
+Limits: the model may misunderstand a chat, so a person can check and delete every note in Profile. Live voice calls do not use notes yet.

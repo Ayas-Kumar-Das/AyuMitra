@@ -157,7 +157,12 @@ export function createLocalConversationClient(
     module?: Module,
     text?: string,
     sessionId?: string,
-  ) => { userProfileContext?: unknown; minorMode?: boolean } = () => ({}),
+  ) => {
+    userProfileContext?: unknown;
+    minorMode?: boolean;
+    useNotes?: boolean;
+    aboutOther?: boolean;
+  } = () => ({}),
 ) {
   const sessionModules = new Map<string, Module>();
   const aliases = new Map<string, string>();
@@ -269,6 +274,7 @@ export function createLocalConversationClient(
         turnId: turnId ?? crypto.randomUUID(),
         minorMode: supplied.minorMode,
         ...(profile ? { userProfileContext: profile } : {}),
+        ...(supplied.useNotes && { useNotes: true, aboutOther: supplied.aboutOther }),
       });
       const send = () =>
         call('sessions/' + (aliases.get(id) || id) + '/messages', {

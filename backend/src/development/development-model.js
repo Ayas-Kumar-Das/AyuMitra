@@ -19,6 +19,7 @@ import {
 import { prepareHostedMessages } from '../ai/hosted-input-policy.js';
 import { causesAsTag, causesJsonSchema } from '../conversations/case-notes.js';
 import { choicesAsTag, choicesJsonSchema } from '../conversations/symptom-interview.js';
+import { memoryNotesSchema, memoryNotesTask } from '../conversations/memory-notes.js';
 import { photoFindingsJsonSchema, photoFindingsTask } from '../conversations/photo-findings.js';
 
 const unavailable = () =>
@@ -139,6 +140,7 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
       attachments = [],
       previewProfilePermission = false,
       task,
+      notesFrom,
     }) {
       signal?.throwIfAborted();
       if (attachments.length && provider !== 'gemini')
@@ -154,6 +156,15 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
             'google_gate',
             'Google generation is disabled. Confirm the configured key belongs to the intended Free project with billing disabled, then enable synthetic evaluation.',
           );
+        // Notes are read from a saved chat whose identifiers are already removed. The request always
+        // uses the steadier AyuTann settings, whichever assistant the chat was with.
+        if (task === memoryNotesTask)
+          return google.generate({
+            module: 'tann',
+            messages,
+            signal,
+            responseSchema: memoryNotesSchema(notesFrom),
+          });
         // Recheck history and adult profile permission at the transport boundary; strip structured
         // user wrappers.
         const prepared = prepareHostedMessages(module, messages, {

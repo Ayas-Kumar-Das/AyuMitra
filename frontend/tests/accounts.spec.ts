@@ -397,10 +397,10 @@ for (const width of [320, 375, 1280])
     await page.getByRole('button', { name: 'Save changes', exact: true }).click();
     await page.waitForTimeout(400);
     await shot('7-profile');
-    // At the end of the page nothing may cover the last button.
-    await page.evaluate(() =>
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
-    );
+    // At the end of the page, or of the card where that scrolls, nothing covers the last button.
+    await page.mouse.move(width / 2 + 60, 400);
+    await page.mouse.wheel(0, 5000);
+    await page.waitForTimeout(400);
     const bars = await page.evaluate(() => {
       const button = document.querySelector('.profile-delete')!.getBoundingClientRect();
       const hit = document.elementFromPoint(button.x + 20, button.bottom - 4);
@@ -524,3 +524,62 @@ for (const [width, height] of [
     await shot('leaving');
     expect(await extra('.leave-dialog')).toEqual({ across: 0, down: 0 });
   });
+
+test('AyuMann asks after what AyuTann was told, and every note can be deleted', async ({
+  page,
+}) => {
+  const shots = process.env.AYU_SHOTS;
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(site + '/sign-in');
+  await signUp(page, newEmail());
+  await agree(page);
+  await expect(page).toHaveURL(site + '/');
+  const open = async (path: string) => {
+    await page.goto(site + path);
+    await page.getByRole('button', { name: 'Open text chat' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+  };
+  const dialog = page.getByRole('dialog');
+  const question = page.getByRole('heading', { name: 'Can I remember this for next time?' });
+  await open('/');
+  await expect(question).toHaveCount(0);
+  await say(page, 'I have fever since yesterday');
+  await expect(question).toBeVisible();
+  if (shots) await page.screenshot({ path: shots + '/question.png' });
+  await page.getByRole('button', { name: 'Yes, remember' }).click();
+  await expect(page.getByText('Okay, I will remember.')).toBeVisible();
+  const read = page.waitForResponse((reply) => reply.url().endsWith('/remember'));
+  await dialog.getByRole('button', { name: /close/i }).first().click();
+  await read;
+
+  await open('/ayumann');
+  const box = dialog.getByRole('textbox').first();
+  await box.fill('hi');
+  await box.press('Enter');
+  await expect(page.getByText('You told AyuTann you had a fever. Is it gone now?')).toBeVisible();
+  await expect(page.getByText('[asked]')).toHaveCount(0);
+  await expect(question).toHaveCount(0);
+  if (shots) await page.screenshot({ path: shots + '/mann.png' });
+  await say(page, 'I fought with my sister and could not sleep');
+  const again = page.waitForResponse((reply) => reply.url().endsWith('/remember'));
+  await dialog.getByRole('button', { name: /close/i }).first().click();
+  await again;
+
+  await openPrivacy(page);
+  const notes = page.locator('.memory-list li');
+  await expect(notes).toHaveCount(3);
+  await expect(notes.filter({ hasText: 'You: fought with sister' })).toContainText(
+    'AyuTann cannot see this',
+  );
+  await expect(notes.filter({ hasText: 'Sleeping badly' })).toContainText('hint for AyuTann');
+  await page.locator('.memory-section').scrollIntoViewIfNeeded();
+  if (shots) await page.screenshot({ path: shots + '/notes.png' });
+  await page.getByRole('button', { name: 'Delete note: You: had fever' }).click();
+  await expect(notes).toHaveCount(2);
+  await page.getByRole('button', { name: 'Delete all notes' }).click();
+  await expect(page.getByText('No notes yet.')).toBeVisible();
+  await page.getByLabel('Keep small notes from my chats').uncheck();
+  await page.reload();
+  await page.getByRole('tab', { name: 'Privacy & Exports' }).click();
+  await expect(page.getByLabel('Keep small notes from my chats')).not.toBeChecked();
+});

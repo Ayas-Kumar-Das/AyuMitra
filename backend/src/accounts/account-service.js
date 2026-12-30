@@ -11,6 +11,7 @@ import { ApiError } from '../routes/api-error.js';
 import { createAttempts } from './account-attempts.js';
 import { databaseDialect, neonQuery } from './account-database.js';
 import { createAccountRecords } from './account-records.js';
+import { currentMemory, readWithin, visibleNotes } from '../conversations/memory-notes.js';
 import { createGuestMessages } from './guest-messages.js';
 import { codeEmail } from './code-email.js';
 import { createEmailSender } from '../email/send-email.js';
@@ -55,6 +56,11 @@ const forms = {
     })
     .strict(),
   removeChat: z.object({ id: text(1200) }).strict(),
+  memory: z.object({ on: z.boolean(), chat: text(1200).optional() }).strict(),
+  forget: z.union([
+    z.object({ id: text(60) }).strict(),
+    z.object({ all: z.literal(true) }).strict(),
+  ]),
   leave: z
     .object({
       confirm: z.literal('delete-everything'),
@@ -439,6 +445,18 @@ export function createAccounts({ env = process.env, now = Date.now, query, sendE
     },
   };
 
+  /** The small notes the assistants keep between chats. */
+  const memory = {
+    read: async (owner) => currentMemory(await records.memory(owner), now()),
+    change: (owner, change) =>
+      records.changeMemory(owner, (saved) => change(currentMemory(saved, now()))),
+    recentChats: records.recentChats,
+    hasChat: records.hasChat,
+  };
+  const changeNotes = (owner, change) =>
+    memory.change(owner, (saved) => ({ ...saved, notes: change(saved.notes) }));
+  const describeMemory = (saved) => ({ on: saved.on, notes: visibleNotes(saved) });
+
   // Saved health details and chats: only for a finished account.
   const ready = {
     'GET profile': async ({ person }) => ({ profile: await records.profile(person.id) }),
@@ -464,8 +482,42 @@ export function createAccounts({ env = process.env, now = Date.now, query, sendE
     },
 
     async 'POST remove-chat'({ request, person }) {
-      await records.removeChat(person.id, (await readForm(request, forms.removeChat)).id);
+      const { id } = await readForm(request, forms.removeChat);
+      await records.removeChat(person.id, id);
+      // What was noted from a chat goes with it.
+      if (await records.memory(person.id))
+        await changeNotes(person.id, (notes) => notes.filter((note) => note.chat !== id));
       return { removed: true };
+    },
+
+    'GET memory': async ({ person }) => describeMemory(await memory.read(person.id)),
+
+    /** Yes or no to keeping notes. After a no, old notes stay unused until they are deleted. */
+    async 'POST memory'({ request, person }) {
+      const { on, chat } = await readForm(request, forms.memory);
+      // A yes covers the chat it was given in and later ones, never what was said before it.
+      const earlier = on ? await records.recentChats(person.id, now() - readWithin) : [];
+      const read = Object.fromEntries(
+        earlier
+          .filter(({ id }) => id !== chat)
+          .map(({ id, messages }) => [id, { count: messages.length, at: now() }]),
+      );
+      return describeMemory(
+        await memory.change(person.id, (saved) =>
+          on && !saved.on
+            ? { ...saved, on, since: now(), first: chat, read: { ...saved.read, ...read } }
+            : { ...saved, on },
+        ),
+      );
+    },
+
+    async 'POST forget'({ request, person }) {
+      const form = await readForm(request, forms.forget);
+      return describeMemory(
+        await changeNotes(person.id, (notes) =>
+          form.all ? [] : notes.filter((note) => note.id !== form.id),
+        ),
+      );
     },
   };
 
@@ -517,6 +569,7 @@ export function createAccounts({ env = process.env, now = Date.now, query, sendE
     findMember,
     requireMember,
     guests,
+    memory,
     finishGoogle: google ? finishGoogle : null,
     googleReturn,
   };

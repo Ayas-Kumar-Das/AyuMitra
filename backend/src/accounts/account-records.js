@@ -12,16 +12,72 @@ const pageBytes = 3_000_000;
 export function createAccountRecords(query) {
   return {
     async profile(owner) {
-      const { rows } = await query('SELECT data FROM ayu_profiles WHERE user_id = $1', [owner]);
+      const { rows } = await query(
+        `SELECT data - 'memory' AS data FROM ayu_profiles WHERE user_id = $1`,
+        [owner],
+      );
       return rows[0]?.data ?? null;
     },
 
+    /** The assistants' notes live beside the profile; a browser saving it can never touch them. */
     saveProfile: (owner, data) =>
       query(
-        `INSERT INTO ayu_profiles (user_id, data) VALUES ($1, $2::jsonb)
-         ON CONFLICT (user_id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
+        `INSERT INTO ayu_profiles (user_id, data) VALUES ($1, $2::jsonb - 'memory')
+         ON CONFLICT (user_id) DO UPDATE SET updated_at = now(),
+           data = EXCLUDED.data || CASE WHEN jsonb_exists(ayu_profiles.data, 'memory')
+             THEN jsonb_build_object('memory', ayu_profiles.data -> 'memory')
+             ELSE '{}'::jsonb END`,
         [owner, JSON.stringify(data)],
       ),
+
+    async memory(owner) {
+      const { rows } = await query(
+        `SELECT data -> 'memory' AS memory FROM ayu_profiles WHERE user_id = $1`,
+        [owner],
+      );
+      return rows[0]?.memory ?? null;
+    },
+
+    /** Applies a change to the newest saved notes, trying again if another tab got there first. */
+    async changeMemory(owner, change) {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const before = await this.memory(owner);
+        const after = change(before);
+        const { rows } = await query(
+          `UPDATE ayu_profiles SET data = jsonb_set(data, '{memory}', $2::jsonb)
+           WHERE user_id = $1 AND (data -> 'memory') IS NOT DISTINCT FROM $3::jsonb
+           RETURNING user_id`,
+          [owner, JSON.stringify(after), before ? JSON.stringify(before) : null],
+        );
+        if (rows.length) return after;
+      }
+      throw new Error('The notes were busy.');
+    },
+
+    /** The newest few chats changed since a moment, for turning into notes. */
+    async recentChats(owner, since) {
+      const { rows } = await query(
+        `SELECT id, module, updated_at, body FROM ayu_chats
+         WHERE user_id = $1 AND updated_at >= $2::bigint ORDER BY updated_at DESC LIMIT 6`,
+        [owner, since],
+      );
+      return Promise.all(
+        rows.map(async (row) => ({
+          id: row.id,
+          module: row.module,
+          updatedAt: Number(row.updated_at),
+          messages: JSON.parse((await unpack(Buffer.from(row.body, 'base64'))).toString('utf8')),
+        })),
+      );
+    },
+
+    async hasChat(owner, id) {
+      const { rows } = await query('SELECT 1 FROM ayu_chats WHERE user_id = $1 AND id = $2', [
+        owner,
+        id,
+      ]);
+      return rows.length === 1;
+    },
 
     /** Newest chats first, one page at a time so a long history never becomes one huge reply. */
     async chats(owner, before) {

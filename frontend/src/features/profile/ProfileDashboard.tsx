@@ -23,6 +23,8 @@ import {
   type LocalProfile,
   type FamilyMemberProfile,
 } from './local-profile-store';
+import { MemorySection } from '../account/MemoryNotes';
+import { useChatMemory } from '../account/memory-notes';
 import { downloadDoctorSummary, downloadMyData } from './health-export';
 import { TopToast, useTopToast } from '../../components/TopToast';
 import { DeleteDialog, SignOutDialog, UnsavedDialog } from '../account/LeaveDialogs';
@@ -201,6 +203,7 @@ export function ProfileDashboard({
     [message, setMessage] = useState(''),
     [dirty, setDirty] = useState(false),
     [summaryFor, setSummaryFor] = useState('');
+  const memory = useChatMemory();
   const tabs = ['Personal Basics', 'Health Snapshot', 'Privacy & Exports'] as const;
   const [tab, setTab] = useState(0);
   const [toast, showToast] = useTopToast();
@@ -510,7 +513,7 @@ export function ProfileDashboard({
                   <small id="health-use-note">
                     When this is on, your age, gender and health details, or those of a family
                     member you ask about, go to Google’s AI with your AyuTann questions. Names are
-                    not sent. AyuMann never gets health details.
+                    not sent. AyuMann never gets these profile details.
                   </small>
                 </span>
                 <input
@@ -526,6 +529,7 @@ export function ProfileDashboard({
                 <p>These choices open once the age in Personal Basics is 18 or older.</p>
               )}
             </section>
+            {onSignOut && <MemorySection />}
             {draft.tannSummaries.length > 0 && (
               <section>
                 <h2>Saved AyuTann takeaways</h2>
@@ -576,9 +580,13 @@ export function ProfileDashboard({
                 <div className="profile-data-row">
                   <div>
                     <strong>Copy of my data</strong>
-                    <small>Your profile, family and saved chats.</small>
+                    <small>
+                      {onSignOut
+                        ? 'Your profile, family, saved chats and notes.'
+                        : 'Your profile, family and saved chats.'}
+                    </small>
                   </div>
-                  <button onClick={() => downloadMyData(sanitizeProfile(draft))}>
+                  <button onClick={() => downloadMyData(sanitizeProfile(draft), memory?.notes)}>
                     Download a copy of my data
                   </button>
                 </div>

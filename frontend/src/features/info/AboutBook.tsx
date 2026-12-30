@@ -1,4 +1,5 @@
 // Turns real layered paper sheets in perspective while preserving keyboard and touch access.
+import { accountsOn } from '../../services/accountClient';
 import { useState, useRef, useEffect } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
@@ -14,7 +15,9 @@ const pages = [
   {
     title: 'Our story',
     heading: 'A little clarity. A little company.',
-    body: "When you're worried about a fever or just having a heavy day, you shouldn't have to dig through scary internet search results or feel judged. AyuMitra gives you two separate spaces—one that explains health clearly, and one that listens like a trusted friend—without saving your private chats.",
+    body:
+      "When you're worried about a fever or just having a heavy day, you shouldn't have to dig through scary internet search results or feel judged. AyuMitra gives you two separate spaces—one that explains health clearly, and one that listens like a trusted friend" +
+      (accountsOn ? '.' : '—without saving your private chats.'),
   },
   {
     title: 'AyuTann',

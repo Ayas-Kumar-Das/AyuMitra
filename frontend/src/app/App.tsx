@@ -74,6 +74,12 @@ import {
   onVaultChange,
   openVault,
 } from '../features/account/account-vault';
+import {
+  clearMemory,
+  memoryIsOn,
+  noteFinishedChats,
+  openMemory,
+} from '../features/account/memory-notes';
 
 const MedicinesPage = lazy(() => import('../features/medicines/MedicinesPage'));
 const ProfilePage = lazy(() =>
@@ -160,6 +166,8 @@ function AppContent() {
   const [, refreshChats] = useState(0);
   const memberReady = Boolean(member?.ready && localProfile?.onboarded && adult(localProfile));
   const [temporary, setTemporary] = useState(false);
+  const temporaryRef = useRef(temporary);
+  temporaryRef.current = temporary;
   const profileRef = useRef(localProfile);
   profileRef.current = localProfile;
   const remoteRef = useRef(true);
@@ -214,18 +222,22 @@ function AppContent() {
         const profile = profileRef.current;
         if (!profile) return {};
         if (!adult(profile)) return { minorMode: true };
-        if (remoteRef.current && !hostedProfileRef.current) return {};
-        if (module !== 'tann' || !profile.healthConsent) return {};
+        const useNotes = !temporaryRef.current && memoryIsOn();
+        if (module !== 'tann') return { useNotes };
         const known = familySubjects.current.get(sessionId || '');
         const about = chatSubject(profile, text || '', known);
         if (sessionId) familySubjects.current.set(sessionId, about);
+        const notes = { useNotes, aboutOther: about !== 'self' };
+        if ((remoteRef.current && !hostedProfileRef.current) || !profile.healthConsent)
+          return notes;
         const subject =
           typeof about === 'object'
             ? profile.familyMembers.find((m) => m.id === about.memberId)
             : undefined;
         // Someone who is not saved gets no health details, never the account owner's.
-        if (about !== 'self' && !subject) return { minorMode: false };
+        if (about !== 'self' && !subject) return { ...notes, minorMode: false };
         return {
+          ...notes,
           minorMode: false,
           userProfileContext: {
             ...clinicalPayload(profile),
@@ -331,6 +343,7 @@ function AppContent() {
   /** Loads the saved profile and chats of the person who just signed in. */
   async function openMember(next: Member) {
     const saved = await openVault(next.id);
+    void openMemory();
     setMember(next);
     setLocalProfile(readActiveLocalProfile());
     return Boolean(saved?.onboarded);
@@ -345,6 +358,7 @@ function AppContent() {
   /** Clears everything personal from the screen and from memory. */
   function lockMember() {
     closeVault();
+    clearMemory();
     clearLocalHistory();
     familySubjects.current.clear();
     profileRef.current = null;
@@ -402,6 +416,10 @@ function AppContent() {
     setLocalProfile(saved);
     profileRef.current = saved;
   }
+  // Closing a chat, or moving to the other assistant, is when its notes are written.
+  useEffect(() => {
+    if (accountsOn && overlay === 'chat') return () => void noteFinishedChats();
+  }, [overlay, chatModule]);
   function leaveForFrontPage(message: string) {
     navigate('/', { replace: true });
     lockMember();
@@ -1038,6 +1056,7 @@ function AppContent() {
           externalConsent={externalConsent}
           settings={settings}
           conversation={conversation}
+          askToRemember={memberReady && !temporary}
           online={online}
           onDismiss={dismiss}
           onEnded={dismiss}
