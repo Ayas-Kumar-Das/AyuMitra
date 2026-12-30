@@ -919,6 +919,16 @@
   text-align: center;
 }
 
+@media (max-width: 480px) {
+  .leave-body {
+    gap: 12px;
+  }
+  .leave-reasons label {
+    padding-inline: 13px;
+    font-size: 0.92rem;
+  }
+}
+
 /* Short confirmation that drops in at the top of the screen. */
 .top-toast {
   position: fixed;
