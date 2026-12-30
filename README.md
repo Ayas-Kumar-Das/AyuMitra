@@ -74,7 +74,9 @@ Read the [privacy policy](https://ayumitra-care.vercel.app/privacy) and [terms](
 
 Follow one question from start to finish:
 
-<p align="center"><img src="docs/images/how-it-works.webp" width="640" alt="The path of one question. Fixed rules first check for an emergency and show 112 if there is one. Otherwise trusted health passages are searched, Gemini writes a reply using them and what the person has shared, and the reply is shown only if it has real citations and no dosing."></p>
+<p align="center"><img src="docs/images/how-it-works.webp" width="640" alt="The path of one question, spoken or typed in any of 11 languages. Fixed rules first check for an emergency and show 112 if there is one. Otherwise trusted health passages are searched, Gemini writes a reply using them and what the person has shared, and the reply is shown only if it has real citations and no dosing."></p>
+
+This is a made-up example. The question means "It burns when I pass urine", and the answer comes back in Hinglish because that is how it was asked: this can be a urinary infection, which gets better with treatment, but pregnancy needs extra care, so get a urine test through a doctor.
 
 1. **Safety comes first.** Signs of an emergency are caught by fixed rules, before any AI is asked.
 2. **Health answers lean on trusted sources.** AyuTann searches material from WHO, ICMR, NHM, CDC and NHS, and links what it used.
