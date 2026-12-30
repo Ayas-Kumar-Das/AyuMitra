@@ -128,7 +128,10 @@ function AppContent() {
     params.delete(parameter);
     navigate({ pathname, search: params.toString(), hash }, { replace: true });
   }
-  const active: Module | null = pathname === '/' ? 'tann' : pathname === '/ayumann' ? 'mann' : null;
+  // Direct links to the policies, needed for Google sign-in: the front page with the text open.
+  const policy = pathname === '/privacy' ? 'privacy' : pathname === '/terms' ? 'terms' : null;
+  const active: Module | null =
+    pathname === '/' || policy ? 'tann' : pathname === '/ayumann' ? 'mann' : null;
   const [last, setLast] = useState<Module>(active ?? 'tann');
   const persona: Persona = usePreferredGender() === 'female' ? 'feminine' : 'masculine';
   // There is no reply-language setting: each reply follows the language and script of the
@@ -577,6 +580,8 @@ function AppContent() {
       '/ayumann': 'AyuMann',
       '/medicines': 'Medicines',
       '/profile': 'Profile',
+      '/privacy': 'Privacy Policy',
+      '/terms': 'Terms',
       ...(accountsOn && { '/sign-in': 'Sign in' }),
     };
     document.title = (names[pathname] ?? 'Page unavailable') + ' · AyuMitra';
@@ -1093,6 +1098,13 @@ function AppContent() {
         overlay === 'about' ||
         overlay === 'privacy' ||
         overlay === 'faq') && <InfoDialog kind={overlay} close={dismiss} onUrgent={urgent} />}
+      {policy && !overlay && (
+        <InfoDialog
+          kind={policy}
+          close={() => navigate('/', { replace: true })}
+          onUrgent={urgent}
+        />
+      )}
       {speechOpen && SpeechTest && (
         <Suspense fallback={null}>
           <SpeechTest close={() => closeTest('speech-test')} />

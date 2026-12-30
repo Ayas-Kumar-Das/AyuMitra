@@ -583,3 +583,17 @@ test('AyuMann asks after what AyuTann was told, and every note can be deleted', 
   await page.getByRole('tab', { name: 'Privacy & Exports' }).click();
   await expect(page.getByLabel('Keep small notes from my chats')).not.toBeChecked();
 });
+
+test('the privacy policy and terms have their own web addresses', async ({ page }) => {
+  for (const [path, words] of [
+    ['/privacy', 'What Google’s AI receives'],
+    ['/terms', 'Use it kindly'],
+  ]) {
+    await page.goto(site + path);
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { name: words })).toBeVisible();
+    await dialog.getByRole('button', { name: /close/i }).first().click();
+    await expect(page).toHaveURL(site + '/');
+    await expect(dialog).toHaveCount(0);
+  }
+});
