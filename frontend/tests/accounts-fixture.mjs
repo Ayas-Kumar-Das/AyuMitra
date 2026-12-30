@@ -61,7 +61,11 @@ createServer((request, response) => {
     return;
   }
   // Signed-in people get a network each, or tests running together share one limit per minute.
+  // Only the address changes: Node still needs the real connection behind it.
   const signedIn = /ayu\.session_token=([^;]+)/.exec(request.headers.cookie ?? '')?.[1];
-  if (signedIn) Object.defineProperty(request, 'socket', { value: { remoteAddress: signedIn } });
+  Object.defineProperty(request.socket, 'remoteAddress', {
+    value: signedIn ?? '127.0.0.1',
+    configurable: true,
+  });
   void api.handle(request, response);
 }).listen(3192, '127.0.0.1');
