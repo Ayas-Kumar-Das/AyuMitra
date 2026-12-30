@@ -601,12 +601,12 @@ test('notes pass from AyuTann to AyuMann, and only hints pass back', async (t) =
   const ravi = await join('ravi@gmail.com');
   await ravi.account('profile', { profile: { name: 'Ravi' } });
   const root = '/api/preview/ayu/';
-  const save = (id, module, ...said) =>
+  const save = (id, module, said, updatedAt = Date.now()) =>
     ravi.account('chat', {
       id,
       module,
-      updatedAt: Date.now(),
-      messages: said.flatMap((text) => [
+      updatedAt,
+      messages: [said].flatMap((text) => [
         { role: 'user', text },
         { role: 'assistant', text: 'I understand.' },
       ]),
@@ -624,16 +624,19 @@ test('notes pass from AyuTann to AyuMann, and only hints pass back', async (t) =
   };
   const read = async () => (await ravi.call(root + 'remember', {})).body.read;
 
-  // Nothing is read before the person says yes, and earlier chats are never read afterwards.
+  // Notes are on from sign-up. What was said while they were off is never read later.
+  assert.deepEqual((await ravi.account('memory')).body, { on: true, notes: [] });
+  await ravi.account('memory', { on: false });
   await save('old', 'mann', 'I lost my job');
-  await save('one', 'tann', 'I have fever and my period is late');
   assert.equal(await read(), 0);
-  assert.deepEqual((await ravi.account('memory')).body, { on: null, notes: [] });
-  await ravi.account('memory', { on: true, chat: 'one' });
+  await ravi.account('memory', { on: true });
+  await save('one', 'tann', 'I have fever and my period is late');
+  // A chat moved in from before sign-up is not read either.
+  await save('moved', 'mann', 'I lost my dog', Date.now() - 86_400_000);
   assert.equal(await read(), 1);
   assert.equal(await read(), 0);
   assert.equal(requests.length, 1);
-  assert.doesNotMatch(JSON.stringify(requests), /lost my job/);
+  assert.doesNotMatch(JSON.stringify(requests), /lost my (?:job|dog)/);
 
   // Saving the profile keeps the notes, and cannot read or forge them.
   await ravi.account('profile', { profile: { name: 'Ravi K', memory: { on: false } } });
@@ -675,7 +678,7 @@ test('notes pass from AyuTann to AyuMann, and only hints pass back', async (t) =
   assert.equal((await browser().account('memory')).status, 401);
   const bina = await join('bina@gmail.com');
   await bina.account('profile', { profile: { name: 'Bina' } });
-  assert.deepEqual((await bina.account('memory')).body, { on: null, notes: [] });
+  assert.deepEqual((await bina.account('memory')).body, { on: true, notes: [] });
 
   await ravi.account('delete', { confirm: 'delete-everything' });
   assert.ok(!JSON.stringify((await query('SELECT * FROM ayu_profiles')).rows).includes('Ravi'));

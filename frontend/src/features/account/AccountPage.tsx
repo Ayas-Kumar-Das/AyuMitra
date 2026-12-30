@@ -877,6 +877,7 @@ export function AccountPage({
               <ul className="acct-points">
                 {[
                   'Your profile and chats are saved to your account',
+                  'AyuTann and AyuMann keep small notes from your chats, like “had a fever”, so they can ask how you are. You can turn this off in Profile',
                   'Temporary Chat is never saved',
                   'Delete any chat, or everything, any time',
                 ].map((point) => (

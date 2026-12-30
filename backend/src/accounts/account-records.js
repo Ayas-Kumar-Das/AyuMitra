@@ -19,15 +19,18 @@ export function createAccountRecords(query) {
       return rows[0]?.data ?? null;
     },
 
-    /** The assistants' notes live beside the profile; a browser saving it can never touch them. */
-    saveProfile: (owner, data) =>
+    /**
+     * The assistants' notes live beside the profile; a browser saving it can never touch them.
+     * The first save is the end of sign-up, where people are told about notes, so they start here.
+     */
+    saveProfile: (owner, data, at) =>
       query(
-        `INSERT INTO ayu_profiles (user_id, data) VALUES ($1, $2::jsonb - 'memory')
+        `INSERT INTO ayu_profiles (user_id, data) VALUES ($1, $2::jsonb || jsonb_build_object('memory', $3::jsonb))
          ON CONFLICT (user_id) DO UPDATE SET updated_at = now(),
-           data = EXCLUDED.data || CASE WHEN jsonb_exists(ayu_profiles.data, 'memory')
+           data = (EXCLUDED.data - 'memory') || CASE WHEN jsonb_exists(ayu_profiles.data, 'memory')
              THEN jsonb_build_object('memory', ayu_profiles.data -> 'memory')
              ELSE '{}'::jsonb END`,
-        [owner, JSON.stringify(data)],
+        [owner, JSON.stringify(data), JSON.stringify({ on: true, since: at })],
       ),
 
     async memory(owner) {

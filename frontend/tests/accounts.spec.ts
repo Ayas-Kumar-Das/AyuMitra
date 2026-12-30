@@ -30,6 +30,7 @@ async function signUp(page: Page, email: string, name = 'Asha') {
   await page.getByRole('button', { name: 'Skip for now' }).click();
 }
 async function agree(page: Page) {
+  await expect(page.getByText('You can turn this off in Profile')).toBeVisible();
   await page.getByLabel('I agree to the').check();
   await page.getByRole('button', { name: 'Start chatting' }).click();
 }
@@ -540,14 +541,9 @@ test('AyuMann asks after what AyuTann was told, and every note can be deleted', 
     await expect(page.getByRole('dialog')).toBeVisible();
   };
   const dialog = page.getByRole('dialog');
-  const question = page.getByRole('heading', { name: 'Can I remember this for next time?' });
   await open('/');
-  await expect(question).toHaveCount(0);
   await say(page, 'I have fever since yesterday');
-  await expect(question).toBeVisible();
-  if (shots) await page.screenshot({ path: shots + '/question.png' });
-  await page.getByRole('button', { name: 'Yes, remember' }).click();
-  await expect(page.getByText('Okay, I will remember.')).toBeVisible();
+  await expect(page.getByText(/can I remember/i)).toHaveCount(0);
   const read = page.waitForResponse((reply) => reply.url().endsWith('/remember'));
   await dialog.getByRole('button', { name: /close/i }).first().click();
   await read;
@@ -558,7 +554,6 @@ test('AyuMann asks after what AyuTann was told, and every note can be deleted', 
   await box.press('Enter');
   await expect(page.getByText('You told AyuTann you had a fever. Is it gone now?')).toBeVisible();
   await expect(page.getByText('[asked]')).toHaveCount(0);
-  await expect(question).toHaveCount(0);
   if (shots) await page.screenshot({ path: shots + '/mann.png' });
   await say(page, 'I fought with my sister and could not sleep');
   const again = page.waitForResponse((reply) => reply.url().endsWith('/remember'));

@@ -33,8 +33,7 @@ async function update(request: Promise<ChatMemory>) {
   if (started === visit) show(next);
 }
 
-/** `chat` is the chat the question was answered in, so a yes covers that one too. */
-export const setMemory = (on: boolean, chat?: string) => update(accountApi.setMemory(on, chat));
+export const setMemory = (on: boolean) => update(accountApi.setMemory(on));
 export const forgetNote = (id: string) => update(accountApi.forget({ id }));
 export const forgetAllNotes = () => update(accountApi.forget({ all: true }));
 

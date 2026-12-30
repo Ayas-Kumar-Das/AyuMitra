@@ -409,6 +409,7 @@ function AppContent() {
   async function finishMember(profile: LocalProfile, moveChats: boolean) {
     const chats = moveChats ? readDeviceChats() : [];
     const saved = await saveAccountProfile(profile);
+    void openMemory();
     for (const chat of chats) saveLocalThread(saved, chat);
     // The browser's own copy goes only after every chat has safely arrived.
     if (moveChats) {
@@ -1061,7 +1062,6 @@ function AppContent() {
           externalConsent={externalConsent}
           settings={settings}
           conversation={conversation}
-          askToRemember={memberReady && !temporary}
           online={online}
           onDismiss={dismiss}
           onEnded={dismiss}

@@ -22,7 +22,7 @@ const sections: [string, ReactNode][] = [
           <li>Height, weight and health details, only if you add them</li>
           <li>Family members you add</li>
           <li>The words of your chats with AyuTann and AyuMann</li>
-          <li>Small notes from those chats, only if you say yes</li>
+          <li>Small notes from those chats, unless you turn them off</li>
         </ul>,
       ]
     : [
@@ -83,8 +83,9 @@ const sections: [string, ReactNode][] = [
           'What they remember between chats',
           <>
             <p>
-              If you say yes, Google’s AI turns a finished chat into a few short notes, such as “had
-              a fever”. They go to Google’s AI with your later messages.
+              When you have an account, Google’s AI turns a finished chat into a few short notes,
+              such as “had a fever”. They go to Google’s AI with your later messages. A Temporary
+              Chat leaves no notes.
             </p>
             <ul>
               <li>

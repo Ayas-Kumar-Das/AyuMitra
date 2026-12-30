@@ -307,7 +307,7 @@ export function createPreviewApi({
     const start = await memory.read(owner);
     if (!start.on) return 0;
     const recent = await memory.recentChats(owner, now() - readWithin);
-    const chats = recent.filter((chat) => chat.updatedAt >= start.since || chat.id === start.first);
+    const chats = recent.filter((chat) => chat.updatedAt >= start.since);
     let calls = 0,
       written = 0;
     // Oldest first, so that "the fever is gone" is read after "I have a fever".

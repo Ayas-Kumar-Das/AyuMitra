@@ -1,64 +1,10 @@
-// The question AyuTann and AyuMann ask before keeping notes, and the list of notes in Profile.
+// The notes AyuTann and AyuMann keep between chats, shown in Profile.
 
 import { useState } from 'react';
-import type { Module } from '../../services/api';
 import type { MemoryNote } from '../../services/accountClient';
 import { errorText } from '../../services/api';
 import { forgetAllNotes, forgetNote, setMemory, useChatMemory } from './memory-notes';
 import './memory-notes.css';
-
-/** Asked once, after a reply. Nothing is noted until the answer is yes. */
-export function MemoryQuestion({ module, chat }: { module: Module; chat: string }) {
-  const memory = useChatMemory();
-  const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState('');
-  if (said)
-    return (
-      <p className="memory-answer" role="status">
-        {said}
-      </p>
-    );
-  if (!memory || memory.on !== null) return null;
-  const answer = async (on: boolean) => {
-    setBusy(true);
-    try {
-      await setMemory(on, chat);
-      setSaid(
-        on
-          ? 'Okay, I will remember. You can see or delete my notes in Profile.'
-          : 'Okay, I will not keep notes. You can change this in Profile.',
-      );
-    } catch (error) {
-      setSaid(errorText(error));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <section className="memory-question" aria-labelledby="memory-question-title">
-      <h3 id="memory-question-title">Can I remember this for next time?</h3>
-      <p>
-        {module === 'tann'
-          ? 'I would keep a short note, like “had a fever”, so AyuMann or I can ask how you are.'
-          : 'I would keep a short note so I can ask how things are going. AyuTann gets only a small hint, like “sleeping badly”, never your story.'}{' '}
-        You can delete any note in your profile.
-      </p>
-      <div>
-        <button type="button" className="primary" disabled={busy} onClick={() => void answer(true)}>
-          Yes, remember
-        </button>
-        <button
-          type="button"
-          className="secondary"
-          disabled={busy}
-          onClick={() => void answer(false)}
-        >
-          No, thanks
-        </button>
-      </div>
-    </section>
-  );
-}
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const who = (note: MemoryNote) => (note.about === 'self' ? 'You' : `Your ${note.about}`);

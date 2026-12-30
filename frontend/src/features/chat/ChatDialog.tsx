@@ -62,7 +62,6 @@ import { availableProfiles, profileName } from '../profile/profile-names';
 import { useFeedFollow } from './hooks/useFeedFollow';
 import { useKeyboardViewport } from './hooks/useKeyboardViewport';
 import { ChatTurn } from './messages/ChatTurn';
-import { MemoryQuestion } from '../account/MemoryNotes';
 import { ChatWelcome } from './messages/ChatWelcome';
 import { GuestCount, GuestFinished, GuestWelcome, type GuestActions } from '../account/GuestNotes';
 import { PendingReply } from './messages/PendingReply';
@@ -98,7 +97,6 @@ export function ChatDialog({
   onUrgent,
   onProfile,
   guest,
-  askToRemember,
   local,
   voiceOpen,
   onVoice,
@@ -126,7 +124,6 @@ export function ChatDialog({
   /** Set for people without an account, who may try a few typed messages. */
   guest?: GuestActions;
   /** A signed-in person's ordinary chat, where the notes question may be shown. */
-  askToRemember?: boolean;
   threads?: Partial<Record<Module, Conversation>>;
   local?: LocalStatus;
   voiceOpen?: boolean;
@@ -1097,15 +1094,6 @@ export function ChatDialog({
                         }
                       />
                     ))}
-                    {askToRemember &&
-                      turns.length > 0 &&
-                      !pending &&
-                      !turns.some((turn) => turn.reply.status === 'safety_response') && (
-                        <MemoryQuestion
-                          module={actualModule}
-                          chat={conversation.archiveId ?? session.id}
-                        />
-                      )}
                     <PendingReply
                       module={actualModule}
                       sending={pending === 'send'}

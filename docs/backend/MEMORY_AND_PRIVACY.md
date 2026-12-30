@@ -22,7 +22,7 @@ Guest chats are not saved. To count free messages, `ayu_attempts` keeps only a n
 
 ## Notes between chats
 
-Only for signed-in people who said yes, and never from a Temporary Chat. Google's free AI writes the notes from a finished chat after identifiers are removed, and relevant notes go along with later messages.
+Only for people with an account, and never from a Temporary Chat. The sign-up page says so beside the privacy policy tick, notes start from that moment, and Profile switches them off. Nothing is asked in the chat. Google's free AI writes the notes from a finished chat after identifiers are removed, and relevant notes go along with later messages.
 
 - AyuMann may use AyuTann's notes about the person or their family. A private subject (periods, pregnancy, private parts, sexual health, HIV) is left out of the request until the person mentions it.
 - AyuTann gets only hints from a fixed list, such as "sleeping badly", about the person themself.

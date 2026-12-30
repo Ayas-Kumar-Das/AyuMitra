@@ -93,7 +93,7 @@ export const accountApi = {
     }),
   removeChat: (id: string) => call<{ removed: true }>('remove-chat', { id }),
   memory: () => call<ChatMemory>('memory'),
-  setMemory: (on: boolean, chat?: string) => call<ChatMemory>('memory', { on, chat }),
+  setMemory: (on: boolean) => call<ChatMemory>('memory', { on }),
   forget: (which: { id: string } | { all: true }) => call<ChatMemory>('forget', which),
   /** Turns finished chats into notes and says how many were read. */
   noteChats: () => call<{ read: number }>('remember', {}, '/api/preview/ayu/'),

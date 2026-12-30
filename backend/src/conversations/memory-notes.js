@@ -86,9 +86,8 @@ const alive = (note, now) => !note.until || note.until > now;
 export function currentMemory(saved, now) {
   return {
     on: saved?.on ?? null,
-    // When the person said yes, and the chat they said it in.
+    // Chats finished before this moment are never read.
     since: saved?.since ?? 0,
-    first: saved?.first,
     notes: (saved?.notes ?? []).filter((note) => alive(note, now)),
     read: saved?.read ?? {},
   };

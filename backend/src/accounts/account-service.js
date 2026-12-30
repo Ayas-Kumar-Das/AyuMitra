@@ -56,7 +56,7 @@ const forms = {
     })
     .strict(),
   removeChat: z.object({ id: text(1200) }).strict(),
-  memory: z.object({ on: z.boolean(), chat: text(1200).optional() }).strict(),
+  memory: z.object({ on: z.boolean() }).strict(),
   forget: z.union([
     z.object({ id: text(60) }).strict(),
     z.object({ all: z.literal(true) }).strict(),
@@ -465,7 +465,7 @@ export function createAccounts({ env = process.env, now = Date.now, query, sendE
       const { profile } = await readForm(request, forms.profile);
       if (JSON.stringify(profile).length > 1_000_000)
         throw new ApiError(413, 'body_limit', 'This profile is too large to save.');
-      await records.saveProfile(person.id, profile);
+      await records.saveProfile(person.id, profile, now());
       return { saved: true };
     },
 
@@ -492,20 +492,18 @@ export function createAccounts({ env = process.env, now = Date.now, query, sendE
 
     'GET memory': async ({ person }) => describeMemory(await memory.read(person.id)),
 
-    /** Yes or no to keeping notes. After a no, old notes stay unused until they are deleted. */
+    /** Switches notes on or off. While off, old notes stay unused until they are deleted. */
     async 'POST memory'({ request, person }) {
-      const { on, chat } = await readForm(request, forms.memory);
-      // A yes covers the chat it was given in and later ones, never what was said before it.
+      const { on } = await readForm(request, forms.memory);
+      // Switching on covers what is said from now on, never what was said before.
       const earlier = on ? await records.recentChats(person.id, now() - readWithin) : [];
       const read = Object.fromEntries(
-        earlier
-          .filter(({ id }) => id !== chat)
-          .map(({ id, messages }) => [id, { count: messages.length, at: now() }]),
+        earlier.map(({ id, messages }) => [id, { count: messages.length, at: now() }]),
       );
       return describeMemory(
         await memory.change(person.id, (saved) =>
           on && !saved.on
-            ? { ...saved, on, since: now(), first: chat, read: { ...saved.read, ...read } }
+            ? { ...saved, on, since: now(), read: { ...saved.read, ...read } }
             : { ...saved, on },
         ),
       );
