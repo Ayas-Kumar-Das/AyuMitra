@@ -496,13 +496,13 @@ Accounts are off unless the server has `AYU_ACCOUNTS_ENABLED=true` with `AYU_ACC
 - `backend/src/accounts/account-database.js`: Neon connection, and the local database used by tests and the test copy.
 - `backend/src/accounts/password-rules.js` and `frontend/src/features/account/password-rules.ts`: the same password rules for server and screen; a test keeps them in step.
 - `backend/src/accounts/code-email.js`: the code email.
-- `backend/migrations/008_accounts.sql`: account tables. Not applied to the live database.
+- `backend/migrations/008_accounts.sql`: account tables. Added to the live Neon database, empty, on 30 December 2026.
 - `frontend/src/features/account/AccountPage.tsx`: the `/sign-in` page. `account-effects.ts`: the shake for a wrong code or password and the green wave for a right one. `LeaveDialogs.tsx`: sign-out and hold-to-delete dialogs. `account-vault.ts`: keeps the signed-in person's data in memory only and sends changes to the server.
 - `frontend/src/services/accountClient.ts`: calls the account routes. `frontend/src/components/TopToast.tsx`: the short message at the top.
 - `scripts/dev-accounts.js`: starts the test copy. `design/signup/`: the approved screen and email designs.
 - Tests: `backend/test/accounts.test.js`, `frontend/tests/accounts.spec.ts` with `accounts-fixture.mjs`.
 
-Still needed before going live: SMTP settings in Vercel, Google sign-in keys, the tables in Neon, and a privacy policy review.
+Still needed to switch accounts on for the live site: the email, Google and account settings in Vercel, and Publish app in Google.
 
 Email: see [email setup](EMAIL_SETUP.md). `backend/src/email/email-settings.js` reads the sending and receiving settings, `send-email.js` sends, and `scripts/check-email.js` (`npm run check:email`) tests both.
 
