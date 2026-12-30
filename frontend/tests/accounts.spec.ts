@@ -592,3 +592,59 @@ test('the privacy policy and terms have their own web addresses', async ({ page 
     await expect(dialog).toHaveCount(0);
   }
 });
+
+test('the empty chat fits without scrolling', async ({ browser }) => {
+  // Its own device, because another test uses up the free messages of the usual one.
+  const page = await browser.newPage({ userAgent: 'Mozilla/5.0 (Macintosh) Safari/605.1 Fit' });
+  const checked = page.waitForResponse((reply) => reply.url().includes('/api/account/'));
+  await page.goto(site + '/');
+  await checked;
+  await expect(async () => {
+    if (!(await page.getByRole('dialog').isVisible()))
+      await page.getByRole('button', { name: 'Open text chat' }).click({ timeout: 1000 });
+    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 2000 });
+  }).toPass();
+  await expect(page.locator('.chat-suggestions button')).toHaveCount(2);
+  for (const [width, height] of [
+    [1297, 689],
+    [1280, 600],
+    [390, 844],
+    [360, 640],
+    [320, 568],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() =>
+        page.locator('.chat-messages').evaluate((box) => box.scrollHeight - box.clientHeight),
+      )
+      .toBe(0);
+  }
+  await page.close();
+});
+
+test('one opening question follows an earlier chat and both change each time', async ({ page }) => {
+  const questions = () => page.locator('.chat-suggestions button').allTextContents();
+  await page.goto(site + '/sign-in');
+  await signUp(page, newEmail());
+  await agree(page);
+  await expect(page).toHaveURL(site + '/');
+  await page.getByRole('button', { name: 'Open text chat' }).click();
+  await say(page, 'mujhe kal se bukhar hai');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'New Chat' }).click();
+  await expect(page.locator('.chat-suggestions button')).toHaveCount(2);
+  const first = await questions();
+  expect(first[1]).toMatch(/fever/i);
+  await dialog.getByRole('button', { name: /close/i }).first().click();
+  await page.getByRole('button', { name: 'Open text chat' }).click();
+  await expect(page.locator('.chat-suggestions button')).toHaveCount(2);
+  const second = await questions();
+  expect(second[1]).toMatch(/fever/i);
+  expect(second).not.toContain(first[0]);
+  expect(second).not.toContain(first[1]);
+  // AyuMann never hints at what AyuTann was told.
+  await page.goto(site + '/ayumann');
+  await page.getByRole('button', { name: 'Open text chat' }).click();
+  await expect(page.locator('.chat-suggestions button')).toHaveCount(2);
+  expect((await questions()).join()).not.toMatch(/fever/i);
+});

@@ -3,13 +3,12 @@
 
 /** Greeting shown before the first message, with tappable example questions. */
 import { AnimatePresence, motion } from 'motion/react';
-import type { ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import type { Module } from '../../../services/api';
+import { starterQuestions } from '../starter-questions';
 
-const examples: Record<Module, string[]> = {
-  tann: ['Why do I feel tired and dizzy lately?', 'What warning signs matter in high fever?'],
-  mann: ['Yaar aaj dimaag bohot heavy lag raha hai', 'I need to vent about something'],
-};
+// What was shown last, so the next empty chat always starts with different questions.
+let lastShown: string[] = [];
 
 export function ChatWelcome({
   module,
@@ -17,6 +16,7 @@ export function ChatWelcome({
   isTemporaryChat,
   noMotion,
   showExamples,
+  topic,
   onExample,
   note,
 }: {
@@ -25,10 +25,16 @@ export function ChatWelcome({
   isTemporaryChat: boolean;
   noMotion: boolean;
   showExamples: boolean;
+  /** The subject of an earlier chat, or -1, from `earlierTopic`. */
+  topic: number;
   onExample: (question: string) => void;
   /** Something to know before the first message. */
   note?: ReactNode;
 }) {
+  const examples = useMemo(() => starterQuestions(module, topic, lastShown), [module, topic]);
+  useEffect(() => {
+    lastShown = examples;
+  }, [examples]);
   const heading =
     module === 'tann'
       ? greetingName
@@ -65,7 +71,7 @@ export function ChatWelcome({
       </p>
       {showExamples && (
         <div className="chat-suggestions flex flex-wrap mt-[.85rem]">
-          {examples[module].map((question) => (
+          {examples.map((question) => (
             <button
               type="button"
               className="secondary"

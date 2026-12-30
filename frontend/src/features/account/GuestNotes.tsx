@@ -33,9 +33,9 @@ export function GuestWelcome({
             ? `You can send ${limit} messages to ${nameOf(module)} without an account.`
             : `You have ${left} of ${limit} messages left without an account.`}
         </strong>{' '}
-        This chat will not be saved.
+        <span>This chat will not be saved.</span>
       </p>
-      <p>Sign up to keep chatting, save your chats and use voice. It is free.</p>
+      <p>Sign up to keep chatting, save your chats and use voice.</p>
       <button type="button" className="secondary" onClick={onSignUp}>
         Create free account
       </button>

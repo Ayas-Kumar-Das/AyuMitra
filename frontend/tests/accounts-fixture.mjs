@@ -60,5 +60,8 @@ createServer((request, response) => {
     response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(inbox));
     return;
   }
+  // Signed-in people get a network each, or tests running together share one limit per minute.
+  const signedIn = /ayu\.session_token=([^;]+)/.exec(request.headers.cookie ?? '')?.[1];
+  if (signedIn) Object.defineProperty(request, 'socket', { value: { remoteAddress: signedIn } });
   void api.handle(request, response);
 }).listen(3192, '127.0.0.1');

@@ -24,7 +24,7 @@ import {
 } from './chat-attachments';
 /** Shows messages, draft controls, profile selection and voice for the active assistant. */
 
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   ChevronDown,
   ChevronLeft,
@@ -62,6 +62,7 @@ import { availableProfiles, profileName } from '../profile/profile-names';
 import { useFeedFollow } from './hooks/useFeedFollow';
 import { useKeyboardViewport } from './hooks/useKeyboardViewport';
 import { ChatTurn } from './messages/ChatTurn';
+import { earlierTopic } from './starter-questions';
 import { ChatWelcome } from './messages/ChatWelcome';
 import { GuestCount, GuestFinished, GuestWelcome, type GuestActions } from '../account/GuestNotes';
 import { PendingReply } from './messages/PendingReply';
@@ -517,6 +518,17 @@ export function ChatDialog({
   const savedThreads = archiveEnabled
     ? readLocalChats().filter((thread) => thread.module === actualModule)
     : [];
+  // Looked up when an empty chat opens or a saved chat comes or goes, not on every key press.
+  const openingTopic = useMemo(
+    () =>
+      turns.length
+        ? -1
+        : earlierTopic(
+            actualModule,
+            [...savedThreads].sort((a, b) => b.updatedAt - a.updatedAt),
+          ),
+    [actualModule, archiveEnabled, savedThreads.length, turns.length > 0],
+  );
   const [editingTitle, setEditingTitle] = useState<{ id: string; value: string } | null>(null);
   const tray = useRef<HTMLDivElement>(null);
   const [trayEdges, setTrayEdges] = useState({ left: false, right: false });
@@ -1074,6 +1086,7 @@ export function ChatDialog({
                           )
                         }
                         showExamples={Boolean(local) && !guestFinished}
+                        topic={openingTopic}
                         onExample={setDraft}
                       />
                     )}

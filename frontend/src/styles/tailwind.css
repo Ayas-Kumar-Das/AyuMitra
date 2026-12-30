@@ -1661,3 +1661,29 @@ html.profile-route-transition::view-transition-new(root) {
 .chat-workspace .chat-messages > .chat-welcome {
   margin: auto;
 }
+/* Lines of even length, so two or three words are never left alone on the last one. */
+.chat-workspace .chat-welcome :is(h3, p, .chat-suggestions button),
+.chat-workspace .sidebar-footnote,
+.chat-workspace .composer-note {
+  text-wrap: balance;
+}
+@media (min-width: 761px) {
+  .chat-workspace .chat-messages > .chat-welcome {
+    max-width: 640px;
+  }
+}
+/* Laptop screens with the browser's own bars, and small phones. */
+@media (max-height: 760px) {
+  .chat-workspace .chat-messages:has(> .chat-welcome) {
+    padding-top: 10px;
+  }
+  .chat-workspace .chat-messages > .chat-welcome {
+    padding-block: 0;
+  }
+  .chat-workspace .chat-messages > .chat-welcome > p {
+    margin-block: 8px 14px;
+  }
+  .chat-workspace .chat-messages > .chat-welcome .chat-suggestions {
+    margin-top: 0;
+  }
+}

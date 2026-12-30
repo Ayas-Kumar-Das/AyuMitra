@@ -19,6 +19,46 @@
 .guest-welcome button {
   margin-top: 0.4rem;
 }
+/* A sentence that does not fit moves down whole; a longer one splits into even lines. */
+.guest-welcome :is(strong, span) {
+  display: inline-block;
+}
+.guest-welcome :is(p, strong, span),
+.guest-finished :is(h3, p) {
+  text-wrap: balance;
+}
+/* Beside each other, the words and the button leave room for everything below without scrolling. */
+@media (min-width: 880px) {
+  .guest-welcome {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 1.25rem;
+    max-width: none;
+    text-align: left;
+  }
+  .chat-workspace .chat-welcome .guest-welcome p {
+    grid-column: 1;
+    margin: 0;
+  }
+  .guest-welcome button {
+    grid-area: 1 / 2 / span 2;
+    margin: 0;
+  }
+}
+@media (max-height: 760px) {
+  .guest-welcome {
+    margin-bottom: 0.9rem;
+    padding-block: 0.7rem;
+  }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .guest-welcome {
+    padding: 0.6rem 0.75rem;
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+}
 .guest-count {
   display: flex;
   align-items: center;
@@ -77,5 +117,15 @@
   .guest-actions,
   .guest-urgent {
     grid-column: 1;
+  }
+}
+/* The smallest phones: the short line under the heading gives way to the questions. */
+@media (max-width: 760px) and (max-height: 600px) {
+  .chat-workspace .chat-welcome .guest-welcome ~ p {
+    display: none;
+  }
+  html .chat-workspace .chat-welcome .guest-welcome ~ h3 {
+    margin-bottom: 0.4rem;
+    font-size: 1.5rem;
   }
 }
