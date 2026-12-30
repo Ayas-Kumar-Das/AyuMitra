@@ -10,7 +10,7 @@ const newEmail = () => `person${Date.now()}${count++}@gmail.com`;
 async function latestCode(page: Page, email: string) {
   const inbox = await (await page.request.get(site + '/api/test-inbox')).json();
   const mail = inbox.find((item: { to: string }) => item.to === email);
-  return /\d{6}/.exec(mail.subject)![0];
+  return /\d{6}/.exec(mail.text)![0];
 }
 async function enterCode(page: Page, email: string) {
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();

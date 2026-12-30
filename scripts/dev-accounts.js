@@ -74,7 +74,7 @@ ${
     .map(
       (mail) => `<section style="margin:20px 0;background:#fff;border-radius:12px;overflow:hidden">
 <p style="margin:0;padding:12px 16px"><b>${escape(mail.subject)}</b><br>To ${escape(mail.to)}, ${mail.at.toLocaleTimeString()}</p>
-<iframe title="Email" sandbox srcdoc="${escape(mail.html)}" style="width:100%;height:640px;border:0"></iframe></section>`,
+<iframe title="Email" sandbox srcdoc="${escape(mail.html)}" style="width:100%;height:700px;border:0"></iframe></section>`,
     )
     .join('') || '<p>No emails yet.</p>'
 }</body></html>`;

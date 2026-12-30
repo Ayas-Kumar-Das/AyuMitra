@@ -40,7 +40,7 @@ test('the code email goes to one person, and an address hiding extra people is r
   const sent = await send({ to: 'asha@gmail.com', ...email });
   const message = JSON.parse(sent.message);
   assert.deepEqual(message.from, { address: env.SMTP_USER, name: 'AyuMitra' });
-  assert.equal(message.subject, '482915 is your AyuMitra code');
+  assert.equal(message.subject, 'Your AyuMitra code');
   assert.match(message.html, /482915/);
   await assert.rejects(send({ to: 'asha@gmail.com\r\nBcc: spam@example.com', ...email }));
 });

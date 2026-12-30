@@ -81,7 +81,7 @@ async function site(t, extra = {}, sendEmail, { generate, now } = {}) {
     return { call, account, jar };
   }
   const codeFor = (address) =>
-    /\d{6}/.exec(inbox.filter((message) => message.to === address).at(-1).subject)[0];
+    /\d{6}/.exec(inbox.filter((message) => message.to === address).at(-1).text)[0];
   async function join(address, password = strong) {
     const person = browser();
     assert.equal((await person.account('code', { email: address })).status, 200);
