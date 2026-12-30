@@ -203,6 +203,8 @@ For a live demo, see the [teacher and judge walkthrough](JUDGE_WALKTHROUGH.md) f
 | [`docs/PROJECT_FOLDER_MAP.md`](../docs/PROJECT_FOLDER_MAP.md) | Shows the directory structure. | Shared |
 | [`docs/PROJECT_FILE_GUIDE.md`](../docs/PROJECT_FILE_GUIDE.md) | Explains individual files. | Shared |
 | [`docs/HOW_AYUMITRA_WORKS.md`](../docs/HOW_AYUMITRA_WORKS.md) | Follows a request through the application. | Shared |
+| [`docs/SETTINGS.md`](../docs/SETTINGS.md) | Lists every setting and key. | Shared |
+| [`docs/VOICE_SETUP.md`](../docs/VOICE_SETUP.md) | Explains voice providers, voices and behaviour. | Shared |
 | [`docs/TECHNICAL_TERMS_EXPLAINED.md`](../docs/TECHNICAL_TERMS_EXPLAINED.md) | Defines project terms in everyday language. | Shared |
 
 `backend/test/google-module-settings.test.js` verifies module credentials in discovery/generation and module sampling with a simulated provider.

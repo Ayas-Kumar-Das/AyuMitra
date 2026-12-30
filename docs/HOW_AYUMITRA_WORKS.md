@@ -1,14 +1,48 @@
 # How AyuMitra works
 
-1. **Choose an assistant.** The website loads AyuTann for physical health or AyuMann for emotional support. Each assistant has its own instructions and eligible sources.
-2. **Enter text or record speech.** The browser sends a text turn on confirmation. Development transcription can fill an editable draft. A separate diagnostics panel tests speech features independently.
-3. **Open a session.** The signed-in API verifies the account and profile access. The development API creates an anonymous session on your computer. Safety checks can return a reply before model generation.
-4. **Find relevant knowledge.** The development API searches selected passages for eligible questions. It uses SQLite text search, concept matching, and cached vectors when enabled. Offline evaluation can use reviewed PDF excerpts. Hosted Google evaluation is limited to approved project notes and fixed synthetic turns.
-5. **Generate where enabled.** A compatible local model can answer development questions. Hosted Google testing checks provider and consent gates, and tries the next model after eligible early failures. Ordinary signed-in generation remains disabled.
-6. **Show the reply.** Supported paths stream reply fragments. Evidence-sensitive paths can wait for validation before display. The backend checks reported citations against provided sources. Development voice can read a completed reply with a compatible engine.
+This page follows one message from the moment it is sent to the moment the answer appears. The example is made up.
 
-The landing pages, temporary session flow, built-in safety checks and selected local document searches work today. Generation and speech depend on the configured runtime. WHO AUDIT and WHO-5 are offline references. Interactive scoring and full live conversational voice remain incomplete.
+![The path of one question, from "Peshab me jalan ho rahi hai" to a checked answer](images/how-it-works.webp)
 
-To follow a turn in the code, open the [chat window](../frontend/src/features/chat/ChatDialog.tsx), then the [signed-in route](../backend/src/routes/account-and-chat-api.js) or [temporary development route](../backend/src/development/temporary-chat-api.js). Both use the [conversation manager](../backend/src/conversations/conversation-manager.js). The development route can call [medical document search](../backend/src/knowledge/medical-document-search.js) when the turn is eligible.
+## Step by step
 
-[Local testing](testing/LOCAL_CONVERSATION_TESTING.md) · [API contracts](backend/API.md) · [Knowledge search](../backend/RAG_IMPLEMENTATION.md) · [Dataset purposes](../backend/DATASETS_README.md)
+1. **Someone writes or speaks.** They pick AyuTann for the body or AyuMann for feelings. Example: "Peshab me jalan ho rahi hai", which means "It burns when I pass urine". With a free account they can also speak; the speech becomes text and follows the same path.
+2. **AyuMitra works out the language.** It handles English, Hindi, Odia, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam and Punjabi, in their own script or in English letters. The reply uses the same one. One known gap: Marathi typed in its own script can be answered in Hindi, because both use the same letters.
+3. **Emergencies are checked first.** Fixed rules do this, not the AI. If someone writes about chest pain with sweating, they see emergency help and 112 straight away.
+4. **Everyday words become medical words.** "Jalan" while passing urine is also searched as "dysuria", so the right health pages can be found.
+5. **Trusted health pages are searched.** AyuTann looks through 3,427 short passages from publishers such as WHO, ICMR, NHM, CDC and NHS, by meaning and by exact words. Up to four of the best go on. AyuMann uses its own small set of calming exercises instead.
+6. **What the person has shared is added.** For AyuTann this can be their age or a pregnancy from their profile, so the answer fits them. AyuMann does not get their medical details from the profile.
+7. **The AI writes the reply.** Google Gemini writes it, using the pages that were found. If the first model is busy, a backup is tried. When someone's symptoms are unclear, AyuTann asks a short question first instead of guessing.
+8. **The reply is checked.** It should have no medicine doses or made-up sources. A reply that fails is not used.
+9. **The answer appears,** with links to its sources when it used any. In a voice chat it is also read aloud.
+
+If no good page is found, AyuTann can still give a general answer, without sources.
+
+## What is saved
+
+| Who | What happens |
+| --- | --- |
+| A guest | 10 typed messages with each assistant. The chats stay in that browser tab until they end or expire, and are not saved to an account. |
+| Someone with an account | Chats and the health profile are saved, along with small notes such as "had a fever". Notes can be switched off or deleted. |
+| Anyone in Temporary Chat | The chat is not saved and leaves no notes. |
+
+[Memory and privacy](backend/MEMORY_AND_PRIVACY.md) has the details.
+
+## What it cannot do
+
+AyuMitra can be wrong. It does not diagnose, prescribe or replace a doctor, and it has not been clinically tested. [Safety and limits](backend/SAFETY_AND_LIMITATIONS.md) explains more.
+
+## Follow it in the code
+
+| Step | File |
+| --- | --- |
+| The chat window | [ChatDialog.tsx](../frontend/src/features/chat/ChatDialog.tsx) |
+| The live site's server | [preview-api.js](../backend/src/preview/preview-api.js) |
+| Accounts and saved chats | [accounts](../backend/src/accounts) |
+| Running a conversation | [conversation-manager.js](../backend/src/conversations/conversation-manager.js) |
+| Working out the language | [language-detection.js](../backend/src/conversations/language-detection.js) |
+| Emergency rules | [safety-checks.js](../backend/src/conversations/safety-checks.js) |
+| Searching health pages | [neon-knowledge-search.js](../backend/src/knowledge/neon-knowledge-search.js) |
+| Checking the reply | [reply-validation.js](../backend/src/conversations/reply-validation.js) |
+
+[API contracts](backend/API.md) · [Knowledge search](../backend/RAG_IMPLEMENTATION.md) · [Where the data comes from](../backend/DATASETS_README.md) · [Local testing](testing/LOCAL_CONVERSATION_TESTING.md)
