@@ -97,8 +97,17 @@ test('a person signs up, chats, comes back and signs out', async ({ page }) => {
   await page.getByRole('button', { name: 'Email me a code' }).click();
   await page.getByLabel('6-digit code').fill('000000');
   await page.getByRole('button', { name: 'Confirm email' }).click();
-  await expect(page.getByRole('alert')).not.toBeEmpty();
+  await expect(page.getByRole('alert')).toContainText('Type the 6 digits');
+  const boxes = page.locator('.acct-code');
+  await expect(boxes).toHaveAttribute('data-wrong', 'true');
+  // The field is ready again, and typing starts a fresh code.
+  await expect(page.getByLabel('6-digit code')).toBeFocused();
+  await page.keyboard.type('4');
+  await expect(page.getByLabel('6-digit code')).toHaveValue('4');
+  await expect(boxes).toHaveAttribute('data-wrong', 'false');
   await enterCode(page, email);
+  await expect(boxes).toHaveAttribute('data-right', 'true');
+  await expect(page.getByRole('button', { name: 'Email confirmed' })).toBeVisible();
 
   const box = page.getByLabel('Password', { exact: true });
   await box.fill('Password2024#x');
@@ -106,6 +115,7 @@ test('a person signs up, chats, comes back and signs out', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('Not saved yet');
   await box.fill(password);
   await page.getByRole('button', { name: 'Save password' }).click();
+  await expect(page.getByRole('button', { name: 'Password saved' })).toBeVisible();
   await page.getByLabel('Name', { exact: true }).fill('Asha');
   await page.getByLabel('Age').fill('16');
   await page.getByRole('button', { name: 'Next', exact: true }).click();

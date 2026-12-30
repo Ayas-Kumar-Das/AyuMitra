@@ -293,7 +293,11 @@ export function createAccounts({ env = process.env, now = Date.now, query, sendE
         if (code === 'OTP_EXPIRED')
           throw new ApiError(400, 'code_expired', 'That code has expired. Ask for a new one.');
         if (code === 'INVALID_OTP')
-          throw new ApiError(400, 'wrong_code', 'That code is not right. Please check it.');
+          throw new ApiError(
+            400,
+            'wrong_code',
+            'That code is not right. Type the 6 digits from your email.',
+          );
         throw error;
       }
       const { user } = result.response;

@@ -220,8 +220,44 @@
   font-size: 1.02rem;
   font-weight: 600;
 }
+.acct-card .primary,
+.acct-card .secondary {
+  transition:
+    background-color 160ms,
+    border-color 160ms,
+    box-shadow 160ms,
+    transform 160ms;
+}
+.acct-card .primary[data-done='true'] {
+  border-color: var(--acct-good);
+  background: var(--acct-good);
+  opacity: 1;
+}
+.acct-suggest svg {
+  transition: transform 300ms;
+}
 @media (hover: hover) {
+  .acct-card .primary:not(:disabled):hover {
+    background: #0b5a89;
+    box-shadow: 0 6px 18px #02456d40;
+    transform: translateY(-1px);
+  }
+  .acct-suggest:not(:disabled):hover svg {
+    transform: rotate(20deg) scale(1.12);
+  }
+  .acct-password button:hover {
+    background: #eef4f5;
+    color: var(--ink);
+  }
+  .acct-switch button:not(:disabled):hover {
+    color: #0b6a9f;
+  }
+  .acct-urgent:hover {
+    color: #fff;
+    text-decoration-thickness: 2px;
+  }
   .acct-card .secondary:not(:disabled):hover {
+    transform: translateY(-1px);
     border-color: var(--ink);
     background: #e6eff2;
     box-shadow: 0 4px 14px #02456d1f;
@@ -237,6 +273,10 @@
 }
 .acct-card .secondary:not(:disabled):active {
   background: #d8e5ea;
+}
+.acct-card :is(.primary, .secondary):not(:disabled):active {
+  box-shadow: none;
+  transform: none;
 }
 .acct-card .acct-suggest {
   min-height: 46px;
@@ -333,9 +373,41 @@
   border-color: var(--ink);
   box-shadow: 0 0 0 3px #02456d26;
 }
-.acct-code[data-wrong='true'] span {
+.acct-code span {
+  transition:
+    border-color 180ms,
+    background-color 180ms,
+    color 180ms;
+}
+.acct-code[data-wrong='true'] span,
+.acct-code[data-wrong='true']:focus-within span[data-next='true'] {
   border-color: var(--danger);
   background: #fdf3ee;
+  color: var(--danger);
+  box-shadow: 0 0 0 3px #8d2e281f;
+}
+.acct-code[data-right='true'] span,
+.acct-code[data-right='true']:focus-within span[data-next='true'] {
+  border-color: var(--acct-good);
+  background: #e3f1ea;
+  color: #0d4638;
+  box-shadow: 0 0 0 3px #1c6b5726;
+}
+/* The boxes turn green one after another, together with the wave. */
+.acct-code[data-right='true'] span:nth-child(2) {
+  transition-delay: 80ms;
+}
+.acct-code[data-right='true'] span:nth-child(3) {
+  transition-delay: 160ms;
+}
+.acct-code[data-right='true'] span:nth-child(4) {
+  transition-delay: 240ms;
+}
+.acct-code[data-right='true'] span:nth-child(5) {
+  transition-delay: 320ms;
+}
+.acct-code[data-right='true'] span:nth-child(6) {
+  transition-delay: 400ms;
 }
 .acct-code input {
   position: absolute;
@@ -367,6 +439,12 @@
 }
 .acct-password[data-state='refused'] {
   border-color: var(--danger);
+}
+.acct-password[data-state='strong']:focus-within {
+  box-shadow: 0 0 0 4px #1c6b571f;
+}
+.acct-password[data-state='refused']:focus-within {
+  box-shadow: 0 0 0 4px #8d2e281f;
 }
 .acct-password input {
   flex: 1;
@@ -665,6 +743,80 @@
   }
 }
 
+/* The code and password cards share one height and fit the window without scrolling. */
+[data-step='password'] .acct-lead {
+  margin: 6px 0 14px;
+}
+[data-step='password'] form {
+  gap: 10px;
+}
+[data-step='password'] .acct-password input {
+  padding-block: 11px;
+}
+[data-step='password'] .acct-meter {
+  margin-top: 10px;
+}
+[data-step='password'] .acct-strength {
+  margin-top: 5px;
+}
+[data-step='password'] .acct-rules {
+  gap: 6px 14px;
+  padding: 11px 16px;
+  font-size: 0.9rem;
+}
+[data-step='password'] .acct-problem {
+  margin: -4px 0;
+  font-size: 0.9rem;
+}
+@media (max-width: 760px) {
+  .acct:has([data-step='password']) {
+    padding-bottom: calc(var(--tabbar) + 12px);
+  }
+  .acct-card[data-step='password'] {
+    padding-block: 14px;
+  }
+  [data-step='password'] .acct-lead {
+    margin: 2px 0 8px;
+  }
+}
+@media (min-width: 761px) {
+  .acct-card:is([data-step='code'], [data-step='password']) {
+    min-height: clamp(505px, 100svh - var(--header) - 52px, 590px);
+    padding-block: 14px;
+  }
+}
+@media (min-width: 761px) and (max-height: 725px) {
+  [data-step='password'] h1 {
+    font-size: 1.85rem;
+  }
+  [data-step='password'] .acct-lead {
+    margin: 3px 0 9px;
+  }
+  [data-step='password'] form {
+    gap: 8px;
+  }
+  [data-step='password'] .acct-password {
+    margin-top: 5px;
+  }
+  [data-step='password'] .acct-password input {
+    padding-block: 8px;
+  }
+  [data-step='password'] .acct-password button {
+    height: 42px;
+  }
+  [data-step='password'] .acct-rules {
+    gap: 4px 14px;
+    padding-block: 8px;
+    font-size: 0.87rem;
+  }
+  [data-step='password'] .acct-suggest {
+    min-height: 40px;
+  }
+  [data-step='password'] form > .primary {
+    min-height: 46px;
+  }
+}
+
 /* Sign out and delete dialogs */
 .leave-dialog {
   width: min(520px, calc(100% - 1.6rem));
@@ -805,9 +957,17 @@
   .top-toast,
   .acct * {
     animation: none;
-    transition: none;
+    transition: none !important;
+  }
+  .acct-card button,
+  .acct-card button:hover svg {
+    transform: none !important;
   }
 }
-[data-motion-off='true'] .top-toast {
+[data-motion-off='true'] :is(.top-toast, .acct *) {
   animation: none;
+  transition: none !important;
+}
+[data-motion-off='true'] .acct-card :is(button, button:hover svg) {
+  transform: none !important;
 }

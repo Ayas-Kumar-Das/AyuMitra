@@ -12,6 +12,7 @@ import {
   type LocalThread,
 } from '../profile/local-profile-store';
 import { brokenPasswordRules, passwordRules, suggestPassword } from './password-rules';
+import { bounce, celebrate, shake, wave } from './account-effects';
 import './account.css';
 
 type Step = 'create' | 'sign-in' | 'forgot' | 'code' | 'password' | 'about' | 'health' | 'privacy';
@@ -60,15 +61,32 @@ function GoogleMark() {
 function CodeBoxes({
   value,
   wrong,
+  right,
   onChange,
 }: {
   value: string;
   wrong: boolean;
+  right: boolean;
   onChange: (value: string) => void;
 }) {
+  const boxes = useRef<HTMLDivElement>(null);
+  const before = useRef(value);
+  useEffect(() => {
+    const old = before.current;
+    before.current = value;
+    if (value.length <= old.length) return;
+    const first = [...value].findIndex((digit, index) => digit !== old[index]);
+    bounce([...boxes.current!.children].slice(first, value.length));
+  }, [value]);
+  function type(text: string) {
+    const digits = text.replace(/\D/g, '');
+    // After a wrong code, typing starts again from the first box.
+    const again = wrong && value.length === 6 && digits.length > 6 && digits.startsWith(value);
+    onChange((again ? digits.slice(6) : digits).slice(0, 6));
+  }
   return (
-    <div className="acct-code" data-wrong={wrong}>
-      <div aria-hidden="true">
+    <div className="acct-code" data-wrong={wrong} data-right={right}>
+      <div ref={boxes} aria-hidden="true">
         {[0, 1, 2, 3, 4, 5].map((index) => (
           <span key={index} data-next={index === Math.min(value.length, 5)}>
             {value[index]}
@@ -81,8 +99,9 @@ function CodeBoxes({
         inputMode="numeric"
         autoComplete="one-time-code"
         autoFocus
+        readOnly={right}
         value={value}
-        onChange={(event) => onChange(event.target.value.replace(/\D/g, '').slice(0, 6))}
+        onChange={(event) => type(event.target.value)}
       />
     </div>
   );
@@ -92,11 +111,13 @@ function NewPassword({
   value,
   personal,
   refused,
+  saved,
   onChange,
 }: {
   value: string;
   personal: string[];
   refused: boolean;
+  saved: boolean;
   onChange: (value: string) => void;
 }) {
   const [shown, setShown] = useState(false);
@@ -122,7 +143,8 @@ function NewPassword({
         >
           <input
             id="acct-password"
-            type={shown ? 'text' : 'password'}
+            type={shown && !saved ? 'text' : 'password'}
+            readOnly={saved}
             autoComplete="new-password"
             autoCapitalize="off"
             spellCheck={false}
@@ -134,10 +156,10 @@ function NewPassword({
           />
           <button
             type="button"
-            aria-label={shown ? 'Hide password' : 'Show password'}
+            aria-label={shown && !saved ? 'Hide password' : 'Show password'}
             onClick={() => setShown(!shown)}
           >
-            {shown ? <Eye size={21} /> : <EyeOff size={21} />}
+            {shown && !saved ? <Eye size={21} /> : <EyeOff size={21} />}
           </button>
         </div>
         <div className="acct-meter" data-level={level} aria-hidden="true">
@@ -170,6 +192,7 @@ function NewPassword({
       <button
         type="button"
         className="secondary acct-suggest"
+        disabled={saved}
         onClick={() => {
           onChange(suggestPassword(personal));
           setShown(true);
@@ -322,6 +345,8 @@ export function AccountPage({
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState(false);
+  /** Which step has just been completed, while its green answer is on screen. */
+  const [done, setDone] = useState<'code' | 'password' | null>(null);
   const [wait, setWait] = useState(0);
   // After "Forgot password?" a new password is asked for even though one already exists.
   const [replacing, setReplacing] = useState(false);
@@ -334,6 +359,7 @@ export function AccountPage({
   const [agreed, setAgreed] = useState(false);
   const [move, setMove] = useState<boolean | null>(deviceData.chats.length ? null : false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const card = useRef<HTMLElement>(null);
   const shownStep = useRef(step);
 
   useEffect(() => {
@@ -354,6 +380,24 @@ export function AccountPage({
     setRefused(false);
     setStep(next);
   }
+  /** Says what is wrong, with a small shake on the code and password screens. */
+  function refuse(text: string) {
+    setProblem(text);
+    const field = card.current?.querySelector('.acct-code, .acct-password');
+    shake(field);
+    field?.querySelector('input')?.focus();
+  }
+  /** Shows the green answer for a moment before the next step opens. */
+  async function succeed(finished: 'code' | 'password') {
+    setDone(finished);
+    const find = (selector: string) => card.current?.querySelectorAll(selector) ?? [];
+    if (finished === 'code') wave(find('.acct-code span'), 10);
+    else {
+      wave(find('.acct-meter i'), 5);
+      wave(find('.acct-rules li > i'), 4);
+    }
+    await celebrate();
+  }
   async function attempt(work: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
@@ -362,12 +406,13 @@ export function AccountPage({
     try {
       await work();
     } catch (error) {
-      setProblem(errorText(error));
+      refuse(errorText(error));
       if (error instanceof ApiError && error.code === 'confirm_email_first') {
         setCode('');
         setStep('create');
       }
     } finally {
+      setDone(null);
       setBusy(false);
     }
   }
@@ -446,7 +491,12 @@ export function AccountPage({
       <p className="acct-or">or</p>
     </>
   );
-  const stage = replacing ? undefined : stageOf[step];
+  const doneLabel = (text: string) => (
+    <>
+      <Check size={18} strokeWidth={3} aria-hidden="true" /> {text}
+    </>
+  );
+  const stage = replacing ? undefined : done === 'password' ? 2 : stageOf[step];
 
   return (
     <main id="main" tabIndex={-1} className="acct">
@@ -472,7 +522,10 @@ export function AccountPage({
           <PhoneCall size={16} aria-hidden="true" /> Emergency help, no account needed
         </button>
       </aside>
-      <section className="acct-card">
+      <p className="sr-only" role="status">
+        {done && (done === 'code' ? 'Email confirmed' : 'Password saved')}
+      </p>
+      <section className="acct-card" ref={card} data-step={step}>
         {step === 'create' &&
           main(
             'Welcome to AyuMitra',
@@ -582,10 +635,11 @@ export function AccountPage({
               noValidate
               onSubmit={submit(async () => {
                 if (code.length < 6) {
-                  setProblem('Enter all 6 digits.');
+                  refuse('Enter all 6 digits.');
                   return;
                 }
                 const { user } = await accountApi.confirm(email, code);
+                await succeed('code');
                 setPerson(user);
                 if (user.ready && !replacing) await arrive(user);
                 else go('password');
@@ -594,6 +648,7 @@ export function AccountPage({
               <CodeBoxes
                 value={code}
                 wrong={Boolean(problem)}
+                right={done === 'code'}
                 onChange={(value) => {
                   setCode(value);
                   setProblem('');
@@ -603,8 +658,8 @@ export function AccountPage({
               <p className="acct-note" role="status">
                 {note}
               </p>
-              <button className="primary" disabled={busy}>
-                {busy ? 'Checking…' : 'Confirm email'}
+              <button className="primary" disabled={busy} data-done={done === 'code'}>
+                {done ? doneLabel('Email confirmed') : busy ? 'Checking…' : 'Confirm email'}
               </button>
               <p className="acct-switch">
                 <button
@@ -621,7 +676,11 @@ export function AccountPage({
                 >
                   {wait > 0 ? `Send again in ${wait} s` : 'Send again'}
                 </button>
-                <button type="button" onClick={() => go(replacing ? 'forgot' : 'create')}>
+                <button
+                  type="button"
+                  disabled={Boolean(done)}
+                  onClick={() => go(replacing ? 'forgot' : 'create')}
+                >
                   Change email
                 </button>
               </p>
@@ -639,7 +698,7 @@ export function AccountPage({
                 if (broken.length) {
                   setRefused(true);
                   const label = passwordRules.find(([rule]) => rule === broken[0])![1];
-                  setProblem(
+                  refuse(
                     password
                       ? 'Not saved yet. Still needed: ' +
                           label[0].toLowerCase() +
@@ -650,6 +709,7 @@ export function AccountPage({
                   return;
                 }
                 const { user } = await accountApi.setPassword(password);
+                await succeed('password');
                 setPassword('');
                 setReplacing(false);
                 await arrive(user);
@@ -667,6 +727,7 @@ export function AccountPage({
                 value={password}
                 personal={[email, person?.name ?? '']}
                 refused={refused}
+                saved={done === 'password'}
                 onChange={(value) => {
                   setPassword(value);
                   setProblem('');
@@ -674,8 +735,8 @@ export function AccountPage({
                 }}
               />
               {problemLine}
-              <button className="primary" disabled={busy}>
-                {busy ? 'Saving…' : 'Save password'}
+              <button className="primary" disabled={busy} data-done={done === 'password'}>
+                {done ? doneLabel('Password saved') : busy ? 'Saving…' : 'Save password'}
               </button>
             </form>,
           )}

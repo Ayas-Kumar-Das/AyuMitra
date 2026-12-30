@@ -497,7 +497,7 @@ Accounts are off unless the server has `AYU_ACCOUNTS_ENABLED=true` with `AYU_ACC
 - `backend/src/accounts/password-rules.js` and `frontend/src/features/account/password-rules.ts`: the same password rules for server and screen; a test keeps them in step.
 - `backend/src/accounts/code-email.js`: the code email.
 - `backend/migrations/008_accounts.sql`: account tables. Not applied to the live database.
-- `frontend/src/features/account/AccountPage.tsx`: the `/sign-in` page. `LeaveDialogs.tsx`: sign-out and hold-to-delete dialogs. `account-vault.ts`: keeps the signed-in person's data in memory only and sends changes to the server.
+- `frontend/src/features/account/AccountPage.tsx`: the `/sign-in` page. `account-effects.ts`: the shake for a wrong code or password and the green wave for a right one. `LeaveDialogs.tsx`: sign-out and hold-to-delete dialogs. `account-vault.ts`: keeps the signed-in person's data in memory only and sends changes to the server.
 - `frontend/src/services/accountClient.ts`: calls the account routes. `frontend/src/components/TopToast.tsx`: the short message at the top.
 - `scripts/dev-accounts.js`: starts the test copy. `design/signup/`: the approved screen and email designs.
 - Tests: `backend/test/accounts.test.js`, `frontend/tests/accounts.spec.ts` with `accounts-fixture.mjs`.
