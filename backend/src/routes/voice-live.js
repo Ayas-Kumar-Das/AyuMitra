@@ -19,7 +19,12 @@ import { voiceTestGuide } from '../knowledge/medical-test-guide.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { createPreviewSigner } from '../preview/signed-preview-state.js';
 import { GoogleGenAI } from '@google/genai';
-import { inspectSafety, safetyReply, urgentCareLead } from '../conversations/safety-checks.js';
+import {
+  inspectSafety,
+  safetyLanguage,
+  safetyReply,
+  urgentCareLead,
+} from '../conversations/safety-checks.js';
 import { languageFor } from '../conversations/model-messages.js';
 import { createMedicineGuides } from '../medicines/medicine-guides.js';
 import { createPatientMedicineSearch } from '../medicines/patient-medicine-search.js';
@@ -369,11 +374,14 @@ export function createVoiceLive({
         if (typeof data.text !== 'string' || data.text.length > 4000)
           return error(400, 'Invalid transcript.');
         const safety = inspectSafety(data.text, undefined, session.safety, [], session.heard);
-        const spoken = languageFor(
-          data.text,
-          ['en', 'hi', 'hi-Latn', 'hinglish', 'od'].includes(data.language)
-            ? data.language
-            : 'auto',
+        const spoken = safetyLanguage(
+          safety,
+          languageFor(
+            data.text,
+            ['en', 'hi', 'hi-Latn', 'hinglish', 'od'].includes(data.language)
+              ? data.language
+              : 'auto',
+          ),
         );
         const message =
           safetyReply(safety, spoken, session.safety) ?? urgentCareLead(safety, spoken) ?? null;

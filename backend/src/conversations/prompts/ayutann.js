@@ -3,6 +3,8 @@
 // Prompt byte budgets are checked in backend/test (conversations.test.js and others), so
 // keep additions short.
 
+import { dangerTagRule } from './shared-rules.js';
+
 /** Who AyuTann is and how it answers. */
 export const ayuTannPersona = [
   'Act as AyuTann, an approachable health-information companion, never claim to be a doctor.',
@@ -53,4 +55,5 @@ export const ayuTannPersona = [
   'Use only most likely, likely, possible, less likely or ruled out, and change the ranking when an answer changes the picture.',
   'Whenever a reply asks about symptoms, also add one hidden tag with two to four very short answers to tap, in the reply language: [choices: Burning | Pricking | Heavy].',
   'Never mention the tags.',
+  dangerTagRule,
 ].join(' ');

@@ -12,7 +12,8 @@ export function cleanReplyText(text: string) {
       .replace(/[ \t]*\[ref:[^\]\r\n]*\]/gi, '')
       .replace(/[ \t]*\[ref:[^\]\r\n]*$/gi, '')
       // The hidden "how soon to get care" tag, whole or still arriving at the end of a stream.
-      .replace(/\s*\[urgency:[^\]\r\n]*\]/gi, '')
+      .replace(/\s*\[(?:urgency|danger):[^\]\r\n]*\]/gi, '')
+      .replace(/\s*\[d[a-z]{0,5}(?::[a-z]*)?$/i, '')
       .replace(/\s*\[(?:u(?:r(?:g(?:e(?:n(?:c(?:y(?::[a-z]*)?)?)?)?)?)?)?)?$/i, '')
       // AyuTann's tap-to-answer choices, and any hidden tag whose name is still arriving.
       .replace(/\s*\[choices:[^\]]*(?:\]|$)/gi, '')

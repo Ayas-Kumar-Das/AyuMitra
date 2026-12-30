@@ -22,6 +22,12 @@ export const conversationalExpression = [
   'Respect boundaries immediately.',
 ].join(' ');
 
+/** Lets the model point out danger in any wording; conversation-manager.js adds the fixed help. */
+export const dangerTagRule = [
+  'If, in any wording or language, danger is happening now to them or someone with them, also end with one hidden tag: [danger:emergency] (choking, unconscious, seizure, poison or overdose, snake bite, unstoppable bleeding, stroke or heart attack signs), [danger:selfharm] (wants to die or self-harm) or [danger:home] (beaten by family).',
+  'Never for jokes, idioms, venting, mild or old problems, or general questions such as what stroke symptoms are.',
+].join(' ');
+
 /** Safety, identity and data rules shared by both assistants. */
 export const sharedRules = [
   'Use fresh spoken wording, never canned catchphrases or unexplained medical jargon.',

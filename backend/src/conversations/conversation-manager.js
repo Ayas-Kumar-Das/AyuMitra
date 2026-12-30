@@ -20,9 +20,15 @@ import { ApiError, found, requireCondition } from '../routes/api-error.js';
 import { takeAskedMark } from './memory-notes.js';
 import { buildMessages, languageFor, relevantMemory } from './model-messages.js';
 import { hasBlockedReplyContent } from './reply-validation.js';
-import { takeReplyGesture } from './reply-gesture.js';
+import { takeDangerTag, takeReplyGesture } from './reply-gesture.js';
 import { replyExplainability } from './reply-explainability.js';
-import { inspectSafety, safetyReply, urgentCareLead } from './safety-checks.js';
+import {
+  dangerMessage,
+  inspectSafety,
+  safetyLanguage,
+  safetyReply,
+  urgentCareLead,
+} from './safety-checks.js';
 import { cleanStrayLetters, hasStrayLetters } from './stray-letters.js';
 import {
   parsePhotoFindings,
@@ -285,7 +291,8 @@ export function createConversations({
           session.safetyState,
           session.history,
         );
-        const urgent = safetyReply(safety, language, session.safetyState);
+        const urgentLanguage = safetyLanguage(safety, language);
+        const urgent = safetyReply(safety, urgentLanguage, session.safetyState);
         if (urgent) {
           session.safetyState = safety;
           // Only a broad topic survives a local safety disclosure, never the patient's words.
@@ -306,7 +313,7 @@ export function createConversations({
             model: null,
             status: 'safety_response',
             usage: null,
-            language,
+            language: urgentLanguage,
             safety,
             ...(session.module === 'tann' && safety.level === 'immediate'
               ? { urgency: 'now' }
@@ -1058,8 +1065,20 @@ export function createConversations({
             return ' ';
           },
         );
+        // The model can point out danger in wording the phrase list does not know. The help itself is
+        // always the fixed, reviewed message, shown once above the reply.
+        const { text: undangered, danger } = takeDangerTag(tagged);
+        const help =
+          danger && !lead && !aboutApp && context.uploadKind !== 'report'
+            ? dangerMessage(danger, language)
+            : undefined;
+        const helpShown =
+          help &&
+          session.history
+            .slice(-6)
+            .some((turn) => turn.role === 'assistant' && String(turn.content).includes(help));
         // AyuMann marks a reply that asked after something it remembered.
-        const { text: unmarked, asked } = takeAskedMark(tagged);
+        const { text: unmarked, asked } = takeAskedMark(undangered);
         // AyuMann tags replies with body language for the 3D figure; stripped for every module.
         const { text: gestured, gesture } = takeReplyGesture(unmarked);
         // AyuTann also tags its ranked causes, which steer the next search and question.
@@ -1069,7 +1088,10 @@ export function createConversations({
         const untagged =
           session.module === 'tann' ? tidyFinalAnswer(interviewed, language) : interviewed;
         if (aboutApp) urgency = undefined;
-        else if (session.module === 'tann' && (lead || photoFindings?.urgentSigns.length))
+        else if (
+          session.module === 'tann' &&
+          (lead || danger === 'emergency' || photoFindings?.urgentSigns.length)
+        )
           urgency = 'now';
         // A forgotten tag must not make a serious problem look settled on the next answer.
         else if (!urgency && priorNotes.careNow && !unrelatedOpening.test(text)) urgency = 'now';
@@ -1100,7 +1122,9 @@ export function createConversations({
           .trim();
         if (!generated && !lead)
           throw new ApiError(502, 'response_blocked', 'The model did not return usable text.');
-        const reply = [lead, generated].filter(Boolean).join('\n\n');
+        const reply = [lead ?? (helpShown ? undefined : help), generated]
+          .filter(Boolean)
+          .join('\n\n');
         const clarificationOnly =
           session.module === 'tann' &&
           reply

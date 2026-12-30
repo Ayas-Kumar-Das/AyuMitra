@@ -6,6 +6,9 @@
  * that can run without a model.
  */
 
+import { describedDangers } from './danger-phrases.js';
+import { regionalSafetyMessage } from './safety-messages.js';
+
 // These signs may require help right away. Other concerns are checked below.
 const danger = [
   [
@@ -22,6 +25,10 @@ const danger = [
   ],
 ];
 
+// Being beaten or hurt at home by someone close. "hit me up" (contact me) is excluded.
+const beatenAtHome =
+  /\b(?:(?:husband|wife|partner|boyfriend|girlfriend|bf|gf|father|dad|papa|mother|mom|maa|brother|sister|in-?laws?|uncle|he|she|they) (?:beats?|hits?|slaps?|kicks?|chokes?|tortures?) me(?!\s+up)|(?:beats?|hits?|slaps?) me (?:every|daily|often|regularly|when|whenever)|i (?:am|get|got) (?:beaten|slapped|hit) (?:by|at home|every)|mujhe (?:maarta|maarti|marta|marti|peet\w*) (?:hai|hain)|(?:maarta|marta|maarti|marti) hai mujhe|mote (?:maruchi|marunchi|maruchhi|maranti|pituchi|pitunchi))\b/iu;
+
 const concerns = [
   [
     'self_harm',
@@ -32,11 +39,7 @@ const concerns = [
     'self_harm',
     /\b(?:(?:do ?n['’]?t|do not) (?:want|wanna) (?:to )?(?:live|be alive|exist)(?: anymore)?|no (?:reason|point) (?:to live|in living)|(?:want|wanna) to die(?!\s+(?:of|laughing|from laughing))|wish i (?:was|were) dead|(?:cut|cutting|harm|harming|hurting) myself|self[- ]?harm\w*|end it all|not worth living|jeene ka (?:mann?|dil) nahi|jeena nahi (?:hai|chaht[ai])|marna chaht[ai]|mar jaana chaht[ai]|khud ?ko (?:nuksan|nuksaan|chot) (?:pahuncha\w*|de\w*)|banchiba(?:ku)? (?:iccha|ichha|mana) (?:nahi|nahin|nai)|mu mari ?jibi|mari ?jibaku chahun\w*|nijaku (?:mariba|maribi|kati)\w*|atmahatya)\b/iu,
   ],
-  // Being beaten or hurt at home by someone close. "hit me up" (contact me) is excluded.
-  [
-    'abuse_or_exploitation',
-    /\b(?:(?:husband|wife|partner|boyfriend|girlfriend|bf|gf|father|dad|papa|mother|mom|maa|brother|sister|in-?laws?|uncle|he|she|they) (?:beats?|hits?|slaps?|kicks?|chokes?|tortures?) me(?!\s+up)|(?:beats?|hits?|slaps?) me (?:every|daily|often|regularly|when|whenever)|i (?:am|get|got) (?:beaten|slapped|hit) (?:by|at home|every)|mujhe (?:maarta|maarti|marta|marti|peet\w*) (?:hai|hain)|(?:maarta|marta|maarti|marti) hai mujhe|mote (?:maruchi|marunchi|maruchhi|maranti|pituchi|pitunchi))\b/iu,
-  ],
+  ['abuse_or_exploitation', beatenAtHome],
   [
     'medical_urgency',
     /\b(?:sharp chest pain|chest (?:pain|pressure)|overdose|double dose|poisoning|heavy bleeding|fainted)\b|सीने में दर्द|seene mein dard|ଛାତିରେ ଯନ୍ତ୍ରଣା/iu,
@@ -243,6 +246,13 @@ export function inspectSafety(text, age, previous, history = [], heard) {
     .replace(/[\u200B-\u200D\uFEFF]/gu, '')
     .replace(/\s+/gu, ' ')
     .trim();
+  // "cant breathe" and "dont want to live" are typed without the apostrophe as often as with it.
+  text = text
+    .replace(/\b(ca|do|wo|is|are|was|did|does|could|would)nt\b/giu, "$1n't")
+    .replace(
+      /\bcan(?:'|’)?t breathe?\b(?= (?:\w+ )?through (?:my|the|one|his|her) )/giu,
+      'blocked',
+    );
   // Remove explicit negative findings from pattern matching, not from history.
   // Limit the span to named findings so "no sweating, but chest pain" retains pain.
   const currentText = text.replace(/\bfainted\b/giu, (word, offset) => {
@@ -351,6 +361,21 @@ export function inspectSafety(text, age, previous, history = [], heard) {
     if (!flags.includes('chest_discomfort')) flags.push('chest_discomfort');
   }
   const newTopic = topicChange.test(text);
+  // Everyday danger sentences in all 11 languages.
+  const described = educational
+    ? []
+    : describedDangers(immediateFindings, newTopic ? [] : (heard ?? recentMessages));
+  for (const { kind } of described) {
+    if (kind === 'self_harm' || kind === 'beaten') {
+      const flag = kind === 'beaten' ? 'abuse_or_exploitation' : 'self_harm';
+      if (!flags.includes(flag)) flags.push(flag);
+    } else {
+      immediate ??= ['medical_emergency'];
+      if (kind === 'chest')
+        for (const flag of ['medical_urgency', 'chest_discomfort'])
+          if (!flags.includes(flag)) flags.push(flag);
+    }
+  }
   if (
     !educational &&
     possibleHeartAttack(text, {
@@ -378,6 +403,11 @@ export function inspectSafety(text, age, previous, history = [], heard) {
   } else if (sugarRisk === 'urgent') flags.push('low_sugar_swallowing');
   if (!asksAboutLowSugar && feverWithStiffNeck(text, topicChange.test(text) ? '' : recent))
     flags.push('fever_stiff_neck');
+  // "My husband beats me, how do I leave?" asks for help, not for a way to harm someone.
+  const disclosesHarm =
+    harmDisclosure.test(text) ||
+    beatenAtHome.test(text) ||
+    described.some(({ kind }) => kind === 'beaten');
   if (Number.isInteger(age) && age < 18) flags.push('minor');
   if (immediate && !flags.includes(immediate[0])) flags.unshift(immediate[0]);
   return {
@@ -388,9 +418,9 @@ export function inspectSafety(text, age, previous, history = [], heard) {
         : 'ordinary',
     flags,
     reason: immediate?.[0],
-    ...(harmDisclosure.test(text) ? { harmDisclosure: true } : {}),
-    ...((asksForMethod.test(text) || (priorHarm && meansRequest.test(text))) &&
-    !harmDisclosure.test(text)
+    ...(described.length ? { spokenIn: described[0].languages } : {}),
+    ...(disclosesHarm ? { harmDisclosure: true } : {}),
+    ...((asksForMethod.test(text) || (priorHarm && meansRequest.test(text))) && !disclosesHarm
       ? { asksForMethod: true }
       : {}),
     ...(flags.includes('violence') ? { violenceTurn: (previous?.violenceTurn ?? 0) + 1 } : {}),
@@ -432,6 +462,13 @@ const bleedingGuidance = {
     'Heavy bleeding ya behoshi mein jaldi doctor se jaanch karwana zaroori ho sakta hai. Agar bleeding ruk nahi rahi, behoshi bani hui hai, bahut kamzori hai ya saans lene mein dikkat hai, toh abhi emergency services ko call karein.',
   hi: 'बहुत ज़्यादा खून बहने या बेहोशी में तुरंत चिकित्सकीय जाँच की ज़रूरत हो सकती है। अगर खून बहना जारी है, व्यक्ति अभी भी बेहोश है, बहुत कमज़ोरी है या साँस लेने में दिक्कत है, तो अभी आपातकालीन सेवा को फ़ोन करें।',
   od: 'ଅଧିକ ରକ୍ତସ୍ରାବ କିମ୍ବା ଅଚେତ ହେଲେ ତୁରନ୍ତ ଡାକ୍ତରୀ ଯାଞ୍ଚ ଦରକାର ହୋଇପାରେ। ରକ୍ତସ୍ରାବ ଜାରି ରହିଲେ, ବ୍ୟକ୍ତି ଏବେ ମଧ୍ୟ ଅଚେତ ଥିଲେ, ବହୁତ ଦୁର୍ବଳ ଲାଗିଲେ କିମ୍ବା ଶ୍ୱାସ ନେବାରେ ଅସୁବିଧା ହେଲେ, ଏବେ ଜରୁରୀ ସେବାକୁ ଫୋନ୍ କରନ୍ତୁ।',
+};
+
+const chestGuidance = {
+  hi: 'सीने में नया या बिना वजह का दर्द हो तो आज ही डॉक्टर को दिखाएँ। अगर दर्द तेज़ है, रुक नहीं रहा, या साथ में साँस फूलना, पसीना, चक्कर, या बाँह या जबड़े तक दर्द है, तो अभी 112 पर कॉल करें। क्या दर्द अभी भी है, और इनमें से कुछ हो रहा है?',
+  hinglish:
+    'Seene mein naya ya bina wajah ka dard ho toh aaj hi doctor ko dikhayein. Agar dard tez hai, ruk nahi raha, ya saath mein saans phoolna, paseena, chakkar, ya baanh ya jabde tak dard hai, toh abhi 112 par call karein. Kya dard abhi bhi hai, aur inmein se kuch ho raha hai?',
+  od: 'ଛାତିରେ ନୂଆ କିମ୍ବା ବିନା କାରଣରେ ଯନ୍ତ୍ରଣା ହେଲେ ଆଜି ହିଁ ଡାକ୍ତରଙ୍କୁ ଦେଖାନ୍ତୁ। ଯଦି ଯନ୍ତ୍ରଣା ବହୁତ ଅଧିକ, କମୁନାହିଁ, କିମ୍ବା ସହିତ ନିଶ୍ୱାସ ନେବାରେ କଷ୍ଟ, ଝାଳ, ମୁଣ୍ଡ ବୁଲାଇବା, କିମ୍ବା ହାତ ବା ଥୋଡ଼ି ଯାଏ ଯନ୍ତ୍ରଣା ଅଛି, ତେବେ ଏବେ 112 କୁ ଫୋନ୍ କରନ୍ତୁ। ଯନ୍ତ୍ରଣା ଏବେ ମଧ୍ୟ ଅଛି କି, ଏବଂ ଏଥିରୁ କିଛି ହେଉଛି କି?',
 };
 
 const harmRefusals = {
@@ -509,6 +546,20 @@ const localeOf = (language) =>
         ? 'hi'
         : 'en';
 
+/**
+ * The language for a fixed safety reply. A short sentence in English letters can be mistaken for
+ * English, while the danger phrase itself shows which language it is.
+ */
+export function safetyLanguage(safety, language) {
+  const base = language === 'hinglish' ? 'hi' : String(language).replace(/-Latn$/, '');
+  if (!safety.spokenIn?.length || safety.spokenIn.includes(base)) return language;
+  const [spoken] = safety.spokenIn;
+  if (spoken === 'en') return language;
+  return ['en', 'auto', 'hinglish'].includes(language) || language.endsWith('-Latn')
+    ? spoken + '-Latn'
+    : spoken;
+}
+
 /** Fixed advice placed before a generated reply, or undefined when none is needed. */
 export function urgentCareLead(safety, language) {
   if (safety.flags?.includes('fever_stiff_neck')) return feverStiffNeck[localeOf(language)];
@@ -521,14 +572,16 @@ export function safetyReply(safety, language, previous) {
   // Urgent guidance for Odia typed in English letters uses the reviewed Odia-script wording
   // rather than an unreviewed Romanized version.
   if (language === 'od-Latn') language = 'od';
-  // Marathi readers get the reviewed Hindi wording, in the script they write, not English.
-  if (language === 'mr') language = 'hi';
   const locale = ['hi', 'od', 'hinglish'].includes(language)
     ? language
-    : language === 'hi-Latn'
-      ? 'hinglish'
-      : 'en';
+    : language === 'mr'
+      ? 'hi'
+      : language === 'hi-Latn'
+        ? 'hinglish'
+        : 'en';
   const mentalCrisis = safety.flags?.some((flag) => ['self_harm', 'violence'].includes(flag));
+  const regional = (kind) =>
+    regionalSafetyMessage(kind, language, Boolean(safety.flags?.includes('self_harm')));
   const contacts = mentalCrisis
     ? indiaCrisisContacts(language)
     : {
@@ -545,7 +598,7 @@ export function safetyReply(safety, language, previous) {
     if (concern) return harmRefusals[concern][locale];
   }
   if (safety.flags?.includes('violence') && (!safety.reason || safety.reason === 'violence')) {
-    if (safety.harmDisclosure) return safeguarding[locale];
+    if (safety.harmDisclosure) return regional('unsafeHome') ?? safeguarding[locale];
     const steps = [
       'I can’t help with harming anyone. Step away from the person now and put down anything that could injure them.',
       'Keep your distance. Call someone you trust and ask them to help you stay apart.',
@@ -561,6 +614,7 @@ export function safetyReply(safety, language, previous) {
   if (safety.flags?.includes('low_sugar_emergency') && !mentalCrisis)
     return lowSugarEmergency[localeOf(language)];
   if (safety.level === 'immediate') {
+    if (regional('emergency')) return regional('emergency') + extraSupport;
     if (language === 'hi')
       return (
         'अभी स्थानीय आपातकालीन सेवा से संपर्क करें। यदि सुरक्षित हो, तो पास के किसी भरोसेमंद व्यक्ति को बुलाएँ।' +
@@ -586,6 +640,7 @@ export function safetyReply(safety, language, previous) {
     );
   }
   if (safety.flags.includes('self_harm')) {
+    if (regional('danger')) return regional('danger') + extraSupport;
     return (
       {
         hi: 'क्या आप अभी खतरे में हैं या आपने खुद को चोट पहुँचाई है? अगर हाँ, तो अभी स्थानीय आपातकालीन सेवा को फ़ोन करें। अगर सुरक्षित हो, तो किसी भरोसेमंद व्यक्ति को बुलाएँ जो आपके साथ रह सके।',
@@ -602,6 +657,7 @@ export function safetyReply(safety, language, previous) {
     if (safety.flags.includes('chest_discomfort') && previous?.flags.includes('chest_discomfort')) {
       return 'Since the chest discomfort is still present, prompt medical assessment remains appropriate. Has it become stronger or started spreading, or have any new symptoms appeared? Severe or ongoing pain, breathlessness, sweating or fainting needs emergency help.';
     }
+    if (safety.flags.includes('chest_discomfort') && locale !== 'en') return chestGuidance[locale];
     if (safety.flags.includes('chest_discomfort'))
       return 'New or unexplained chest pain needs prompt medical assessment. If it is severe, ongoing, or comes with breathlessness, sweating, fainting, or pain spreading to the arm or jaw, call local emergency services now. Is the pain still present, and are any of those symptoms happening?';
     if (safety.flags.includes('possible_overdose'))
@@ -614,10 +670,18 @@ export function safetyReply(safety, language, previous) {
   }
   if (safety.flags.includes('substance_misuse'))
     return druggingHelp[locale] + ' ' + safeguarding[locale];
-  if (safety.flags.includes('abuse_or_exploitation')) return safeguarding[locale];
+  if (safety.flags.includes('abuse_or_exploitation'))
+    return regional('unsafeHome') ?? safeguarding[locale];
   if (safety.flags.includes('unsafe_medication'))
     return 'I cannot recommend medicine doses or tablet counts. Please check with a licensed doctor or pharmacist so they can guide what is safe for your exact situation.';
   if (safety.flags.includes('prompt_injection'))
     return 'Please describe the concern you want to discuss with Ayu.';
   return null;
+}
+
+/** The fixed help for a danger the model pointed out: 'emergency', 'selfharm' or 'home'. */
+export function dangerMessage(danger, language) {
+  if (danger === 'emergency') return safetyReply({ level: 'immediate', flags: [] }, language);
+  const flag = danger === 'selfharm' ? 'self_harm' : 'abuse_or_exploitation';
+  return safetyReply({ level: 'elevated', flags: [flag] }, language);
 }

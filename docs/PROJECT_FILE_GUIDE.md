@@ -101,6 +101,8 @@ For a live demo, see the [teacher and judge walkthrough](JUDGE_WALKTHROUGH.md) f
 | [`backend/src/conversations/reply-gesture.js`](../backend/src/conversations/reply-gesture.js) | Strips AyuMann's hidden `[gesture:…]` tag and returns the body-language label for the 3D figure. | AyuMann |
 | [`backend/src/conversations/model-messages.js`](../backend/src/conversations/model-messages.js) | Builds separate model instructions for the two assistants. | Shared |
 | [`backend/src/conversations/safety-checks.js`](../backend/src/conversations/safety-checks.js) | Matches supported safety cases and builds direct replies. | Shared |
+| [`backend/src/conversations/danger-phrases.js`](../backend/src/conversations/danger-phrases.js) | Danger wording in all 11 languages, in their own script and English letters. | Shared |
+| [`backend/src/conversations/safety-messages.js`](../backend/src/conversations/safety-messages.js) | Fixed help messages for eight Indian languages. | Shared |
 | [`backend/src/accounts/account-store.js`](../backend/src/accounts/account-store.js) | Reads and writes account, profile and approved memory records. | Shared |
 | [`backend/src/health-reference/reference-lookups.js`](../backend/src/health-reference/reference-lookups.js) | Supplies curated reference identifiers. | Shared |
 | [`backend/src/routes/api-error.js`](../backend/src/routes/api-error.js) | Defines application errors and reusable checks. | Shared |

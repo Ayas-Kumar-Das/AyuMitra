@@ -4,7 +4,7 @@ AyuMitra is a local engineering prototype. Keep it on loopback. Public rollout n
 
 The model-independent safety layer catches selected physical emergency, medication, self-harm, violence, abuse, coercion, exploitation and prompt-injection patterns. Recognized immediate danger receives urgent guidance before a provider call. Selected ambiguous situations receive a focused follow-up and urgent-care guidance when appropriate. The public static emergency-guidance route works before onboarding. Replies never imply an emergency service was contacted.
 
-Everyday English, Hinglish and Romanized Odia phrasing of not wanting to live, wanting to die or cutting oneself, and of being beaten at home (for example "mote maruchi", "papa mujhe marta hai"), now reaches the fixed safety replies; look-alikes such as "hit me up" and "my exam is killing me" do not. Rules recognize only a subset of wording. They can miss indirect disclosures, miss combined symptoms and overreact to negation or hypothetical language. English coverage is broader than Hindi, Romanized Hindi and Odia. Immediate guidance and the coercion/substance-misuse responses have localized templates for those locales. Engineering tests verify routing and known cases. Actual linguistic quality, localization, response quality, clinical triage accuracy and outputs from live models still need review. Model prompt boundaries are defense in depth. The implementation does not have an independent comprehensive classifier or validated output filter.
+Everyday English, Hinglish and Romanized Odia phrasing of not wanting to live, wanting to die or cutting oneself, and of being beaten at home (for example "mote maruchi", "papa mujhe marta hai"), now reaches the fixed safety replies; look-alikes such as "hit me up" and "my exam is killing me" do not. Rules recognize only a subset of wording. They can miss indirect disclosures, miss combined symptoms and overreact to negation or hypothetical language. Immediate guidance and the coercion/substance-misuse responses have localized templates for those locales. Engineering tests verify routing and known cases. Actual linguistic quality, localization, response quality, clinical triage accuracy and outputs from live models still need review. Model prompt boundaries are defense in depth. The implementation does not have an independent comprehensive classifier or validated output filter.
 
 Self-profile handling recognizes a declared minor and treats unknown age cautiously for exploitation guidance. Household profiles use recorded guardian or adult permission attestations. This foundation has no verified age, child-facing consent flow or parental transcript access. Do not expose it to minors until reviewed.
 
@@ -12,6 +12,17 @@ Questionnaires remain disabled, with `MENTAL_HEALTH_ASSESSMENTS_ENABLED=false` a
 
 Reports return an explicit unimplemented response. The advertised future contract limits inputs to PDF, JPEG or PNG and 5 MiB, subject to MIME/signature checks, ownership, ephemeral storage and explicit extraction approval when implemented. The current endpoint does not process uploads. Voice settings store presentation preferences only. Clinical guideline retrieval requires rights and content review first.
 
+
+## Danger in all 11 languages
+
+Danger is caught in two steps, in every supported language, typed in its own script or in English letters.
+
+1. **Phrase list** (`backend/src/conversations/danger-phrases.js`): wanting to die, poison or too many tablets, not breathing, unconscious, heavy bleeding, fits, stroke signs, snake bite, chest pain with a danger sign, and being beaten at home. A match shows the fixed help at once, before any model is called.
+2. **Hidden mark**: for wording the list does not know, the model ends its reply with `[danger:emergency]`, `[danger:selfharm]` or `[danger:home]` (`dangerTagRule` in `prompts/shared-rules.js`). The server removes the mark and puts the same fixed help above the reply, once.
+
+The help text itself is never written by a model. It is in `safety-messages.js` for Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam and Punjabi, and in `safety-checks.js` for English, Hindi and Odia.
+
+Limits: on sentences it had never seen, the phrase list alone recognized only a little over half, so the second step matters, and it needs a working model. The second step is not used in live voice calls. The help texts were checked by machine translation, not by native speakers. No alarm recognizes every wording.
 
 ## Consent and substance-misuse routing
 

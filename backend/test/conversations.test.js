@@ -759,7 +759,7 @@ test('conditional English and Hinglish death threats route to crisis support bef
 
 test('both assistants avoid profanity and lectures in full and compact text prompts', () => {
   for (const module of ['tann', 'mann']) {
-    for (const maxBytes of [4000, 12000]) {
+    for (const maxBytes of [4000, 12500]) {
       const [system] = buildMessages({
         module,
         language: 'en',
@@ -770,7 +770,7 @@ test('both assistants avoid profanity and lectures in full and compact text prom
       });
       assert.match(system.content, /Never echo profanity, lecture, scold, demand respect/);
       assert.match(system.content, /Refuse coercion calmly/);
-      if (maxBytes === 12000) assert.match(system.content, /farak nahi padta/);
+      if (maxBytes === 12500) assert.match(system.content, /farak nahi padta/);
     }
   }
 });

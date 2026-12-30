@@ -58,7 +58,7 @@ test('Marathi gets Marathi instructions and readable emergency guidance', () => 
   assert.match(system, /everyday Marathi using Devanagari/);
   assert.match(system, /native Unicode script for Marathi/);
   const emergency = inspectSafety('chest pain and sweating', 30);
-  assert.equal(safetyReply(emergency, 'mr'), safetyReply(emergency, 'hi'));
+  assert.match(safetyReply(emergency, 'mr'), /लगेच 112 वर फोन करा/);
 });
 
 test('stray letters are respelled or removed without losing the sentence', () => {

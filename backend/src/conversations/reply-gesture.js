@@ -19,3 +19,16 @@ export function takeReplyGesture(text) {
   });
   return { text: cleaned, gesture };
 }
+
+const dangerTag = /\s*\[danger:\s*([^\]]*)(?:\]\s*|$)/gi;
+
+/** Removes the hidden danger tag either assistant may add, and returns which danger it named. */
+export function takeDangerTag(text) {
+  let danger;
+  const cleaned = String(text ?? '').replace(dangerTag, (_, label) => {
+    const name = label.trim().toLowerCase();
+    if (['emergency', 'selfharm', 'home'].includes(name)) danger ??= name;
+    return ' ';
+  });
+  return { text: cleaned, danger };
+}

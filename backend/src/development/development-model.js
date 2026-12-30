@@ -232,6 +232,12 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
                         description:
                           'How soon to get care: home, soon (a doctor within a day or two) or now (hospital today). Required for every reply about symptoms, including the final answer. none only when no symptom is being discussed.',
                       },
+                      danger: {
+                        type: 'string',
+                        enum: ['none', 'emergency', 'selfharm', 'home'],
+                        description:
+                          'The danger check from the instructions, for what is happening now. none for everything else.',
+                      },
                     }
                   : {}),
                 ...(report ? { labMarkers: labMarkerJsonSchema } : {}),
@@ -251,7 +257,7 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
                   ? ['answer']
                   : report
                     ? ['answer', 'citations', 'labMarkers']
-                    : ['causes', 'answer', 'choices', 'urgency', 'citations'],
+                    : ['causes', 'answer', 'choices', 'urgency', 'danger', 'citations'],
               additionalProperties: false,
             }
           : undefined;
@@ -315,6 +321,9 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
           );
         }
         const urgency = ['home', 'soon', 'now'].includes(data.urgency) ? data.urgency : undefined;
+        const danger = ['emergency', 'selfharm', 'home'].includes(data.danger)
+          ? data.danger
+          : undefined;
         return {
           ...result,
           labMarkers: report ? validateLabMarkers(data.labMarkers) : [],
@@ -322,6 +331,7 @@ export function createDevelopmentModel(env = process.env, fetcher = fetch) {
             // The urgency field replaces any tag the model also wrote inside the answer.
             (urgency ? data.answer.replace(/\s*\[urgency:[^\]]*\]/giu, '') : data.answer) +
             (urgency ? ' [urgency:' + urgency + ']' : '') +
+            (danger ? ' [danger:' + danger + ']' : '') +
             causesAsTag(data.causes) +
             choicesAsTag(data.choices) +
             ' ' +
