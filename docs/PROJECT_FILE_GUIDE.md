@@ -456,7 +456,7 @@ Composer attachments are grouped by source file inside the message capsule, with
 - `frontend/src/features/chat/AttachmentViewer.tsx` opens a sent or pending photo or PDF full size. The original file stays in the browser as a temporary link (`previewUrl`) and is never sent to the server; chats reopened later show the small saved thumbnail or ask the person to attach the file again.
 - `ChatDialog.tsx` keeps the conversation pinned to the newest text while a reply types out, so replies no longer end up hidden under the composer. Scrolling up to reread releases the pin.
 - `frontend/src/features/profile/ProfileDashboard.tsx` and `profile-dashboard.css` show a navy health card (name, age, height, weight, BMI, allergies, medicines, conditions) beside the editor, with a save bar that flags unsaved changes.
-- `model-messages.js` tells AyuMann to start most replies directly and never to open two replies in a row with a reaction word such as oof or ugh.
+- `model-messages.js` tells AyuMann to start most replies directly and never to open two replies in a row with a reaction word such as uff or ugh.
 
 ## Romanized Indian languages and chat clean-up (2 December 2026)
 

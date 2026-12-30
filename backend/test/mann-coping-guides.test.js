@@ -105,7 +105,7 @@ test('AyuMann does not open two replies in a row with a reaction word', () => {
     prompt('Ugh, that sounds awful. What happened next?'),
     /begin this one directly without one/,
   );
-  assert.match(prompt('Oof, that must have stung.'), /begin this one directly without one/);
+  assert.match(prompt('Uff, that must have stung.'), /begin this one directly without one/);
   assert.doesNotMatch(prompt('That sounds awful. What happened next?'), /begin this one directly/);
   assert.doesNotMatch(prompt('Ohio was fun.'), /begin this one directly/);
 });
