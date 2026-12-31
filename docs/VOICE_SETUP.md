@@ -36,7 +36,7 @@ Google voices can pause, sigh and giggle. They are off until `GOOGLE_VOICE_ENABL
 | AyuTann | `gemini-3.8-flash-lite-tts` | `en-in-tutor-2` | `en-in-training-2` |
 
 1. The Google voice speaks first and starts while the rest is still being made.
-2. If it is out of quota, fails, or the person has used `GOOGLE_VOICE_DAILY_REPLIES` (40) that day, Gemini 4 Live reads the reply with the free chat key. It can repeat or add words, so each line is checked by `gemini-transcribe-1` before it is played. This backup is slower to start. Sad AyuMann replies are asked for low and slow, then slowed a little more with longer pauses, because Live sounds brighter than the main voice.
+2. If it is out of quota, fails, or the person has used `GOOGLE_VOICE_DAILY_REPLIES` (40) that day, Gemini 4 Live reads the reply with the free chat key. It can repeat or add words, so each line is checked by `gemini-transcribe-1` before it is played. This backup is slower to start. The free key refuses it when several people speak at the same moment; Sarvam then speaks instead. Sad AyuMann replies are asked for quietly, at normal speed. Laughs are kept, but a take that says the word is thrown away and read again without the laugh.
 3. If that fails too, Sarvam speaks as before. Sarvam also says the rest when the backup gets a later line wrong.
 
 The model writes hidden marks such as `[giggle]` and `[voice: teasing]`. They go only to the voice and never appear in the chat. Emergency and urgent replies are always spoken steadily, without laughter. AyuTann may only pause.

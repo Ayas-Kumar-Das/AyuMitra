@@ -6,7 +6,6 @@ import { createServer } from 'node:http';
 import {
   createGoogleVoice,
   googleVoiceEnabled,
-  deepened,
   levelled,
   readCorrectly,
   spokenLines,
@@ -176,7 +175,10 @@ test('Gemini 4 Live takes over when Google is out of quota, without asking Googl
   const live = liveFixture((line) => line);
   const speak = createGoogleVoice({
     env,
-    fetcher: async () => (asked++, quotaGone()),
+    fetcher: async (url, options) => {
+      if (JSON.parse(options.body).model !== 'gemini-transcribe-1') asked++;
+      return quotaGone();
+    },
     connect: live.connect,
   });
   const request = {
@@ -186,10 +188,15 @@ test('Gemini 4 Live takes over when Google is out of quota, without asking Googl
   };
   const audio = await all(await speak(request));
   assert.ok(audio.length > 3 * 48000);
-  // The marks are not words, so the backup is never given them to read aloud.
+  // The laugh could not be checked here, so that line was read again without it.
   assert.deepEqual(
     live.seen.map((item) => item.line).sort(),
-    ['ଆରେ, ଏମିତି କେମିତି ହେଲା କୁହ ନା!', 'ତୁମେ ଏବେ କେମିତି ଅଛ?', 'ମତେ ସବୁ କଥା ଖୋଲିକି କୁହ।'].sort(),
+    [
+      '<laugh> ତୁମେ ଏବେ କେମିତି ଅଛ?',
+      'ଆରେ, ଏମିତି କେମିତି ହେଲା କୁହ ନା!',
+      'ତୁମେ ଏବେ କେମିତି ଅଛ?',
+      'ମତେ ସବୁ କଥା ଖୋଲିକି କୁହ।',
+    ].sort(),
   );
   const { speechConfig } = live.seen[0].setup.generationConfig;
   assert.equal(speechConfig.languageCode, 'or-IN');
@@ -242,22 +249,41 @@ test('a later line that goes wrong is never heard; the ordinary voice says the r
   assert.equal(audio.length, 48000 + 12000 + 96000);
 });
 
-test('the backup reads a sad reply low and slowly, but never an urgent or cheerful one', async () => {
-  for (const [module, feeling, seconds] of [
-    ['mann', 'soft and empathetic', 1 / 0.88],
-    ['mann', 'soft, playful teasing', 1],
-    ['mann', 'steady, calm, clear and serious', 1],
-    ['tann', 'gentle reassurance', 1],
+test('the backup is asked to be quiet only for a sad AyuMann reply', async () => {
+  for (const [module, feeling, sad] of [
+    ['mann', 'soft and empathetic', true],
+    ['mann', 'soft, playful teasing', false],
+    ['mann', 'steady, calm, clear and serious', false],
+    ['tann', 'gentle reassurance', false],
   ]) {
-    const speak = createGoogleVoice({
-      env,
-      fetcher: quotaGone,
-      connect: liveFixture((l) => l).connect,
-    });
-    const audio = await all(await speak({ text: 'I am right here with you.', module, feeling }));
-    assert.ok(Math.abs(audio.length / 48000 - seconds) < 0.01, module + ' ' + feeling);
+    const live = liveFixture((line) => line);
+    const speak = createGoogleVoice({ env, fetcher: quotaGone, connect: live.connect });
+    await all(await speak({ text: 'I am right here with you.', module, feeling }));
+    assert.equal(JSON.stringify(live.seen).includes('late at night'), sad, module + ' ' + feeling);
   }
-  assert.equal(deepened(tone(1), 0.88).length % 2, 0);
+});
+
+test('the backup laughs, and never says the word for it', async () => {
+  const [first, last] = spokenLines(
+    'He fell in front of everyone! [giggle] Tell me what you said to him. [sigh] [laugh]',
+  );
+  assert.equal(first.read, 'He fell in front of everyone!');
+  assert.equal(last.read, '<giggle> Tell me what you said to him. <laugh>');
+  assert.equal(last.line, 'Tell me what you said to him.');
+  assert.ok(!readCorrectly('Giggle. He fell in front of everyone', 'He fell in front of everyone'));
+  assert.ok(readCorrectly('We laughed so much', 'We laughed so much'));
+
+  // A take that speaks the word is read again without the laugh.
+  const live = liveFixture((line) => line);
+  const speak = createGoogleVoice({
+    env,
+    fetcher: heard('Giggle, he fell in front of everyone'),
+    connect: live.connect,
+  });
+  const audio = await all(
+    await speak({ text: '[giggle] He fell in front of everyone!', module: 'mann', feeling: 'fun' }),
+  );
+  assert.equal(audio.length, 48000);
 });
 
 test('a silent Google or a silent backup never leaves someone waiting', async () => {

@@ -90,7 +90,13 @@ async function* restOf(first, pieces, signal) {
   }
 }
 
-/** Splits a reply into at most five lines, each with the pause that follows it. */
+// Live really laughs at these marks. Its sighs and gasps are not dependable, so it skips those.
+const liveSound = /\[(giggle|laugh|chuckle)\]/g;
+
+/**
+ * Splits a reply into at most five lines, each with the pause that follows it. `read` is the line
+ * as Live receives it, with its laughs; `line` holds only the words.
+ */
 export function spokenLines(text) {
   const parts = [];
   for (const piece of text.split(/(\[pause\])|(?<=[.!?।॥])\s+(?!\[pause\])/u)) {
@@ -100,7 +106,12 @@ export function spokenLines(text) {
       continue;
     }
     const line = withoutVoiceMarks(piece);
-    if (/[\p{L}\p{N}]/u.test(line)) parts.push({ line, pause: 0.25 });
+    const read = withoutVoiceMarks(piece.replace(liveSound, '{$1}'))
+      .replace(/\{(\w+)\}/g, '<$1>')
+      .trim();
+    if (/[\p{L}\p{N}]/u.test(line)) parts.push({ line, read, pause: 0.25 });
+    // A laugh after the last word belongs to the line before it.
+    else if (read && parts.length) parts.at(-1).read += ' ' + read;
   }
   // Join the shortest neighbours: very short lines are hard to say, and hard to check.
   const tooShort = () => parts.some(({ line }) => line.length < 18);
@@ -114,6 +125,7 @@ export function spokenLines(text) {
         at = i;
     parts.splice(at, 2, {
       line: parts[at].line + ' ' + parts[at + 1].line,
+      read: parts[at].read + ' ' + parts[at + 1].read,
       pause: parts[at + 1].pause,
     });
   }
@@ -140,6 +152,9 @@ export function spokenMatch(said, line) {
   return 1 - row.at(-1) / Math.max(a.length, b.length);
 }
 
+// A laugh spoken as a word, in English or in the scripts it is most often written in.
+const laughWord = /giggl|laugh|chuckl|गिग|लाफ|हँस|हंस|खिलखिल/i;
+
 /** Whether a transcript of the finished clip shows the reply, with nothing repeated or added. */
 export function readCorrectly(said, reply) {
   const letters = (value) => (value.match(/[\p{L}\p{M}\p{N}]/gu) ?? []).length;
@@ -148,6 +163,7 @@ export function readCorrectly(said, reply) {
   const added = latin(said).filter((word) => !known.has(word));
   return (
     spokenMatch(said, reply) >= 0.75 &&
+    (!laughWord.test(said) || laughWord.test(reply)) &&
     letters(said) <= letters(reply) * 1.15 + 3 &&
     // A direction read aloud is English, whatever the language of the reply.
     added.length < 3
@@ -206,30 +222,11 @@ export function levelled(audio) {
   return louder;
 }
 
-/** Slows and deepens a recording together, as when a record turns more slowly. */
-export function deepened(audio, speed) {
-  const count = audio.length >> 1;
-  const at = (i) => audio.readInt16LE(Math.min(Math.max(i, 0), count - 1) * 2);
-  const slower = Buffer.alloc(Math.floor(count / speed) * 2);
-  for (let i = 0; i < slower.length >> 1; i++) {
-    const whole = Math.floor(i * speed),
-      t = i * speed - whole;
-    const [a, b, c, d] = [at(whole - 1), at(whole), at(whole + 1), at(whole + 2)];
-    // A smooth curve through the four nearest samples.
-    const value =
-      b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
-    slower.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(value))), i * 2);
-  }
-  return slower;
-}
-
 const liveManner = {
   usual: 'Your voice is full and warm, at natural speed, clear and close to the microphone.',
-  sad: 'A close friend is hurting and you sit beside them. Your voice is deep, low, tired and slow, with small silences between phrases. There is no smile, no energy and no brightness in it.',
+  sad: 'A close friend is hurting and you talk to them quietly late at night. Your voice is deep, low and soft. You talk at normal everyday speed, the words of each phrase running together in one breath, never one word at a time. There is no smile and no brightness in it.',
 };
-// Live's voices sit higher and brighter than the main ones, which sounds cheerful in a sad moment.
-const sadSpeed = 0.88;
-const sadPause = 0.5;
+const sadPause = 0.3;
 
 /** Has Gemini 4 Live read one line; resolves to its sound and to what it says it said. */
 function readLine({ connect, key, voice, language, feeling, sad, line, signal }) {
@@ -301,7 +298,7 @@ function readLine({ connect, key, voice, language, feeling, sad, line, signal })
                     role: 'user',
                     parts: [
                       {
-                        text: `Feeling: ${sad ? 'sad, hushed, very slow, ' : ''}${feeling}\nLine: ${line}`,
+                        text: `Feeling: ${sad ? 'sad, quiet, ' : ''}${feeling}\nLine: ${line}`,
                       },
                     ],
                   },
@@ -442,7 +439,7 @@ export function createGoogleVoice({
     const sad = module === 'mann' && isSadFeeling(style);
     // Live can repeat a line, answer it or read the direction aloud. Its own transcript is often
     // incomplete, so unless that already matches, another model listens before anyone hears it.
-    const checked = async (line) => {
+    const checked = async (line, read) => {
       const { clip, said } = await readLine({
         connect,
         key: key.trim(),
@@ -450,22 +447,23 @@ export function createGoogleVoice({
         language,
         feeling: style,
         sad,
-        line,
+        line: read,
         signal: ended,
       });
       const sound = withoutSilence(clip);
-      if (spokenMatch(said, line) < 0.9) {
+      if (read !== line || spokenMatch(said, line) < 0.9) {
         const heard = await transcribe({ audio: sound, key: key.trim(), language, signal: ended });
         if (!readCorrectly(heard, line))
           throw unavailable('The voice did not read the line correctly.');
       }
-      return levelled(sad ? deepened(sound, sadSpeed) : sound);
+      return levelled(sound);
     };
     // Every line is prepared at the same time. The first is played as soon as it is checked.
-    const clips = lines.map(({ line }) => {
-      const clip = checked(line).catch((error) => {
+    const clips = lines.map(({ line, read }) => {
+      const clip = checked(line, read).catch((error) => {
         if (ended.aborted) throw error;
-        return checked(line);
+        // The second try leaves out the laugh, which is the likeliest thing to go wrong.
+        return checked(line, line);
       });
       clip.catch(() => {});
       return clip;
