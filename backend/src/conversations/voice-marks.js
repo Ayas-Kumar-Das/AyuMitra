@@ -12,6 +12,13 @@ const voiceTag = /\s*\[voice:\s*([^\]]*)(?:\]|$)/gi;
 const heavyFeeling =
   /\b(?:sad|sorrow|grie[fv]|griev|heartbr|hurt|tender|hushed|serious|steady|lonel|worr|scared|afraid|angry|anger|heavy|comfort|empath|soft)/i;
 
+const sadFeeling =
+  /\b(?:sad|sorrow|grie[fv]|heartbr|hurt|tender|hushed|lonel|heavy|comfort|empath|sympath|compass|soft|gentle)/i;
+const brightFeeling = /\b(?:play|teas|happ|joy|excit|cheer|thrill|bright|fun|laugh|giggl|proud)/i;
+
+/** Whether a reply should be spoken low and slowly, as beside a friend who is hurting. */
+export const isSadFeeling = (feeling) => sadFeeling.test(feeling) && !brightFeeling.test(feeling);
+
 /** How each assistant sounds when a reply names no feeling of its own. */
 export const usualFeeling = {
   mann: 'warm, natural, talking to a close friend',

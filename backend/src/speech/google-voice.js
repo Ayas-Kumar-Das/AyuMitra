@@ -6,6 +6,7 @@
 import { hasBlockedReplyContent } from '../conversations/reply-validation.js';
 import {
   cleanFeeling,
+  isSadFeeling,
   seriousFeeling,
   usualFeeling,
   withoutVoiceMarks,
@@ -205,8 +206,33 @@ export function levelled(audio) {
   return louder;
 }
 
+/** Slows and deepens a recording together, as when a record turns more slowly. */
+export function deepened(audio, speed) {
+  const count = audio.length >> 1;
+  const at = (i) => audio.readInt16LE(Math.min(Math.max(i, 0), count - 1) * 2);
+  const slower = Buffer.alloc(Math.floor(count / speed) * 2);
+  for (let i = 0; i < slower.length >> 1; i++) {
+    const whole = Math.floor(i * speed),
+      t = i * speed - whole;
+    const [a, b, c, d] = [at(whole - 1), at(whole), at(whole + 1), at(whole + 2)];
+    // A smooth curve through the four nearest samples.
+    const value =
+      b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+    slower.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(value))), i * 2);
+  }
+  return slower;
+}
+
+const liveManner = {
+  usual: 'Your voice is full and warm, at natural speed, clear and close to the microphone.',
+  sad: 'A close friend is hurting and you sit beside them. Your voice is deep, low, tired and slow, with small silences between phrases. There is no smile, no energy and no brightness in it.',
+};
+// Live's voices sit higher and brighter than the main ones, which sounds cheerful in a sad moment.
+const sadSpeed = 0.88;
+const sadPause = 0.5;
+
 /** Has Gemini 4 Live read one line; resolves to its sound and to what it says it said. */
-function readLine({ connect, key, voice, language, feeling, line, signal }) {
+function readLine({ connect, key, voice, language, feeling, sad, line, signal }) {
   return new Promise((resolve, reject) => {
     const socket = connect(
       'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=' +
@@ -252,7 +278,7 @@ function readLine({ connect, key, voice, language, feeling, line, signal }) {
             systemInstruction: {
               parts: [
                 {
-                  text: 'You are an Indian voice actor recording lines. Your voice is full and warm, at natural speed, clear and close to the microphone.\nEach message gives you a feeling and one line. Speak only the words of the line, once, exactly, in the same languages. Never answer the line. Never speak the feeling. Let the feeling change your breath and tone.',
+                  text: `You are an Indian voice actor recording lines. ${liveManner[sad ? 'sad' : 'usual']}\nEach message gives you a feeling and one line. Speak only the words of the line, once, exactly, in the same languages. Never answer the line. Never speak the feeling. Let the feeling change your breath and tone.`,
                 },
               ],
             },
@@ -270,7 +296,16 @@ function readLine({ connect, key, voice, language, feeling, line, signal }) {
           socket.send(
             JSON.stringify({
               clientContent: {
-                turns: [{ role: 'user', parts: [{ text: `Feeling: ${feeling}\nLine: ${line}` }] }],
+                turns: [
+                  {
+                    role: 'user',
+                    parts: [
+                      {
+                        text: `Feeling: ${sad ? 'sad, hushed, very slow, ' : ''}${feeling}\nLine: ${line}`,
+                      },
+                    ],
+                  },
+                ],
                 turnComplete: true,
               },
             }),
@@ -403,6 +438,8 @@ export function createGoogleVoice({
     const ended = AbortSignal.any([attempt.signal, ...(signal ? [signal] : [])]);
     const lines = spokenLines(text);
     if (!lines.length) throw unavailable();
+    // AyuTann keeps an even, clear voice for health information.
+    const sad = module === 'mann' && isSadFeeling(style);
     // Live can repeat a line, answer it or read the direction aloud. Its own transcript is often
     // incomplete, so unless that already matches, another model listens before anyone hears it.
     const checked = async (line) => {
@@ -412,6 +449,7 @@ export function createGoogleVoice({
         voice,
         language,
         feeling: style,
+        sad,
         line,
         signal: ended,
       });
@@ -421,7 +459,7 @@ export function createGoogleVoice({
         if (!readCorrectly(heard, line))
           throw unavailable('The voice did not read the line correctly.');
       }
-      return levelled(sound);
+      return levelled(sad ? deepened(sound, sadSpeed) : sound);
     };
     // Every line is prepared at the same time. The first is played as soon as it is checked.
     const clips = lines.map(({ line }) => {
@@ -446,7 +484,7 @@ export function createGoogleVoice({
         for (let i = 1; i < clips.length; i++) {
           const clip = await within(clips[i], liveMs + 5000).catch(() => null);
           signal?.throwIfAborted();
-          yield silence(lines[i - 1].pause);
+          yield silence(lines[i - 1].pause + (sad ? sadPause : 0));
           if (!clip) {
             const text = lines
               .slice(i)

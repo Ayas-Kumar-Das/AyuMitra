@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import {
   createGoogleVoice,
   googleVoiceEnabled,
+  deepened,
   levelled,
   readCorrectly,
   spokenLines,
@@ -239,6 +240,24 @@ test('a later line that goes wrong is never heard; the ordinary voice says the r
   );
   assert.deepEqual(rest, [['Tell me what happened today.', 'feminine', 'mann']]);
   assert.equal(audio.length, 48000 + 12000 + 96000);
+});
+
+test('the backup reads a sad reply low and slowly, but never an urgent or cheerful one', async () => {
+  for (const [module, feeling, seconds] of [
+    ['mann', 'soft and empathetic', 1 / 0.88],
+    ['mann', 'soft, playful teasing', 1],
+    ['mann', 'steady, calm, clear and serious', 1],
+    ['tann', 'gentle reassurance', 1],
+  ]) {
+    const speak = createGoogleVoice({
+      env,
+      fetcher: quotaGone,
+      connect: liveFixture((l) => l).connect,
+    });
+    const audio = await all(await speak({ text: 'I am right here with you.', module, feeling }));
+    assert.ok(Math.abs(audio.length / 48000 - seconds) < 0.01, module + ' ' + feeling);
+  }
+  assert.equal(deepened(tone(1), 0.88).length % 2, 0);
 });
 
 test('a silent Google or a silent backup never leaves someone waiting', async () => {
