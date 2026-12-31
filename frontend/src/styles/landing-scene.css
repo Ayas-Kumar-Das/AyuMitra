@@ -71,8 +71,12 @@
     transform: scale(1.12) rotate(var(--hand-angle));
   }
   .avatar-box {
-    @apply h-[90.97%] bottom-[-3.57%] left-[50.05%];
+    @apply h-[95.9%] bottom-[-2%] left-[50.05%];
     translate: -50% 0;
+  }
+  /* She has less room above her head in the picture than he does. */
+  .avatar-box[data-persona='feminine'] {
+    @apply h-[93.1%];
   }
   /* The moving figure covers its still picture exactly: both are the same wide, see-through frame,
      so arm gestures are not clipped. The picture stays underneath until the first frame is drawn. */
@@ -357,14 +361,14 @@
       @apply text-[min(clamp(2.4rem,_10.6cqw,_6.75rem),_13.5cqw)];
     }
     .avatar-box {
-      @apply h-[calc(var(--avatar-stage)_*_.86)] top-[calc(var(--avatar-stage)_*_.14)] bottom-[auto];
+      @apply h-[calc(var(--avatar-stage)_*_.923)] top-[calc(var(--avatar-stage)_*_.077)] bottom-[auto];
     }
     .avatar-box > img,
     .avatar-stage-3d {
       mask-image: linear-gradient(to bottom, black 87%, transparent 100%);
     }
     .avatar-box[data-persona='feminine'] {
-      @apply h-[calc(var(--avatar-stage)_*_.86)];
+      @apply h-[calc(var(--avatar-stage)_*_.911)] top-[calc(var(--avatar-stage)_*_.089)];
     }
     .rings-plane {
       @apply [inset:0_0_auto] h-[var(--avatar-stage)] overflow-hidden;
