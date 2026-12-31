@@ -136,6 +136,7 @@ Regional speech/language definitions live in `backend/src/conversations/regional
 - `frontend/src/styles/mobile.css` holds every phone rule; `frontend/src/components/MobileTabBar.tsx` is the phone tab bar.
 - `backend/src/conversations/prompts/` holds the AyuTann and AyuMann instructions and the shared rules, one sentence per line; `language-detection.js` decides each reply's language.
 - `backend/src/routes/reply-stream.js` streams chat replies for both the preview server (`preview/preview-api.js`) and the local development server (`development/temporary-chat-api.js`).
+- `backend/src/speech/google-voice.js` speaks with feeling, with Gemini 4 Live as its backup; `backend/src/conversations/voice-marks.js` holds the hidden sound marks; `frontend/src/features/speech/stream-playback.ts` plays the voice as it arrives.
 - `backend/src/preview/shared-rate-limit.js` keeps the request limit in Neon so it holds across Vercel instances.
 - `.github/workflows/tests.yml` runs the backend tests, the frontend build and the browser tests on every push.
 

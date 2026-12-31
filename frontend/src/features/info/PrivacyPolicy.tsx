@@ -117,7 +117,7 @@ const sections: [string, ReactNode][] = [
     'When you use your voice',
     <p>
       Your voice clip goes to Sarvam, an Indian speech service, to be turned into text. Google or
-      Groq may be used as a backup. Replies are sent to Sarvam to be read aloud.
+      Groq may be used as a backup. Replies are sent to Google or Sarvam to be read aloud.
     </p>,
   ],
   accountsOn

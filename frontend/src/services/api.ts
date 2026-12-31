@@ -144,6 +144,8 @@ export interface Reply {
   choices?: string[];
   /** AyuMann body-language label for the 3D figure (see features/avatar/avatar-signal.ts). */
   gesture?: string;
+  /** How a voice reply should be performed: its words with sound marks, and its feeling. */
+  speech?: { text: string; feeling: string };
   labMarkers?: LabMarker[];
   explainability?: ReplyExplainability;
   text: string;

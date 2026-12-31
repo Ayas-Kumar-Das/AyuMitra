@@ -26,6 +26,21 @@ Docker Compose does not pass the voice settings on by default. With both already
 docker compose run --service-ports -e SARVAM_API_KEY -e VOICE_PROVIDER backend
 ```
 
+## Voices with feeling
+
+Google voices can pause, sigh and giggle. They are off until `GOOGLE_VOICE_ENABLED=true` and `GEMINI_VOICE_API_KEY` are set. Keep that key in its own Google project with billing on, so the chat keys stay free.
+
+| | Model | Female | Male |
+| --- | --- | --- | --- |
+| AyuMann | `gemini-3.8-flash-tts` | `en-in-commercial-2` | `en-in-commercial-1` |
+| AyuTann | `gemini-3.8-flash-lite-tts` | `en-in-tutor-2` | `en-in-training-2` |
+
+1. The Google voice speaks first and starts while the rest is still being made.
+2. If it is out of quota, fails, or the person has used `GOOGLE_VOICE_DAILY_REPLIES` (40) that day, Gemini 4 Live reads the reply with the free chat key. It can repeat or add words, so each line is checked by `gemini-transcribe-1` before it is played. This backup is slower to start.
+3. If that fails too, Sarvam speaks as before. Sarvam also says the rest when the backup gets a later line wrong.
+
+The model writes hidden marks such as `[giggle]` and `[voice: teasing]`. They go only to the voice and never appear in the chat. Emergency and urgent replies are always spoken steadily, without laughter. AyuTann may only pause.
+
 ## Languages and voices
 
 Sarvam transcription accepts English, Hindi, Odia, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam and Punjabi.
@@ -52,6 +67,7 @@ AyuTann speaks at pace 0.98 and AyuMann at 1.03, both at natural pitch.
 
 - `POST /api/preview/ayu/speech/transcribe?module=tann|mann&language=auto|en|hi|od|bn|ta|te` takes a short WAV, WebM, MP4 or Ogg recording. Compressed recordings need Sarvam.
 - `POST /api/preview/ayu/speech/synthesize` takes JSON with `module`, `text`, `locale` and `voice`, and returns MP3.
+- `POST /api/preview/ayu/speech/perform` takes JSON with `module`, `text`, `feeling`, `voice` and `languageCode`, and streams 24 kHz sound. A 503 means the browser should use `synthesize`.
 
 Both need the session and speech-permission headers, and both have request limits.
 

@@ -2,8 +2,9 @@
 // It checks requests before handing them to the conversation or speech services, and restores
 // approved recent turns across server restarts.
 
-import { conversationLanguages } from '../conversations/regional-languages.js';
+import { conversationLanguages, regionalCodes } from '../conversations/regional-languages.js';
 import { createSarvamTts } from '../speech/sarvam-tts.js';
+import { createGoogleVoice, googleVoiceEnabled } from '../speech/google-voice.js';
 import { voiceProvider, sarvamSelected } from '../speech/voice-provider.js';
 import { getVisionClassifierStatus } from '../vision/local-vision-classifier.js';
 
@@ -80,6 +81,17 @@ const messageSchema = z
   })
   .strict();
 
+// A reply with its sound marks and feeling, for the expressive voice.
+const performSchema = z
+  .object({
+    module: z.enum(['tann', 'mann']),
+    text: z.string().trim().min(1).max(12000),
+    feeling: z.string().max(200).optional(),
+    voice: z.enum(['masculine', 'feminine']).default('feminine'),
+    languageCode: z.enum(regionalCodes).default('en-IN'),
+  })
+  .strict();
+
 async function readJson(request) {
   if (request.headers['content-type']?.split(';')[0].trim() !== 'application/json')
     throw new ApiError(415, 'content_type', 'Send application/json.');
@@ -123,13 +135,19 @@ export function createPreviewApi({
   background,
   dictation = createDictation({ env }),
   synthesize = createSarvamTts({ env }),
+  expressiveVoice = createGoogleVoice({
+    env,
+    now,
+    finishWith: (request) => synthesize({ ...request, raw: true }),
+  }),
   sharedLimit = createSharedRateLimit({ env, now }),
   accounts = createAccounts({ env, now }),
 } = {}) {
   let signer, notes, provider, medicineSearch, medicineGuides, clinical;
   const buckets = new Map();
   let active = 0,
-    activeDictation = 0;
+    activeDictation = 0,
+    activeVoices = 0;
   const getSigner = () => (signer ??= createPreviewSigner(env.AYU_PREVIEW_SESSION_SECRET, now));
   const getNotes = () => (notes ??= retrieval ?? createRetrieval());
   const getClinical = () =>
@@ -159,6 +177,23 @@ export function createPreviewApi({
         throw new ApiError(429, 'preview_limit', 'The preview is busy. Please try again shortly.');
     } catch (error) {
       if (error instanceof ApiError) throw error;
+    }
+  }
+  /** Whether this person may still use the paid Google voice today; past it, the free backup. */
+  async function withinVoiceAllowance(person) {
+    if (!sharedLimit) return true;
+    const allowance = Number(env.GOOGLE_VOICE_DAILY_REPLIES) || 40;
+    const day = Math.floor(now() / 86400000);
+    const bucket =
+      'voice-day:' + createHash('sha256').update(String(person)).digest('hex') + ':' + day;
+    try {
+      const count = await Promise.race([
+        sharedLimit(bucket, (day + 1) * 1440),
+        new Promise((resolve) => setTimeout(() => resolve(0), 800)),
+      ]);
+      return count <= allowance;
+    } catch {
+      return true;
     }
   }
   const clientKey = (request) =>
@@ -448,6 +483,37 @@ export function createPreviewApi({
         throw new ApiError(403, 'preview_origin', 'Use the AyuMitra preview client.');
       if (accounts && url.pathname === scope + '/remember' && request.method === 'POST')
         return send({ read: await writeNotes(member.id, controller.signal) });
+      // Speaks a reply with feeling, sent piece by piece so that the voice starts early. A 503 here
+      // tells the browser to ask for the ordinary voice below.
+      if (url.pathname === scope + '/speech/perform' && request.method === 'POST') {
+        if (request.headers['x-ayu-speech-consent'] !== '1')
+          throw new ApiError(403, 'consent_required', 'Allow external speech processing first.');
+        if (activeVoices >= 6)
+          throw new ApiError(429, 'speech_limit', 'Speech is busy. Try again.');
+        activeVoices++;
+        try {
+          const body = performSchema.safeParse(await readJson(request));
+          if (!body.success)
+            throw new ApiError(400, 'invalid_phrase', 'Use a supported assistant and voice.');
+          if (!googleVoiceEnabled(env))
+            throw new ApiError(503, 'expressive_voice_unavailable', 'Use the ordinary voice.');
+          const audio = await expressiveVoice({
+            ...body.data,
+            allowGoogle: await withinVoiceAllowance(member?.id ?? clientKey(request)),
+            signal: controller.signal,
+          });
+          response.setHeader('Content-Type', 'audio/l16; rate=24000; channels=1');
+          response.setHeader('X-Accel-Buffering', 'no');
+          try {
+            for await (const piece of audio) response.write(piece);
+          } catch {
+            // Sound has already been sent, so an error message can no longer follow it.
+          }
+          return response.end();
+        } finally {
+          activeVoices--;
+        }
+      }
       if (url.pathname === scope + '/speech/synthesize' && request.method === 'POST') {
         if (
           request.headers['x-ayu-preview'] !== '1' ||
@@ -681,6 +747,7 @@ export function createPreviewApi({
         }
       service = createConversations({
         validateReply,
+        expressiveVoice: googleVoiceEnabled(env),
         ttl: Math.max(1, session.exp - now()),
         now,
         store: { profile: async () => profile },

@@ -24,6 +24,7 @@ import {
   type Playback,
 } from './playback';
 import { chunkedPlayback, splitSpeech } from './chunked-playback';
+import { streamPlayback } from './stream-playback';
 import { startRecording } from './recording';
 import { BrowserConversationVoice } from './BrowserConversationVoice';
 import { VoiceOrbBoundary } from './VoiceStageBoundary';
@@ -216,6 +217,27 @@ function LocalConversationVoice({
       }
     }
   }
+  /** Starts the voice that can laugh, pause and sound sad. Nothing is returned if it cannot. */
+  async function perform(
+    reply: Reply,
+    languageCode: string,
+    signal: AbortSignal,
+    change: (status: string) => void,
+  ) {
+    if (!reply.speech) return undefined;
+    try {
+      const response = await localSpeech(
+        'perform',
+        JSON.stringify({ module, ...reply.speech, voice: persona, languageCode }),
+        'application/json',
+        signal,
+        true,
+      );
+      return response.body ? streamPlayback(response.body, change, setOutputLevel) : undefined;
+    } catch {
+      return undefined;
+    }
+  }
   async function speak(reply: Reply) {
     clear();
     const controller = new AbortController();
@@ -274,50 +296,55 @@ function LocalConversationVoice({
       // Edge has no configured Odia voice. Keep Odia playback on the device.
       if (capability.sarvam) {
         if (!consent) throw new Error('Allow external processing before speech playback.');
-        try {
-          const playback = await chunkedPlayback(
-            splitSpeech(reply.text),
-            async (part) => {
-              const response = await localSpeech(
-                'synthesize',
-                JSON.stringify({
-                  module,
-                  text: part,
-                  voice: persona,
-                  languageCode: detectedSpeechLanguage.current,
-                  locale: synthesisLocale,
-                }),
-                'application/json',
-                controller.signal,
-                true,
-              );
-              return response.blob();
-            },
-            (audio, notify) =>
-              mediaPlayback(audio, notify, fail, setOutputLevel, getVoicePlaybackElement()),
-            change,
-          );
-          controller.signal.throwIfAborted();
-          player.current = playback;
-        } catch (failure) {
-          controller.signal.throwIfAborted();
-          setError('Cloud playback unavailable. Using an installed browser voice.');
-          // Keep the normal player controls and cleanup for the browser fallback below.
-          const fallback = voices.find(
-            (voice) =>
-              voice.lang.split('-')[0].toLowerCase() ===
-              browserSpeechLanguage(synthesisLocale).split('-')[0],
-          );
-          if (!fallback) throw failure;
-          player.current = browserPlayback(
-            reply.text,
-            fallback,
-            change,
-            fail,
-            rate / 165,
-            setOutputLevel,
-          );
-        }
+        // The expressive voice comes first; if it cannot start, the ordinary voice below speaks.
+        const performed = await perform(reply, synthesisLocale, controller.signal, change);
+        controller.signal.throwIfAborted();
+        if (performed) player.current = performed;
+        else
+          try {
+            const playback = await chunkedPlayback(
+              splitSpeech(reply.text),
+              async (part) => {
+                const response = await localSpeech(
+                  'synthesize',
+                  JSON.stringify({
+                    module,
+                    text: part,
+                    voice: persona,
+                    languageCode: detectedSpeechLanguage.current,
+                    locale: synthesisLocale,
+                  }),
+                  'application/json',
+                  controller.signal,
+                  true,
+                );
+                return response.blob();
+              },
+              (audio, notify) =>
+                mediaPlayback(audio, notify, fail, setOutputLevel, getVoicePlaybackElement()),
+              change,
+            );
+            controller.signal.throwIfAborted();
+            player.current = playback;
+          } catch (failure) {
+            controller.signal.throwIfAborted();
+            setError('Cloud playback unavailable. Using an installed browser voice.');
+            // Keep the normal player controls and cleanup for the browser fallback below.
+            const fallback = voices.find(
+              (voice) =>
+                voice.lang.split('-')[0].toLowerCase() ===
+                browserSpeechLanguage(synthesisLocale).split('-')[0],
+            );
+            if (!fallback) throw failure;
+            player.current = browserPlayback(
+              reply.text,
+              fallback,
+              change,
+              fail,
+              rate / 165,
+              setOutputLevel,
+            );
+          }
       } else if (local) {
         const response = await localSpeech(
           'synthesize',

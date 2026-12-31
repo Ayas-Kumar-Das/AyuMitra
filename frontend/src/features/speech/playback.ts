@@ -51,6 +51,16 @@ export function unlockVoicePlayback() {
     .catch(() => {});
 }
 
+/** The sound output unlocked by the voice button, for audio that is not a media file. */
+export function voiceOutput() {
+  if (!voiceAudio || !window.AudioContext) return undefined;
+  try {
+    return outputGraph(voiceAudio);
+  } catch {
+    return undefined;
+  }
+}
+
 export type PlaybackState = 'Playing' | 'Paused' | 'Finished' | 'Ready to play';
 export type Playback = {
   play: () => Promise<void>;

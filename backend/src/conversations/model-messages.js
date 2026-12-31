@@ -18,6 +18,7 @@ export { languageFor, requestsRomanOdia };
 import { conversationalExpression, sharedRules } from './prompts/shared-rules.js';
 import { ayuTannPersona } from './prompts/ayutann.js';
 import { ayuMannPersona } from './prompts/ayumann.js';
+import { voiceMarkRules } from './voice-marks.js';
 /** Builds model messages for AyuTann and AyuMann from their separate instructions,
  * the selected language, and the context allowed for this turn.
  */
@@ -259,9 +260,11 @@ export function buildMessages({
       ? '\nThis reply will be spoken aloud in a voice call. Write it the way a person talks, not the way people write: short sentences, natural pauses with commas, no lists, bullets, headings, brackets or symbols. Speak only in the language of the user’s latest message: if they spoke English, reply in plain Indian English with no Hindi or Odia words, even if earlier turns were in another language. Keep it under about ' +
         (context.spokenTests ? '70 words, or 90 when you name a test,' : '70 words') +
         ' so it is not cut off.' +
-        (module === 'tann'
-          ? ' Sound like a calm, professional health guide: warm but composed, no casual exclamations such as arre, oho, achha, yaar or wow.'
-          : ' Sound like a close friend talking, warm and easy; start with what you want to say, not a stock reaction word.')
+        (context.expressiveVoice
+          ? voiceMarkRules[module]
+          : module === 'tann'
+            ? ' Sound like a calm, professional health guide: warm but composed, no casual exclamations such as arre, oho, achha, yaar or wow.'
+            : ' Sound like a close friend talking, warm and easy; start with what you want to say, not a stock reaction word.')
       : '') +
     (module === 'tann' && (context.uploadKind || context.attachmentReview)
       ? '\nFor uploaded reports, prescriptions or medical photos, go beyond repeating labels or numbers. In plain, reassuring everyday words, explain what each flagged test measures or each verified prescribed medicine does in the body. Explain plausible common reasons for borderline values as possibilities, without assuming a diagnosis or dismissing serious findings. Call a value high or low only when its printed range or flag supports it. Explain things as warmly and patiently as a family doctor would to a non-medical person. Avoid textbook jargon such as clinical correlation or erythrocyte sedimentation, and omit chemical salt lists unless the user asks for ingredients. Use plain roles for verified medicines, such as drops that soothe dryness, and do not guess a medicine’s purpose. Suggest simple everyday care tips when relevant and supported, such as avoiding eye rubbing and sharing towels when discussing a potentially contagious eye problem. Offer two or three practical questions the patient can ask their doctor. Give enough detail to be helpful even if this takes more than two or three sentences. For lab reports the app already shows every value in a colour-coded Low, Normal or High card with its own short meaning, so do not list values one by one in the answer. Instead write short separate paragraphs: one or two sentences on the overall picture; then only the results that matter most, in simple words with the likely everyday reasons; then two or three questions to ask the doctor; and finally one gentle question to the user, such as whether they feel tired. Be confident about what the printed report shows: when values and ranges clearly support it, say plainly what they point to (for example: your haemoglobin is below the lab range, which points to anaemia, often from low iron), while leaving final confirmation and treatment to their doctor. Keep the limits on unreadable findings, unverified medicines and diagnosis from photos.'

@@ -35,6 +35,8 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
     languageCode,
     voice = 'masculine',
     module = 'tann',
+    // Plain 24 kHz sound instead of MP3, to finish a reply another voice has started.
+    raw = false,
     signal,
   }) => {
     if (!sarvamSelected(env))
@@ -49,7 +51,8 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
         'invalid_phrase',
         'Use a safe reply without dosing instructions or links.',
       );
-    let spoken = trimSpokenText(text);
+    // Sarvam reads the single "…" character aloud as "ellipsis"; three dots are a pause.
+    let spoken = trimSpokenText(text).replace(/…/g, '...');
     if (hasBlockedReplyContent(spoken))
       throw new ApiError(400, 'invalid_phrase', 'Use a safe reply without dosing instructions.');
     if (!spoken) throw new ApiError(400, 'invalid_phrase', 'Enter readable speech text.');
@@ -173,7 +176,7 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
             language_code: language,
             model: attemptModel,
             speaker: selectedSpeaker,
-            output_audio_codec: 'mp3',
+            output_audio_codec: raw ? 'linear16' : 'mp3',
             speech_sample_rate: 24000,
             pace: module === 'tann' ? 0.98 : 1.03,
             pitch: 0,
@@ -200,6 +203,7 @@ export function createSarvamTts({ env = process.env, fetcher = fetch } = {}) {
         if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64))
           throw new ApiError(502, 'tts_unavailable', 'Sarvam returned invalid audio.');
         const audio = Buffer.from(base64, 'base64');
+        if (raw) return audio.toString('ascii', 0, 4) === 'RIFF' ? audio.subarray(44) : audio;
         if (!(
           audio.toString('ascii', 0, 3) === 'ID3' ||
           (audio[0] === 255 && (audio[1] & 224) === 224)

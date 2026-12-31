@@ -23,6 +23,13 @@ export function cleanReplyText(text: string) {
       // AyuMann's hidden body-language tag for the 3D figure, handled the same way.
       .replace(/\s*\[gesture:[^\]\r\n]*\]/gi, '')
       .replace(/\s*\[g(?:e(?:s(?:t(?:u(?:r(?:e(?::[a-z]*)?)?)?)?)?)?)?$/i, '')
+      // Sound marks and the feeling in a voice reply, which only the voice should receive.
+      .replace(/[ \t]*\[(?:giggle|laugh|chuckle|sigh|gasp|pause|short pause)s?\]/gi, '')
+      .replace(/\s*\[voice:[^\]]*(?:\]|$)/gi, '')
+      .replace(
+        /\s*\[(?:v[a-z]{0,4}|gi[a-z]{0,4}|ga[a-z]{0,2}|l[a-z]{0,4}|s[a-z ]{0,10}|p[a-z]{0,4})$/i,
+        '',
+      )
       // The hidden mark AyuMann adds after asking about something it remembered.
       .replace(/\s*\[asked\]/gi, '')
       .replace(/\s*\[a(?:s(?:k(?:e(?:d)?)?)?)?$/i, '')

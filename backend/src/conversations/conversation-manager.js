@@ -21,6 +21,7 @@ import { takeAskedMark } from './memory-notes.js';
 import { buildMessages, languageFor, relevantMemory } from './model-messages.js';
 import { hasBlockedReplyContent } from './reply-validation.js';
 import { takeDangerTag, takeReplyGesture } from './reply-gesture.js';
+import { spokenReply, takeVoiceFeeling, withoutVoiceMarks } from './voice-marks.js';
 import { replyExplainability } from './reply-explainability.js';
 import {
   dangerMessage,
@@ -116,6 +117,8 @@ export function createConversations({
   medicationLookup = reportedMedicationContextAsync,
   classifyImage = classifyImageLocally,
   rejectUnknownCitations = false,
+  // Voice replies carry sound marks and a feeling for a voice that can perform them.
+  expressiveVoice = false,
   now = Date.now,
   ttl = 30 * 60_000,
   maxBytes = 20000,
@@ -320,6 +323,9 @@ export function createConversations({
               : session.module === 'tann' && safety.flags.includes('medical_urgency')
                 ? { urgency: 'soon' }
                 : {}),
+            ...(expressiveVoice && regionalCodes.includes(settings.language)
+              ? { speech: spokenReply(urgent, { module: session.module, serious: true }) }
+              : {}),
             // The AyuMann figure always holds a calm, open posture for safety replies.
             ...(session.module === 'mann' ? { gesture: 'calm' } : {}),
           });
@@ -382,6 +388,9 @@ export function createConversations({
             safety,
             ...(offered ? { choices: offered } : {}),
             ...(caseNotes ? { caseNotes } : {}),
+            ...(expressiveVoice && regionalCodes.includes(settings.language)
+              ? { speech: spokenReply(unclearToilet.text, { module: 'tann' }) }
+              : {}),
             labMarkers: [],
           });
         }
@@ -390,7 +399,10 @@ export function createConversations({
           language === 'od' ? 'od-IN' : language === 'od-Latn' ? undefined : turnLanguage;
         if (regionalCodes.includes(speechLanguage)) context.detectedLanguageCode = speechLanguage;
         // Voice turns arrive with a speech tag such as 'od-IN'; their reply is read aloud.
-        if (regionalCodes.includes(settings.language)) context.spokenReply = true;
+        if (regionalCodes.includes(settings.language)) {
+          context.spokenReply = true;
+          context.expressiveVoice = expressiveVoice;
+        }
         // Classify each gallery photo independently. Rendered PDF pages are documents,
         // even when the same turn also includes a skin, eye, mouth or nail photo.
         const photos =
@@ -1067,7 +1079,8 @@ export function createConversations({
         );
         // The model can point out danger in wording the phrase list does not know. The help itself is
         // always the fixed, reviewed message, shown once above the reply.
-        const { text: undangered, danger } = takeDangerTag(tagged);
+        const { text: voiced, feeling } = takeVoiceFeeling(tagged);
+        const { text: undangered, danger } = takeDangerTag(voiced);
         const help =
           danger && !lead && !aboutApp && context.uploadKind !== 'report'
             ? dangerMessage(danger, language)
@@ -1122,9 +1135,18 @@ export function createConversations({
           .trim();
         if (!generated && !lead)
           throw new ApiError(502, 'response_blocked', 'The model did not return usable text.');
-        const reply = [lead ?? (helpShown ? undefined : help), generated]
+        const performed = [lead ?? (helpShown ? undefined : help), generated]
           .filter(Boolean)
           .join('\n\n');
+        // Only the voice receives the sound marks; everything below uses the plain words.
+        const reply = withoutVoiceMarks(performed);
+        const speech = context.expressiveVoice
+          ? spokenReply(performed, {
+              module: session.module,
+              feeling,
+              serious: Boolean(lead || danger || urgency === 'now'),
+            })
+          : undefined;
         const clarificationOnly =
           session.module === 'tann' &&
           reply
@@ -1192,6 +1214,7 @@ export function createConversations({
           ...(session.module === 'mann' && gesture ? { gesture } : {}),
           ...(asked && context.remembered ? { askedAfter: true } : {}),
           ...(caseNotes ? { caseNotes } : {}),
+          ...(speech ? { speech } : {}),
           labMarkers,
           ...(session.module === 'mann' && sources.length
             ? {

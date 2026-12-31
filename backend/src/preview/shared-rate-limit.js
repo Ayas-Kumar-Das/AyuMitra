@@ -26,7 +26,9 @@ export function createSharedRateLimit({ env = process.env, now = Date.now, sql }
   const query = sql ?? neon(url);
   let ready;
 
-  return async function hit(bucket) {
+  // `slot` is normally the current minute. A longer count passes the last minute of its period,
+  // which also keeps the row from being cleared before that period is over.
+  return async function hit(bucket, slot) {
     // Create the table on first use; retry next time if that fails.
     ready ??= query.query(createTable).catch((error) => {
       ready = undefined;
@@ -40,7 +42,7 @@ export function createSharedRateLimit({ env = process.env, now = Date.now, sql }
        ON CONFLICT (bucket, minute)
        DO UPDATE SET count = ayumitra_rate_limits.count + 1
        RETURNING count`,
-      [bucket, minute],
+      [bucket, slot ?? minute],
     );
 
     // Now and then, drop counters older than ten minutes so the table stays tiny.
