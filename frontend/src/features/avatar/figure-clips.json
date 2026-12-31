@@ -19,25 +19,46 @@
       ]
     },
     "explain1": {
-      "mouth": null
+      "mouth": [
+        448,
+        76
+      ]
     },
     "explain2": {
-      "mouth": null
+      "mouth": [
+        476,
+        66
+      ]
     },
     "beat": {
-      "mouth": null
+      "mouth": [
+        466,
+        72
+      ]
     },
     "open": {
-      "mouth": null
+      "mouth": [
+        478,
+        68
+      ]
     },
     "greet": {
-      "mouth": null
+      "mouth": [
+        472,
+        68
+      ]
     },
     "reassure": {
-      "mouth": null
+      "mouth": [
+        478,
+        68
+      ]
     },
     "nod": {
-      "mouth": null
+      "mouth": [
+        452,
+        72
+      ]
     }
   },
   "feminine": {
@@ -54,28 +75,52 @@
       "mouth": null
     },
     "calm": {
-      "mouth": null
+      "mouth": [
+        462,
+        64
+      ]
     },
     "explain1": {
-      "mouth": null
+      "mouth": [
+        452,
+        72
+      ]
     },
     "explain2": {
-      "mouth": null
+      "mouth": [
+        478,
+        68
+      ]
     },
     "beat": {
-      "mouth": null
+      "mouth": [
+        466,
+        64
+      ]
     },
     "open": {
-      "mouth": null
+      "mouth": [
+        474,
+        68
+      ]
     },
     "greet": {
-      "mouth": null
+      "mouth": [
+        402,
+        62
+      ]
     },
     "reassure": {
-      "mouth": null
+      "mouth": [
+        474,
+        66
+      ]
     },
     "nod": {
-      "mouth": null
+      "mouth": [
+        454,
+        70
+      ]
     }
   }
 }
