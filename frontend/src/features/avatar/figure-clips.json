@@ -1,0 +1,81 @@
+{
+  "masculine": {
+    "idle": {
+      "mouth": [
+        462,
+        72
+      ]
+    },
+    "listen": {
+      "mouth": null
+    },
+    "think": {
+      "mouth": null
+    },
+    "calm": {
+      "mouth": [
+        462,
+        72
+      ]
+    },
+    "explain1": {
+      "mouth": null
+    },
+    "explain2": {
+      "mouth": null
+    },
+    "beat": {
+      "mouth": null
+    },
+    "open": {
+      "mouth": null
+    },
+    "greet": {
+      "mouth": null
+    },
+    "reassure": {
+      "mouth": null
+    },
+    "nod": {
+      "mouth": null
+    }
+  },
+  "feminine": {
+    "idle": {
+      "mouth": [
+        462,
+        64
+      ]
+    },
+    "listen": {
+      "mouth": null
+    },
+    "think": {
+      "mouth": null
+    },
+    "calm": {
+      "mouth": null
+    },
+    "explain1": {
+      "mouth": null
+    },
+    "explain2": {
+      "mouth": null
+    },
+    "beat": {
+      "mouth": null
+    },
+    "open": {
+      "mouth": null
+    },
+    "greet": {
+      "mouth": null
+    },
+    "reassure": {
+      "mouth": null
+    },
+    "nod": {
+      "mouth": null
+    }
+  }
+}

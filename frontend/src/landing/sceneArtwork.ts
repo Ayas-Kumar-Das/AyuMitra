@@ -1,8 +1,8 @@
 // Maps assistant and appearance choices to artwork and prepares images before transitions.
 
 import hand from '../assets/anatomical-hand.webp';
-import masculine from '../assets/ayu-masculine.webp';
-import feminine from '../assets/ayu-feminine.webp';
+import masculine from '../assets/ayumann-man.webp';
+import feminine from '../assets/ayumann-woman.webp';
 import type { Module, Persona } from '../services/api';
 
 export const avatars = {

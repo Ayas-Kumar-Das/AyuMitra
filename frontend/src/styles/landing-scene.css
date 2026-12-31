@@ -74,15 +74,10 @@
     @apply h-[90.97%] bottom-[-3.57%] left-[50.05%];
     translate: -50% 0;
   }
-  .avatar-box[data-persona='feminine'] {
-    @apply left-[50.99%] h-[89.84%] bottom-[-3.97%];
-  }
-  /* The live 3D figure sits exactly over the portrait, on a wider transparent canvas so arm
-     gestures are not clipped. The portrait stays underneath until the first 3D frame is drawn. */
+  /* The moving figure covers its still picture exactly: both are the same wide, see-through frame,
+     so arm gestures are not clipped. The picture stays underneath until the first frame is drawn. */
   .avatar-stage-3d {
-    @apply absolute top-0 left-[50%] h-full pointer-events-none;
-    aspect-ratio: 1.35;
-    translate: -50% 0;
+    @apply absolute [inset:0] pointer-events-none;
   }
   .avatar-stage-3d canvas {
     @apply block w-full h-full;

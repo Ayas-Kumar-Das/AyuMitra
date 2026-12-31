@@ -159,13 +159,18 @@ function AvatarRenderer({
         <img
           className="avatar-portrait"
           src={avatars[persona].figure}
-          alt={avatars[persona].label + ', a faceless silver figure in formalwear'}
-          width={persona === 'masculine' ? 715 : 700}
-          height={1500}
+          alt={
+            avatars[persona].label +
+            (persona === 'masculine'
+              ? ', a smiling man in a blue suit'
+              : ', a smiling woman in a dark red suit')
+          }
+          width={1216}
+          height={864}
           draggable={false}
         />
         <div
-          className="avatar-controls absolute [inset:0_auto_auto_50%] w-[36%] h-[24%] pointer-events-auto"
+          className="avatar-controls absolute [inset:0_auto_auto_50%] w-[12.2%] h-[24%] pointer-events-auto"
           ref={room}
           onPointerEnter={(event) => {
             if (event.pointerType === 'mouse') setHovered(true);
