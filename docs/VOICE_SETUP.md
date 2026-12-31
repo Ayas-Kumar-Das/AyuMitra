@@ -28,7 +28,7 @@ docker compose run --service-ports -e SARVAM_API_KEY -e VOICE_PROVIDER backend
 
 ## Voices with feeling
 
-Google voices can pause, sigh and giggle. They are off until `GOOGLE_VOICE_ENABLED=true` and `GEMINI_VOICE_API_KEY` are set. Keep that key in its own Google project with billing on, so the chat keys stay free. The first paid tier allows 10 replies a minute and 100 a day for each of the two models.
+Google voices can pause, sigh and giggle. They are off until `GOOGLE_VOICE_ENABLED=true` and `GEMINI_VOICE_API_KEY` are set. Keep that key in its own Google project with billing on, so the chat keys stay free. The first paid tier allows 10 replies a minute and 100 a day for each of the two models. They are switched on for the live site since 31 December 2026; set the switch to `false` in Vercel and redeploy to go back to Sarvam.
 
 | | Model | Female | Male |
 | --- | --- | --- | --- |
