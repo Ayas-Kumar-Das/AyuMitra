@@ -93,10 +93,13 @@ function AvatarRenderer({
   state,
   canSwitch,
   onSwitch,
+  onMissing,
 }: {
   persona: Persona;
   state: AvatarState;
   canSwitch: boolean;
+  /** Called when neither the moving figure nor its still picture can be shown. */
+  onMissing: () => void;
   onSwitch: (persona: Persona) => void;
 }) {
   const [opened, setOpened] = useState(false);
@@ -104,7 +107,17 @@ function AvatarRenderer({
   const [webgl] = useState(webglAvailable);
   const [figure3d, setFigure3d] = useState<'loading' | 'ready' | 'failed'>('loading');
   const reduced = Boolean(useReducedMotion());
-  useEffect(() => setFigure3d('loading'), [persona]);
+  const [portraitFailed, setPortraitFailed] = useState(false);
+  useEffect(() => {
+    setFigure3d('loading');
+    setPortraitFailed(false);
+  }, [persona]);
+  const missing = portraitFailed && (!webgl || figure3d === 'failed');
+  useEffect(() => {
+    if (missing) onMissing();
+    // Only the moment it goes missing matters, not a new callback.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missing]);
   const room = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -158,6 +171,7 @@ function AvatarRenderer({
         )}
         <img
           className="avatar-portrait"
+          onError={() => setPortraitFailed(true)}
           src={avatars[persona].figure}
           alt={
             avatars[persona].label +
@@ -325,7 +339,11 @@ export function Hero({
       data-phase={phase}
       data-movement={movement}
       data-paused={paused}
-      onErrorCapture={() => setAssetFailure(true)}
+      onErrorCapture={(event) => {
+        // The still portrait is only a stand-in: AvatarRenderer reports it when nothing replaces it.
+        if ((event.target as Element).classList.contains('avatar-portrait')) return;
+        setAssetFailure(true);
+      }}
     >
       {demoNotice && (
         <p className="hero-demo-notice" role="status">
@@ -379,6 +397,7 @@ export function Hero({
             state={paused || !enabled ? 'paused' : 'idle'}
             canSwitch={canInteract}
             onSwitch={onPersona}
+            onMissing={() => setAssetFailure(true)}
           />
         )}
         {tann ? (

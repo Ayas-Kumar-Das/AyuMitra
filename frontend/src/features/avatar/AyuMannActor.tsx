@@ -26,19 +26,10 @@ type ClipName =
   | 'nod';
 type ClipInfo = { mouth: number[] | null };
 const clips = clipData as Record<Persona, Record<ClipName, ClipInfo>>;
-// Loaded in this order after the resting clip, so the likeliest movements are ready first.
-const loadOrder: ClipName[] = [
-  'greet',
-  'listen',
-  'think',
-  'explain1',
-  'beat',
-  'nod',
-  'calm',
-  'reassure',
-  'open',
-  'explain2',
-];
+// Loaded after the resting clip, so that a voice chat can open with a wave straight away.
+const earlyClips: ClipName[] = ['greet', 'listen', 'think'];
+// Only a voice chat uses these, so they are not downloaded before one starts.
+const voiceClips: ClipName[] = ['explain1', 'beat', 'nod', 'calm', 'reassure', 'open', 'explain2'];
 
 /** Calm and think are loops that replace the resting one; the others play once. */
 const gestureClips: Record<Exclude<AvatarGesture, 'calm' | 'think'>, ClipName[]> = {
@@ -55,7 +46,7 @@ const baseClip: Record<AvatarActivity, ClipName> = {
   thinking: 'think',
   speaking: 'idle',
 };
-const fadeSeconds = 0.24;
+const fadeSeconds = 0.45;
 
 const vertexSource = `
 attribute vec2 corner;
@@ -95,7 +86,15 @@ void main() {
   gl_FragColor = mix(figure(before, beforeMouth), figure(after, afterMouth), fade);
 }`;
 
-type Layer = { name: ClipName; video: HTMLVideoElement; texture: WebGLTexture; shown: number };
+type Layer = {
+  name: ClipName;
+  video: HTMLVideoElement;
+  texture: WebGLTexture;
+  /** Time of the picture now in the texture, or -1 before the first one. */
+  shown: number;
+  /** True when the video has a picture that is not in the texture yet. */
+  fresh: boolean;
+};
 
 function buildProgram(gl: WebGLRenderingContext) {
   const program = gl.createProgram();
@@ -215,7 +214,16 @@ export default function AyuMannActor({
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      layers.set(name, { name, video, texture, shown: -1 });
+      const layer: Layer = { name, video, texture, shown: -1, fresh: true };
+      // The screen refreshes far more often than the clip changes: copy each picture only once.
+      if ('requestVideoFrameCallback' in video) {
+        const arrived = () => {
+          layer.fresh = true;
+          if (!disposed) video.requestVideoFrameCallback(arrived);
+        };
+        video.requestVideoFrameCallback(arrived);
+      }
+      layers.set(name, layer);
     };
 
     let current: Layer | undefined;
@@ -236,6 +244,8 @@ export default function AyuMannActor({
     let level = 0;
     let peak = 0.25;
     let mouth = 0;
+    let drawnMouth = -1;
+    let queued: ClipName | undefined;
 
     const start = (video: HTMLVideoElement) => {
       void video.play().catch((error: unknown) => {
@@ -245,10 +255,17 @@ export default function AyuMannActor({
     };
     const show = (name: ClipName) => {
       const next = layers.get(name);
-      if (!next || next === current) return;
-      if (previous && previous !== next) previous.video.pause();
+      if (!next) return;
+      // Cutting a blend short is seen as a jump, so the newest request waits for it to finish.
+      if (previous) {
+        queued = next === current ? undefined : name;
+        return;
+      }
+      queued = undefined;
+      if (next === current) return;
       next.video.currentTime = 0;
       next.shown = -1;
+      next.fresh = true;
       if (!reducedRef.current) start(next.video);
       previous = current;
       current = next;
@@ -278,11 +295,29 @@ export default function AyuMannActor({
       }
     };
 
+    const loadAll = async (names: ClipName[]) => {
+      for (const name of names) {
+        if (disposed || reducedRef.current) return;
+        // One missing movement is not worth losing the figure: the resting clip stands in for it.
+        await load(name).catch(() => undefined);
+        if (!disposed && baseClip[avatarSignal.get().activity] === name) settle();
+      }
+    };
+    let early: Promise<void> | undefined;
+    let voiceClipsAsked = false;
+    const loadVoiceClips = async () => {
+      if (voiceClipsAsked || !early) return;
+      voiceClipsAsked = true;
+      await early;
+      await loadAll(voiceClips);
+    };
+
     const onSignal = () => {
       const state = avatarSignal.get();
       if (state.voice !== lastVoice) {
         lastVoice = state.voice;
         calmHold = false;
+        if (state.voice) void loadVoiceClips();
         if (state.voice) play('greet');
       }
       if (state.gesture && state.gesture.id !== lastGestureId) {
@@ -312,9 +347,12 @@ export default function AyuMannActor({
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, layer.texture);
       const { video } = layer;
-      if (video.readyState < 2 || video.seeking || video.currentTime === layer.shown) return;
+      if (video.readyState < 2 || video.seeking || video.currentTime === layer.shown) return false;
+      if ('requestVideoFrameCallback' in video && !layer.fresh) return false;
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);
       layer.shown = video.currentTime;
+      layer.fresh = false;
+      return true;
     };
     const place = (target: WebGLUniformLocation | null, layer: Layer) => {
       const box = clips[persona][layer.name].mouth;
@@ -323,13 +361,15 @@ export default function AyuMannActor({
     const draw = (delta: number) => {
       if (!current) return;
       // Wait for the new clip's first picture, then blend it in.
-      upload(current, 1);
+      let changed = upload(current, 1);
       if (current.shown < 0) {
         if (!previous) return;
       } else fade = Math.min(1, fade + delta / fadeSeconds);
       const from = previous ?? current;
-      if (from !== current) upload(from, 0);
-      else {
+      if (from !== current) changed = upload(from, 0) || changed;
+      if (!changed && !previous && Math.abs(mouth - drawnMouth) < 0.004) return;
+      drawnMouth = mouth;
+      if (from === current) {
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, current.texture);
       }
@@ -342,6 +382,7 @@ export default function AyuMannActor({
       if (fade >= 1 && previous) {
         previous.video.pause();
         previous = undefined;
+        if (queued) show(queued);
       }
     };
 
@@ -422,12 +463,8 @@ export default function AyuMannActor({
         else callbacks.current.onReady();
       };
       waitForPicture();
-      for (const name of loadOrder) {
-        if (disposed || reducedRef.current) return;
-        // One missing movement is not worth losing the figure: the resting clip stands in for it.
-        await load(name).catch(() => undefined);
-        if (!disposed && baseClip[avatarSignal.get().activity] === name) settle();
-      }
+      early = loadAll(earlyClips);
+      if (avatarSignal.get().voice) void loadVoiceClips();
     })();
     if (import.meta.env.DEV) {
       (window as unknown as { __ayuActor?: unknown }).__ayuActor = {
