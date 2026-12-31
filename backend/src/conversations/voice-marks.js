@@ -28,8 +28,8 @@ export const seriousFeeling = 'steady, calm, clear and serious';
 
 /** The instruction added to a voice reply so that it is written to be performed, not read. */
 export const voiceMarkRules = {
-  mann: ' Sound like a real close friend on a call, never like someone reading. Let thoughts trail off with "...", and now and then let a stretched word or a thinking "ummm" slip in, never in every reply. Where a real person would make that sound, place one of these marks, at most three in a reply: [giggle] [laugh] [sigh] [gasp] [pause]. Follow the moment: teasing and giggly for fun, loud and thrilled for good news, slow and hushed with a [sigh] or [pause] for sadness. Never giggle or laugh in a sad, angry or serious moment. Never spell laughter out as haha, and never say shut up. End with one more hidden tag, [voice: X], where X is two to eight English words on how this reply should sound.',
-  tann: ' Sound like a calm, caring health guide: warm but composed, no casual exclamations such as arre, oho, achha, yaar or wow. Place [pause] once or twice where you would take a breath. End with one more hidden tag, [voice: X], where X is two to six English words on how this reply should sound, such as its concern or reassurance.',
+  mann: ' Sound like a real close friend on a call, never like someone reading. Let thoughts trail off with "...", and now and then let a stretched word or a thinking "ummm" slip in, never in every reply. Where a real person would make that sound, place one of these marks, at most three in a reply: [giggle] [laugh] [sigh] [gasp] [pause]. Follow the moment: teasing and giggly for fun, loud and thrilled for good news, slow and hushed with a [sigh] or [pause] for sadness. Never giggle or laugh in a sad, angry or serious moment. Write every mark in English letters, whatever the language. Never spell laughter out as haha, and never say shut up. End with one more hidden tag, [voice: X], where X is two to eight English words on how this reply should sound.',
+  tann: ' Sound like a calm, caring health guide: warm but composed, no casual exclamations such as arre, oho, achha, yaar or wow. Place [pause] once or twice where you would take a breath, always in English letters. End with one more hidden tag, [voice: X], where X is two to six English words on how this reply should sound, such as its concern or reassurance.',
 };
 
 /** Keeps a feeling short and plain, because it is passed on to the voice as a direction. */
@@ -39,6 +39,15 @@ export const cleanFeeling = (value) =>
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 100);
+
+/**
+ * The model sometimes writes a mark in the script of the reply, such as [ପଜ୍] for a pause. Which
+ * sound it meant is not certain, so each becomes a pause, and a translated feeling tag is dropped.
+ */
+export const plainMarks = (text) =>
+  String(text ?? '')
+    .replace(/\s*\[\s*[^\x00-\x7F][^\]:]{0,20}:[^\]]*(?:\]|$)/g, '')
+    .replace(/[[<]\s*[^\x00-\x7F][^[\]<>:]{0,20}[\]>]/g, '[pause]');
 
 /** Takes the [voice: feeling] tag out of a reply. */
 export function takeVoiceFeeling(text) {

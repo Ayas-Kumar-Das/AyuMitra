@@ -13,6 +13,7 @@ import {
 } from '../src/speech/google-voice.js';
 import {
   seriousFeeling,
+  plainMarks,
   spokenReply,
   takeVoiceFeeling,
   withoutVoiceMarks,
@@ -103,6 +104,11 @@ test('sound marks reach only the voice', () => {
   // A mark at the start leaves no stray space, and a tag cut off by the length limit is dropped.
   assert.equal(withoutVoiceMarks('[laugh] Heyyy!\n\n<sigh> Okay.'), 'Heyyy!\n\nOkay.');
   assert.equal(takeVoiceFeeling('Hello. [voice: warm and').text, 'Hello.');
+});
+
+test('a mark written in another script is never shown or read aloud', () => {
+  const text = plainMarks('ଜ୍ବର କମାଏ। [ପଜ୍] ପାଣି ପିଅନ୍ତୁ। [ref:who-1] [ଭଏସ୍: ଶାନ୍ତ]');
+  assert.equal(text, 'ଜ୍ବର କମାଏ। [pause] ପାଣି ପିଅନ୍ତୁ। [ref:who-1]');
 });
 
 test('serious, sad and AyuTann replies never giggle', () => {
@@ -406,7 +412,7 @@ test('the route streams sound, needs permission and counts each person per day',
     sharedLimit: async (bucket, slot) => {
       if (!bucket.startsWith('voice-day:')) return 1;
       assert.ok(slot > Date.now() / 60000);
-      return ++count + 39;
+      return ++count + 19;
     },
     expressiveVoice: async (request) => {
       asked.push(request.allowGoogle);

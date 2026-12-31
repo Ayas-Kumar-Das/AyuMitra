@@ -28,7 +28,7 @@ docker compose run --service-ports -e SARVAM_API_KEY -e VOICE_PROVIDER backend
 
 ## Voices with feeling
 
-Google voices can pause, sigh and giggle. They are off until `GOOGLE_VOICE_ENABLED=true` and `GEMINI_VOICE_API_KEY` are set. Keep that key in its own Google project with billing on, so the chat keys stay free.
+Google voices can pause, sigh and giggle. They are off until `GOOGLE_VOICE_ENABLED=true` and `GEMINI_VOICE_API_KEY` are set. Keep that key in its own Google project with billing on, so the chat keys stay free. The first paid tier allows 10 replies a minute and 100 a day for each of the two models.
 
 | | Model | Female | Male |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ Google voices can pause, sigh and giggle. They are off until `GOOGLE_VOICE_ENABL
 | AyuTann | `gemini-3.8-flash-lite-tts` | `en-in-tutor-2` | `en-in-training-2` |
 
 1. The Google voice speaks first and starts while the rest is still being made.
-2. If it is out of quota, fails, or the person has used `GOOGLE_VOICE_DAILY_REPLIES` (40) that day, Gemini 4 Live reads the reply with the free chat key. It can repeat or add words, so each line is checked by `gemini-transcribe-1` before it is played. This backup is slower to start. The free key refuses it when several people speak at the same moment; Sarvam then speaks instead. Sad AyuMann replies are asked for quietly, at normal speed. Laughs are kept, but a take that says the word is thrown away and read again without the laugh.
+2. If it is out of quota, fails, or the person has used `GOOGLE_VOICE_DAILY_REPLIES` (20) that day, Gemini 4 Live reads the reply with the free chat key. It can repeat or add words, so each line is checked by `gemini-transcribe-1` before it is played. This backup is slower to start. The free key refuses it when several people speak at the same moment; Sarvam then speaks instead. Sad AyuMann replies are asked for quietly, at normal speed. Laughs are kept, but a take that says the word is thrown away and read again without the laugh.
 3. If that fails too, Sarvam speaks as before. Sarvam also says the rest when the backup gets a later line wrong.
 
 The model writes hidden marks such as `[giggle]` and `[voice: teasing]`. They go only to the voice and never appear in the chat. Emergency and urgent replies are always spoken steadily, without laughter. AyuTann may only pause.

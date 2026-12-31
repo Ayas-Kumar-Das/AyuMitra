@@ -182,7 +182,7 @@ export function createPreviewApi({
   /** Whether this person may still use the paid Google voice today; past it, the free backup. */
   async function withinVoiceAllowance(person) {
     if (!sharedLimit) return true;
-    const allowance = Number(env.GOOGLE_VOICE_DAILY_REPLIES) || 40;
+    const allowance = Number(env.GOOGLE_VOICE_DAILY_REPLIES) || 20;
     const day = Math.floor(now() / 86400000);
     const bucket =
       'voice-day:' + createHash('sha256').update(String(person)).digest('hex') + ':' + day;

@@ -21,7 +21,7 @@ import { takeAskedMark } from './memory-notes.js';
 import { buildMessages, languageFor, relevantMemory } from './model-messages.js';
 import { hasBlockedReplyContent } from './reply-validation.js';
 import { takeDangerTag, takeReplyGesture } from './reply-gesture.js';
-import { spokenReply, takeVoiceFeeling, withoutVoiceMarks } from './voice-marks.js';
+import { plainMarks, spokenReply, takeVoiceFeeling, withoutVoiceMarks } from './voice-marks.js';
 import { replyExplainability } from './reply-explainability.js';
 import {
   dangerMessage,
@@ -1079,7 +1079,9 @@ export function createConversations({
         );
         // The model can point out danger in wording the phrase list does not know. The help itself is
         // always the fixed, reviewed message, shown once above the reply.
-        const { text: voiced, feeling } = takeVoiceFeeling(tagged);
+        const { text: voiced, feeling } = takeVoiceFeeling(
+          context.expressiveVoice ? plainMarks(tagged) : tagged,
+        );
         const { text: undangered, danger } = takeDangerTag(voiced);
         const help =
           danger && !lead && !aboutApp && context.uploadKind !== 'report'
