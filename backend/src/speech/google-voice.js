@@ -152,22 +152,71 @@ export function spokenMatch(said, line) {
   return 1 - row.at(-1) / Math.max(a.length, b.length);
 }
 
+// The Indian scripts keep the same consonant at the same place in their Unicode blocks, so one
+// table covers them all. Sounds that spellings often swap (b, v and f, or j, z and s) share a letter.
+const indicSounds = new Map(
+  [
+    ['k', 0x15, 0x16, 0x17, 0x18, 0x58, 0x59, 0x5a],
+    ['s', 0x1a, 0x1b, 0x1c, 0x1d, 0x36, 0x37, 0x38, 0x5b],
+    ['t', 0x1f, 0x20, 0x21, 0x22, 0x24, 0x25, 0x26, 0x27, 0x5c, 0x5d],
+    ['n', 0x02, 0x19, 0x1e, 0x23, 0x28, 0x29, 0x70],
+    ['p', 0x2a, 0x2b, 0x2c, 0x2d, 0x35, 0x5e],
+    ['m', 0x2e],
+    ['r', 0x30, 0x31],
+    ['l', 0x32, 0x33, 0x34],
+  ].flatMap(([sound, ...places]) => places.map((place) => [place, sound])),
+);
+
+/** The consonants of each word, so that "meeting" and "मीटिंग" come out the same. */
+function wordSounds(text) {
+  return text
+    .normalize('NFC')
+    .toLowerCase()
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
+    .map((word) =>
+      word
+        .replace(/[ऀ-ൿ]/g, (letter) =>
+          letter === 'ୱ' ? 'p' : (indicSounds.get(letter.charCodeAt(0) & 0x7f) ?? ''),
+        )
+        .replace(/[ts]ion/g, 'sn')
+        .replace(/[csz]h|c(?=[eiy])|[jz]/g, 's')
+        .replace(/ck|[cgq]/g, 'k')
+        .replace(/x/g, 'ks')
+        .replace(/d/g, 't')
+        .replace(/[bvwf]/g, 'p')
+        .replace(/[aeiouyh]/g, '')
+        .replace(/(.)\1+/g, '$1'),
+    )
+    .filter(Boolean);
+}
+
 // A laugh spoken as a word, in English or in the scripts it is most often written in.
 const laughWord = /giggl|laugh|chuckl|गिग|लाफ|हँस|हंस|खिलखिल/i;
 
-/** Whether a transcript of the finished clip shows the reply, with nothing repeated or added. */
+/**
+ * Whether a transcript of the finished clip shows the reply, with nothing repeated or added. An
+ * English word inside another language may be written down in either script, so a reply that mixes
+ * them is also compared by its sounds.
+ */
 export function readCorrectly(said, reply) {
+  if (laughWord.test(said) && !laughWord.test(reply)) return false;
   const letters = (value) => (value.match(/[\p{L}\p{M}\p{N}]/gu) ?? []).length;
   const latin = (value) => value.toLowerCase().match(/[a-z]{3,}/g) ?? [];
+  const heard = wordSounds(said),
+    wanted = wordSounds(reply);
   const known = new Set(latin(reply));
-  const added = latin(said).filter((word) => !known.has(word));
-  return (
-    spokenMatch(said, reply) >= 0.75 &&
-    (!laughWord.test(said) || laughWord.test(reply)) &&
-    letters(said) <= letters(reply) * 1.15 + 3 &&
-    // A direction read aloud is English, whatever the language of the reply.
-    added.length < 3
-  );
+  // A direction read aloud is English, whatever the language of the reply.
+  const added = latin(said).filter((word) => {
+    if (known.has(word)) return false;
+    const [sounds] = wordSounds(word);
+    return !sounds || !wanted.some((other) => spokenMatch(sounds, other) >= 0.6);
+  });
+  if (added.length >= 3) return false;
+  if (spokenMatch(said, reply) >= 0.75 && letters(said) <= letters(reply) * 1.15 + 3) return true;
+  const mixed = /[ऀ-ൿ]/.test(reply) && (latin(said).length > 0 || known.size > 0);
+  const a = heard.join(''),
+    b = wanted.join('');
+  return mixed && spokenMatch(a, b) >= 0.8 && a.length <= b.length * 1.15 + 2;
 }
 
 /** A minimal WAV header, so that the checking model can read raw sound. */

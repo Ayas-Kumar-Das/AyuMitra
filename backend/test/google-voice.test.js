@@ -236,6 +236,27 @@ test('a backup clip is played only if another model hears the right words', asyn
   );
 });
 
+test('the backup check accepts mixed languages in either script, but nothing added', () => {
+  const pairs = [
+    [
+      'Office meeting में boss ने presentation cancel कर दिया',
+      'ऑफिस मीटिंग में बॉस ने प्रेजेंटेशन कैंसल कर दिया',
+    ],
+    ['Manager meeting-ல presentation பத்தி கேட்டாரா', 'மேனேஜர் மீட்டிங்ல பிரசன்டேஷன் பத்தி கேட்டாரா'],
+    ['Office-এ boss এর সাথে problem হয়েছে', 'অফিসে বসের সাথে প্রবলেম হয়েছে'],
+    ['Office ରେ boss ଙ୍କ ସହ tension ହେଲା', 'ଅଫିସରେ ବସଙ୍କ ସହ ଟେନସନ ହେଲା'],
+  ];
+  for (const [latin, native] of pairs) {
+    assert.ok(readCorrectly(native, latin), latin);
+    assert.ok(readCorrectly(latin, native), native);
+    // Said twice, with the direction read aloud, or a different sentence.
+    assert.ok(!readCorrectly(native + ' ' + native, latin));
+    assert.ok(!readCorrectly('Feeling sad quiet and gentle ' + native, latin));
+    assert.ok(!readCorrectly('Sure, here is what I would say to your friend', latin));
+  }
+  assert.ok(!readCorrectly(pairs[0][1], 'कल presentation है, आराम से सो जाओ'));
+});
+
 test('a later line that goes wrong is never heard; the ordinary voice says the rest', async () => {
   const rest = [];
   const live = liveFixture((line) => (line.startsWith('Tell') ? 'Sure, here is your line' : line));

@@ -272,7 +272,10 @@ export function buildMessages({
     evidenceInstruction;
   const scriptRule =
     nativeLanguage === 'od'
-      ? '\nCRITICAL SCRIPT RULE: Write the entire reply in native Odia Unicode (ଓଡ଼ିଆ). Never romanize Odia or invent words. Keep only brand or medicine names such as Pan-D in English.'
+      ? '\nCRITICAL SCRIPT RULE: Write the entire reply in native Odia Unicode (ଓଡ଼ିଆ). Never romanize Odia or invent words. ' +
+        (context.spokenReply
+          ? 'Keep medicine names, and the everyday English words the person mixes into their Odia such as office or tension, in English letters. Every sentence stays Odia; never switch to a whole English sentence.'
+          : 'Keep only brand or medicine names such as Pan-D in English.')
       : nativeLanguage === 'hi'
         ? '\nCRITICAL SCRIPT RULE: Write in natural conversational Hindi in Devanagari (हिन्दी). Never reply in English only or romanize Hindi. Keep necessary English names and loanwords naturally.'
         : nativeLanguage !== 'en' && Object.hasOwn(regionalNames, nativeLanguage)
